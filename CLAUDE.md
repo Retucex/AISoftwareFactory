@@ -25,7 +25,8 @@ A toolkit (prompts, skills, subagents, tools, templates) for taking software thr
 4. **Track progress on boards.** When you start, move, or finish a work item, update its `status` frontmatter and the relevant board.
 5. **Save tokens.** Read frontmatter or headings before whole files. Prefer `grep`/search over reading many files. Delegate narrow tasks to focused subagents instead of growing one context. Do not paste large files into replies; link them.
 6. **Mark guesses.** When you assume something the owner has not confirmed, flag it with a `> [!question] Guess` callout so it is easy to find and resolve.
-7. **Ask before irreversible actions** such as pushing to `main`, deleting files in bulk, or publishing anything outside the repo.
+7. **Work at any scale.** Nothing should assume a solo developer or a large org. Keep defaults simple, and make team, architecture, API-contract and compliance constraints configurable inputs, normally established during requirements gathering.
+8. **Ask before irreversible actions** such as pushing to `main`, deleting files in bulk, or publishing anything outside the repo.
 
 ## Conventions
 
