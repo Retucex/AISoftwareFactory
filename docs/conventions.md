@@ -24,23 +24,52 @@ This doc only covers what those tools leave open: where things go, the factory's
 4. **Flat, short frontmatter.** No nested maps in factory types (Obsidian Properties shows them poorly). Lowercase values, ISO dates.
 5. **One subject per file.** If a body passes about 150 lines, split it and link the parts.
 
-## 2. Repository layout (a product using the factory)
+## 2. Where things live
+
+### 2.1 Three different things
+
+| Thing | What it is | Example |
+|---|---|---|
+| **Toolkit** | This repo: skills, prompts, agents, templates, scripts. Installed into workspaces, never holds project work. | `AISoftwareFactory` |
+| **Workspace (hub)** | Where ideas, research, questions and cross-repo planning live, before and across code repos. | `acme-factory`, or a product repo itself |
+| **Product repo** | Code plus the specs and tasks that change that code. | `billing-api`, `mobile-app` |
+
+An idea can exist before any code repo, can target one or several existing repos, can pull context from repos it will not change, or can turn into a brand-new product. So ideas cannot live only inside product repos.
+
+### 2.2 Options considered
+
+| Option | Good | Bad |
+|---|---|---|
+| A. Everything inside each product repo | Specs and tasks sit next to code; simplest for one product | No home for an idea that has no repo yet, or one that spans repos |
+| B. Everything in one central workspace repo | One place to see everything; new products are easy | Specs drift away from the code they describe; OpenSpec and Backlog.md expect to sit in the code repo |
+| **C. Hub plus product repos (recommended)** | Ideas and cross-repo work in the hub; specs and tasks next to code | Two places to look, solved by the hub's index and Backlog.md workspaces |
+
+### 2.3 The recommended layout
 
 ```
-backlog/        Backlog.md: tasks, decisions, docs, milestones, archive
-openspec/       OpenSpec: specs/ (living requirements), changes/<name>/ (proposals, deltas, design, tasks)
-knowledge/      OKF bundle owned by the factory
-  index.md      generated listing, the entry point for agents
-  log.md        newest-first change history
-  ideas/        type: idea
-  research/     type: research
-  questions/    type: question
+workspace (hub)                      product repo (one per codebase)
+  knowledge/                           openspec/     specs and changes for this code
+    index.md, log.md                   backlog/      tasks and decisions for this code
+    ideas/        type: idea           knowledge/    optional: research and questions about this code only
+    research/     type: research
+    questions/    type: question
+    repos/        type: repo, one per product repo (OKF `resource` = repo URL)
+  backlog/        cross-repo and portfolio tasks only
+  openspec/       optional: shared requirements (an OpenSpec store) for the team or org
 ```
+
+Rules:
+
+- **Specs and tasks live where the code is.** A product repo's `openspec/` and `backlog/` describe that repo only. The hub's `backlog/` holds work that has no single repo yet: research, bootstrapping a new product, changes that touch several repos.
+- **Ideas say which repos they touch.** `repos: [billing-api, mobile-app]` names `repos/` docs in the hub. A `repos/` doc gives the repo URL in `resource`, plus a one-line `description` and owner, so agents can pull context from a repo without cloning it blindly.
+- **Promoting an idea** opens an OpenSpec change in each target repo (with a linked task in that repo's backlog). For a new product, the factory first creates the repo, runs the OpenSpec and Backlog.md setup in it, and adds a `repos/` doc.
+- **Solo case:** the hub and the product repo are the same repo. All folders sit side by side, nothing else to configure. A second product later just means a second repo and a `repos/` doc.
+- **Org case:** usually one hub per team, and an org-level OpenSpec store for shared requirements (APIs, architecture, compliance).
 
 Folders are by type; lifecycle stage is a field, so files never move.
 
 > [!question] Guess
-> The name `knowledge/` and one bundle per product repo are my picks. Later types (`runbook`, `incident`, `test-plan`) get their own folder in the same bundle when the later stages are built.
+> The names `knowledge/` and `repos/`, one hub per team, and Backlog.md workspaces giving a combined board across hub and product repos are my assumptions. The workspace feature still needs a hands-on check. Later types (`runbook`, `incident`, `test-plan`) get their own folder when the later stages are built.
 
 ## 3. Who owns what
 
@@ -64,13 +93,14 @@ OKF requires only `type`; everything else is optional and unknown keys are kept.
 
 | Key | Types | Values | Purpose |
 |---|---|---|---|
-| `type` | all | `idea`, `research`, `question` | OKF required field |
+| `type` | all | `idea`, `research`, `question`, `repo` | OKF required field |
 | `title` | all | short text | Human name |
 | `description` | all | one line, ≤ 120 chars | What agents read instead of the body |
 | `status` | all | see below | Filtering |
 | `stage` | all | `ideation`, `requirements`, `research`, `design`, `build`, `test`, `release`, `operate` | Lifecycle filter |
 | `priority` | idea, question | `high`, `medium`, `low` | Same words Backlog.md uses |
 | `tags` | all | list | OKF core field |
+| `repos` | idea, research, question | list of `repos/` doc names | Which product repos it targets or reads from |
 | `change` | any | OpenSpec change name | Link to the spec side |
 | `tasks` | any | list of Backlog.md task IDs | Link to the work side, and what a question blocks |
 | `stale_after` | research | `YYYY-MM-DD` | OKF field: when findings need re-checking |
@@ -93,6 +123,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | idea | Problem, Idea, Why now |
 | research | Question, Findings, Recommendation (sources go in frontmatter) |
 | question | Question, Context, Answer |
+| repo | What it is, Owner and contacts, How to get context (where its architecture map or docs are) |
 
 Templates are in `templates/`.
 
@@ -126,6 +157,6 @@ No profiles. Larger setups switch features on by using them, and the tools alrea
 
 ## 8. Open questions
 
-1. **Bundle name and place.** `knowledge/` in each product repo, or something else?
+1. **Hub plus product repos (§2).** Does that match how you picture it, and is one hub per team the right default for orgs?
 2. **Index script.** Write a small script that rebuilds `knowledge/index.md` (and validates frontmatter) now, or wait until there are enough docs?
 3. **groma.md.** Trial it for architecture once a product has code, as the research suggests?
