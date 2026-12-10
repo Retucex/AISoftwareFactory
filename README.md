@@ -48,8 +48,8 @@ Agents should load the least they need to do the job well: frontmatter before bo
 ### 6. Scales from solo to enterprise
 The same factory works for one person on a side project and for a company with many teams, differing architectures, APIs and standards to respect, and approval processes. Defaults stay lightweight for solo use; organizational constraints are opt-in. Most of that context (which teams own what, which architectures and API contracts apply, what compliance is needed) is captured during requirements gathering and then honoured by every later stage.
 
-> [!question] Guess
-> How organizational context is stored is not decided. One option is a layered setup: org-wide conventions, then team, then project, with the narrowest layer winning.
+### 7. Adopt one person at a time, never silo anyone
+Adoption is gradual: one engineer on personal work, then at work while teammates carry on as normal in the same repos, then their team, then more teams. Every step must be painless, for greenfield and brownfield code. The factory leaves no footprint in repos whose team has not opted in, and its output reaches others through their normal channels (code, pull requests, their existing tracker), so nobody has to adopt it to collaborate with someone who has. See [docs/conventions.md](docs/conventions.md) §2.
 
 ## Repository layout
 

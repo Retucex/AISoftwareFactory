@@ -11,7 +11,7 @@ repos: []
 # Organisation-wide architecture with groma.md
 
 > [!summary] TL;DR
-> groma.md maps **one repo** (system → containers → components). It does not document any cross-repo or org-level view. So: let groma own the detail inside each repo, and have the factory keep a thin **landscape** layer in the hubs (systems, the interfaces between them, owners), rebuilt by a script from each repo's groma bundle. Agents read the landscape first and drill into a repo's groma map only when a change touches it.
+> groma.md maps **one repo** (system → containers → components). It does not document any cross-repo or org-level view. So: let groma own the detail inside each repo, and have the factory keep a thin **landscape** layer in the workspaces (systems, the interfaces between them, owners), rebuilt by a script from each repo's groma bundle. Agents read the landscape first and drill into a repo's groma map only when a change touches it.
 
 ## 1. What groma gives us (per repo)
 
@@ -32,31 +32,31 @@ Source: [groma.md README](https://github.com/MrLesk/Groma.md).
 | Layer | Owns | Where | Kept current by |
 |---|---|---|---|
 | **Repo** | Containers, components, code references | `groma/` in each product repo | groma scans, PR action |
-| **Team hub** | The team's systems, the interfaces between them, external dependencies | `architecture/` in the team hub | aggregator script (§4) plus human curation |
-| **Org hub** | Domains, which team owns which system, cross-team interfaces, org standards | `architecture/` in the org hub, plus the org OpenSpec store | aggregator reading team hubs |
+| **Team workspace** | The team's systems, the interfaces between them, external dependencies | `architecture/` in the team workspace | aggregator script (§4) plus human curation |
+| **Org workspace** | Domains, which team owns which system, cross-team interfaces, org standards | `architecture/` in the org workspace, plus the org OpenSpec store | aggregator reading team workspaces |
 
-Each layer stores **summaries and links only** for the layer below, never copies. A solo developer has just the repo layer (and maybe one hub that is the same repo); nothing above it exists until it is needed.
+Each layer stores **summaries and links only** for the layer below, never copies. A solo developer has just the repo layer (and maybe one workspace that is the same repo); nothing above it exists until it is needed.
 
-## 3. Landscape docs (OKF, in a hub's `architecture/`)
+## 3. Landscape docs (OKF, in a workspace's `architecture/`)
 
 | Type | One per | Key fields | Body |
 |---|---|---|---|
 | `system` | deployable system (usually one repo) | `title`, `description`, `team`, `domain`, `resource` (repo or its `groma/` bundle), `status` (`draft` for planned systems) | Purpose, relationships (`uses` / `used by`, as relative links) |
 | `interface` | API, event stream or shared schema between systems | `owner` (system), `consumers` (systems), `kind` (`http`, `event`, `schema`, ...), `resource` (contract file in the owning repo, e.g. an OpenAPI file), `version`, `status` | What it guarantees, change policy |
-| `domain` | business area (org hub only) | `title`, `description`, `teams` | Systems in it |
+| `domain` | business area (org workspace only) | `title`, `description`, `teams` | Systems in it |
 
 `interface` docs are how "APIs to respect" becomes concrete: the contract file stays in the owning repo, the landscape says who owns and who consumes it, and org rules about interfaces live as requirements in the OpenSpec store.
 
 ## 4. The aggregator (a factory script, not an agent)
 
-For each repo registered in the hub's `knowledge/repos/`:
+For each repo registered in the workspace's `knowledge/repos/`:
 
-1. Read only the top-level element of its `groma/` bundle (system name, description, outgoing relationships).
+1. Find its `groma/` bundle through the repo doc's `footprint` (in the repo, or in the workspace's `targets/<repo>/`), and read only the top-level element (system name, description, outgoing relationships).
 2. Create or refresh the matching `system` doc. Like groma itself, it refreshes generated fields and keeps curated ones.
 3. Resolve relationships that point outside the repo by matching them to other registered systems or `interface` docs. Unmatched ones are listed in a `question` doc for a human.
 4. Rebuild `architecture/index.md`.
 
-An org hub runs the same script over its team hubs' `architecture/` folders instead of over repos. Deterministic, zero tokens, and agents never hand-maintain the landscape.
+An org workspace runs the same script over its team workspaces' `architecture/` folders instead of over repos. Deterministic, zero tokens, and agents never hand-maintain the landscape.
 
 ## 5. How the lifecycle uses it
 
@@ -76,5 +76,5 @@ An org hub runs the same script over its team hubs' `architecture/` folders inst
 
 ## 7. Open questions
 
-1. Is one org hub above team hubs right, or should the org layer be the OpenSpec store alone?
+1. Is one org workspace above team workspaces right, or should the org layer be the OpenSpec store alone?
 2. Should interface contracts follow a standard format (OpenAPI, AsyncAPI), or stay format-agnostic with only a link?

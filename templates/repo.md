@@ -4,6 +4,7 @@ title:
 description:
 resource:
 status: stable
+footprint: none
 tags: []
 ---
 

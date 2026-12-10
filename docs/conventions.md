@@ -26,64 +26,80 @@ This doc only covers what those tools leave open: where things go, the factory's
 
 ## 2. Where things live
 
-### 2.1 Three different things
+### 2.1 The adoption rule
+
+People adopt the factory one at a time: one engineer on personal work, then the same engineer at work while teammates carry on as before, then their whole team, then more teams over months. Every step must be painless, for greenfield and brownfield code alike, and **nobody who has not adopted the factory may be pushed into a silo**. Three rules follow:
+
+1. **Zero footprint by default.** The factory never needs to add files to a repo it does not own. Its own artefacts can live entirely in a workspace outside that repo.
+2. **Output goes through the team's normal channels.** Code, branches, pull requests, PR descriptions, and the team's existing tracker and docs. Non-adopters see good PRs and clear write-ups, never a requirement to install or learn anything.
+3. **Moving up a level is a move, not a migration.** The same files work at every level; adopting more means moving folders closer to the code or into a shared workspace, without rewriting them.
+
+### 2.2 Three different things
 
 | Thing | What it is | Example |
 |---|---|---|
-| **Toolkit** | This repo: skills, prompts, agents, templates, scripts. Installed into workspaces, never holds project work. | `AISoftwareFactory` |
-| **Workspace (hub)** | Where ideas, research, questions and cross-repo planning live, before and across code repos. | `acme-factory`, or a product repo itself |
-| **Product repo** | Code plus the specs and tasks that change that code. | `billing-api`, `mobile-app` |
+| **Toolkit** | This repo: skills, prompts, agents, templates, scripts. Installed into workspaces; never holds project work. | `AISoftwareFactory` |
+| **Workspace** | Where ideas, research, questions, and any specs, tasks or maps kept outside a repo live. Personal, team or org. | `my-factory` (private), `payments-factory`, or a product repo itself |
+| **Product repo** | Code. Hosts factory files only if its team has chosen to. | `billing-api` |
 
-An idea can exist before any code repo, can target one or several existing repos, can pull context from repos it will not change, or can turn into a brand-new product. So ideas cannot live only inside product repos.
+### 2.3 Workspace layout
 
-### 2.2 Options considered
+```
+workspace/
+  knowledge/
+    index.md, log.md
+    ideas/  research/  questions/
+    repos/            type: repo, one per repo the workspace works on
+  architecture/       landscape: systems, interfaces (team and org workspaces, see org-architecture.md)
+  backlog/            Backlog.md, for work tracked here (labelled by repo)
+  targets/<repo>/     specs and map for a repo with footprint none:
+    openspec/           OpenSpec for that repo
+    groma/              architecture map of that repo
+```
 
-| Option | Good | Bad |
+Each `repos/` doc says where that repo's factory files live, with one key:
+
+| `footprint` | Specs (`openspec/`) | Tasks (`backlog/`) | Map (`groma/`) | Typical moment |
+|---|---|---|---|---|
+| `none` | workspace `targets/<repo>/` | workspace `backlog/` | workspace `targets/<repo>/` | Lone adopter in a shared repo |
+| `specs` | in the repo | workspace or repo | in the repo | Team has agreed to keep specs and the map next to the code |
+| `full` | in the repo | in the repo | in the repo | Team uses the factory day to day; also every solo or greenfield repo |
+
+Agents always resolve paths through the `repos/` doc, so moving a repo from `none` to `full` is: move its `targets/<repo>/` folders into the repo, move its tasks, change one key.
+
+### 2.4 The adoption path
+
+| Level | Setup | What others see |
 |---|---|---|
-| A. Everything inside each product repo | Specs and tasks sit next to code; simplest for one product | No home for an idea that has no repo yet, or one that spans repos |
-| B. Everything in one central workspace repo | One place to see everything; new products are easy | Specs drift away from the code they describe; OpenSpec and Backlog.md expect to sit in the code repo |
-| **C. Hub plus product repos (recommended)** | Ideas and cross-repo work in the hub; specs and tasks next to code | Two places to look, solved by the hub's index and Backlog.md workspaces |
+| **Solo, personal** | One repo that is both workspace and product (`footprint: full`). | Nobody else involved. |
+| **One adopter at work** | A private personal workspace; shared repos registered with `footprint: none`. | Normal branches and PRs, with good descriptions drawn from the spec. Nothing else changes. |
+| **Whole team** | A team workspace (or the personal one, promoted and shared); team repos move to `specs` or `full`. Personal workspaces keep personal notes and link to the team one. | The team's repos gain `openspec/` and maybe `backlog/`; other teams still see only PRs. |
+| **Many teams** | Each team keeps its own workspace; an org workspace adds the landscape and shared requirements (OpenSpec store). Teams that have not adopted are still registered as repos with `footprint: none`, so their systems appear in the landscape from scans alone. | Non-adopting teams collaborate exactly as before. |
 
-### 2.3 The recommended layout
+### 2.5 Greenfield and brownfield
 
-```
-workspace (hub)                      product repo (one per codebase)
-  knowledge/                           openspec/     specs and changes for this code
-    index.md, log.md                   backlog/      tasks and decisions for this code
-    ideas/        type: idea           knowledge/    optional: research and questions about this code only
-    research/     type: research
-    questions/    type: question
-    repos/        type: repo, one per product repo (OKF `resource` = repo URL)
-  architecture/   systems, interfaces, domains (see org-architecture.md)
-  backlog/        cross-repo and portfolio tasks only
-  openspec/       optional: shared requirements (an OpenSpec store) for the team or org
-```
+- **Greenfield:** an idea is promoted, the factory creates the repo with `footprint: full`, and registers it in the workspace.
+- **Brownfield:** the factory registers the existing repo (`footprint: none` unless the team agrees otherwise), scans it with groma, and links existing docs, issues and ADRs by URL in OKF `resource` fields instead of importing them. Specs are written only for the parts being changed (OpenSpec's delta model fits this), so coverage grows with the work, never as a big up-front project.
 
-Rules:
+### 2.6 Bridges to the team's existing tools
 
-- **Specs and tasks live where the code is.** A product repo's `openspec/` and `backlog/` describe that repo only. The hub's `backlog/` holds work that has no single repo yet: research, bootstrapping a new product, changes that touch several repos.
-- **Ideas say which repos they touch.** `repos: [billing-api, mobile-app]` names `repos/` docs in the hub. A `repos/` doc gives the repo URL in `resource`, plus a one-line `description` and owner, so agents can pull context from a repo without cloning it blindly.
-- **Promoting an idea** opens an OpenSpec change in each target repo (with a linked task in that repo's backlog). For a new product, the factory first creates the repo, runs the OpenSpec and Backlog.md setup in it, and adds a `repos/` doc.
-- **Solo case:** the hub and the product repo are the same repo. All folders sit side by side, nothing else to configure. A second product later just means a second repo and a `repos/` doc.
-- **Org case:** usually one hub per team, and an org-level OpenSpec store for shared requirements (APIs, architecture, compliance).
-
-Folders are by type; lifecycle stage is a field, so files never move.
+Where a team uses another tracker or wiki, adapters in `adapters/<tool>/` mirror the relevant items (for example a Backlog.md task to an existing issue, linked both ways by URL), so adopters and non-adopters work on the same items.
 
 > [!question] Guess
-> The names `knowledge/` and `repos/`, one hub per team, and Backlog.md workspaces giving a combined board across hub and product repos are my assumptions. The workspace feature still needs a hands-on check. Later types (`runbook`, `incident`, `test-plan`) get their own folder when the later stages are built.
+> Not yet verified: that OpenSpec and groma run happily on a folder outside the repo they describe (`targets/<repo>/`), and that a Backlog.md board can filter by a repo label. Both need a hands-on check. Tracker bridges are later work. Folder names (`knowledge/`, `targets/`) are my picks.
 
 ## 3. Who owns what
 
 | Stage | Artefact | Owner | Where |
 |---|---|---|---|
 | Ideation | Idea | factory (OKF) | `knowledge/ideas/` |
-| Requirements | Requirements and scenarios | OpenSpec | `openspec/specs/`, deltas in `openspec/changes/<name>/` |
+| Requirements | Requirements and scenarios | OpenSpec | `openspec/` in the repo or in `targets/<repo>/` (§2.3) |
 | Requirements | Constraints (teams, APIs, compliance) | OpenSpec, raised via factory questions | see §6 |
 | Research | Research note | factory (OKF) | `knowledge/research/` |
 | Any | Open question for a human or agent | factory (OKF) | `knowledge/questions/` |
 | Design | Design for one change | OpenSpec | `openspec/changes/<name>/design.md` |
-| Design | Architecture map of one repo | groma.md (trial) | `groma/` in the product repo |
-| Design | Org and team landscape: systems, interfaces, owners | factory (OKF) | `architecture/` in hubs, see [org-architecture.md](org-architecture.md) |
+| Design | Architecture map of one repo | groma.md (trial) | `groma/` in the repo, or `targets/<repo>/groma/` (§2.3) |
+| Design | Org and team landscape: systems, interfaces, owners | factory (OKF) | `architecture/` in team and org workspaces, see [org-architecture.md](org-architecture.md) |
 | Design | Decision (ADR) | Backlog.md | `backlog/decisions/` |
 | Build, test, release, operate | Work items and their status | Backlog.md | `backlog/` |
 | Small fix (fast lane) | One Backlog.md task, no OpenSpec change | Backlog.md | `backlog/` |
@@ -104,6 +120,7 @@ OKF requires only `type`; everything else is optional and unknown keys are kept.
 | `priority` | idea, question | `high`, `medium`, `low` | Same words Backlog.md uses |
 | `tags` | all | list | OKF core field |
 | `repos` | idea, research, question | list of `repos/` doc names | Which product repos it targets or reads from |
+| `footprint` | repo | `none`, `specs`, `full` | Where that repo's factory files live (§2.3) |
 | `change` | any | OpenSpec change name | Link to the spec side |
 | `tasks` | any | list of Backlog.md task IDs | Link to the work side, and what a question blocks |
 | `stale_after` | research | `YYYY-MM-DD` | OKF field: when findings need re-checking |
@@ -141,14 +158,11 @@ For Obsidian, `boards/work.base` is a Bases view (core plugin) over `backlog/` t
 
 ## 6. Solo to many teams
 
-No profiles. Larger setups switch features on by using them, and the tools already carry most of the weight:
+No profiles and no modes: the adoption path in §2.4 is the whole story. Larger setups switch features on by using them:
 
-- **Many repos or teams:** Backlog.md workspaces span several repos; OpenSpec stores hold platform-owned shared requirements.
-- **Architecture, APIs, compliance:** during requirements gathering the factory asks about them (as `question` docs when unclear) and records them as OpenSpec requirements, shared ones in a store.
-- **Ownership:** add `team` or `component` to factory docs only when a project has them. Solo projects never see these keys.
-
-> [!question] Guess
-> This replaces the solo/team/org profiles from v1, since you disliked needing profiles at all. OpenSpec stores are beta, so the shared-requirements part may need a fallback.
+- **Many repos or teams:** one workspace per person or team, an org workspace above them; Backlog.md workspaces span repos; OpenSpec stores hold shared requirements.
+- **Architecture, APIs, compliance:** gathered during requirements (as `question` docs when unclear) and recorded as OpenSpec requirements, shared ones in a store. The landscape is in [org-architecture.md](org-architecture.md).
+- **Ownership:** add `team` or `component` to factory docs only when a project has them.
 
 ## 7. Token-lean rules for agents
 
@@ -160,6 +174,6 @@ No profiles. Larger setups switch features on by using them, and the tools alrea
 
 ## 8. Open questions
 
-1. **Hub plus product repos (§2).** Does that match how you picture it, and is one hub per team the right default for orgs?
+1. **Adoption path (§2).** Decided 2026-12-10: gradual, zero-footprint adoption with no silos. Open: is the `footprint` key with three values the right knob?
 2. **Index script.** Write a small script that rebuilds `knowledge/index.md` (and validates frontmatter) now, or wait until there are enough docs?
 3. **groma.md.** Trial agreed (2026-12-10). The org-wide design built on it is in [org-architecture.md](org-architecture.md).
