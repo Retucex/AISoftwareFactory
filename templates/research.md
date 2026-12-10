@@ -1,21 +1,18 @@
 ---
-id: RES-0000
 type: research
 title:
-status: backlog
+description:
+status: draft
 stage: research
-priority: p2
-summary:
-confidence: medium
-review_by:
-created: {{date:YYYY-MM-DD}}
-updated: {{date:YYYY-MM-DD}}
+tags: []
+stale_after:
+sources:
+  - title:
+    resource:
 ---
 
 ## Question
 
 ## Findings
-
-## Sources
 
 ## Recommendation

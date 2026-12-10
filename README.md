@@ -40,7 +40,7 @@ Every markdown artifact starts with YAML frontmatter (type, status, dates, tags,
 ### 4. Kanban boards for progress
 Work items move across kanban-style boards (for example `backlog → in progress → review → done`). Boards are markdown too, so they render in Obsidian and stay diff-friendly in git.
 
-Decided: boards use the [Obsidian Kanban plugin](https://community.obsidian.md/plugins/obsidian-kanban), kept in sync from each item's `status` frontmatter, which stays the single source of truth. See [docs/conventions.md](docs/conventions.md).
+Decided: work items and the board live in [Backlog.md](https://github.com/MrLesk/Backlog.md), specs in [OpenSpec](https://github.com/Fission-AI/OpenSpec), and the factory's own docs use the Open Knowledge Format. See [docs/conventions.md](docs/conventions.md).
 
 ### 5. Minimize context and token usage
 Agents should load the least they need to do the job well: frontmatter before bodies, summaries before full documents, focused subagents instead of one giant context. Quality comes first, but waste is a bug.
@@ -60,13 +60,13 @@ The same factory works for one person on a side project and for a company with m
 README.md        This file: goal and principles
 CLAUDE.md        Instructions for AI agents working in this repo
 LICENSE          License (placeholder, to be chosen)
-docs/            Conventions: frontmatter schema, board format, file naming
+docs/            Conventions: which tool owns what, OKF frontmatter, file naming
 prompts/         Reusable prompts, grouped by lifecycle stage
 skills/          Agent skills, grouped by lifecycle stage
 agents/          Subagent definitions
 tools/           Scripts and helpers (stack agnostic where possible)
 adapters/        One folder per AI tool (adapters/<tool>/) for tool-specific setup
-templates/       Markdown templates for ideas, requirements, decisions, etc.
+templates/       OKF templates for ideas, research and questions
 ```
 
 ## Status

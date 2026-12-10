@@ -1,56 +1,29 @@
-# Obsidian Bases file. Frontmatter is the source of truth; this is only a view.
-# Guess: groupBy syntax per Bases docs as of late 2025; verify in your Obsidian version.
+# Obsidian Bases view. Backlog.md and factory frontmatter are the source of truth; this is only a view.
+# Guess: assumes Backlog.md tasks carry `status` and `priority` keys; verify on a real project.
 filters:
-  and:
-    - file.inFolder("work")
-    - 'file.ext == "md"'
-    - 'type != null'
-    - 'type != "config"'
+  or:
+    - file.inFolder("backlog/tasks")
+    - and:
+        - file.inFolder("knowledge/questions")
+        - 'status == "open"'
 views:
   - type: table
     name: Board
-    filters:
-      and:
-        - 'status != "dropped"'
     groupBy:
       property: status
       direction: ASC
     order:
-      - id
-      - title
-      - type
-      - stage
-      - priority
-      - summary
-  - type: table
-    name: Needs a human
-    filters:
-      or:
-        - 'status == "review"'
-        - 'type == "question" && status != "done" && ask == "human"'
-    order:
-      - id
       - title
       - status
-      - summary
+      - priority
+      - file.folder
   - type: table
-    name: Blocked
+    name: Open questions
     filters:
       and:
-        - 'status == "blocked"'
+        - file.inFolder("knowledge/questions")
     order:
-      - id
       - title
-      - depends_on
-      - summary
-  - type: table
-    name: Research to re-check
-    filters:
-      and:
-        - 'type == "research"'
-        - 'review_by <= today()'
-    order:
-      - id
-      - title
-      - review_by
-      - confidence
+      - priority
+      - description
+      - tasks

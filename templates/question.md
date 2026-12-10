@@ -1,15 +1,13 @@
 ---
-id: Q-0000
 type: question
 title:
-status: backlog
+description:
+status: open
 stage: requirements
-priority: p2
-summary:
-ask: human
+priority: medium
+tags: []
+tasks: []
 answer:
-created: {{date:YYYY-MM-DD}}
-updated: {{date:YYYY-MM-DD}}
 ---
 
 ## Question
