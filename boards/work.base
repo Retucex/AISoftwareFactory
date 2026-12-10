@@ -1,0 +1,56 @@
+# Obsidian Bases file. Frontmatter is the source of truth; this is only a view.
+# Guess: groupBy syntax per Bases docs as of late 2025; verify in your Obsidian version.
+filters:
+  and:
+    - file.inFolder("work")
+    - 'file.ext == "md"'
+    - 'type != null'
+    - 'type != "config"'
+views:
+  - type: table
+    name: Board
+    filters:
+      and:
+        - 'status != "dropped"'
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - id
+      - title
+      - type
+      - stage
+      - priority
+      - summary
+  - type: table
+    name: Needs a human
+    filters:
+      or:
+        - 'status == "review"'
+        - 'type == "question" && status != "done" && ask == "human"'
+    order:
+      - id
+      - title
+      - status
+      - summary
+  - type: table
+    name: Blocked
+    filters:
+      and:
+        - 'status == "blocked"'
+    order:
+      - id
+      - title
+      - depends_on
+      - summary
+  - type: table
+    name: Research to re-check
+    filters:
+      and:
+        - 'type == "research"'
+        - 'review_by <= today()'
+    order:
+      - id
+      - title
+      - review_by
+      - confidence
