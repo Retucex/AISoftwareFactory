@@ -54,6 +54,7 @@ workspace (hub)                      product repo (one per codebase)
     research/     type: research
     questions/    type: question
     repos/        type: repo, one per product repo (OKF `resource` = repo URL)
+  architecture/   systems, interfaces, domains (see org-architecture.md)
   backlog/        cross-repo and portfolio tasks only
   openspec/       optional: shared requirements (an OpenSpec store) for the team or org
 ```
@@ -81,6 +82,8 @@ Folders are by type; lifecycle stage is a field, so files never move.
 | Research | Research note | factory (OKF) | `knowledge/research/` |
 | Any | Open question for a human or agent | factory (OKF) | `knowledge/questions/` |
 | Design | Design for one change | OpenSpec | `openspec/changes/<name>/design.md` |
+| Design | Architecture map of one repo | groma.md (trial) | `groma/` in the product repo |
+| Design | Org and team landscape: systems, interfaces, owners | factory (OKF) | `architecture/` in hubs, see [org-architecture.md](org-architecture.md) |
 | Design | Decision (ADR) | Backlog.md | `backlog/decisions/` |
 | Build, test, release, operate | Work items and their status | Backlog.md | `backlog/` |
 | Small fix (fast lane) | One Backlog.md task, no OpenSpec change | Backlog.md | `backlog/` |
@@ -159,4 +162,4 @@ No profiles. Larger setups switch features on by using them, and the tools alrea
 
 1. **Hub plus product repos (§2).** Does that match how you picture it, and is one hub per team the right default for orgs?
 2. **Index script.** Write a small script that rebuilds `knowledge/index.md` (and validates frontmatter) now, or wait until there are enough docs?
-3. **groma.md.** Trial it for architecture once a product has code, as the research suggests?
+3. **groma.md.** Trial agreed (2026-12-10). The org-wide design built on it is in [org-architecture.md](org-architecture.md).
