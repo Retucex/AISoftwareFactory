@@ -40,8 +40,7 @@ Every markdown artifact starts with YAML frontmatter (type, status, dates, tags,
 ### 4. Kanban boards for progress
 Work items move across kanban-style boards (for example `backlog → in progress → review → done`). Boards are markdown too, so they render in Obsidian and stay diff-friendly in git.
 
-> [!question] Guess
-> The board format is not decided yet. The [Obsidian Kanban plugin](https://github.com/mgmeyers/obsidian-kanban) format is a likely candidate because it is plain markdown. An alternative is deriving boards from each item's `status` frontmatter (for example with Dataview), so there is a single source of truth.
+Decided: boards use the [Obsidian Kanban plugin](https://community.obsidian.md/plugins/obsidian-kanban), kept in sync from each item's `status` frontmatter, which stays the single source of truth. See [docs/conventions.md](docs/conventions.md).
 
 ### 5. Minimize context and token usage
 Agents should load the least they need to do the job well: frontmatter before bodies, summaries before full documents, focused subagents instead of one giant context. Quality comes first, but waste is a bug.
@@ -66,6 +65,7 @@ prompts/         Reusable prompts, grouped by lifecycle stage
 skills/          Agent skills, grouped by lifecycle stage
 agents/          Subagent definitions
 tools/           Scripts and helpers (stack agnostic where possible)
+adapters/        One folder per AI tool (adapters/<tool>/) for tool-specific setup
 templates/       Markdown templates for ideas, requirements, decisions, etc.
 ```
 

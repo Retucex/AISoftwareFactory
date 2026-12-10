@@ -31,7 +31,7 @@ This replaces the interim schema in CLAUDE.md rule 3, and follows the shared-sch
 A product that uses the factory gets one `work/` folder at its repo root. That folder is the Obsidian vault (or a folder inside a larger vault).
 
 > [!question] Guess
-> One `work/` per product repo. The alternative is one central vault for many products (open question 2).
+> One `work/` per product repo. The alternative is one central vault for many products (open question 1).
 
 ```
 work/
@@ -41,7 +41,7 @@ work/
   04-decisions/      type: decision
   05-tasks/          type: task
   questions/         type: question (any stage)
-  boards/            .base files and other views (generated or declarative)
+  boards/            board.md (Kanban plugin, synced) and .base views
   factory.md         profile and settings for this folder (§8)
   templates/         one template per type
   archive/           optional; only for bulk cleanup, see §7
@@ -52,7 +52,7 @@ Folders are numbered in lifecycle order so they sort naturally, but they are gro
 Later stages (test, release, operate) are covered by tasks with `stage: test | release | operate`. New types such as `test-plan`, `release` or `incident` can get their own folder when they earn it.
 
 > [!question] Guess
-> Tasks are enough for test, release and operate work for now (open question 5).
+> Tasks are enough for test, release and operate work for now (open question 3).
 
 ## 3. IDs and filenames
 
@@ -62,7 +62,7 @@ Later stages (test, release, operate) are covered by tasks with `stage: test | r
 - Next ID = highest existing ID for that prefix + 1.
 
 > [!question] Guess
-> Sequential IDs are fine for now, though two agents working in parallel can collide (open question 4).
+> Sequential IDs are fine for now, though two agents working in parallel can collide (open question 2).
 
 ## 4. Frontmatter schema
 
@@ -145,16 +145,31 @@ The templates in `templates/` implement this. They list optional keys empty for 
 
 ## 6. Boards (Obsidian)
 
-Because status lives in frontmatter, a board is just a query grouped by `status`.
+Status lives in frontmatter, so a board is a view of it, grouped by `status`. The main board uses the classic [Obsidian Kanban](https://community.obsidian.md/plugins/obsidian-kanban) plugin, which you already use.
 
-1. **Core view, no plugins:** `boards/work.base` is an Obsidian Bases file (core plugin) with a table grouped by status, plus filtered views (open questions, my review queue, stale research). This always works.
-2. **Kanban view:** a community plugin that adds a kanban layout to Bases, grouped by `status`, where dragging a card rewrites the `status` property. Several exist (for example [Kanban Bases View](https://community.obsidian.md/plugins/kanban-bases-view), [Bases Kanban](https://community.obsidian.md/plugins/bases-kanban), [Base Board](https://community.obsidian.md/plugins/base-board)).
+### 6.1 The trade-off
 
-   > [!question] Guess
-   > I have not tested which one is most reliable (open question 3).
-3. **Avoid as source of truth:** the classic [Obsidian Kanban](https://community.obsidian.md/plugins/obsidian-kanban) plugin stores cards in its own markdown file, which duplicates status and drifts from frontmatter. It is fine only as a generated, read-only snapshot.
+The Kanban plugin keeps cards in its own markdown file (`## Lane` headings with `- [ ] card` lines). That is a second copy of each item's status, and it drifts as soon as someone edits a doc without touching the board, or drags a card without touching the doc. Bases-based kanban plugins read frontmatter directly and have no drift, but they are newer and you would be changing tools. So the plugin stays, and a sync step keeps the two copies consistent with frontmatter as the winner.
 
-Columns: `backlog`, `ready`, `in-progress`, `blocked`, `review`, `done` (hide `dropped`). Swimlanes or filters by `type`, `stage` or `priority`.
+### 6.2 How the board is kept in sync
+
+- `work/boards/board.md` is a Kanban plugin board. One lane per status: `backlog`, `ready`, `in-progress`, `blocked`, `review`, `done` (no lane for `dropped`).
+- Each card is one line linking the doc, plus the cheap fields humans scan: `- [ ] [[REQ-0012-user-can-log-in]] p1 · requirement`. Nothing else goes on a card, because anything else would be another copy to keep in sync.
+- **A sync step** (a small script, see open question 4) runs whenever an agent finishes a change and can be run by hand:
+  1. For each card whose lane differs from the lane it had at the last sync, write that lane into the doc's `status` and bump `updated`. This is how dragging a card in Obsidian becomes a real status change.
+  2. Rebuild the whole board from frontmatter: lanes from `status`, order by `priority` then `id`, docs without a card get one, cards for deleted docs disappear.
+  3. Save the lane of every card in `boards/board.sync.json` for the next comparison. It is a separate file because the plugin may rewrite its own settings block.
+- Conflict rule: if a card was dragged **and** its doc's `status` was edited since the last sync, frontmatter wins and the sync reports the card.
+- Agents never edit `board.md`. They edit frontmatter and run the sync. An example board is in this repo at `boards/board.md`.
+
+Until the script exists, an agent that changes a `status` also moves the card by hand, so the board stays usable from day one.
+
+> [!question] Guess
+> Card text format and the sync snapshot are my design; the plugin itself only needs the lane headings and list items. The sync should be tested against a real board before it is relied on.
+
+### 6.3 Other views
+
+`boards/work.base` is an Obsidian Bases file (core plugin, no install) with filtered tables: everything grouped by status, items that need a human, blocked items, research to re-check. These read frontmatter directly, so they never drift and need no sync.
 
 ## 7. Token-lean rules for agents
 
@@ -170,6 +185,9 @@ Columns: `backlog`, `ready`, `in-progress`, `blocked`, `review`, `done` (hide `d
 The same conventions must work for one person on a side project and for a company with many teams, different architectures and APIs everyone must respect. The rule is: **the core never changes, larger setups only add optional fields and one extra layer of docs.** An agent written for the solo case still works in the corporate case.
 
 ### 8.1 Profile file
+
+> [!question] Guess
+> Profiles are a stopgap; see open question 5.
 
 Each `work/` folder has one `work/factory.md` whose frontmatter configures it. Agents read it first (it is a few lines).
 
@@ -210,9 +228,10 @@ This keeps context small (only the standards that apply are linked, and only the
 
 ## 9. Open questions
 
-1. **Type folders vs stage folders.** You asked for a layout per lifecycle stage. I recommend type folders with `stage` in frontmatter (§2) because files never have to move. Fine with that?
-2. **Where `work/` lives.** Inside each product repo (my guess), or in one central Obsidian vault that points at many products?
-3. **Kanban plugin.** Do you already use one? Otherwise I can test the Bases kanban plugins and pick one.
-4. **ID collisions.** Sequential IDs read well but parallel agents can collide. Alternatives: date-based IDs (`TASK-20261210-1`), or a small script that reserves the next ID. Keep sequential for now?
-5. **More types.** Should test plans, releases and incidents get their own types now, or wait until the later stages are built?
-6. **Profiles.** Do `solo`, `team`, `org` match how you picture it, or is two levels (personal, corporate) enough?
+1. **Where `work/` lives.** Inside each product repo (my guess), or in one central Obsidian vault that points at many products?
+2. **ID collisions.** Sequential IDs read well but parallel agents can collide. Alternatives: date-based IDs (`TASK-20261210-1`), or a small script that reserves the next ID. Keep sequential for now?
+3. **More types.** Should test plans, releases and incidents get their own types now, or wait until the later stages are built?
+4. **Board sync script: our own, or Backlog.md?** Tied to the workflow research question still open. The sync rules in §6.2 hold either way.
+5. **Rethink profiles (open issue).** Three profiles stay for now, but having to pick a profile at all is unwanted. One direction: no profile key; the extra layer switches on by itself when a folder lists `standards` or a doc uses `team`, with org, then team, then project settings layered and the narrowest winning (as the README's scale principle suggests).
+
+Decided 2026-12-10: folders by type with `stage` in frontmatter; `status` is a frontmatter field, not a folder; classic Kanban plugin for boards; tool-specific setups live in one folder per tool (`adapters/<tool>/`).

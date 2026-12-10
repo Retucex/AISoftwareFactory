@@ -11,7 +11,7 @@ A toolkit (prompts, skills, subagents, tools, templates) for taking software thr
 1. **Stay stack agnostic.** Do not hard-code a model, vendor, language or infrastructure into shared prompts, skills or templates. If something is stack specific, isolate it and name it as such.
 2. **Write markdown.** Research, questions, decisions, plans and status updates go in `.md` files, not only in chat. Keep files Obsidian friendly: wiki-links (`[[note]]`) and callouts (`> [!note]`) are fine.
 3. **Always add frontmatter** to new markdown artifacts, following [docs/conventions.md](docs/conventions.md) (fields, statuses, IDs, folder layout). Use the matching file in `templates/`.
-4. **Track progress on boards.** When you start, move, or finish a work item, update its `status` frontmatter. Boards are views derived from it; never edit a board by hand.
+4. **Track progress on boards.** When you start, move, or finish a work item, update its `status` frontmatter. Boards are derived from it: agents never edit a board file directly (see docs/conventions.md §6).
 5. **Save tokens.** Read frontmatter or headings before whole files. Prefer `grep`/search over reading many files. Delegate narrow tasks to focused subagents instead of growing one context. Do not paste large files into replies; link them.
 6. **Mark guesses.** When you assume something the owner has not confirmed, flag it with a `> [!question] Guess` callout so it is easy to find and resolve.
 7. **Work at any scale.** Nothing should assume a solo developer or a large org. Keep defaults simple, and make team, architecture, API-contract and compliance constraints configurable inputs, normally established during requirements gathering.
