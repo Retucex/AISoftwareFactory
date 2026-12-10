@@ -1,0 +1,72 @@
+---
+title: AISoftwareFactory
+type: readme
+status: draft
+updated: 2026-12-10
+tags: [meta, overview]
+---
+
+# AISoftwareFactory
+
+A collection of tools, prompts, skills, subagents and conventions that take a piece of software through its whole lifecycle with AI agents doing most of the work and humans steering.
+
+## Lifecycle
+
+The factory covers every stage, from first idea to long-term upkeep:
+
+1. **Ideation**: capture and shape raw ideas.
+2. **Requirements**: turn an idea into clear, testable requirements.
+3. **Research**: investigate options, prior art, libraries and risks.
+4. **Design**: decide architecture and record decisions.
+5. **Implementation**: write the code.
+6. **Testing**: verify behaviour against the requirements.
+7. **Deployment**: ship it.
+8. **Maintenance**: fix, update and evolve it over time.
+
+> [!question] Guess
+> "Design" is not in the original list of stages. It was added because architecture decisions usually sit between research and implementation. Remove it if you would rather fold it into Research.
+
+## Principles
+
+### 1. Stack agnostic
+Nothing in the factory assumes a particular model, vendor, language, framework or infrastructure. Prompts and skills describe *what* to do; stack-specific details live in small, swappable adapters.
+
+### 2. Markdown files are king
+Every artifact the factory produces (ideas, requirements, research notes, questions, decisions, plans, status) is a plain `.md` file. Humans and agents communicate through these files, not through chat logs. The repo should open cleanly as an [Obsidian](https://obsidian.md) vault: wiki-links, callouts and tags are welcome.
+
+### 3. Frontmatter for cheap sorting and filtering
+Every markdown artifact starts with YAML frontmatter (type, status, dates, tags, links). Agents and tools can then find, sort and filter files by reading only the frontmatter, without loading whole documents into context.
+
+### 4. Kanban boards for progress
+Work items move across kanban-style boards (for example `backlog → in progress → review → done`). Boards are markdown too, so they render in Obsidian and stay diff-friendly in git.
+
+> [!question] Guess
+> The board format is not decided yet. The [Obsidian Kanban plugin](https://github.com/mgmeyers/obsidian-kanban) format is a likely candidate because it is plain markdown. An alternative is deriving boards from each item's `status` frontmatter (for example with Dataview), so there is a single source of truth.
+
+### 5. Minimize context and token usage
+Agents should load the least they need to do the job well: frontmatter before bodies, summaries before full documents, focused subagents instead of one giant context. Quality comes first, but waste is a bug.
+
+## Repository layout
+
+> [!question] Guess
+> This layout is a proposal and nothing below exists yet except the top-level files.
+
+```text
+README.md        This file: goal and principles
+CLAUDE.md        Instructions for AI agents working in this repo
+LICENSE          License (placeholder, to be chosen)
+docs/            Conventions: frontmatter schema, board format, file naming
+prompts/         Reusable prompts, grouped by lifecycle stage
+skills/          Agent skills, grouped by lifecycle stage
+agents/          Subagent definitions
+tools/           Scripts and helpers (stack agnostic where possible)
+templates/       Markdown templates for ideas, requirements, decisions, etc.
+```
+
+## Status
+
+Early bootstrap. See open questions in this README (marked **Guess**) for decisions still to make.
+
+## License
+
+Not chosen yet. See [LICENSE](LICENSE).

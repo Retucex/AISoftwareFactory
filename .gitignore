@@ -1,0 +1,28 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Obsidian: keep shared settings out until we decide what to commit
+.obsidian/workspace*.json
+.obsidian/cache
+.trash/
+
+# Agent local settings and secrets
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and scratch
+*.log
+tmp/
+scratch/
