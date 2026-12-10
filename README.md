@@ -46,6 +46,12 @@ Work items move across kanban-style boards (for example `backlog → in progress
 ### 5. Minimize context and token usage
 Agents should load the least they need to do the job well: frontmatter before bodies, summaries before full documents, focused subagents instead of one giant context. Quality comes first, but waste is a bug.
 
+### 6. Scales from solo to enterprise
+The same factory works for one person on a side project and for a company with many teams, differing architectures, APIs and standards to respect, and approval processes. Defaults stay lightweight for solo use; organizational constraints are opt-in. Most of that context (which teams own what, which architectures and API contracts apply, what compliance is needed) is captured during requirements gathering and then honoured by every later stage.
+
+> [!question] Guess
+> How organizational context is stored is not decided. One option is a layered setup: org-wide conventions, then team, then project, with the narrowest layer winning.
+
 ## Repository layout
 
 > [!question] Guess
