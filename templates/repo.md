@@ -3,8 +3,10 @@ type: repo
 title:
 description:
 resource:
-status: stable
+status: active
 footprint: none
+store:
+ai_disclosure:
 tags: []
 ---
 

@@ -1,0 +1,101 @@
+---
+type: convention
+title: Workflow
+description: How work moves from idea to release, which skills do each step, and how tasks, maps, labels and questions work in Backlog.md.
+status: draft
+tags: [workflow, backlog-md, openspec, skills]
+---
+
+# Workflow
+
+Where files live is in [conventions.md](conventions.md). This doc covers how work moves. The factory reuses the [Matt Pocock skills](../knowledge/research/matt-pocock-skills.md) unmodified for most steps, and adds its own skills only where nothing else fits.
+
+## 1. Stages
+
+Ideation, requirements, research, design, build, test, release, operate. A stage is a **label** for what kind of work something is, not a gate: work can move back and forth, and small work skips stages.
+
+## 2. From idea to change
+
+1. **Idea:** an OKF doc in `knowledge/ideas/`. Backlog.md drafts are never used.
+2. **Requirements:** grilling (design-tree interview) with domain-modeling, which keeps `GLOSSARY.md` and decisions up to date as terms settle.
+3. **Promotion:** an accepted idea becomes an OpenSpec change. Its `proposal.md` uses to-spec's sections: problem, solution, user stories, implementation decisions, testing decisions (including the agreed testing seams), out of scope. For a new product, promotion creates the repo first.
+4. **Slicing:** the change is split into **vertical slices** (to-tickets), each one small end-to-end Backlog.md task, linked with native dependencies and labelled with the change name.
+5. **Build and test:** implement builds the slices it is given, taken from the frontier (`backlog task list --ready`), with tdd at the agreed seams; code-review checks the work against the repo's standards and against the OpenSpec change.
+6. **Release:** archiving the change merges its deltas into the living specs.
+
+**Fast lane:** a change that does not change any requirement (a fix that restores specified behaviour, a refactor, a dependency bump) gets one task and no OpenSpec change. Size does not matter; the test is "does it change a requirement?".
+
+## 3. Big efforts: maps
+
+An effort too big for one change gets a **map** (wayfinder): a Backlog.md parent task labelled `map`, holding the destination, decisions so far, what is not yet specified, and what is out of scope. Under it, **decision tasks** are child tasks, each typed by label (`research`, `prototype`, `grilling`, `task`) and marked for an agent or a human. Dependencies between them are native, so the frontier is:
+
+```sh
+backlog task list --parent <map-id> --ready --plain
+```
+
+A decision task is claimed by setting its assignee.
+
+## 4. Labels
+
+Statuses stay Backlog.md's defaults: `To Do`, `In Progress`, `Done`. Everything else is a label.
+
+| Label | Meaning | Where used |
+|---|---|---|
+| `ready-for-agent` | Specified well enough for an agent to finish alone | everywhere |
+| `ready-for-human` | Needs a person (judgement, access, sign-off) | everywhere |
+| `needs-triage` | New, not yet looked at | only where Backlog.md is the system of record |
+| `needs-info` | Waiting on an answer (see §5) | only where Backlog.md is the system of record |
+| `wontfix` | Rejected; set just before archiving | only where Backlog.md is the system of record |
+| `map` | A map (§3) | everywhere |
+| `<change-name>` | Slice of that OpenSpec change | everywhere |
+
+Backlog.md is the system of record at `full`, in personal workspaces and in the toolkit itself. Where a team's issue tracker owns status, its own triage is read through the bridge, and only `ready-for-agent` / `ready-for-human` go on the working copy.
+
+## 5. Questions
+
+Each kind of question has exactly one home:
+
+| Question | Where |
+|---|---|
+| About one task | A task comment starting `Q:`, plus the `needs-info` label. The answer is a reply comment starting `A:`, and the label comes off. Anything lasting moves into the task description or a decision. |
+| Inside a big effort | A decision task under its map (§3). |
+| To people outside the workspace | A questionnaire (to-questionnaire format) sent through their channel. An OKF `question` doc tracks it privately, with `resource` linking what was sent. |
+
+## 6. Decisions
+
+Recorded with `backlog decision create` in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Only for choices that are hard to reverse, surprising without context, and the result of a real trade-off. Decisions about a shared repo are also published through its team's channel.
+
+## 7. Pull requests
+
+Every PR description comes from the pr skill: summary, before and after evidence, and merge danger (one- or two-way door, blast radius). It ends with the repo's AI disclosure: by default a one-line note, overridden by `ai_disclosure` in the repo doc. At `none`, a PR never links or quotes the private spec.
+
+## 8. Skills the factory adds
+
+Only where nothing upstream fits. Each calls the `factory` command for the actual change (see [distribution.md](distribution.md) §6).
+
+- **`factory`:** the front door; names the next command to type.
+- **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma.
+- **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
+- **`factory-promote`:** idea to OpenSpec change (with to-spec's sections), creating the repo for a new product.
+- **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.
+
+## 9. What you type
+
+The same in every AI tool; adapters only note syntax. A person starts each flow; agents work inside it.
+
+| When | You type | What happens |
+|---|---|---|
+| Setting up a machine | `factory install`, then `factory doctor` (terminal) | Pinned tools installed; stores registered |
+| Starting a workspace | `factory init` (terminal) | `factory.yml`, `knowledge/`, `backlog/` created |
+| Not sure what's next | `/factory` | Where you are, and the next command |
+| A new repo to work on | `/factory-register` | Asks about team and footprint, then registers it |
+| Shaping an idea | `/grill-with-docs` | Design-tree interview; glossary and decisions updated |
+| Accepting an idea | `/factory-promote` | OpenSpec change written; repo created if new |
+| Splitting a change | `/to-tickets` | Vertical slices as Backlog.md tasks with dependencies |
+| An effort too big for one change | `/wayfinder` | Map and decision tasks |
+| Building | `/implement` with the slices `/factory` names | Builds them; TDD and review run inside it |
+| Incoming reports | `/triage` | Labels per §4 |
+| Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
+| Releasing a change | `openspec archive <change>` (terminal) | Deltas merged into the living specs |
+| Team opts in further | `/factory-footprint` | Folders moved, one key changed |
+| Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
