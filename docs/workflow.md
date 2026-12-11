@@ -14,6 +14,8 @@ Where files live is in [conventions.md](conventions.md). This doc covers how wor
 
 Ideation, requirements, research, design, build, test, release, operate. A stage is a **label** for what kind of work something is, not a gate: work can move back and forth, and small work skips stages.
 
+**Tasks first.** Whatever the stage, its tasks are created in Backlog.md, with dependencies, before any of its work starts; tasks found mid-work go on the board before they are done. This applies to the factory's own work too. See decision-4.
+
 ## 2. From idea to change
 
 1. **Idea:** an OKF doc in `knowledge/ideas/`. Backlog.md drafts are never used.
