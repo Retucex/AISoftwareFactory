@@ -75,6 +75,8 @@ stores:                 # OpenSpec stores to register on each machine
 > [!question] Guess
 > A store from another workspace (a team or org store referenced as read-only context) has no fixed path: each teammate clones it somewhere. For now it is listed with an absolute path, which only works on one machine. A per-machine override, or `doctor` cloning referenced workspaces to a known place, is still open.
 
+`factory index` checks a workspace's knowledge docs and rebuilds `knowledge/index.md`; the rules it applies are in [conventions.md](conventions.md) §4.
+
 ## 4. Upgrades
 
 Upgrading means bumping the toolkit version in a workspace's `factory.yml`. `doctor` then installs the matching pins, and each release's notes list any migration the workspace needs. A workspace never upgrades silently.

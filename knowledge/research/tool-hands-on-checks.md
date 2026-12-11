@@ -1,7 +1,7 @@
 ---
 type: research
 title: Hands-on checks of Backlog.md, OpenSpec stores and groma
-description: What the installed CLIs actually do for zero-footprint workspaces, maps, frontier queries, questions and architecture bundles.
+description: What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps.
 status: draft
 stage: research
 tags: [backlog-md, openspec, groma, footprint, verification]
