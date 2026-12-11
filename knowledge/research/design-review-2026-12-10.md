@@ -1,7 +1,7 @@
 ---
 type: research
 title: Design review decisions and tool facts (2026-12-10)
-description: The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them. Not yet applied to the docs.
+description: The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them.
 status: draft
 stage: design
 tags: [decisions, openspec, backlog-md, grilling]

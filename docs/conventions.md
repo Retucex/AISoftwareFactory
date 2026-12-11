@@ -55,7 +55,7 @@ workspace/
   factory.yml         kind (personal, team, org), toolkit version, own store id, referenced stores
   GLOSSARY.md         the workspace's own terms
   knowledge/
-    index.md          rebuilt by tools/, never by hand
+    index.md          rebuilt by `factory index`, never by hand
     ideas/  research/  questions/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
@@ -166,6 +166,8 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | repo | What it is, Owner and contacts, How to get context |
 
 Templates are in `templates/`.
+
+`factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI.
 
 ## 5. Boards
 
