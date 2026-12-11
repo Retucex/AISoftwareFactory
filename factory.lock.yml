@@ -1,0 +1,32 @@
+# Factory lockfile: every pinned dependency of this toolkit release.
+# Read by tools/factory (POSIX shell), so keep to this flat shape:
+# top-level `key: value` lines, and list items that start with `- name:`
+# followed by indented `key: value` lines. No nesting deeper than that.
+# See docs/distribution.md.
+
+toolkit: 0.1.0
+node: 22.20.0          # minimum; OpenSpec 2.3.0 needs >=22.20.0
+
+packages:              # npm packages, installed into the per-user factory folder
+  - name: backlog
+    npm: backlog.md
+    version: 1.57.4
+    bin: backlog
+    required: true
+  - name: openspec
+    npm: "@fission-ai/openspec"
+    version: 2.3.0
+    bin: openspec
+    required: true
+  - name: groma
+    npm: groma.md
+    version: 0.8.0
+    bin: groma
+    required: false    # optional until its trial passes
+
+skills:                # git repos, checked out at an exact commit
+  - name: mattpocock-skills
+    git: https://github.com/mattpocock/skills
+    tag: v1.3.1
+    sha: 24fe0ef7737efae15c87225755e9f6f5965e4888
+    required: true

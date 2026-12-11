@@ -12,7 +12,7 @@ The factory is a distribution, much like a Linux distribution: it ships its own 
 
 ## 1. What it pins
 
-A lockfile in the toolkit (YAML) lists every dependency at an exact version:
+The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, holds the toolkit version, the minimum Node version, and every dependency at an exact version. It uses a flat YAML subset so a POSIX shell script can read it without a YAML library.
 
 | Dependency | Pinned by | Required |
 |---|---|---|
@@ -21,20 +21,59 @@ A lockfile in the toolkit (YAML) lists every dependency at an exact version:
 | OpenSpec CLI | npm version | yes |
 | groma.md CLI | npm version | optional until its trial passes |
 
-Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
+Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
 
 ## 2. Install
 
 - One install command per adapter. The shared part is a small POSIX shell script that reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
+- The shared part is [`tools/factory/factory`](../tools/factory/factory). From a toolkit checkout:
+
+  ```sh
+  tools/factory/factory install            # --skip-optional leaves out groma
+  eval "$(~/.local/share/factory/<version>/bin/factory env)"
+  factory doctor
+  ```
+
+- A release folder is `${XDG_DATA_HOME:-~/.local/share}/factory/<toolkit version>/` (override with `FACTORY_HOME`):
+
+  ```text
+  <version>/
+    bin/        factory, backlog, openspec, groma (links)
+    npm/        the pinned npm packages
+    skills/     each skills repo, checked out at its pinned sha
+    toolkit/    a copy of the lockfile and tools/factory, so the release keeps
+                working when the toolkit checkout moves on
+  ```
+
+- Running `install` again skips what is already at its pin. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv).
+
+> [!question] Guess
+> npm packages are pinned exactly, but their own dependencies are not locked. Shipping an npm lockfile per release would make installs fully reproducible; not done yet.
 
 ## 3. `doctor`
 
-`doctor` checks the machine against the workspace's `factory.yml`:
+`doctor` checks the machine against the workspace's `factory.yml` (found in the current folder or above it, or given with `--workspace`):
 
-- reports anything missing or out of date and offers to fix it, asking before any global install;
+- reports anything missing or out of date and offers to fix it; it never installs globally;
 - registers every OpenSpec store the workspace lists (registration is per machine);
-- reports groma as missing without failing.
+- reports groma as missing without failing;
+- stops with a clear message when the workspace asks for another toolkit version.
+
+It asks before each fix. `--yes` fixes without asking, `--check` only reports (for CI), and without a terminal it only reports. It exits non-zero while a problem remains.
+
+`factory.yml` in the workspace root:
+
+```yaml
+kind: team              # personal, team or org
+toolkit: 0.1.0          # toolkit release this workspace uses
+stores:                 # OpenSpec stores to register on each machine
+  - id: billing-api
+    path: targets/billing-api     # relative to the workspace, or absolute
+```
+
+> [!question] Guess
+> A store from another workspace (a team or org store referenced as read-only context) has no fixed path: each teammate clones it somewhere. For now it is listed with an absolute path, which only works on one machine. A per-machine override, or `doctor` cloning referenced workspaces to a known place, is still open.
 
 ## 4. Upgrades
 
