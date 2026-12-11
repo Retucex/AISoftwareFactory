@@ -1,0 +1,4 @@
+# Workspace settings. Checked by `factory doctor`; see docs/distribution.md.
+kind: personal          # personal, team or org
+toolkit: 0.1.0          # toolkit release this workspace uses; bump it to upgrade
+stores: []              # OpenSpec stores to register on each machine: - id: <id> / path: <folder>

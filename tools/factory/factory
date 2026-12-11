@@ -1,0 +1,388 @@
+#!/bin/sh
+# factory: machine operations for the AI Software Factory.
+# POSIX shell. Needs node, npm and git. See docs/distribution.md.
+#
+#   factory install [--skip-optional]   install this release's pinned tools
+#   factory doctor [--yes|--check] [--workspace DIR]
+#                                       check this machine against a workspace
+#   factory env                         print shell lines that put the tools on PATH
+#   factory version                     print the toolkit version
+set -u
+
+# ---------------------------------------------------------------- locations
+
+# Resolve this script through symlinks, so <release>/bin/factory finds its files.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname "$self")/$link ;;
+  esac
+done
+TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
+LOCK="$TOOLKIT_DIR/factory.lock.yml"
+FACTORY_HOME=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}
+
+# ---------------------------------------------------------------- output
+
+say() { printf '%s\n' "$*"; }
+ok() { printf '  ok    %s\n' "$*"; }
+warn() { printf '  warn  %s\n' "$*"; }
+bad() { printf '  FAIL  %s\n' "$*"; }
+die() { printf 'factory: %s\n' "$*" >&2; exit 1; }
+
+# ---------------------------------------------------------------- YAML subset
+# The lockfile and factory.yml use a flat subset: top-level `key: value`, and
+# lists whose items start with `- <first key>: value` followed by indented
+# `key: value` lines. Comments and quotes are stripped.
+
+# yml_get FILE KEY: print a top-level scalar.
+yml_get() {
+  awk -v want="$2" '
+    { sub(/[ \t]+#.*$/, ""); sub(/^#.*$/, "") }
+    /^[A-Za-z_][A-Za-z0-9_]*:/ {
+      k = $0; sub(/:.*/, "", k)
+      v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^["\047]|["\047]$/, "", v)
+      if (k == want) { print v; exit }
+    }' "$1"
+}
+
+# yml_items FILE SECTION FIELD...: one tab-separated line per list item,
+# fields in the order asked, "-" for a missing field.
+yml_items() {
+  file=$1 section=$2
+  shift 2
+  awk -v section="$section" -v fields="$*" '
+    BEGIN { n = split(fields, f, " ") }
+    function flush(   i, line) {
+      if (!have) return
+      line = ""
+      for (i = 1; i <= n; i++) line = line (i > 1 ? "\t" : "") ((f[i] in item) ? item[f[i]] : "-")
+      print line
+      have = 0; split("", item)
+    }
+    { sub(/[ \t]+#.*$/, ""); sub(/^[ \t]*#.*$/, "") }
+    /^[^ \t-]/ { flush(); cur = $0; sub(/:.*/, "", cur); next }
+    cur != section { next }
+    /^[ \t]*- / { flush(); have = 1; sub(/^[ \t]*- /, "") }
+    have && /^[ \t]*[A-Za-z_][A-Za-z0-9_]*:/ {
+      k = $0; sub(/^[ \t]*/, "", k); sub(/:.*/, "", k)
+      v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^["\047]|["\047]$/, "", v)
+      item[k] = v
+    }
+    END { flush() }' "$file"
+}
+
+# ---------------------------------------------------------------- helpers
+
+[ -f "$LOCK" ] || die "lockfile not found: $LOCK"
+TOOLKIT_VERSION=$(yml_get "$LOCK" toolkit)
+NODE_MIN=$(yml_get "$LOCK" node)
+[ -n "$TOOLKIT_VERSION" ] || die "lockfile has no toolkit version: $LOCK"
+
+release_dir() { printf '%s/%s' "$FACTORY_HOME" "${1:-$TOOLKIT_VERSION}"; }
+REL=$(release_dir)
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# version_ge A B: true when version A >= B (numeric dotted).
+version_ge() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    na = split(a, x, "."); nb = split(b, y, ".")
+    for (i = 1; i <= (na > nb ? na : nb); i++) {
+      if ((x[i] + 0) > (y[i] + 0)) exit 0
+      if ((x[i] + 0) < (y[i] + 0)) exit 1
+    }
+    exit 0 }'
+}
+
+# installed_version NPM_NAME: version in this release's npm folder, or empty.
+installed_version() {
+  pkg="$REL/npm/node_modules/$1/package.json"
+  [ -f "$pkg" ] || return 0
+  node -e 'process.stdout.write(require(process.argv[1]).version || "")' "$pkg" 2>/dev/null
+}
+
+# skill_sha NAME: commit checked out for a skills repo, or empty.
+skill_sha() {
+  [ -d "$REL/skills/$1/.git" ] || return 0
+  git -C "$REL/skills/$1" rev-parse HEAD 2>/dev/null
+}
+
+check_prereqs() {
+  fails=0
+  if have node; then
+    nv=$(node -p process.versions.node)
+    if version_ge "$nv" "$NODE_MIN"; then ok "node $nv"
+    else bad "node $nv is older than $NODE_MIN"; fails=1; fi
+  else bad "node not found (need $NODE_MIN or newer)"; fails=1; fi
+  if have npm; then ok "npm $(npm -v)"; else bad "npm not found"; fails=1; fi
+  if have git; then ok "git found"; else bad "git not found"; fails=1; fi
+  return $fails
+}
+
+# ---------------------------------------------------------------- install
+
+cmd_install() {
+  skip_optional=0
+  for a in "$@"; do
+    case $a in
+      --skip-optional) skip_optional=1 ;;
+      *) die "install: unknown option $a" ;;
+    esac
+  done
+
+  say "Installing toolkit $TOOLKIT_VERSION into $REL"
+  check_prereqs || die "install: missing prerequisites"
+  mkdir -p "$REL/npm" "$REL/skills" "$REL/bin" || die "cannot create $REL"
+
+  # A self-contained copy of the toolkit's own files, so this release keeps
+  # working when the toolkit checkout moves to another version.
+  if [ "$TOOLKIT_DIR" != "$REL/toolkit" ]; then
+    rm -rf "$REL/toolkit.new"
+    mkdir -p "$REL/toolkit.new/tools"
+    cp "$LOCK" "$REL/toolkit.new/" &&
+      cp -R "$TOOLKIT_DIR/tools/factory" "$REL/toolkit.new/tools/" || die "cannot copy toolkit files"
+    rm -rf "$REL/toolkit" && mv "$REL/toolkit.new" "$REL/toolkit"
+  fi
+
+  [ -f "$REL/npm/package.json" ] ||
+    printf '{ "private": true, "description": "factory %s pinned tools" }\n' "$TOOLKIT_VERSION" >"$REL/npm/package.json"
+
+  fails=0
+  tab=$(printf '\t')
+  items=$(yml_items "$LOCK" packages name npm version bin required)
+  while IFS=$tab read -r name npm version bin required; do
+    [ -n "$name" ] || continue
+    if [ "$required" != true ] && [ $skip_optional = 1 ]; then
+      say "  skip  $name (optional)"; continue
+    fi
+    if [ "$(installed_version "$npm")" = "$version" ]; then
+      ok "$name $version already installed"
+    elif npm install --prefix "$REL/npm" --no-fund --no-audit --save-exact --loglevel=error "$npm@$version" >/dev/null; then
+      ok "$name $version"
+    elif [ "$required" = true ]; then
+      bad "$name $version: npm install failed"; fails=1; continue
+    else
+      warn "$name $version (optional): npm install failed"; continue
+    fi
+    ln -sf "$REL/npm/node_modules/.bin/$bin" "$REL/bin/$bin"
+  done <<EOF
+$items
+EOF
+
+  items=$(yml_items "$LOCK" skills name git sha required)
+  while IFS=$tab read -r name url sha required; do
+    [ -n "$name" ] || continue
+    if [ "$(skill_sha "$name")" = "$sha" ]; then
+      ok "$name ${sha%"${sha#???????}"} already checked out"; continue
+    fi
+    tmp="$REL/skills/.$name.tmp"
+    rm -rf "$tmp"
+    if git init -q "$tmp" &&
+      git -C "$tmp" fetch -q --depth 1 "$url" "$sha" &&
+      git -C "$tmp" -c advice.detachedHead=false checkout -q FETCH_HEAD &&
+      [ "$(git -C "$tmp" rev-parse HEAD)" = "$sha" ]; then
+      rm -rf "${REL:?}/skills/$name" && mv "$tmp" "$REL/skills/$name"
+      ok "$name ${sha%"${sha#???????}"}"
+    else
+      rm -rf "$tmp"
+      if [ "$required" = true ]; then bad "$name: cannot fetch $sha from $url"; fails=1
+      else warn "$name (optional): cannot fetch $sha from $url"; fi
+    fi
+  done <<EOF
+$items
+EOF
+
+  ln -sf "$REL/toolkit/tools/factory/factory" "$REL/bin/factory"
+
+  if [ $fails = 0 ]; then
+    say ""
+    say "Done. Put the tools on PATH in this shell with:"
+    say "  eval \"\$($REL/bin/factory env)\""
+    say "Then run: factory doctor"
+  fi
+  return $fails
+}
+
+# ---------------------------------------------------------------- doctor
+
+# find_workspace DIR: nearest folder at or above DIR holding factory.yml.
+find_workspace() {
+  d=$(cd "$1" && pwd -P) || return 1
+  while :; do
+    [ -f "$d/factory.yml" ] && { printf '%s' "$d"; return 0; }
+    [ "$d" = / ] && return 1
+    d=$(dirname "$d")
+  done
+}
+
+# confirm QUESTION: ask before a fix. --yes says yes, --check and no terminal say no.
+confirm() {
+  case $mode in
+    yes) return 0 ;;
+    check) return 1 ;;
+  esac
+  [ -t 0 ] || return 1
+  printf '        %s [y/N] ' "$1"
+  read -r answer || return 1
+  case $answer in y | Y | yes) return 0 ;; *) return 1 ;; esac
+}
+
+cmd_doctor() {
+  mode=ask workspace=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --yes) mode=yes ;;
+      --check) mode=check ;;
+      --workspace) shift; workspace=${1:-} ;;
+      *) die "doctor: unknown option $1" ;;
+    esac
+    shift
+  done
+
+  problems=0
+  tab=$(printf '\t')
+
+  say "Prerequisites"
+  check_prereqs || problems=1
+
+  say "Workspace"
+  if [ -n "$workspace" ]; then
+    [ -f "$workspace/factory.yml" ] || die "doctor: no factory.yml in $workspace"
+    workspace=$(cd "$workspace" && pwd -P)
+  else
+    workspace=$(find_workspace .) || workspace=
+  fi
+  if [ -z "$workspace" ]; then
+    warn "no factory.yml here or above; checking tools only"
+  else
+    ok "$workspace/factory.yml"
+    kind=$(yml_get "$workspace/factory.yml" kind)
+    case $kind in
+      personal | team | org) ok "kind: $kind" ;;
+      *) bad "kind must be personal, team or org (found '${kind}')"; problems=1 ;;
+    esac
+    wanted=$(yml_get "$workspace/factory.yml" toolkit)
+    if [ -z "$wanted" ]; then
+      bad "factory.yml has no toolkit version"; problems=1
+    elif [ "$wanted" != "$TOOLKIT_VERSION" ]; then
+      bad "workspace wants toolkit $wanted; this factory is $TOOLKIT_VERSION"
+      if [ -x "$(release_dir "$wanted")/bin/factory" ]; then
+        say "        run: $(release_dir "$wanted")/bin/factory doctor"
+      else
+        say "        install toolkit $wanted, or change 'toolkit:' in factory.yml to upgrade"
+      fi
+      return 1
+    else
+      ok "toolkit $TOOLKIT_VERSION"
+    fi
+  fi
+
+  say "Pinned tools ($REL)"
+  missing=0
+  items=$(yml_items "$LOCK" packages name npm version bin required)
+  while IFS=$tab read -r name npm version bin required; do
+    [ -n "$name" ] || continue
+    got=$(installed_version "$npm")
+    if [ "$got" = "$version" ] && [ -x "$REL/bin/$bin" ]; then ok "$name $version"
+    elif [ "$required" != true ]; then warn "$name $version (optional) ${got:+found $got}${got:-missing}"
+    else bad "$name $version ${got:+found $got}${got:-missing}"; missing=1; fi
+  done <<EOF
+$items
+EOF
+  items=$(yml_items "$LOCK" skills name sha required)
+  while IFS=$tab read -r name sha required; do
+    [ -n "$name" ] || continue
+    got=$(skill_sha "$name")
+    short=${sha%"${sha#???????}"}
+    if [ "$got" = "$sha" ]; then ok "$name $short"
+    elif [ "$required" != true ]; then warn "$name $short (optional) missing"
+    else bad "$name $short ${got:+found ${got%"${got#???????}"}}${got:-missing}"; missing=1; fi
+  done <<EOF
+$items
+EOF
+  if [ $missing = 1 ]; then
+    if confirm "Install the missing tools into $REL? (nothing global)"; then
+      cmd_install || problems=1
+    else
+      say "        fix: $TOOLKIT_DIR/tools/factory/factory install"; problems=1
+    fi
+  fi
+
+  if [ -n "$workspace" ]; then
+    stores=$(yml_items "$workspace/factory.yml" stores id path)
+    if [ -n "$stores" ]; then
+      say "OpenSpec stores"
+      doctor_stores "$stores" || problems=1
+    fi
+  fi
+
+  say ""
+  if [ $problems = 0 ]; then say "All good."; else say "Problems found."; fi
+  return $problems
+}
+
+# doctor_stores ITEMS: register each listed store on this machine.
+doctor_stores() {
+  openspec="$REL/bin/openspec"
+  if [ ! -x "$openspec" ]; then
+    bad "openspec not installed; cannot check stores"; return 1
+  fi
+  registered=$("$openspec" store list --json 2>/dev/null | node -e '
+    let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+      try { for (const x of JSON.parse(s).stores || []) console.log(x.id + "\t" + x.root) } catch {}
+    })')
+  fails=0
+  while IFS=$tab read -r id path; do
+    [ -n "$id" ] || continue
+    case $path in -) bad "store $id has no path"; fails=1; continue ;; /*) ;; *) path=$workspace/$path ;; esac
+    if [ ! -d "$path" ]; then bad "store $id: folder not found: $path"; fails=1; continue; fi
+    path=$(cd "$path" && pwd -P)
+    root=$(printf '%s\n' "$registered" | awk -F '\t' -v id="$id" '$1 == id { print $2; exit }')
+    if [ -n "$root" ] && [ "$(cd "$root" 2>/dev/null && pwd -P)" = "$path" ]; then
+      ok "$id registered"
+    elif [ -n "$root" ]; then
+      bad "$id is registered at $root, not $path"
+      say "        fix: openspec store unregister $id, then run doctor again"; fails=1
+    elif confirm "Register OpenSpec store $id at $path on this machine?"; then
+      if out=$("$openspec" store register "$path" --id "$id" --yes 2>&1); then ok "$id registered"
+      else
+        bad "$id: openspec store register failed"
+        printf '%s\n' "$out" | grep -E '^(Error|Fix):' | sed 's/^/        /'
+        fails=1
+      fi
+    else
+      bad "$id not registered"
+      say "        fix: openspec store register $path --id $id"; fails=1
+    fi
+  done <<EOF
+$1
+EOF
+  return $fails
+}
+
+# ---------------------------------------------------------------- env, main
+
+cmd_env() {
+  printf 'export FACTORY_RELEASE="%s"\n' "$REL"
+  printf 'export PATH="%s/bin:$PATH"\n' "$REL"
+}
+
+usage() {
+  sed -n '3,10s/^# \{0,1\}//p' "$self"
+}
+
+cmd=${1:-help}
+[ $# -gt 0 ] && shift
+case $cmd in
+  install) cmd_install "$@" ;;
+  doctor) cmd_doctor "$@" ;;
+  env) cmd_env ;;
+  version | --version) say "$TOOLKIT_VERSION" ;;
+  help | -h | --help) usage ;;
+  upgrade | init | register | footprint | index)
+    die "$cmd is planned but not built yet (see docs/distribution.md §6)" ;;
+  *) usage >&2; exit 2 ;;
+esac
