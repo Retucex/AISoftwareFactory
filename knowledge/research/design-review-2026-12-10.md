@@ -115,6 +115,7 @@ A summary of the planned doc edits, branch first and never `main`, was shown to 
 - **Questions on a task (replaces `backlog task ask` in round 3, triage and question-doc decisions):** a task comment starting `Q:` plus the `needs-info` label; the answer is a reply comment starting `A:`, which removes the label; anything lasting moves into the description or a decision.
 - **groma at `none`:** register-repo symlinks `.groma` to `targets/<repo>/groma`, lists it in `.git/info/exclude`, runs `groma init`, deletes the `AGENTS.md` it wrote; if the repo already tracks `AGENTS.md`, it skips groma and says why. Ask upstream for an outside-repo path.
 - **Store registration:** `doctor` registers every store listed in `factory.yml` on each machine.
+- **Invocation:** two ways in: the `factory` command for machine operations, skills for thinking work that then call `factory`. `/factory` is the front door: it names the next command and defers to `ask-matt` for upstream flows. Upstream orchestrators stay user-only, so a person starts each flow and agents work inside it. Factory skills are `SKILL.md`, named `factory-<verb>`, with upstream's two-flag pattern. One usage table in `docs/workflow.md`; adapters only add syntax notes.
 
 ### Tool facts
 
@@ -163,4 +164,4 @@ A summary of the planned doc edits, branch first and never `main`, was shown to 
 
 ## Recommendation
 
-Applied on 2026-12-10 (branch `design/apply-review-decisions`) to the README, [conventions](../../docs/conventions.md), [workflow](../../docs/workflow.md), [distribution](../../docs/distribution.md) and `CLAUDE.md`. ADRs are in `backlog/decisions/`; follow-up work is in `backlog/tasks/`. Still open: how the factory is invoked across AI tools (TASK-4).
+Applied on 2026-12-10 (branch `design/apply-review-decisions`) to the README, [conventions](../../docs/conventions.md), [workflow](../../docs/workflow.md), [distribution](../../docs/distribution.md) and `CLAUDE.md`. ADRs are in `backlog/decisions/`; follow-up work is in `backlog/tasks/`. Invocation was settled the same day (TASK-4).

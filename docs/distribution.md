@@ -47,5 +47,15 @@ Skills read their config through a pointer in the agent's context, never through
 > [!question] Guess
 > Claude Code adapter: start sessions in the workspace with the product repo added as a working directory, so the workspace `CLAUDE.md` loads and points at `targets/<repo>/agents/`. Not yet tested live.
 
-> [!question] Guess
-> Open: how people invoke the factory, and how that stays the same across AI tools. Proposal under discussion with the owner; see the [design review](../knowledge/research/design-review-2026-12-10.md).
+## 6. How the factory is invoked
+
+Two ways in, split by kind of work, the same with every AI tool:
+
+- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `footprint`, `index`.
+- **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person, then call `factory` for the actual change.
+
+**`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For upstream flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.
+
+**A person starts each flow.** The upstream orchestrators (`to-tickets`, `wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way: they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
+
+**Same names everywhere.** Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.

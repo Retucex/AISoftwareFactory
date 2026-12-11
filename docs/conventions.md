@@ -181,4 +181,3 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 ## 7. Open questions
 
 1. **groma.md.** Trial agreed; scanning a real repo is still to do (see [org architecture](../knowledge/research/org-architecture.md) §6).
-2. **How the factory is invoked** across AI tools: see [distribution.md](distribution.md) §5.

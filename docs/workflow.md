@@ -20,7 +20,7 @@ Ideation, requirements, research, design, build, test, release, operate. A stage
 2. **Requirements:** grilling (design-tree interview) with domain-modeling, which keeps `GLOSSARY.md` and decisions up to date as terms settle.
 3. **Promotion:** an accepted idea becomes an OpenSpec change. Its `proposal.md` uses to-spec's sections: problem, solution, user stories, implementation decisions, testing decisions (including the agreed testing seams), out of scope. For a new product, promotion creates the repo first.
 4. **Slicing:** the change is split into **vertical slices** (to-tickets), each one small end-to-end Backlog.md task, linked with native dependencies and labelled with the change name.
-5. **Build and test:** implement and tdd pick slices from the frontier (`backlog task list --ready`); code-review checks the work against the repo's standards and against the OpenSpec change.
+5. **Build and test:** implement builds the slices it is given, taken from the frontier (`backlog task list --ready`), with tdd at the agreed seams; code-review checks the work against the repo's standards and against the OpenSpec change.
 6. **Release:** archiving the change merges its deltas into the living specs.
 
 **Fast lane:** a change that does not change any requirement (a fix that restores specified behaviour, a refactor, a dependency bump) gets one task and no OpenSpec change. Size does not matter; the test is "does it change a requirement?".
@@ -71,9 +71,31 @@ Every PR description comes from the pr skill: summary, before and after evidence
 
 ## 8. Skills the factory adds
 
-Only where nothing upstream fits:
+Only where nothing upstream fits. Each calls the `factory` command for the actual change (see [distribution.md](distribution.md) §6).
 
-- **register-repo:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma.
-- **change-footprint:** move a repo between `none`, `specs` and `full`.
-- **promote-idea:** idea to OpenSpec change, creating the repo for a new product.
-- **landscape:** aggregate repo maps into the team or org `architecture/`.
+- **`factory`:** the front door; names the next command to type.
+- **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma.
+- **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
+- **`factory-promote`:** idea to OpenSpec change (with to-spec's sections), creating the repo for a new product.
+- **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.
+
+## 9. What you type
+
+The same in every AI tool; adapters only note syntax. A person starts each flow; agents work inside it.
+
+| When | You type | What happens |
+|---|---|---|
+| Setting up a machine | `factory install`, then `factory doctor` (terminal) | Pinned tools installed; stores registered |
+| Starting a workspace | `factory init` (terminal) | `factory.yml`, `knowledge/`, `backlog/` created |
+| Not sure what's next | `/factory` | Where you are, and the next command |
+| A new repo to work on | `/factory-register` | Asks about team and footprint, then registers it |
+| Shaping an idea | `/grill-with-docs` | Design-tree interview; glossary and decisions updated |
+| Accepting an idea | `/factory-promote` | OpenSpec change written; repo created if new |
+| Splitting a change | `/to-tickets` | Vertical slices as Backlog.md tasks with dependencies |
+| An effort too big for one change | `/wayfinder` | Map and decision tasks |
+| Building | `/implement` with the slices `/factory` names | Builds them; TDD and review run inside it |
+| Incoming reports | `/triage` | Labels per §4 |
+| Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
+| Releasing a change | `openspec archive <change>` (terminal) | Deltas merged into the living specs |
+| Team opts in further | `/factory-footprint` | Folders moved, one key changed |
+| Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
