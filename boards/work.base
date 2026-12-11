@@ -1,5 +1,5 @@
 # Obsidian Bases view. Backlog.md and factory frontmatter are the source of truth; this is only a view.
-# Guess: assumes Backlog.md tasks carry `status` and `priority` keys; verify on a real project.
+# Verified 2026-12-10 on Backlog.md 1.57.4: tasks carry `status` (To Do, In Progress, Done) and lowercase `priority`.
 filters:
   or:
     - file.inFolder("backlog/tasks")

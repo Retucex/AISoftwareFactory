@@ -8,23 +8,22 @@ tags: [meta, overview]
 
 # AISoftwareFactory
 
-A collection of tools, prompts, skills, subagents and conventions that take a piece of software through its whole lifecycle with AI agents doing most of the work and humans steering.
+A distribution that takes a piece of software through its whole lifecycle with AI agents doing most of the work and humans steering. It assembles proven tools ([OpenSpec](https://github.com/Fission-AI/OpenSpec), [Backlog.md](https://github.com/MrLesk/Backlog.md), the [Matt Pocock skills](https://github.com/mattpocock/skills), [groma.md](https://github.com/MrLesk/groma.md)), pins and installs them, and fills the gaps between them: workspaces outside the code, gradual adoption, living specs, and multi-repo landscapes. See [docs/distribution.md](docs/distribution.md).
 
 ## Lifecycle
 
-The factory covers every stage, from first idea to long-term upkeep:
+The factory covers every stage, from first idea to long-term upkeep. Stages are labels for what kind of work something is, not gates that must happen in order:
 
 1. **Ideation**: capture and shape raw ideas.
 2. **Requirements**: turn an idea into clear, testable requirements.
 3. **Research**: investigate options, prior art, libraries and risks.
 4. **Design**: decide architecture and record decisions.
-5. **Implementation**: write the code.
-6. **Testing**: verify behaviour against the requirements.
-7. **Deployment**: ship it.
-8. **Maintenance**: fix, update and evolve it over time.
+5. **Build**: write the code.
+6. **Test**: verify behaviour against the requirements.
+7. **Release**: ship it.
+8. **Operate**: fix, update and evolve it over time.
 
-> [!question] Guess
-> "Design" is not in the original list of stages. It was added because architecture decisions usually sit between research and implementation. Remove it if you would rather fold it into Research.
+How work moves through them is in [docs/workflow.md](docs/workflow.md).
 
 ## Principles
 
@@ -32,13 +31,13 @@ The factory covers every stage, from first idea to long-term upkeep:
 Nothing in the factory assumes a particular model, vendor, language, framework or infrastructure. Prompts and skills describe *what* to do; stack-specific details live in small, swappable adapters.
 
 ### 2. Markdown files are king
-Every artifact the factory produces (ideas, requirements, research notes, questions, decisions, plans, status) is a plain `.md` file. Humans and agents communicate through these files, not through chat logs. The repo should open cleanly as an [Obsidian](https://obsidian.md) vault: wiki-links, callouts and tags are welcome.
+Every artifact the factory produces (ideas, requirements, research notes, questions, decisions, plans, status) is a plain `.md` file. Humans and agents communicate through these files, not through chat logs. The repo should open cleanly as an [Obsidian](https://obsidian.md) vault: callouts and tags are welcome; links are relative markdown links, never wiki-links, so they also work on Git hosts.
 
 ### 3. Frontmatter for cheap sorting and filtering
 Every markdown artifact starts with YAML frontmatter (type, status, dates, tags, links). Agents and tools can then find, sort and filter files by reading only the frontmatter, without loading whole documents into context.
 
 ### 4. Kanban boards for progress
-Work items move across kanban-style boards (for example `backlog → in progress → review → done`). Boards are markdown too, so they render in Obsidian and stay diff-friendly in git.
+Work items move across a kanban board (`To Do → In Progress → Done`). Boards are markdown too, so they render in Obsidian and stay diff-friendly in git.
 
 Decided: work items and the board live in [Backlog.md](https://github.com/MrLesk/Backlog.md), specs in [OpenSpec](https://github.com/Fission-AI/OpenSpec), and the factory's own docs use the Open Knowledge Format. See [docs/conventions.md](docs/conventions.md).
 
@@ -53,26 +52,30 @@ Adoption is gradual: one engineer on personal work, then at work while teammates
 
 ## Repository layout
 
-> [!question] Guess
-> This layout is a proposal and nothing below exists yet except the top-level files.
+Toolkit content is in flat folders by kind; each file's `stage` frontmatter says which stage it serves. Folders are created when their first file lands.
 
 ```text
 README.md        This file: goal and principles
 CLAUDE.md        Instructions for AI agents working in this repo
-LICENSE          License (placeholder, to be chosen)
-docs/            Conventions: which tool owns what, OKF frontmatter, file naming
-prompts/         Reusable prompts, grouped by lifecycle stage
-skills/          Agent skills, grouped by lifecycle stage
+GLOSSARY.md      Canonical terms
+LICENSE          Apache-2.0
+docs/            Conventions, workflow, distribution
+skills/          The factory's own agent skills
 agents/          Subagent definitions
-tools/           Scripts and helpers (stack agnostic where possible)
-adapters/        One folder per AI tool (adapters/<tool>/) for tool-specific setup
-templates/       OKF templates for ideas, research and questions
+prompts/         Reusable prompts
+templates/       OKF templates for ideas, research, questions and repos
+tools/           Scripts (index rebuild, frontmatter validation, install, doctor)
+adapters/        One folder per AI tool or stack (adapters/<tool>/)
+bridges/         One folder per team issue tracker or wiki (bridges/<tool>/)
+boards/          Obsidian views over the board
 ```
+
+This repo is also its own workspace (`footprint: full`): its ideas and research are in `knowledge/`, its tasks and decisions in `backlog/`, its specs in `openspec/`. It never holds other projects' work.
 
 ## Status
 
-Early bootstrap. See open questions in this README (marked **Guess**) for decisions still to make.
+Early bootstrap: the design is settled (see [the design review](knowledge/research/design-review-2026-12-10.md)); work is tracked in `backlog/`.
 
 ## License
 
-Not chosen yet. See [LICENSE](LICENSE).
+[Apache-2.0](LICENSE).

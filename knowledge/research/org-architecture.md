@@ -41,7 +41,7 @@ Each layer stores **summaries and links only** for the layer below, never copies
 
 | Type | One per | Key fields | Body |
 |---|---|---|---|
-| `system` | deployable system (usually one repo) | `title`, `description`, `team`, `domain`, `resource` (repo or its `groma/` bundle), `status` (`draft` for planned systems) | Purpose, relationships (`uses` / `used by`, as relative links) |
+| `system` | deployable system (usually one repo) | `title`, `description`, `team`, `domain`, `resource` (repo or its `groma/` bundle), `status` (`planned`, `live`, `retired`) | Purpose, relationships (`uses` / `used by`, as relative links) |
 | `interface` | API, event stream or shared schema between systems | `owner` (system), `consumers` (systems), `kind` (`http`, `event`, `schema`, ...), `resource` (contract file in the owning repo, e.g. an OpenAPI file), `version`, `status` | What it guarantees, change policy |
 | `domain` | business area (org workspace only) | `title`, `description`, `teams` | Systems in it |
 
@@ -61,7 +61,7 @@ An org workspace runs the same script over its team workspaces' `architecture/` 
 ## 5. How the lifecycle uses it
 
 - **Ideation and requirements:** an idea's `repos:` plus the landscape relationships give its blast radius: which systems, interfaces and owning teams are affected. The factory raises `question` docs to those teams, and pulls the relevant org standards from the OpenSpec store.
-- **New product:** the idea adds a `system` doc with `status: draft` to the landscape, plus groma drafts once the repo exists. Planned architecture is visible before code, at every level.
+- **New product:** the idea adds a `system` doc with `status: planned` to the landscape, plus groma drafts once the repo exists. Planned architecture is visible before code, at every level.
 - **Design:** an OpenSpec `design.md` links to the groma elements and `interface` docs it changes; a changed interface automatically lists its consumers to notify.
 - **Build and review:** groma's PR action shows the architecture diff; the aggregator flags any new cross-system relationship that has no `interface` doc.
 - **Governance (later):** a checker compares the landscape against org standards, for example "no direct database access across systems", and opens Backlog.md tasks for violations.
@@ -69,7 +69,7 @@ An org workspace runs the same script over its team workspaces' `architecture/` 
 
 ## 6. Trial plan
 
-1. Run groma on two related repos; record its bundle layout, frontmatter keys and how it represents external dependencies.
+1. Run groma on two related repos; record its bundle layout, frontmatter keys and how it represents external dependencies. *Partly done:* layout, keys, external systems and the outside-repo workaround are in [hands-on checks](tool-hands-on-checks.md); scanning a real repo is still to do.
 2. Hand-write `system` and `interface` docs for those two; check they read well in Obsidian.
 3. Write the aggregator against what step 1 found.
 4. Decide whether `domain` is needed, or whether `team` plus tags is enough.
@@ -77,4 +77,4 @@ An org workspace runs the same script over its team workspaces' `architecture/` 
 ## 7. Open questions
 
 1. Is one org workspace above team workspaces right, or should the org layer be the OpenSpec store alone?
-2. Should interface contracts follow a standard format (OpenAPI, AsyncAPI), or stay format-agnostic with only a link?
+2. ~~Should interface contracts follow a standard format?~~ Decided 2026-12-10: format-agnostic; `resource` links whatever contract exists.
