@@ -28,6 +28,7 @@ Do the tools support what the [design review](design-review-2026-12-10.md) assum
 - **Parent and child tasks** are native: `task create -p TASK-1` gives `TASK-1.1`, `TASK-1.2`. `task list --parent TASK-1` filters by parent.
 - **Dependencies** are native (`--dep`) and checked: an unknown id is refused.
 - **Frontier query** is native: `task list --ready` lists only unblocked tasks. Combined with `--parent` and `--labels` it is wayfinder's frontier. With `--unassigned` or `--assignee`, it supports claims.
+- **`--ready` lists only `To Do` tasks** whose blockers are all `Done`. A blocker that is archived without reaching `Done` (a rejected task) keeps its dependents blocked until it is removed from their `--dep` list. A parent can only be set at creation (`task edit` has no `--parent`). Checked 2026-12-11 while writing the [tracker doc](../../templates/agents/issue-tracker-backlog.md).
 - **References** (`--ref <url>`) hold an issue tracker URL, as the bridges v1 decision needs.
 - **No `task ask`, `answer` or `promote-answer`** in 1.57.4. The earlier research, from the README, was wrong or describes another version. The nearest feature is **comments**: `task edit --comment <text> --comment-author <name>` appends to a `## Comments` block in the task body.
 - **Drafts exist** (`backlog draft`, `task demote`), contrary to the earlier note that they are undefined.
