@@ -25,3 +25,8 @@ desktop.ini
 *.log
 tmp/
 scratch/
+
+# factory CLI build output (tools/factory)
+tools/factory/.build/
+tools/factory/*/bin/
+tools/factory/*/obj/

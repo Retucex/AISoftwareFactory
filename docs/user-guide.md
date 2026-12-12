@@ -21,9 +21,10 @@ This guide is for people who use the factory on their own products. It says what
 
 ## 1. Install the toolkit
 
-Once per machine, from a checkout of this repo:
+Once per machine, from a checkout of this repo (the first line builds the factory binary and needs the .NET SDK, until releases ship prebuilt binaries):
 
 ```sh
+dotnet publish tools/factory/Factory.Cli
 tools/factory/factory install            # --skip-optional leaves out groma
 eval "$(~/.local/share/factory/<version>/bin/factory env)"
 factory doctor

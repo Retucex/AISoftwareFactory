@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/tools/factory/">
+    <Project Path="tools/factory/Factory.Cli/Factory.Cli.csproj" />
+    <Project Path="tools/factory/Factory.Tests/Factory.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The factory CLI. Only the native AOT publish ships (decision-6). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>factory</AssemblyName>
+    <RootNamespace>Factory.Cli</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+    <!-- Report every trim and AOT warning; TreatWarningsAsErrors makes them fail the publish. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <StripSymbols>true</StripSymbols>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- `dotnet publish` writes the binary where the dispatcher looks; -o overrides it. -->
+    <PublishDir>$(MSBuildThisFileDirectory)../.build/</PublishDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Factory.Tests" />
+  </ItemGroup>
+
+</Project>

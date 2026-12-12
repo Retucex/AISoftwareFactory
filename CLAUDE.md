@@ -29,3 +29,11 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 ## Tools
 
 `backlog`, `openspec` and `factory` come from the installed release, not the global `PATH`. Prefix each command with `eval "$(tools/factory/factory env)" &&` (run from the repo root); an agent's shell does not keep env between commands.
+
+### Working on the factory CLI
+
+`tools/factory/factory` is a shell dispatcher: commands in its `ported` list run in the C# native AOT binary (`tools/factory/Factory.Cli`), the rest still run in shell ([decision-6](backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). Working on it needs the .NET SDK (see `TargetFramework` in `tools/factory/Directory.Build.props`) and a C toolchain for AOT.
+
+- Build: `dotnet publish tools/factory/Factory.Cli` writes `tools/factory/.build/factory`, where the dispatcher looks. In a checkout the dispatcher refuses a build older than its sources, so publish again after editing.
+- Test: `dotnet test` from the repo root runs the xUnit unit and end-to-end tests (`tools/factory/Factory.Tests`). Set `FACTORY_BIN` to the published binary to run them against the AOT build. The shell suites still apply: `sh tools/factory/test-index.sh` (offline) and `sh tools/factory/test.sh` (network).
+- Port a command: implement it in `Factory.Cli`, add it to `ported` in the dispatcher, and keep code trim-safe (warnings fail the publish).

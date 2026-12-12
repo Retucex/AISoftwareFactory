@@ -21,15 +21,16 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 | OpenSpec CLI | npm version | yes |
 | groma.md CLI | npm version | optional until its trial passes |
 
-Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
+Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
 
 ## 2. Install
 
 - One install command per adapter. The shared part is a small POSIX shell script that reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
-- The shared part is [`tools/factory/factory`](../tools/factory/factory). From a toolkit checkout:
+- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs ported commands in a native binary and the rest in shell ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). From a toolkit checkout, build the binary first (needs the .NET SDK until release binaries ship, TASK-37):
 
   ```sh
+  dotnet publish tools/factory/Factory.Cli
   tools/factory/factory install            # --skip-optional leaves out groma
   eval "$(~/.local/share/factory/<version>/bin/factory env)"
   factory doctor
@@ -42,7 +43,7 @@ Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisite
     bin/        factory, backlog, openspec, groma (links)
     npm/        the pinned npm packages
     skills/     each skills repo, checked out at its pinned sha
-    toolkit/    a copy of the lockfile, tools/factory, docs/, templates/ and
+    toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/ and
                 GLOSSARY.md, so the release keeps working when the toolkit
                 checkout moves on; workspace CLAUDE.md files point here
   ```

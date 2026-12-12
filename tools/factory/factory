@@ -1,6 +1,6 @@
 #!/bin/sh
 # factory: machine operations for the AI Software Factory.
-# POSIX shell. Needs node, npm and git. See docs/distribution.md.
+# Dispatcher: ported commands run in the C# binary, the rest here (decision-6).
 #
 #   factory install [--skip-optional]   install this release's pinned tools
 #   factory doctor [--yes|--check] [--workspace DIR]
@@ -25,6 +25,35 @@ while [ -L "$self" ]; do
   esac
 done
 TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
+
+# ---------------------------------------------------------------- dispatch
+# Commands in `ported` run in the factory binary; the rest run in this script.
+# The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
+# local `dotnet publish` in a checkout, or the copy install made in a release.
+
+ported=" version --version "
+case $ported in
+  *" ${1:-help} "*)
+    here=$(dirname "$self")
+    bin=${FACTORY_BIN:-$here/.build/factory}
+    build="dotnet publish $here/Factory.Cli"
+    if [ ! -x "$bin" ]; then
+      if [ -f "$here/Factory.Cli/Factory.Cli.csproj" ]; then
+        printf 'factory: the CLI is not built; run: %s\n' "$build" >&2
+      else
+        printf 'factory: binary missing: %s; reinstall this release\n' "$bin" >&2
+      fi
+      exit 1
+    fi
+    if [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] &&
+      [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
+        -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
+      printf 'factory: the CLI build is older than its sources; run: %s\n' "$build" >&2
+      exit 1
+    fi
+    FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@"
+    ;;
+esac
 LOCK="$TOOLKIT_DIR/factory.lock.yml"
 FACTORY_HOME=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}
 
@@ -144,10 +173,14 @@ cmd_install() {
   # A self-contained copy of the toolkit's own files, so this release keeps
   # working when the toolkit checkout moves to another version.
   if [ "$TOOLKIT_DIR" != "$REL/toolkit" ]; then
+    [ -x "${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}" ] ||
+      die "install: the CLI is not built; run: dotnet publish $TOOLKIT_DIR/tools/factory/Factory.Cli"
     rm -rf "$REL/toolkit.new"
     mkdir -p "$REL/toolkit.new/tools"
     cp "$LOCK" "$REL/toolkit.new/" &&
-      cp -R "$TOOLKIT_DIR/tools/factory" "$REL/toolkit.new/tools/" &&
+      mkdir -p "$REL/toolkit.new/tools/factory/.build" &&
+      cp "$TOOLKIT_DIR/tools/factory/factory" "$TOOLKIT_DIR/tools/factory/index.awk" "$REL/toolkit.new/tools/factory/" &&
+      cp "${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}" "$REL/toolkit.new/tools/factory/.build/factory" &&
       cp -R "$TOOLKIT_DIR/docs" "$TOOLKIT_DIR/templates" "$REL/toolkit.new/" &&
       cp "$TOOLKIT_DIR/GLOSSARY.md" "$REL/toolkit.new/" || die "cannot copy toolkit files"
     rm -rf "$REL/toolkit" && mv "$REL/toolkit.new" "$REL/toolkit"
