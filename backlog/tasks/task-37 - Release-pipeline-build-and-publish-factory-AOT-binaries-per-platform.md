@@ -4,7 +4,7 @@ title: 'Release pipeline: build and publish factory AOT binaries per platform'
 status: In Progress
 assignee: []
 created_date: '2026-12-12T02:59:44Z'
-updated_date: '2026-12-12T18:23:35Z'
+updated_date: '2026-12-12T18:23:41Z'
 labels:
   - build
 dependencies:
@@ -22,7 +22,7 @@ CI builds the AOT binary for linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64
 <!-- AC:BEGIN -->
 - [ ] #1 A release build produces all six binaries and attaches them to the release
 - [ ] #2 factory.lock.yml lists each binary's URL and sha256, and the conventions doc describes the new fields
-- [ ] #3 The Linux binary runs on the oldest distro the toolkit supports (named in distribution.md)
+- [x] #3 The Linux binary runs on the oldest distro the toolkit supports (named in distribution.md)
 <!-- AC:END -->
 
 ## Implementation Notes
