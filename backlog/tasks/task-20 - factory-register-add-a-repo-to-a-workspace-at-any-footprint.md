@@ -4,7 +4,7 @@ title: 'factory register: add a repo to a workspace at any footprint'
 status: To Do
 assignee: []
 created_date: '2026-12-12T01:28:02Z'
-updated_date: '2026-12-12T02:29:01Z'
+updated_date: '2026-12-12T02:59:46Z'
 labels:
   - build
 dependencies: []
@@ -25,3 +25,9 @@ Script the hand steps from TASK-6.3 (brownfield finding 4): OpenSpec store, fact
 - [ ] #1 factory register suggests the default workspace from the machine list; the person chooses
 - [ ] #2 docs/user-guide.md updated (TASK-32)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+decision-6: write factory register in C#, after TASK-35 (skeleton) lands.
+<!-- SECTION:NOTES:END -->

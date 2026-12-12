@@ -4,9 +4,12 @@ title: Fix three factory CLI bugs found in TASK-33
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:58:13Z'
+updated_date: '2026-12-12T02:59:46Z'
 labels:
   - bug
-dependencies: []
+dependencies:
+  - TASK-36
+  - TASK-39
 references:
   - tools/factory/factory
   - tools/factory/index.awk
@@ -24,3 +27,9 @@ Found while researching TASK-33 (see knowledge/research/factory-cli-language.md 
 - [ ] #1 Each bug has a failing test first, then a fix
 - [ ] #2 test-index.sh and test.sh pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+decision-6 moves the CLI to C#: TASK-36 fixes bugs 1 and 2, and TASK-39 fixes bug 3. Close this when both are done.
+<!-- SECTION:NOTES:END -->

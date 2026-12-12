@@ -1,11 +1,11 @@
 ---
 id: TASK-33
 title: 'Research: rewrite the factory CLI and its tests in a language other than bash'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T02:48:47Z'
-updated_date: '2026-12-12T02:58:13Z'
+updated_date: '2026-12-12T02:59:46Z'
 labels:
   - research
 dependencies: []
@@ -40,11 +40,13 @@ Start from prior knowledge, then check against primary sources and a small spike
 - [x] #1 Findings doc in knowledge/research/ answers each question, with guesses marked
 - [x] #2 Spike: one command ported to C# and one other candidate, startup time, size and install steps recorded
 - [x] #3 Recommendation: stay on bash, move to C#, or another language, with the reasons
-- [ ] #4 Decision recorded with backlog decision and follow-up build tasks created if a rewrite is chosen
+- [x] #4 Decision recorded with backlog decision and follow-up build tasks created if a rewrite is chosen
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Findings: knowledge/research/factory-cli-language.md. Spike: index ported to C# (AOT 1.8 ms, 2.1 MB; FDD 22 ms; single-file 114 ms) and TypeScript on Node (20 ms with compile cache); both pass test-index.sh unchanged. Recommendation: TypeScript on Node, command by command; C# AOT close second. Left: owner decides (AC 4), then record the decision and create build tasks.
+
+Owner chose C# native AOT (decision-6), against the TypeScript recommendation. Build tasks: TASK-35 skeleton, TASK-36 index, TASK-37 release pipeline, TASK-38 two-stage install, TASK-39 remaining commands, TASK-40 retire shell. TASK-34 now depends on TASK-36 and TASK-39.
 <!-- SECTION:NOTES:END -->

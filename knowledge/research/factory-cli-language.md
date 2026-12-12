@@ -143,5 +143,5 @@ What C# AOT would cost to win: a CI pipeline on three operating systems, hosted 
 
 Staying on shell is the wrong call. Three live bugs in 910 lines, all in parsing and escaping, is the pattern that gets worse as `register`, `footprint` and `upgrade` land.
 
-> [!question] Guess
-> TypeScript is recommended against the owner's stated lead. The owner decides, and the decision is recorded with `backlog decision`.
+> [!note] Decided
+> The owner chose C# native AOT, command by command: [decision-6](../../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md). The build tasks are TASK-35 to TASK-40.
