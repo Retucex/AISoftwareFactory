@@ -72,6 +72,9 @@ public sealed class FactoryRun : IDisposable
             WorkingDirectory = cwd ?? Workspace,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            // The CLI writes UTF-8; Windows would otherwise decode with the console code page.
+            StandardOutputEncoding = Output.Utf8,
+            StandardErrorEncoding = Output.Utf8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["HOME"] = Home;

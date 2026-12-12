@@ -11,7 +11,9 @@ public static class Program
     {
         var cmd = args.Length > 0 ? args[0] : "help";
         var rest = args.Length > 0 ? args[1..] : [];
+        // UTF-8 on every OS, as the shell wrote; Windows would otherwise use the console code page.
         var output = new Output(new StreamWriter(Console.OpenStandardOutput(), Output.Utf8) { AutoFlush = true });
+        Console.SetError(new StreamWriter(Console.OpenStandardError(), Output.Utf8) { AutoFlush = true });
         try
         {
             return cmd switch
