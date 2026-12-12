@@ -1,0 +1,169 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Factory.Cli.Backlog;
+
+/// <summary>One Backlog.md task file, read for what `factory next` needs.</summary>
+public sealed record BacklogTask(
+    string Id, string Title, string Status, string Priority, int? Ordinal, string Updated,
+    IReadOnlyList<string> Labels, IReadOnlyList<string> Dependencies,
+    int AcDone, int AcTotal, string Note)
+{
+    /// <summary>high, medium, low, then none, for sorting.</summary>
+    public int PriorityRank => Priority.ToLowerInvariant() switch { "high" => 0, "medium" => 1, "low" => 2, _ => 3 };
+}
+
+/// <summary>
+/// A workspace's Backlog.md board: backlog/config.yml and backlog/tasks/*.md.
+/// Reads the files directly, in the format Backlog.md writes (pinned in
+/// factory.lock.yml), so it needs no Node start-up. Archived and completed
+/// tasks (other folders) are not read.
+/// </summary>
+public sealed partial class Board
+{
+    public required IReadOnlyList<string> Statuses { get; init; }
+    public required IReadOnlyList<BacklogTask> Tasks { get; init; }
+
+    /// <summary>The status new tasks get: config default_status, else the first status.</summary>
+    public required string ToDo { get; init; }
+
+    /// <summary>The last configured status; a task there is finished.</summary>
+    public string Done => Statuses[^1];
+
+    /// <summary>A task is in progress when its status is neither to-do nor done.</summary>
+    public bool InProgress(BacklogTask t) => !Is(t.Status, ToDo) && !Is(t.Status, Done);
+
+    /// <summary>Dependencies of <paramref name="t"/> that are on the board and not done.</summary>
+    public List<string> OpenDependencies(BacklogTask t)
+    {
+        var byId = Tasks.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+        // A dependency not on the board was archived or completed elsewhere: it no longer blocks.
+        return t.Dependencies.Where(d => byId.TryGetValue(d, out var dep) && !Is(dep.Status, Done)).ToList();
+    }
+
+    public static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    public static Board Load(string workspace)
+    {
+        var dir = Path.Combine(workspace, "backlog");
+        var config = Path.Combine(dir, "config.yml");
+        if (!File.Exists(config)) throw new FactoryException("next: no backlog/config.yml; is this a workspace with a board?");
+        var cfg = ReadFrontmatter("---\n" + File.ReadAllText(config) + "\n---\n").Scalars;
+        var statuses = ParseInlineList(cfg.GetValueOrDefault("statuses", ""));
+        if (statuses.Count < 2) statuses = ["To Do", "In Progress", "Done"];
+        var todo = cfg.GetValueOrDefault("default_status", "");
+        if (todo.Length == 0) todo = statuses[0];
+
+        var tasks = new List<BacklogTask>();
+        var tasksDir = Path.Combine(dir, "tasks");
+        if (Directory.Exists(tasksDir))
+            foreach (var f in Directory.EnumerateFiles(tasksDir, "*.md"))
+                if (ReadTask(File.ReadAllText(f)) is { } t) tasks.Add(t);
+        return new Board { Statuses = statuses, Tasks = tasks, ToDo = todo };
+    }
+
+    /// <summary>A task from its file text; null when it has no id.</summary>
+    public static BacklogTask? ReadTask(string text)
+    {
+        text = text.Replace("\r\n", "\n");
+        var (scalars, lists) = ReadFrontmatter(text);
+        var id = scalars.GetValueOrDefault("id", "");
+        if (id.Length == 0) return null;
+        List<string> List(string key) => lists.TryGetValue(key, out var l) ? l : ParseInlineList(scalars.GetValueOrDefault(key, ""));
+
+        var acs = Section(text, "<!-- AC:BEGIN -->", "<!-- AC:END -->");
+        var acDone = AcDoneLine().Matches(acs).Count;
+        var acTotal = acDone + AcOpenLine().Matches(acs).Count;
+        return new BacklogTask(
+            id, scalars.GetValueOrDefault("title", ""), scalars.GetValueOrDefault("status", ""),
+            scalars.GetValueOrDefault("priority", ""),
+            int.TryParse(scalars.GetValueOrDefault("ordinal", ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out var o) ? o : null,
+            scalars.GetValueOrDefault("updated_date", scalars.GetValueOrDefault("created_date", "")),
+            List("labels"), List("dependencies"), acDone, acTotal,
+            LatestNote(Section(text, "<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->")));
+    }
+
+    /// <summary>
+    /// The note to resume from: the last paragraph that names a next step, else
+    /// the last paragraph. Notes are dated paragraphs, newest last.
+    /// </summary>
+    public static string LatestNote(string notes)
+    {
+        var paragraphs = ParagraphBreak().Split(notes.Trim())
+            .Select(p => Whitespace().Replace(p, " ").Trim()).Where(p => p.Length > 0).ToList();
+        if (paragraphs.Count == 0) return "";
+        return paragraphs.LastOrDefault(p => NextStep().IsMatch(p)) ?? paragraphs[^1];
+    }
+
+    static string Section(string text, string begin, string end)
+    {
+        var b = text.IndexOf(begin, StringComparison.Ordinal);
+        if (b < 0) return "";
+        b += begin.Length;
+        var e = text.IndexOf(end, b, StringComparison.Ordinal);
+        return e < 0 ? text[b..] : text[b..e];
+    }
+
+    /// <summary>Flat frontmatter: `key: value` scalars (quotes removed) and `- item` block lists.</summary>
+    static (Dictionary<string, string> Scalars, Dictionary<string, List<string>> Lists) ReadFrontmatter(string text)
+    {
+        var scalars = new Dictionary<string, string>();
+        var lists = new Dictionary<string, List<string>>();
+        var lines = text.Split('\n');
+        if (lines.Length == 0 || lines[0].TrimEnd() != "---") return (scalars, lists);
+        string? cur = null;
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (line.TrimEnd() == "---") break;
+            if (line.TrimStart().StartsWith('#') || line.Trim().Length == 0) continue;
+            var item = ListItemLine().Match(line);
+            if (item.Success && cur is not null)
+            {
+                (lists.TryGetValue(cur, out var l) ? l : lists[cur] = []).Add(Unquote(item.Groups[1].Value.Trim()));
+                continue;
+            }
+            var kv = KeyValueLine().Match(line);
+            if (!kv.Success) { cur = null; continue; }
+            cur = kv.Groups[1].Value;
+            var value = kv.Groups[2].Value.Trim();
+            if (BlockScalar().IsMatch(value))
+            {
+                // `>` folds the indented lines below into one line; `|` keeps their line breaks.
+                var parts = new List<string>();
+                while (i + 1 < lines.Length && (lines[i + 1].StartsWith(' ') || lines[i + 1].StartsWith('\t') || lines[i + 1].Trim().Length == 0)
+                       && lines[i + 1].TrimEnd() != "---")
+                    parts.Add(lines[++i].Trim());
+                scalars[cur] = string.Join(value[0] == '>' ? " " : "\n", parts).Trim();
+                continue;
+            }
+            scalars[cur] = Unquote(value);
+        }
+        return (scalars, lists);
+    }
+
+    /// <summary>`[a, "b c"]` → [a, b c]; empty for anything else.</summary>
+    static List<string> ParseInlineList(string value)
+    {
+        value = value.Trim();
+        if (!value.StartsWith('[') || !value.EndsWith(']')) return [];
+        return value[1..^1].Split(',').Select(s => Unquote(s.Trim())).Where(s => s.Length > 0).ToList();
+    }
+
+    /// <summary>YAML quotes off: '' inside single quotes, \" and \\ inside double quotes.</summary>
+    static string Unquote(string s)
+    {
+        if (s.Length >= 2 && s[0] == '\'' && s[^1] == '\'') return s[1..^1].Replace("''", "'");
+        if (s.Length >= 2 && s[0] == '"' && s[^1] == '"') return s[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
+        return s;
+    }
+
+    [GeneratedRegex(@"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$")] private static partial Regex KeyValueLine();
+    [GeneratedRegex(@"^\s+-\s+(.*)$")] private static partial Regex ListItemLine();
+    [GeneratedRegex(@"^\s*- \[[xX]\]", RegexOptions.Multiline)] private static partial Regex AcDoneLine();
+    [GeneratedRegex(@"^\s*- \[ \]", RegexOptions.Multiline)] private static partial Regex AcOpenLine();
+    [GeneratedRegex(@"\n\s*\n")] private static partial Regex ParagraphBreak();
+    [GeneratedRegex(@"\s+")] private static partial Regex Whitespace();
+    [GeneratedRegex(@"\bnext(?: step)?\s*:|\bnext step\b(?!-)", RegexOptions.IgnoreCase)] private static partial Regex NextStep();
+    [GeneratedRegex(@"^[>|][-+]?$")] private static partial Regex BlockScalar();
+}

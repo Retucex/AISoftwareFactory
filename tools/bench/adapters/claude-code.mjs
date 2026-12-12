@@ -11,6 +11,7 @@ import { join, resolve } from "node:path";
 // without asking, so the session cannot write even if the model tries.
 const tools = ["Read", "Glob", "Grep", "Bash"];
 const allowedBash = [
+  "factory next",
   "backlog task list", "backlog task view", "backlog board view", "backlog search",
   "openspec list", "openspec show",
   "git status", "git log", "git show", "git diff",
