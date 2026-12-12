@@ -4,7 +4,7 @@ title: 'Research: start sessions in the product repo, not the workspace'
 status: In Progress
 assignee: []
 created_date: '2026-12-12T00:53:44Z'
-updated_date: '2026-12-12T02:17:19Z'
+updated_date: '2026-12-12T02:29:01Z'
 labels:
   - research
   - ready-for-agent
@@ -36,6 +36,7 @@ Leads to check, all unverified:
 - [x] #1 Each lead is tried hands-on and the results are recorded in a knowledge/research doc
 - [ ] #2 A recommendation the owner can accept as a backlog decision
 - [ ] #3 distribution.md §5 and TASK-5 updated to match the outcome
+- [ ] #4 docs/user-guide.md session-start section matches the outcome (TASK-32)
 <!-- AC:END -->
 
 ## Implementation Notes

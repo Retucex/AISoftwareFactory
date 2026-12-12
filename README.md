@@ -59,7 +59,7 @@ README.md        This file: goal and principles
 CLAUDE.md        Instructions for AI agents working in this repo
 GLOSSARY.md      Canonical terms
 LICENSE          Apache-2.0
-docs/            Conventions, workflow, distribution
+docs/            Conventions, workflow, distribution, user guide
 skills/          The factory's own agent skills
 agents/          Subagent definitions
 prompts/         Reusable prompts
@@ -75,6 +75,8 @@ This repo is also its own workspace (`footprint: full`): its ideas and research 
 ## Status
 
 Early bootstrap: the design is settled (see [the design review](knowledge/research/design-review-2026-12-10.md)); work is tracked in `backlog/`.
+
+To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 
 ## License
 

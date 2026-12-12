@@ -94,6 +94,13 @@ Make the **user-level hook** the Claude Code adapter's way in, installed by the 
 3. **`PreToolUse` guard** on `Write|Edit` for repos at `none`, as the backstop for when the hook is missing or ignored.
 4. **A machine list of workspaces** (`~/.config/factory/workspaces`), written by `factory init` (TASK-19) and read by the hook. It holds paths only; repos are matched by URL, so nothing per repo is machine specific. This touches TASK-10.
 
+**Repos nobody has registered, and the default workspace.** The first entry in the machine list is the default workspace (on most machines, the personal one). It is only the suggested place to register a repo, never a place where work lands automatically:
+
+- In a repo nobody has registered, the hook and the guard do nothing, and Claude Code works as normal. A guard there would block a team's own `docs/adr/` or `CONTEXT.md`, which are not factory files in a repo the factory does not manage.
+- When a person runs a factory skill in such a repo, `/factory` says the repo is not registered and suggests `factory register` at footprint `none` in the default workspace. The person chooses the workspace, because a team repo may belong in a team workspace.
+- Until the repo is registered, factory skills write nothing, either in the product repo or in a workspace.
+- `factory init <path>` adds a workspace to the machine list, and does only that when the folder is already a workspace (TASK-19). `factory register` suggests the default (TASK-20).
+
 Starting in the workspace with `--add-dir` keeps working (the hook prints nothing when the start repo is not registered). Drop the wrapper and `CLAUDE.local.md` options: the first does not fix the habit, the second costs a file and an approval per repo.
 
 Compared with today: footprint stays zero, setup moves from every session to once per machine, the context loads wherever the session starts, and the guard closes the leak from finding 1. The cost is a user-level hook that runs one `git` call at the start of every session on the machine.
