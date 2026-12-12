@@ -7,6 +7,7 @@
 
 | Doc | Status | Description |
 |---|---|---|
+| [Benchmarking the factory and token usage](research/benchmarking-token-usage.md) | draft | What to measure in a factory run, where token numbers come from, how to compare versions, when to clear. |
 | [Brownfield slice on TeensyPilot](research/brownfield-slice-teensypilot.md) | draft | What broke taking TeensyPilot at footprint none from install to three built slices (TASK-6.1 to 6.7). |
 | [Design review decisions and tool facts (2026-12-10)](research/design-review-2026-12-10.md) | draft | The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | draft | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |

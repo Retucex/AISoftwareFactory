@@ -1,10 +1,11 @@
 ---
 id: TASK-25
 title: 'Research: how to benchmark the factory, especially token usage'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-12T01:53:45Z'
-updated_date: '2026-12-12T01:55:48Z'
+updated_date: '2026-12-12T02:07:20Z'
 labels:
   - research
 dependencies: []
@@ -28,10 +29,16 @@ Also: when to clear context. Measure what a long session costs against clearing 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Research doc lists the metrics worth tracking and why, including a quality measure alongside cost
-- [ ] #2 For at least the Claude Code adapter, the source of token numbers is found and tried on a real session
-- [ ] #3 A repeatable benchmark method is proposed (reference task, runs, comparison across toolkit versions) or shown not worth it
-- [ ] #4 Follow-up build tasks are on the board, or the doc says why none are needed
-- [ ] #5 Guidance on when to clear or compact context, backed by measured runs, is proposed for docs/workflow.md
-- [ ] #6 The doc opens with the agent's prior knowledge, marked as unverified, then confirms or corrects it against cited primary and secondary sources found online
+- [x] #1 Research doc lists the metrics worth tracking and why, including a quality measure alongside cost
+- [x] #2 For at least the Claude Code adapter, the source of token numbers is found and tried on a real session
+- [x] #3 A repeatable benchmark method is proposed (reference task, runs, comparison across toolkit versions) or shown not worth it
+- [x] #4 Follow-up build tasks are on the board, or the doc says why none are needed
+- [x] #5 Guidance on when to clear or compact context, backed by measured runs, is proposed for docs/workflow.md
+- [x] #6 The doc opens with the agent's prior knowledge, marked as unverified, then confirms or corrects it against cited primary and secondary sources found online
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Research doc: knowledge/research/benchmarking-token-usage.md. Token source tried on 14 real Claude Code sessions (JSONL, dedupe by message.id, cost-state totals). Clearing guidance adopted in docs/workflow.md §1. Follow-ups: TASK-27, TASK-28, TASK-29.
+<!-- SECTION:NOTES:END -->
