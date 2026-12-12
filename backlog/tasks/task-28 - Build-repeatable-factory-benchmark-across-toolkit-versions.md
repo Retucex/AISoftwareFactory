@@ -4,7 +4,7 @@ title: 'Build: repeatable factory benchmark across toolkit versions'
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:02:07Z'
-updated_date: '2026-12-12T02:02:14Z'
+updated_date: '2026-12-12T02:10:55Z'
 labels:
   - build
   - benchmark
@@ -27,4 +27,5 @@ A few reference tasks on a fixture repo pinned to a commit (a fast-lane fix, one
 - [ ] #1 Reference tasks with automatic checks exist
 - [ ] #2 Runner compares two toolkit refs and reports cost and pass^k
 - [ ] #3 Runner kept stack agnostic, with the Claude Code invocation isolated
+- [ ] #4 The benchmark measures whether agents follow the index-and-frontmatter-first rule (for example full-file reads versus frontmatter or index reads per task) and what that saves
 <!-- AC:END -->
