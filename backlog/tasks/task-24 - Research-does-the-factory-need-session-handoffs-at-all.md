@@ -1,10 +1,11 @@
 ---
 id: TASK-24
 title: 'Research: does the factory need session handoffs at all?'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-12T01:35:26Z'
-updated_date: '2026-12-12T01:37:10Z'
+updated_date: '2026-12-12T01:40:37Z'
 labels:
   - research
 dependencies: []
@@ -24,7 +25,13 @@ Test: start the next session from the board and docs alone and note what it has 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh session is started from the board and docs alone, ignoring TASK-6's Handoff note, and what it lacks is recorded
-- [ ] #2 Each gap is fixed where it belongs (board, docs, workspace CLAUDE.md), or a handoff is shown to carry something with no other home
-- [ ] #3 Outcome recorded: no handoff, or a scoped one with a cleanup rule
+- [x] #1 A fresh session is started from the board and docs alone, ignoring TASK-6's Handoff note, and what it lacks is recorded
+- [x] #2 Each gap is fixed where it belongs (board, docs, workspace CLAUDE.md), or a handoff is shown to carry something with no other home
+- [x] #3 Outcome recorded: no handoff, or a scoped one with a cleanup rule
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Outcome: no handoff. Every item in TASK-6's Handoff note had a home; gaps fixed there (dependencies on TASK-5, 17, 6.7; session-start command in 6.7 notes; scope rule and 'no handoff notes' in workflow.md §1; Tools section in CLAUDE.md; pio path in the workspace repo doc). Write-up: knowledge/research/session-handoffs.md.
+<!-- SECTION:NOTES:END -->

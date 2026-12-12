@@ -16,6 +16,10 @@ Ideation, requirements, research, design, build, test, release, operate. A stage
 
 **Tasks first.** Whatever the stage, its tasks are created in Backlog.md, with dependencies, before any of its work starts; tasks found mid-work go on the board before they are done. This applies to the factory's own work too. See decision-4.
 
+**No handoff notes.** Work that stops mid-way leaves its state where the next session already looks: what was done and what is left in the task's notes, the order as dependencies, durable rules in docs or the workspace `CLAUDE.md`, and machine paths in the repo's `knowledge/repos/` doc. A fresh session starts from the board. See [the handoff research](../knowledge/research/session-handoffs.md).
+
+**Findings go where they recur.** Lessons about the factory itself go to the toolkit (findings docs, fix tasks). Follow-ups that only matter to one product go on its workspace board.
+
 ## 2. From idea to change
 
 1. **Idea:** an OKF doc in `knowledge/ideas/`. Backlog.md drafts are never used.

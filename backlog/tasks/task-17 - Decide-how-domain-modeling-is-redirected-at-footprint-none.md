@@ -4,9 +4,11 @@ title: Decide how domain-modeling is redirected at footprint none
 status: To Do
 assignee: []
 created_date: '2026-12-12T01:28:01Z'
+updated_date: '2026-12-12T01:39:53Z'
 labels:
   - decision
-dependencies: []
+dependencies:
+  - TASK-13
 documentation:
   - knowledge/research/brownfield-slice-teensypilot.md
 priority: medium

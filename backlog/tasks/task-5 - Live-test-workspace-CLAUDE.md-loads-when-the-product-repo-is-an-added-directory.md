@@ -6,11 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T01:36:32Z'
-updated_date: '2026-12-12T01:28:19Z'
+updated_date: '2026-12-12T01:39:53Z'
 labels:
   - research
   - ready-for-agent
-dependencies: []
+dependencies:
+  - TASK-13
 documentation:
   - docs/distribution.md
 ordinal: 5000
