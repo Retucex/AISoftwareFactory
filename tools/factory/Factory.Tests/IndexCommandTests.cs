@@ -112,7 +112,9 @@ public class IndexCommandTests
         var r = f.Run("index");
         var problems = rows.SelectMany(r => r.Item3.Select(e => $"  FAIL  {r.Item1}: {e}")).Order(StringComparer.Ordinal).ToList();
         var expected = problems.Append($"{problems.Count} problem(s); knowledge/index.md not changed");
-        Assert.Equal((1, string.Concat(expected.Select(l => l + "\n"))), (r.ExitCode, r.Stdout));
+        Assert.Equal(expected, r.Stdout.Split('\n')[..^1]); // line by line, so a failure names the line
+        Assert.EndsWith("\n", r.Stdout);
+        Assert.Equal(1, r.ExitCode);
         Assert.False(File.Exists(Path.Combine(f.Workspace, "knowledge/index.md")));
     }
 
