@@ -4,12 +4,13 @@ title: 'Build: repeatable factory benchmark across toolkit versions'
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:02:07Z'
-updated_date: '2026-12-12T02:10:55Z'
+updated_date: '2026-12-12T02:18:01Z'
 labels:
   - build
   - benchmark
 dependencies:
   - TASK-27
+  - TASK-30
 documentation:
   - knowledge/research/benchmarking-token-usage.md
 priority: medium
