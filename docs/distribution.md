@@ -101,7 +101,7 @@ It asks before each fix. `--yes` fixes without asking, `--check` only reports (f
 
 ```yaml
 kind: team              # personal, team or org
-toolkit: 0.1.0          # toolkit release this workspace uses
+toolkit: 0.1.1          # toolkit release this workspace uses
 stores:                 # OpenSpec stores to register on each machine
   - id: platform
     path: .                       # a team or org workspace's own store

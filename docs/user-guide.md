@@ -11,7 +11,7 @@ tags: [guide, install, workspace, sessions]
 This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
 
 > [!note] Early days
-> The toolkit is at 0.1.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
+> The toolkit is at 0.1.1. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
 
 ## The idea in one minute
 
@@ -24,9 +24,9 @@ This guide is for people who use the factory on their own products. It says what
 Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit at a release tag and run the bootstrap: it downloads the factory binary for your machine, checks its sha256 against the lockfile, and installs the pinned tools.
 
 ```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
+git clone --depth 1 --branch v0.1.1 https://github.com/Retucex/AISoftwareFactory factory-toolkit
 sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
-eval "$(~/.local/share/factory/0.1.0/bin/factory env)"
+eval "$(~/.local/share/factory/0.1.1/bin/factory env)"
 factory doctor
 ```
 
