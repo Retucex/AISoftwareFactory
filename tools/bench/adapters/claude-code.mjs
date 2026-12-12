@@ -19,7 +19,7 @@ const allowedBash = [
 ].map((c) => `Bash(${c}:*)`);
 
 /**
- * @param {{dir: string, readDirs: string[], prompt: string, model: string, budgetUsd: number, timeoutS: number, env: object}} o
+ * @param {{dir: string, readDirs: string[], allow: string[], prompt: string, model: string, budgetUsd: number, timeoutS: number, env: object}} o
  * @returns {{ok: boolean, error?: string, text: string, costUsd: number, input: number, cacheWrite: number,
  *   cacheRead: number, output: number, turns: number, filesRead: string[], commands: string[], toolCalls: number,
  *   denials: number,
@@ -32,7 +32,7 @@ export function run(o) {
     "--output-format", "stream-json", "--verbose",
     "--permission-mode", "dontAsk",
     "--tools", tools.join(","),
-    "--allowed-tools", ...allowedBash,
+    "--allowed-tools", ...allowedBash, ...(o.allow ?? []).map((c) => `Bash(${c})`), // exact commands
     "--max-budget-usd", String(o.budgetUsd),
     ...(o.readDirs ?? []).flatMap((d) => ["--add-dir", d]), // readable; dontAsk still denies writes
     // Keep the person's own setup out of the measurement: no user settings,

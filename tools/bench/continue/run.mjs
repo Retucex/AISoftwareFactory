@@ -13,7 +13,7 @@
 // The fixture, expectations and checks come from this checkout, so two refs
 // differ only in the toolkit they put in front of the agent.
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,12 +69,14 @@ function releaseDir() {
 }
 
 /**
- * The ref's own factory CLI, so the agent runs the commands that ref ships.
- * Built once per commit (a plain publish, not AOT: faster, same behaviour) and
- * cached in the temp folder. Returns a folder with a `factory` shim, or null
- * when the ref has no C# CLI or the .NET SDK is missing.
+ * A release folder for the agent: bin/factory is the ref's own CLI, so the agent
+ * runs the commands that ref ships (built once per commit, a plain publish:
+ * faster than AOT, same behaviour, cached in the temp folder). bin/backlog and
+ * bin/openspec link to the installed release. `factory env` puts this bin/ on
+ * PATH, as the workspace CLAUDE.md tells agents to run. Null when the ref has
+ * no C# CLI or the .NET SDK is missing; the installed release is used then.
  */
-function refFactory(toolkitDir, commit, out) {
+function benchRelease(toolkitDir, commit, out, installed) {
   const proj = join(toolkitDir, "tools/factory/Factory.Cli");
   if (!existsSync(proj) || process.platform === "win32") return null;
   const cache = join(tmpdir(), `bench-factory-${commit.slice(0, 12)}`);
@@ -82,11 +84,18 @@ function refFactory(toolkitDir, commit, out) {
     const p = spawnSync("dotnet", ["publish", proj, "-c", "Release", "-p:PublishAot=false", "-o", cache], { encoding: "utf8" });
     if (p.status !== 0) { rmSync(cache, { recursive: true, force: true }); return null; }
   }
-  const bin = join(out, "bin");
+  const rel = join(out, "release"), bin = join(rel, "bin");
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, "factory"), `#!/bin/sh\nFACTORY_BIN='${join(cache, "factory")}' exec sh '${join(toolkitDir, "tools/factory/factory")}' "$@"\n`);
+  writeFileSync(join(bin, "factory"), [
+    "#!/bin/sh",
+    `if [ "\${1:-}" = env ]; then printf 'export FACTORY_RELEASE="%s"\\nexport PATH="%s:$PATH"\\n' '${rel}' '${bin}'; exit 0; fi`,
+    `FACTORY_BIN='${join(cache, "factory")}' exec sh '${join(toolkitDir, "tools/factory/factory")}' "$@"`,
+    "",
+  ].join("\n"));
   chmodSync(join(bin, "factory"), 0o755);
-  return bin;
+  for (const tool of ["backlog", "openspec"])
+    if (installed && existsSync(join(installed, "bin", tool))) symlinkSync(join(installed, "bin", tool), join(bin, tool));
+  return rel;
 }
 
 /** Renders the workspace templates as `factory init` does, then adds the fixture, and commits. */
@@ -173,13 +182,14 @@ async function main() {
 
   const toolkitDir = join(out, "toolkit");
   const { commit, version } = extractToolkit(o.ref, toolkitDir);
-  const release = releaseDir();
-  const factoryBin = o.dryRun ? null : refFactory(toolkitDir, commit, out);
+  const installed = releaseDir();
+  const built = o.dryRun ? null : benchRelease(toolkitDir, commit, out, installed);
+  const release = built ?? installed;
   const base = join(out, "workspace");
   buildWorkspace(toolkitDir, version, release, base);
   console.log(`continue bench: toolkit ${o.ref} (${commit.slice(0, 7)}, ${version}), ${agent.adapter} ${agent.model}, ${o.trials} trial(s)`);
   if (!release) console.log("  note: no installed release; the agent has no backlog CLI and reads task files");
-  if (!o.dryRun) console.log(factoryBin ? `  factory CLI: built from ${o.ref}` : "  note: factory CLI not built from the ref (no C# CLI there, or no .NET SDK); the installed one is used");
+  if (!o.dryRun) console.log(built ? `  factory CLI: built from ${o.ref}` : "  note: factory CLI not built from the ref (no C# CLI there, or no .NET SDK); the installed one is used");
   if (o.dryRun) {
     console.log(`  dry run: workspace built in ${base}; no agent run`);
     return 0;
@@ -189,13 +199,14 @@ async function main() {
   const env = { ...process.env };
   const sep = process.platform === "win32" ? ";" : ":";
   if (release) env.PATH = `${join(release, "bin")}${sep}${env.PATH}`;
-  if (factoryBin) env.PATH = `${factoryBin}${sep}${env.PATH}`; // the ref's factory before the release's
+  // The workspace CLAUDE.md says to run this in each shell; allow exactly it, not eval in general.
+  const allow = release ? [`eval "$(${join(release, "bin")}/factory env)"`, `${join(release, "bin")}/factory env`] : [];
   const results = [];
   for (let t = 1; t <= o.trials; t++) {
     const dir = join(out, `run-${t}`);
     cpSync(base, dir, { recursive: true });
     const started = Date.now();
-    const r = adapter.run({ dir, readDirs: [toolkitDir], prompt: expect.prompt, model: agent.model, budgetUsd: agent.budget_usd, timeoutS: agent.timeout_s, env });
+    const r = adapter.run({ dir, readDirs: [toolkitDir], allow, prompt: expect.prompt, model: agent.model, budgetUsd: agent.budget_usd, timeoutS: agent.timeout_s, env });
     const seconds = (Date.now() - started) / 1000;
     writeFileSync(join(out, `run-${t}.raw`), r.raw);
     const c = r.ok ? check(expect, r.text, changedFiles(dir)) : { pass: false, fails: [r.error], distractor: false };

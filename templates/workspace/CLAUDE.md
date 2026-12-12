@@ -15,4 +15,4 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 
 ## Toolkit
 
-Conventions and workflow: `{{toolkit_dir}}/docs/` (`conventions.md`, `workflow.md`); templates in `{{toolkit_dir}}/templates/`. Put the pinned tools on PATH in each shell with `eval "$({{release}}/bin/factory env)"`.
+Conventions and workflow: `{{toolkit_dir}}/docs/` (`conventions.md`, `workflow.md`); templates in `{{toolkit_dir}}/templates/`. The pinned tools (`factory`, `backlog`, `openspec`) are normally on PATH already; only if `factory` is not found, run `eval "$({{release}}/bin/factory env)"` in that shell first.
