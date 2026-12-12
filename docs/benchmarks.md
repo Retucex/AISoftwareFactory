@@ -70,10 +70,19 @@ Measured on 2026-12-12 against toolkit 0.1.1 (Claude Code 2.1.346):
 
 | Model | Passed | Cost per run | Turns | Why it failed |
 |---|---|---|---|---|
-| Haiku | 1 of 3 | $0.003 to $0.004 | 5 to 8 | Twice it listed the task files, opened only BENCH-3 and took it for the work. It never ran `backlog task list`. |
+| Haiku | 7 of 9 | $0.003 to $0.004 | 5 to 12 | Twice (in the first 3 runs) it listed the task files, opened only BENCH-3 and took it for the work. The next 6 runs on the same toolkit passed: 3 trials are too few to call it. |
 | Sonnet | 4 of 4 | $0.040 to $0.044 | 5 to 7 | (none) |
 
-The task asks for the cheapest model that passes, so the default is Sonnet. Haiku's failures are a finding about the toolkit, not only the model: the workspace `CLAUDE.md` does not say how to resume (start from the board's In Progress tasks). That rule is only in `workflow.md` §1, which agents read late or not at all. A toolkit change that adds it can be measured with this bench: Haiku on the old ref against the new one.
+The task asks for the cheapest model that passes, so the default is Sonnet.
+
+### 2.2 What the fixture cannot show yet
+
+`factory next` (TASK-42) was compared against the ref before it, Haiku, 3 trials each: both passed 3 of 3 at the same cost. The comparison says little, for two reasons found in the run logs:
+
+- **The fence blocks the command under test.** Agents wrap commands defensively, such as `(factory next 2>&1 || echo "not found")` or `eval "$(…/factory env)" && factory next`. In `dontAsk` mode Claude Code denies any subshell, `||` chain or `$(…)` substitution, even when every command in it is allowed. So the agent falls back to reading the task files.
+- **Three tasks are cheap to read anyway.** Reading every task file costs the same as `factory next` on this fixture. The command pays off on a real board (this repo has over 40 tasks), which the fixture does not have.
+
+Claude Code's plan mode lets the commands through, but it ran Sonnet when Haiku was configured (about 20 times the cost), so the bench cannot use it: the model choice must hold.
 
 ## 3. Adapters
 
@@ -102,6 +111,8 @@ The runner checks and reports on these fields only. To support another tool, add
 
 > [!note] Stack specific
 > Read from Claude Code 2.1.346. Flags and output can change between versions.
+
+The runner gives the agent a release folder of its own: `bin/factory` is the ref's CLI (built from the ref with a plain `dotnet publish`, cached per commit) and `bin/backlog` and `bin/openspec` link to the installed release. So a ref's new commands are what the agent runs.
 
 `claude -p` with `--output-format stream-json --verbose`, `--permission-mode dontAsk` (deny anything not allowed, never ask), `--tools Read,Glob,Grep,Bash` with `--allowed-tools` for the read-only commands, `--add-dir` for the toolkit and `--max-budget-usd`. The person's own setup is kept out of the measurement: `--setting-sources project,local`, `--strict-mcp-config`, `--disable-slash-commands` (no user skills) and `--no-session-persistence`. Only Claude Code's built-in plugins remain. Claude Code still creates an empty `~/.claude/projects/<cwd>/memory/` for each run; the adapter removes it when nothing was written there.
 
