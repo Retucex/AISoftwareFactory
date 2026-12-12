@@ -4,6 +4,7 @@ title: 'Research: apply the writing-for-agents skill across the factory'
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:01:58Z'
+updated_date: '2026-12-12T02:09:41Z'
 labels:
   - research
 dependencies: []
@@ -29,4 +30,5 @@ Keep it stack agnostic: the skill comes from one upstream, so record what is gen
 - [ ] #2 Every agent-facing file in the factory is listed with the gaps found against the skill
 - [ ] #3 Decision recorded on whether the skill becomes the house rule for agent-facing writing, and where that rule lives
 - [ ] #4 Follow-up tasks to rewrite the files are on the board, or the doc says why none are needed
+- [ ] #5 Frontmatter-and-index-first reading is checked against the skill and carried into whatever agent-facing files the factory installs into a workspace (factory init/register, skills, subagents), not only this repo's CLAUDE.md and conventions
 <!-- AC:END -->

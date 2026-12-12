@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T01:53:45Z'
-updated_date: '2026-12-12T02:07:20Z'
+updated_date: '2026-12-12T02:09:41Z'
 labels:
   - research
 dependencies: []
@@ -35,6 +35,7 @@ Also: when to clear context. Measure what a long session costs against clearing 
 - [x] #4 Follow-up build tasks are on the board, or the doc says why none are needed
 - [x] #5 Guidance on when to clear or compact context, backed by measured runs, is proposed for docs/workflow.md
 - [x] #6 The doc opens with the agent's prior knowledge, marked as unverified, then confirms or corrects it against cited primary and secondary sources found online
+- [ ] #7 The benchmark measures whether agents follow the index-and-frontmatter-first rule (for example full-file reads versus frontmatter or index reads per task) and what that saves
 <!-- AC:END -->
 
 ## Implementation Notes
