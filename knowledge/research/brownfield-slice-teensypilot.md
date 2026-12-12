@@ -26,7 +26,8 @@ Ranked by impact. "Hand step" means a missing `factory` command or skill was don
 
 ### 1. Footprint `none` leaked into the product repo
 
-- **The session started in the product repo**, so the workspace `CLAUDE.md` never loaded. `domain-modeling` then wrote `GLOSSARY.md` and `docs/adr/0001-*.md` at the TeensyPilot root. Both were moved to the workspace by hand (glossary to `targets/teensypilot/`, ADR to a Backlog.md decision). Nothing stops this except remembering where to start the session.
+- **The session started in the product repo**, so the workspace `CLAUDE.md` never loaded. `domain-modeling` then wrote `GLOSSARY.md` and `docs/adr/0001-*.md` at the TeensyPilot root. Both were moved to the workspace by hand (glossary to `targets/teensypilot/`, ADR to a Backlog.md decision).
+- **Cause: an easy mistake with no guard.** The owner ran `/grill-with-docs` from TeensyPilot after misreading the instruction to start in the workspace. That instruction existed only in chat; no doc, skill or command says where to start, and nothing warns when a factory skill runs in a repo at `none`. The owner knows the design well, so a new adopter would make the same mistake. The rule needs to be written down and, ideally, checked.
 - **`domain-modeling` does not read `docs/agents/domain.md`.** It hard-codes `GLOSSARY.md` and `docs/adr/` at the repo root. So the `agents/` config, which works for to-tickets, triage and implement, cannot redirect it. Only `CLAUDE.md` can, which makes the session's start folder load-bearing (TASK-5).
 - **`groma init` writes `AGENTS.md` into the repo**, as the hands-on checks predicted. Deleting it is safe.
 
