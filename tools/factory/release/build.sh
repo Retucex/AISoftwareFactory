@@ -7,7 +7,7 @@ rid=$1 out=${2:-dist}
 case $rid in win-*) exe=factory.exe ;; *) exe=factory ;; esac
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
-dotnet test --nologo -v q
+dotnet test --nologo -v q --logger "console;verbosity=normal"
 dotnet publish tools/factory/Factory.Cli -c Release -r "$rid" -o "$out/$rid" -nologo
 name="factory-$rid"; case $rid in win-*) name="$name.exe" ;; esac
 mv "$out/$rid/$exe" "$out/$name"
@@ -16,7 +16,7 @@ rm -rf "${out:?}/$rid"
 # Smoke test and the end-to-end tests against the AOT binary, when it runs here.
 if v=$("$out/$name" version 2>/dev/null); then
   [ "$v" = "$(sed -n 's/^toolkit:[ \t]*\([^ \t#]*\).*/\1/p' factory.lock.yml)" ] || { echo "version mismatch: $v" >&2; exit 1; }
-  FACTORY_BIN="$PWD/$out/$name" dotnet test --nologo -v q
+  FACTORY_BIN="$PWD/$out/$name" dotnet test --nologo -v q --logger "console;verbosity=normal"
   echo "ran $name: $v"
 else
   echo "built $name (cannot run it on this machine)"

@@ -29,7 +29,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     strategy:
-      fail-fast: true
+      fail-fast: false   # see every platform; the release job still needs all six
       matrix:
         include:
           # Linux builds in AlmaLinux 8 (glibc 2.28), the oldest glibc we support.
