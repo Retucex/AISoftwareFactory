@@ -1,9 +1,10 @@
 ---
 id: TASK-30
 title: 'Build: cheap ''continue'' cold-start benchmark'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T02:14:46Z'
+updated_date: '2026-12-12T19:12:51Z'
 labels:
   - build
   - benchmark
@@ -30,9 +31,15 @@ Isolate the Claude Code invocation as stack specific. TASK-28 can reuse this run
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One script runs the benchmark in a single command against a toolkit ref
-- [ ] #2 Pass or fail is automatic: right task and next step named, no files written
-- [ ] #3 Reports cost, tokens, turns and files read per run
+- [x] #1 One script runs the benchmark in a single command against a toolkit ref
+- [x] #2 Pass or fail is automatic: right task and next step named, no files written
+- [x] #3 Reports cost, tokens, turns and files read per run
 - [ ] #4 A smoke run costs under an agreed cap (set when built) and the cap is recorded
-- [ ] #5 Claude Code invocation and model choice isolated as config
+- [x] #5 Claude Code invocation and model choice isolated as config
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12: built in tools/bench/ (docs/benchmarks.md): Node runner continue/run.mjs builds the workspace from the toolkit at --ref plus a fixed fixture (BENCH-2 In Progress with a known next step, BENCH-3 higher-priority distractor), runs one read-only headless session with prompt 'continue', checks task id, next-step patterns, clean git status and cost cap with no judge. Claude Code adapter (adapters/claude-code.mjs) and agent.json (adapter, model, budget) are the only stack-specific parts; user settings, MCP and skills are kept out. 9 unit tests (node --test tools/bench). Measured on 0.1.1: Haiku 1/3 at ~$0.003 (picked the distractor: never ran backlog task list; the workspace CLAUDE.md does not say how to resume), Sonnet 4/4 at ~$0.04. Default Sonnet, cap $0.10 per smoke run proposed; AC 4 waits for the owner to agree the cap.
+<!-- SECTION:NOTES:END -->

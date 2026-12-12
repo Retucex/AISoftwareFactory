@@ -38,3 +38,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 - Test: `dotnet test` from the repo root runs the xUnit unit and end-to-end tests (`tools/factory/Factory.Tests`). Set `FACTORY_BIN` to the published binary to run them against the AOT build. The shell suite `sh tools/factory/test.sh` (network) still covers install, doctor and init.
 - Release: the `release` workflow builds all six platform binaries and writes their hashes into `factory.lock.yml` (docs/distribution.md §1.2). Run it with `dry_run` first.
 - Port a command: implement it in `Factory.Cli`, add it to `ported` in the dispatcher, and keep code trim-safe (warnings fail the publish).
+
+### Benchmarks
+
+`tools/bench/` runs real agent sessions on a fixture and checks them ([docs/benchmarks.md](docs/benchmarks.md)). `node --test tools/bench` runs its unit tests (no agent). `node tools/bench/continue/run.mjs` runs one agent session and costs money: ask before running more than a smoke run.

@@ -118,3 +118,4 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
+| Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

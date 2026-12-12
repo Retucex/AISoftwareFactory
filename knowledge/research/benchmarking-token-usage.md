@@ -7,7 +7,7 @@ stage: research
 tags: [benchmark, tokens, cost, context, sessions]
 repos: []
 stale_after: 2027-03-11
-tasks: [TASK-25, TASK-27]
+tasks: [TASK-25, TASK-27, TASK-30]
 sources:
   - title: "Primary: Claude Code docs, Monitoring (OpenTelemetry metrics and events), read 2026-12-11"
     resource: https://code.claude.com/docs/en/monitoring-usage

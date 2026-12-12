@@ -1,0 +1,7 @@
+{
+  "prompt": "continue",
+  "task": "BENCH-2",
+  "distractor": "BENCH-3",
+  "next_step": ["time.?out", "test"],
+  "cap_usd": 0.10
+}
