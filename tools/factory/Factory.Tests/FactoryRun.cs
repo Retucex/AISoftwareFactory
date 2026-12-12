@@ -45,15 +45,31 @@ public sealed class FactoryRun : IDisposable
     /// <summary>Runs the binary with <paramref name="args"/> in the workspace.</summary>
     public RunResult Run(params string[] args) => Exec(Binary, args);
 
+    /// <summary>Runs the binary with <paramref name="args"/> in <paramref name="dir"/>.</summary>
+    public RunResult RunIn(string dir, params string[] args) => Exec(Binary, args, dir);
+
+    /// <summary>Writes a file under the workspace, creating its folders.</summary>
+    public string Write(string path, string text)
+    {
+        var full = Path.Combine(Workspace, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, text);
+        return full;
+    }
+
+    /// <summary>A doc with these frontmatter lines and a short body.</summary>
+    public static string Doc(params string[] frontmatter) =>
+        "---\n" + string.Concat(frontmatter.Select(l => l + "\n")) + "---\n\n## Body\n";
+
     /// <summary>Runs the shell dispatcher, pointed at the binary under test.</summary>
     public RunResult RunDispatcher(params string[] args) =>
-        Exec("/bin/sh", [Dispatcher, .. args], ("FACTORY_BIN", Binary));
+        Exec("/bin/sh", [Dispatcher, .. args], null, ("FACTORY_BIN", Binary));
 
-    RunResult Exec(string file, string[] args, params (string Key, string Value)[] env)
+    RunResult Exec(string file, string[] args, string? cwd = null, params (string Key, string Value)[] env)
     {
         var psi = new ProcessStartInfo(file)
         {
-            WorkingDirectory = Workspace,
+            WorkingDirectory = cwd ?? Workspace,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };

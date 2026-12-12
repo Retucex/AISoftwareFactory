@@ -4,7 +4,7 @@ title: Fix three factory CLI bugs found in TASK-33
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:58:13Z'
-updated_date: '2026-12-12T02:59:46Z'
+updated_date: '2026-12-12T16:52:38Z'
 labels:
   - bug
 dependencies:
@@ -32,4 +32,6 @@ Found while researching TASK-33 (see knowledge/research/factory-cli-language.md 
 
 <!-- SECTION:NOTES:BEGIN -->
 decision-6 moves the CLI to C#: TASK-36 fixes bugs 1 and 2, and TASK-39 fixes bug 3. Close this when both are done.
+
+TASK-36 fixed bugs 1 and 2 in the C# port, each with xUnit tests (DocCheckTests: empty.md, long-accents.md, 120-character theory) that the shell version fails. Bug 3 is left for TASK-39.
 <!-- SECTION:NOTES:END -->

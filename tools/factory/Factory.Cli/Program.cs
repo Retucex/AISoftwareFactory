@@ -1,3 +1,5 @@
+using Factory.Cli.Commands;
+
 namespace Factory.Cli;
 
 // Entry point for the ported factory commands. tools/factory/factory (the shell
@@ -8,11 +10,14 @@ public static class Program
     public static int Main(string[] args)
     {
         var cmd = args.Length > 0 ? args[0] : "help";
+        var rest = args.Length > 0 ? args[1..] : [];
+        var output = new Output(new StreamWriter(Console.OpenStandardOutput(), Output.Utf8) { AutoFlush = true });
         try
         {
             return cmd switch
             {
-                "version" or "--version" => Version(),
+                "version" or "--version" => Version(output),
+                "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 _ => Fail($"{cmd} is not a ported command; run it through tools/factory/factory", 2),
             };
         }
@@ -22,15 +27,15 @@ public static class Program
         }
     }
 
-    static int Version()
+    static int Version(Output output)
     {
-        Console.Out.WriteLine(Toolkit.Locate().Version);
+        output.Say(Toolkit.Locate().Version);
         return 0;
     }
 
     static int Fail(string message, int code)
     {
-        Console.Error.WriteLine($"factory: {message}");
+        Console.Error.Write($"factory: {message}\n");
         return code;
     }
 }

@@ -169,7 +169,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 
 Templates are in `templates/`.
 
-`factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI.
+`factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI. Its tables live in [`Registry.cs`](../tools/factory/Factory.Cli/Okf/Registry.cs); change it with this section.
 
 ## 5. Boards
 

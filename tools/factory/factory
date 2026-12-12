@@ -31,7 +31,7 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
 # local `dotnet publish` in a checkout, or the copy install made in a release.
 
-ported=" version --version "
+ported=" index version --version "
 case $ported in
   *" ${1:-help} "*)
     here=$(dirname "$self")
@@ -179,7 +179,7 @@ cmd_install() {
     mkdir -p "$REL/toolkit.new/tools"
     cp "$LOCK" "$REL/toolkit.new/" &&
       mkdir -p "$REL/toolkit.new/tools/factory/.build" &&
-      cp "$TOOLKIT_DIR/tools/factory/factory" "$TOOLKIT_DIR/tools/factory/index.awk" "$REL/toolkit.new/tools/factory/" &&
+      cp "$TOOLKIT_DIR/tools/factory/factory" "$REL/toolkit.new/tools/factory/" &&
       cp "${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}" "$REL/toolkit.new/tools/factory/.build/factory" &&
       cp -R "$TOOLKIT_DIR/docs" "$TOOLKIT_DIR/templates" "$REL/toolkit.new/" &&
       cp "$TOOLKIT_DIR/GLOSSARY.md" "$REL/toolkit.new/" || die "cannot copy toolkit files"
@@ -402,80 +402,6 @@ EOF
   return $fails
 }
 
-# ---------------------------------------------------------------- index
-
-# index_render: turn sorted R records on stdin into knowledge/index.md.
-index_render() {
-  awk -F '\t' '
-    function esc(s) { gsub(/\|/, "\\|", s); return s }
-    BEGIN {
-      head["idea"] = "Ideas"; head["question"] = "Questions"; head["research"] = "Research"
-      head["repo"] = "Repos"; head["system"] = "Systems"; head["interface"] = "Interfaces"
-      print "# Knowledge index"
-      print ""
-      print "> [!note] Generated"
-      print "> Rebuilt by `factory index` from each doc'"'"'s frontmatter. Do not edit by hand."
-    }
-    {
-      if ($4 != last) {
-        print ""; print "## " head[$4]; print ""
-        print "| Doc | Status | Description |"; print "|---|---|---|"
-        last = $4
-      }
-      link = $3
-      if (link ~ /^knowledge\//) sub(/^knowledge\//, "", link); else link = "../" link
-      id = link; sub(/\.md$/, "", id)
-      title = $6 == "" ? id : $6
-      printf "| [%s](%s) | %s | %s |\n", esc(title), link, $5, esc($7)
-    }
-    END { if (NR == 0) { print ""; print "No docs yet." } }'
-}
-
-cmd_index() {
-  mode=write workspace=
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --check) mode=check ;;
-      --workspace) shift; workspace=${1:-} ;;
-      *) die "index: unknown option $1" ;;
-    esac
-    shift
-  done
-  if [ -n "$workspace" ]; then
-    [ -f "$workspace/factory.yml" ] || die "index: no factory.yml in $workspace"
-  else
-    workspace=$(find_workspace .) || die "index: no factory.yml here or above"
-  fi
-  cd "$workspace" || die "index: cannot enter $workspace"
-
-  tab=$(printf '\t')
-  dirs=
-  for d in knowledge architecture; do [ -d "$d" ] && dirs="$dirs $d"; done
-  # shellcheck disable=SC2086 # dirs is a list of fixed names
-  found=$( [ -z "$dirs" ] || find $dirs -type f -name '*.md' ! -path knowledge/index.md \
-    -exec awk -f "$TOOLKIT_DIR/tools/factory/index.awk" {} + ) || die "index: reading docs failed"
-
-  errors=$(printf '%s\n' "$found" | grep "^E$tab" | LC_ALL=C sort -t "$tab" -k2,2 -k3)
-  if [ -n "$errors" ]; then
-    printf '%s\n' "$errors" | while IFS=$tab read -r _ file msg; do bad "$file: $msg"; done
-    say "$(printf '%s\n' "$errors" | wc -l | tr -d ' ') problem(s); knowledge/index.md not changed"
-    exit 1
-  fi
-
-  docs=$(printf '%s\n' "$found" | grep -c "^R$tab")
-  new=$(printf '%s\n' "$found" | grep "^R$tab" | LC_ALL=C sort -t "$tab" -k2,2n -k3,3 | index_render)
-  old=$(cat knowledge/index.md 2>/dev/null) || old=
-  if [ "$new" = "$old" ]; then
-    ok "$docs doc(s) valid; knowledge/index.md is up to date"
-  elif [ "$mode" = check ]; then
-    bad "knowledge/index.md is out of date; run: factory index"
-    exit 1
-  else
-    mkdir -p knowledge && printf '%s\n' "$new" >knowledge/index.md || die "index: cannot write knowledge/index.md"
-    ok "$docs doc(s) valid; knowledge/index.md rebuilt"
-  fi
-}
-
 # ---------------------------------------------------------------- init
 
 WORKSPACES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/factory/workspaces
@@ -589,7 +515,7 @@ cmd_init() {
   done
   [ -z "$store" ] || { mkdir -p "$dir/architecture" && : >"$dir/architecture/.gitkeep"; }
   ok "knowledge/ and targets/ folders"
-  (cmd_index --workspace "$dir") || die "init: factory index failed"
+  "$TOOLKIT_DIR/tools/factory/factory" index --workspace "$dir" || die "init: factory index failed"
 
   machine_list_add "$dir"
   say ""
@@ -613,7 +539,6 @@ cmd=${1:-help}
 case $cmd in
   install) cmd_install "$@" ;;
   doctor) cmd_doctor "$@" ;;
-  index) cmd_index "$@" ;;
   init) cmd_init "$@" ;;
   env) cmd_env ;;
   version | --version) say "$TOOLKIT_VERSION" ;;

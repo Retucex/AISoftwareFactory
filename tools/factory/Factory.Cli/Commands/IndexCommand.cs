@@ -1,0 +1,105 @@
+using Factory.Cli.Okf;
+
+namespace Factory.Cli.Commands;
+
+/// <summary>
+/// `factory index [--check] [--workspace DIR]`: check every OKF doc under
+/// knowledge/ and architecture/, and rebuild knowledge/index.md when all pass.
+/// </summary>
+public static class IndexCommand
+{
+    const string IndexPath = "knowledge/index.md";
+
+    public static int Run(string[] args, string cwd, Output output)
+    {
+        var check = false;
+        string? workspace = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--check": check = true; break;
+                case "--workspace": workspace = i + 1 < args.Length ? args[++i] : ""; break;
+                default: throw new FactoryException($"index: unknown option {args[i]}");
+            }
+        }
+        var root = Workspace.Resolve("index", workspace, cwd);
+
+        var errors = new List<(string Path, string Message)>();
+        var entries = new List<IndexEntry>();
+        try
+        {
+            foreach (var path in FindDocs(root))
+            {
+                var result = DocCheck.Check(path, Output.Utf8.GetString(File.ReadAllBytes(Path.Combine(root, path))));
+                errors.AddRange(result.Errors.Select(e => (path, e)));
+                if (result.Entry is not null) entries.Add(result.Entry);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException("index: reading docs failed");
+        }
+
+        if (errors.Count > 0)
+        {
+            foreach (var (path, message) in errors
+                .OrderBy(e => e.Path, Utf8Order.Instance).ThenBy(e => e.Message, Utf8Order.Instance))
+                output.Bad($"{path}: {message}");
+            output.Say($"{errors.Count} problem(s); {IndexPath} not changed");
+            return 1;
+        }
+
+        var page = Output.Utf8.GetBytes(IndexRender.Render(
+            entries.OrderBy(e => e.Order).ThenBy(e => e.Path, Utf8Order.Instance)) + "\n");
+        var file = Path.Combine(root, IndexPath);
+        var old = File.Exists(file) ? File.ReadAllBytes(file) : [];
+        if (TrimNewlines(page).SequenceEqual(TrimNewlines(old)))
+        {
+            output.Ok($"{entries.Count} doc(s) valid; {IndexPath} is up to date");
+            return 0;
+        }
+        if (check)
+        {
+            output.Bad($"{IndexPath} is out of date; run: factory index");
+            return 1;
+        }
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, page);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException($"index: cannot write {IndexPath}");
+        }
+        output.Ok($"{entries.Count} doc(s) valid; {IndexPath} rebuilt");
+        return 0;
+    }
+
+    /// <summary>Workspace-relative paths of the .md files under knowledge/ and architecture/, except the index.</summary>
+    static IEnumerable<string> FindDocs(string root)
+    {
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            AttributesToSkip = FileAttributes.ReparsePoint, // keep dot-files; skip links, as find -type f does
+            MatchType = MatchType.Simple,
+            MatchCasing = MatchCasing.CaseSensitive,
+            IgnoreInaccessible = false,
+        };
+        foreach (var dir in new[] { "knowledge", "architecture" })
+        {
+            var full = Path.Combine(root, dir);
+            if (!Directory.Exists(full)) continue;
+            foreach (var f in Directory.EnumerateFiles(full, "*.md", options))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                if (rel != IndexPath) yield return rel;
+            }
+        }
+    }
+
+    // The shell compared $(...) captures, which drop trailing newlines.
+    static ReadOnlySpan<byte> TrimNewlines(ReadOnlySpan<byte> b) => b.TrimEnd((byte)'\n');
+}
