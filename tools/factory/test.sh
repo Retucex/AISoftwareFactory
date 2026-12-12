@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 factory="$here/factory"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-export HOME="$T/home" XDG_DATA_HOME= OPENSPEC_TELEMETRY=0
+export HOME="$T/home" XDG_DATA_HOME= XDG_CONFIG_HOME= OPENSPEC_TELEMETRY=0
 mkdir -p "$HOME"
 REL="$HOME/.local/share/factory/$("$factory" version)"
 pass=0 failed=0
@@ -29,7 +29,8 @@ printf 'kind: team\ntoolkit: %s\nstores:\n  - id: app-a\n    path: targets/app-a
 
 check "doctor before install fails"      1 'FAIL  backlog .* missing'   "$factory" doctor --check --workspace "$W"
 check "unknown command is a usage error" 2 'factory install'           "$factory" frobnicate
-check "planned command says so"          1 'not built yet'             "$factory" init
+check "planned command says so"          1 'not built yet'             "$factory" register
+check "init before install fails"        1 'backlog is not installed'  "$factory" init "$T/early"
 check "install"                          0 'ok    mattpocock-skills'   "$factory" install
 check "install again is a no-op"         0 'backlog .* already'        "$factory" install
 check "env puts the release on PATH"     0 "PATH=\"$REL/bin:"          "$factory" env
@@ -41,6 +42,26 @@ mkdir -p "$W/targets/app-a"
 check "unregistered store found from a subfolder" 1 'app-a not registered' sh -c "cd '$W/sub' && '$factory' doctor --check"
 check "doctor --yes registers it"        0 'app-a registered'          "$factory" doctor --yes --workspace "$W"
 check "doctor is then clean"             0 'All good'                  "$factory" doctor --check --workspace "$W"
+
+L="$HOME/.config/factory/workspaces"
+N="$T/new-ws"
+check "init creates a workspace"         0 'default workspace on this'  "$factory" init "$N"
+check "init sets a task prefix"          0 '^task_prefix: "nw"'         grep '^task_prefix' "$N/backlog/config.yml"
+check "release ships docs and templates" 0 'workspace'                  ls "$REL/toolkit/docs/conventions.md" "$REL/toolkit/templates"
+check "CLAUDE.md points at the release"  0 "$REL/toolkit/docs/"         cat "$N/CLAUDE.md"
+check "init writes the layout"           0 'kind: personal'             sh -c "cd '$N' && ls knowledge/repos/.gitkeep targets/.gitkeep GLOSSARY.md CLAUDE.md knowledge/index.md >/dev/null && cat factory.yml"
+check "init lists it once"               0 "^$N\$"                      cat "$L"
+check "new workspace passes doctor"      0 'All good'                   "$factory" doctor --check --workspace "$N"
+check "new workspace passes index"       0 'up to date'                 "$factory" index --check --workspace "$N"
+before=$(cd "$N" && find . -path ./.git -prune -o -type f -exec cksum {} + | sort)
+check "init on a workspace only lists"   0 'nothing in it changes'      "$factory" init "$N"
+after=$(cd "$N" && find . -path ./.git -prune -o -type f -exec cksum {} + | sort)
+check "and changes no file"              0 '^same$'                     sh -c "[ '$(printf %s "$before" | cksum)' = '$(printf %s "$after" | cksum)' ] && echo same"
+check "and is not listed twice"          0 '^1$'                        sh -c "grep -cFx '$N' '$L'"
+check "second workspace is not default"  0 "default workspace stays $N" "$factory" init --kind team --prefix tw "$T/team-ws"
+mkdir -p "$T/busy" && : >"$T/busy/file"
+check "init refuses a non-empty folder"  1 'not empty'                  "$factory" init "$T/busy"
+check "init refuses a reserved prefix"   1 'reserved'                   "$factory" init --prefix doc "$T/x-ws"
 
 printf 'kind: solo\ntoolkit: 0.0.0-other\n' >"$W/factory.yml"
 check "bad kind reported"                1 "kind must be"              "$factory" doctor --check --workspace "$W"

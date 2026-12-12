@@ -42,8 +42,9 @@ Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisite
     bin/        factory, backlog, openspec, groma (links)
     npm/        the pinned npm packages
     skills/     each skills repo, checked out at its pinned sha
-    toolkit/    a copy of the lockfile and tools/factory, so the release keeps
-                working when the toolkit checkout moves on
+    toolkit/    a copy of the lockfile, tools/factory, docs/, templates/ and
+                GLOSSARY.md, so the release keeps working when the toolkit
+                checkout moves on; workspace CLAUDE.md files point here
   ```
 
 - Running `install` again skips what is already at its pin. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv).

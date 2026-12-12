@@ -59,7 +59,8 @@ workspace/
     ideas/  research/  questions/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
-  backlog/            Backlog.md: tasks, maps, decisions (labelled by repo)
+  backlog/            Backlog.md: tasks, maps, decisions (labelled by repo);
+                      its own task prefix, so IDs differ across boards
   openspec/           the workspace's own store (team and org workspaces)
   targets/<repo>/     everything for a repo with footprint none:
     .openspec-store/    makes it an OpenSpec store (used with --store <id>)

@@ -39,23 +39,23 @@ This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-
 
 ## 2. Set up your workspace
 
-**Planned (TASK-19):**
-
 ```sh
 factory init ~/source/repos/my-factory
 ```
 
-It creates the workspace if the folder is not one yet, and adds it to this machine's list of workspaces (`~/.config/factory/workspaces`). The first workspace in the list is your **default workspace**. Running it on a folder that is already a workspace changes nothing in it; it only adds the folder to the list. On a second machine, clone your workspace and run the same command.
+It creates the workspace if the folder is not one yet: git, Backlog.md, `factory.yml`, `GLOSSARY.md`, `CLAUDE.md`, and the `knowledge/` and `targets/` folders. It then adds the folder to this machine's list of workspaces (`~/.config/factory/workspaces`). The first workspace in the list is your **default workspace**. Review the files and make the first commit yourself.
 
-**Today, by hand** (the steps from TASK-6.2):
+- `--kind personal|team|org` (default `personal`).
+- `--name` (default: the folder name) names the Backlog.md project.
+- `--prefix` sets the Backlog.md task prefix, letters only. The default is the name's initials (`my-factory` gives `MF-1`, `MF-2`), so task IDs differ from the toolkit's and from other workspaces.
 
-1. `mkdir` the folder and `git init -b main`.
-2. `backlog init <name> --defaults --integration-mode none --auto-open-browser false --include-remote false`.
-3. `factory.yml` with `kind`, `toolkit` and `stores: []` (format in [distribution.md](distribution.md) §3).
-4. `GLOSSARY.md` with `type: glossary` frontmatter.
-5. `knowledge/{ideas,research,questions,repos}/` and `targets/`, each with a `.gitkeep`.
-6. `CLAUDE.md` with the workspace rules.
-7. `factory index`, then `factory doctor --check`.
+Running it on a folder that is already a workspace (it has `factory.yml`) changes nothing in it; it only adds the folder to the list. Use that for a workspace you made by hand, and on a second machine: clone your workspace and run the same command. It refuses a folder that has files but no `factory.yml`, so it never turns a product repo into a workspace.
+
+> [!note] Needs a current install
+> `init` points the workspace `CLAUDE.md` at the release's copy of the toolkit docs, so run `factory install` again if your release predates TASK-21.
+
+> [!question] Planned
+> Team and org workspaces get an `architecture/` folder but not yet their own OpenSpec store ([conventions.md](conventions.md) §2.3).
 
 The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace gets a remote is your choice; without one, you cannot use it from a second machine.
 
@@ -108,7 +108,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Step | Today | Planned |
 |---|---|---|
 | Install | `factory install`, `factory doctor` | Adapter step for Claude Code (TASK-8) |
-| Workspace | By hand | `factory init`, machine list, default workspace (TASK-19) |
+| Workspace | `factory init`, machine list, default workspace | Own OpenSpec store for team and org workspaces |
 | Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
