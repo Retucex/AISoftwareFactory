@@ -13,4 +13,5 @@
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | draft | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
 | [Session handoffs](research/session-handoffs.md) | draft | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |
+| [Session start folder](research/session-start-folder.md) | draft | Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on. |
 | [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | draft | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |

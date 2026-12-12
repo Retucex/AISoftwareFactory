@@ -1,9 +1,10 @@
 ---
 id: TASK-13
 title: 'Research: start sessions in the product repo, not the workspace'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T00:53:44Z'
+updated_date: '2026-12-12T02:17:19Z'
 labels:
   - research
   - ready-for-agent
@@ -32,7 +33,13 @@ Leads to check, all unverified:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each lead is tried hands-on and the results are recorded in a knowledge/research doc
+- [x] #1 Each lead is tried hands-on and the results are recorded in a knowledge/research doc
 - [ ] #2 A recommendation the owner can accept as a backlog decision
 - [ ] #3 distribution.md §5 and TASK-5 updated to match the outcome
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11: five leads tried hands-on (print mode, Claude Code 2.1.346); results and a recommendation in knowledge/research/session-start-folder.md. Recommendation: user-level SessionStart hook + additionalDirectories + PreToolUse guard, installed by TASK-8. Waiting on the owner to accept it as a decision before AC #2 and #3.
+<!-- SECTION:NOTES:END -->
