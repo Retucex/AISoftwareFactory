@@ -69,6 +69,8 @@ It asks before each fix. `--yes` fixes without asking, `--check` only reports (f
 kind: team              # personal, team or org
 toolkit: 0.1.0          # toolkit release this workspace uses
 stores:                 # OpenSpec stores to register on each machine
+  - id: platform
+    path: .                       # a team or org workspace's own store
   - id: billing-api
     path: targets/billing-api     # relative to the workspace, or absolute
 ```

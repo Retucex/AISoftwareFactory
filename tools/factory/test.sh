@@ -59,6 +59,9 @@ after=$(cd "$N" && find . -path ./.git -prune -o -type f -exec cksum {} + | sort
 check "and changes no file"              0 '^same$'                     sh -c "[ '$(printf %s "$before" | cksum)' = '$(printf %s "$after" | cksum)' ] && echo same"
 check "and is not listed twice"          0 '^1$'                        sh -c "grep -cFx '$N' '$L'"
 check "second workspace is not default"  0 "default workspace stays $N" "$factory" init --kind team --prefix tw "$T/team-ws"
+check "team workspace is its own store"  0 'path: \.'                   sh -c "ls '$T/team-ws/openspec/specs' '$T/team-ws/.openspec-store/store.yaml' '$T/team-ws/architecture' >/dev/null && cat '$T/team-ws/factory.yml'"
+"$REL/bin/openspec" store unregister team-ws >/dev/null 2>&1
+check "doctor registers the team store"  0 'team-ws registered'         "$factory" doctor --yes --workspace "$T/team-ws"
 mkdir -p "$T/busy" && : >"$T/busy/file"
 check "init refuses a non-empty folder"  1 'not empty'                  "$factory" init "$T/busy"
 check "init refuses a reserved prefix"   1 'reserved'                   "$factory" init --prefix doc "$T/x-ws"

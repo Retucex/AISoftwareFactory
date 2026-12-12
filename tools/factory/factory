@@ -523,6 +523,17 @@ cmd_init() {
   if [ -d "$dir/.git" ]; then ok "git repository already there"
   else git init -q -b main "$dir" || die "init: git init failed"; ok "git init (branch main)"; fi
 
+  # Team and org workspaces are an OpenSpec store themselves: openspec/ holds
+  # shared requirements that repos reference. OpenSpec sets a store up only in
+  # a git-only folder, so this comes before anything else is written.
+  store=
+  if [ "$kind" != personal ]; then
+    store=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | sed -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//')
+    out=$("$REL/bin/openspec" store setup "$store" --path "$dir" --no-init-git 2>&1) ||
+      { printf '%s\n' "$out" >&2; die "init: openspec store setup failed"; }
+    ok "OpenSpec store $store in openspec/"
+  fi
+
   if out=$(cd "$dir" && "$backlog" init "$name" --defaults --integration-mode none \
     --auto-open-browser false --include-remote false --task-prefix "$prefix" 2>&1); then
     ok "backlog init (task IDs $(printf '%s' "$prefix" | tr 'a-z' 'A-Z')-1, -2, ...)"
@@ -530,13 +541,20 @@ cmd_init() {
     printf '%s\n' "$out" >&2; die "init: backlog init failed"
   fi
 
-  render factory.yml "$dir/factory.yml" && ok "factory.yml (kind $kind, toolkit $TOOLKIT_VERSION)"
+  render factory.yml "$dir/factory.yml"
+  if [ -n "$store" ]; then # listed, so doctor registers it on each machine
+    sed -e "s|^stores: \[\]\(.*\)|stores:\1\\
+  - id: $store\\
+    path: .                       # this workspace's own store|" "$dir/factory.yml" >"$dir/factory.yml.new" &&
+      mv "$dir/factory.yml.new" "$dir/factory.yml" || die "init: cannot write factory.yml"
+  fi
+  ok "factory.yml (kind $kind, toolkit $TOOLKIT_VERSION)"
   render GLOSSARY.md "$dir/GLOSSARY.md" && ok "GLOSSARY.md"
   render CLAUDE.md "$dir/CLAUDE.md" && ok "CLAUDE.md"
   for d in knowledge/ideas knowledge/research knowledge/questions knowledge/repos targets; do
     mkdir -p "$dir/$d" && : >"$dir/$d/.gitkeep" || die "init: cannot create $dir/$d"
   done
-  [ "$kind" = personal ] || { mkdir -p "$dir/architecture" && : >"$dir/architecture/.gitkeep"; }
+  [ -z "$store" ] || { mkdir -p "$dir/architecture" && : >"$dir/architecture/.gitkeep"; }
   ok "knowledge/ and targets/ folders"
   (cmd_index --workspace "$dir") || die "init: factory index failed"
 

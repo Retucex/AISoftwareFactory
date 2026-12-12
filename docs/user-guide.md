@@ -54,8 +54,7 @@ Running it on a folder that is already a workspace (it has `factory.yml`) change
 > [!note] Needs a current install
 > `init` points the workspace `CLAUDE.md` at the release's copy of the toolkit docs, so run `factory install` again if your release predates TASK-21.
 
-> [!question] Planned
-> Team and org workspaces get an `architecture/` folder but not yet their own OpenSpec store ([conventions.md](conventions.md) §2.3).
+A `team` or `org` workspace is also an OpenSpec store: its `openspec/` holds requirements its repos share (API contracts, compliance). `init` sets up that store, lists it in `factory.yml` with `path: .`, and adds an `architecture/` folder for the landscape.
 
 The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace gets a remote is your choice; without one, you cannot use it from a second machine.
 
@@ -108,7 +107,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Step | Today | Planned |
 |---|---|---|
 | Install | `factory install`, `factory doctor` | Adapter step for Claude Code (TASK-8) |
-| Workspace | `factory init`, machine list, default workspace | Own OpenSpec store for team and org workspaces |
+| Workspace | `factory init`, machine list, default workspace | |
 | Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |

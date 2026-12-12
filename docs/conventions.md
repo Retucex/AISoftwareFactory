@@ -52,7 +52,8 @@ Each repo is registered in **exactly one** workspace: the widest one that works 
 
 ```text
 workspace/
-  factory.yml         kind (personal, team, org), toolkit version, own store id, referenced stores
+  factory.yml         kind (personal, team, org), toolkit version, stores: its own
+                      (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
