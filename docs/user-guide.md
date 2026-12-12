@@ -85,8 +85,8 @@ cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product
 
 Do not start Claude Code in the product repo yet: there, the workspace instructions do not load.
 
-> [!question] Planned (TASK-13, then TASK-8)
-> Proposed, not yet decided: start Claude Code wherever you work, including in the product repo. A user-level hook finds the workspace that registered the repo (by its remote URL) and gives the session that workspace's instructions. A guard stops factory files being written into a repo at footprint `none`. In a repo nobody has registered, the factory does nothing. See [the session start folder research](../knowledge/research/session-start-folder.md).
+> [!question] Planned (TASK-8)
+> Decided, not yet installed: start Claude Code wherever you work, including in the product repo. A user-level hook finds the workspace that registered the repo (by its remote URL) and gives the session that workspace's instructions. A guard stops factory files being written into a repo at footprint `none`. In a repo nobody has registered, the factory does nothing. See [distribution.md](distribution.md) §5.
 
 ## 5. Take an idea to a merged PR
 
@@ -110,5 +110,5 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Install | `factory install`, `factory doctor` | Adapter step for Claude Code (TASK-8) |
 | Workspace | By hand | `factory init`, machine list, default workspace (TASK-19) |
 | Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
-| Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-13, TASK-8) |
+| Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |

@@ -2,7 +2,7 @@
 type: research
 title: Session start folder
 description: Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on.
-status: draft
+status: stable
 stage: research
 tags: [claude-code, adapter, sessions, footprint, hooks]
 repos: []
@@ -87,7 +87,7 @@ Not tested:
 
 ## Recommendation
 
-Make the **user-level hook** the Claude Code adapter's way in, installed by the TASK-8 adapter step:
+Accepted as decision-5 (2026-12-11). Make the **user-level hook** the Claude Code adapter's way in, installed by the TASK-8 adapter step:
 
 1. **`SessionStart` hook** as above: map the repo to its workspace by `origin` URL, print the workspace `CLAUDE.md`, the repo doc path and, at `none`, the no-factory-files rule.
 2. **`permissions.additionalDirectories`** in user settings, one entry per workspace, so the session can read the workspace without prompts (it does not load `CLAUDE.md`, so the hook is still needed).

@@ -85,8 +85,16 @@ Upgrading means bumping the toolkit version in a workspace's `factory.yml`. `doc
 
 Skills read their config through a pointer in the agent's context, never through files in the product repo. Each adapter says how its AI tool gets that pointer.
 
-> [!question] Guess
-> Claude Code adapter: start sessions in the workspace with the product repo added as a working directory, so the workspace `CLAUDE.md` loads and points at `targets/<repo>/agents/`. Not yet tested live.
+**Claude Code** ([decision-5](../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md), research in [session-start-folder.md](../knowledge/research/session-start-folder.md)): sessions start wherever the person works. The adapter (TASK-8) installs, once per machine and at user level:
+
+- a `SessionStart` hook that matches the repo's `origin` URL against the `resource:` key of each workspace's `knowledge/repos/` docs, and prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the rule that no factory files go in the repo;
+- `permissions.additionalDirectories` with each workspace, so the session can read it;
+- a `PreToolUse` guard on `Write|Edit` that refuses factory paths in repos registered at `none`.
+
+The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, written by `factory init` (TASK-19). The first entry is the **default workspace**: the place `factory register` suggests, never where work lands automatically. In a repo nobody has registered, the hook and the guard do nothing. Starting in the workspace with `--add-dir` keeps working.
+
+> [!note] Facts behind this (Claude Code 2.1.346)
+> A product repo added with `--add-dir` does not load its `CLAUDE.md`, unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; directories added through settings never load theirs. Imports from outside the project wait for a one-time interactive approval. Print mode loads no project `CLAUDE.md` in an untrusted folder.
 
 ## 6. How the factory is invoked
 
