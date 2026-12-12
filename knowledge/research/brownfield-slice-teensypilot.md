@@ -1,7 +1,7 @@
 ---
 type: research
-title: Brownfield slice on TeensyPilot (interim findings)
-description: What broke taking TeensyPilot at footprint none from install to a sliced OpenSpec change (TASK-6.1 to 6.6).
+title: Brownfield slice on TeensyPilot
+description: What broke taking TeensyPilot at footprint none from install to three built slices (TASK-6.1 to 6.7).
 status: draft
 stage: test
 tags: [brownfield, footprint, workspace, openspec, backlog-md, groma, skills]
@@ -12,13 +12,15 @@ sources:
     resource: ../../backlog/tasks
   - title: Grilling session transcript, Claude Code started in the TeensyPilot repo, 2026-12-11
     resource: https://github.com/Retucex/TeensyPilot
+  - title: Build session transcript, /implement for workspace TASK-1 to 3, started in the workspace with --add-dir, 2026-12-11
+    resource: https://github.com/Retucex/TeensyPilot
 ---
 
 ## Question
 
 Can one person take an existing repo whose team has not adopted the factory (`footprint: none`) from a fresh machine to a merged PR using only the toolkit as it stands, and what breaks on the way?
 
-The test repo is TeensyPilot (Teensy firmware plus C# tools). It is solo, so `none` is simulated. The workspace is `~/source/repos/personal-factory`, a personal one with local git only. This doc covers TASK-6.1 to 6.6, from install to a validated OpenSpec change sliced into 12 tasks. Building (6.7) has not started; TASK-6.8 finishes this doc.
+The test repo is TeensyPilot (Teensy firmware plus C# tools). It is solo, so `none` is simulated. The workspace is `~/source/repos/personal-factory`, a personal one with local git only. This doc covers TASK-6.1 to 6.6, from install to a validated OpenSpec change sliced into 12 tasks, and the first part of 6.7: workspace TASK-1 to 3 built with `/implement` (tdd and code-review included) and committed locally on TeensyPilot's `2.0` branch. Nothing has been pushed yet and no PR exists. Findings 1 to 7 come from 6.1 to 6.6, and finding 8 from 6.7.
 
 ## Findings
 
@@ -65,6 +67,19 @@ The skills came from the Claude Code plugin `mattpocock-skills 1.3.1` (claude-pl
 
 `scanner discover` found the C# projects and two C++ files and recommended `@groma/scanner-csharp` (and the experimental C++ scanner). Without a scanner, `scan` created nothing. Installing the scanner was blocked in the agent session because the lockfile does not pin it. `.ino` sketches are not seen by any scanner.
 
+### 8. Building slices (6.7)
+
+The session was started in the workspace with `--add-dir` for TeensyPilot. The workspace context loaded, every command used `factory env`, and nothing leaked: TeensyPilot tracks no factory files after three commits. That is live evidence for TASK-5's setup, though TASK-13 may still replace it.
+
+- **A guess from shaping became a fact in three places.** The shaped change said Teensy's integer `map()` truncates. It rounds. The claim sits in a spec requirement title, the proposal, TASK-3 and TASK-9, and nothing marked it as unverified (CLAUDE.md rule 6 has no counterpart in the workspace or in the shaping skills). The build caught it because characterisation tests force exact values.
+- **A task contradicted its spec.** TASK-2 said "behaviour unchanged" while its spec, firmware-builds, requires the flight build to drive the motors. The spec reviewer caught it. Slicing does not check a task's text against the requirements it names.
+- **No coding standards to review against.** The Standards reviewer found none documented, so it fell back to its smell baseline. Registration at `none` has nowhere to record a repo's standards (or to say there are none), though `targets/<repo>/agents/` would suit.
+- **Deferred review findings live only in chat.** Both reviews left items "for TASK-6" (scattered `#ifdef`s, the core reading the firmware's `config.h`, motor order in two places). Only the `map()` point was written to a task (TASK-9). The rest will be lost when the session ends.
+- **Two task lists, confirmed.** Each close needed a Backlog.md edit and a hand tick in OpenSpec's `tasks.md` (finding 3).
+- **Two commits per task**, one in the product repo and one in the workspace. It works, but nothing links them besides the commit message wording.
+
+What worked here: implement → tdd → code-review ran unchanged against the Backlog.md tracker doc. Red-green characterisation tests on a brownfield seam, and the parallel Standards and Spec reviewers, both earned their keep. The agent skipped tdd and review for a commit-only task, with a stated reason.
+
 ### What worked
 
 - `factory install`, `doctor` and `index` ran first time.
@@ -75,7 +90,7 @@ The skills came from the Claude Code plugin `mattpocock-skills 1.3.1` (claude-pl
 
 ## Recommendation
 
-Fix in one batch after a few build slices (TeensyPilot TASK-1 to 3 in the workspace) have tested implement, tdd and code-review. Decisions to make:
+Fix in one batch now that three build slices have tested implement, tdd and code-review, then finish 6.7 (the rest of the frontier, the PR and the merge) on the fixed toolkit. Decisions to make:
 
 1. **Session start folder:** starting in the workspace is awkward, because people work from the product repo. TASK-13 researches starting there instead and still getting the workspace context, with zero footprint. Failing that, enforce or at least check the start folder. Settles TASK-5.
 2. **Skills source:** the adapter installs the pinned skills and the plugin is not used, or the lockfile pins the plugin's commit (TASK-8).
@@ -83,4 +98,21 @@ Fix in one batch after a few build slices (TeensyPilot TASK-1 to 3 in the worksp
 4. **One record of tasks:** Backlog.md with `tasks.md` generated from it, or OpenSpec's `tasks.md` with Backlog.md only for work outside changes.
 5. **Domain docs at `none`:** how domain-modeling is redirected, given it ignores `agents/domain.md`.
 
-Cheap fixes that need no decision: a `domain.md` template for `none`, a workspace `CLAUDE.md` template, `targets/<repo>` naming in conventions §2.3, a task prefix per workspace, shipping `docs/` and `templates/` in the release folder, and pinning groma scanners in the lockfile.
+Cheap fixes that need no decision: a `domain.md` template for `none`, a workspace `CLAUDE.md` template, `targets/<repo>` naming in conventions §2.3, a task prefix per workspace, shipping `docs/` and `templates/` in the release folder, pinning groma scanners in the lockfile, a standards doc in `targets/<repo>/agents/` at registration, `> [!question] Guess` callouts in the shaping and to-spec output, a slicing check of each task against its named spec, and a rule that implement writes deferred review findings to the task they are deferred to.
+
+## Fix tasks
+
+| Gap | Task |
+|---|---|
+| Session start folder, leak at `none` (1) | TASK-13, then TASK-5 |
+| Skills source (2) | TASK-8 |
+| Proposal format (3) | TASK-15 |
+| One record of tasks (3, 8) | TASK-16, TASK-14 |
+| domain-modeling at `none` (1) | TASK-17 |
+| `factory init`, workspace `CLAUDE.md` template, task prefix (4, 5) | TASK-19 |
+| `factory register`, `domain.md` and standards templates, `targets/` naming (4, 5, 8) | TASK-20 |
+| `docs/` and `templates/` in the release (6) | TASK-21 |
+| groma scanners (7) | TASK-22 |
+| Guess callouts, task-against-spec check, deferred review findings, grilling write-up (4, 8) | TASK-23 |
+
+Not tasked: the per-command `factory env` prefix (the TASK-8 adapter can set the env), decision labels by title prefix (left as is until it hurts), and the product's own toolchain (outside the factory).

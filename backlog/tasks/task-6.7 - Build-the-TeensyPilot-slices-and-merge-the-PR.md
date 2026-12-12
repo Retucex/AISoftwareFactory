@@ -1,9 +1,10 @@
 ---
 id: TASK-6.7
 title: Build the TeensyPilot slices and merge the PR
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
+updated_date: '2026-12-12T01:31:13Z'
 labels:
   - build
   - ready-for-human
@@ -24,3 +25,9 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 - [ ] #1 PR merged on github.com/Retucex/TeensyPilot
 - [ ] #2 TeensyPilot has no factory files committed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11: workspace TASK-1 to 3 built with /implement in a session started in the workspace with --add-dir; TeensyPilot 2.0 commits 04a579f, 3f27e6f, 8b2a61b, all local, none pushed, no factory files tracked. Paused here on purpose: fix the batch from the 6.8 findings first, then build the rest of the frontier (workspace TASK-4 next), open the PR and merge with the owner's go-ahead.
+<!-- SECTION:NOTES:END -->
