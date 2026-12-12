@@ -7,7 +7,7 @@ stage: research
 tags: [benchmark, tokens, cost, context, sessions]
 repos: []
 stale_after: 2027-03-11
-tasks: [TASK-25]
+tasks: [TASK-25, TASK-27]
 sources:
   - title: "Primary: Claude Code docs, Monitoring (OpenTelemetry metrics and events), read 2026-12-11"
     resource: https://code.claude.com/docs/en/monitoring-usage
@@ -104,8 +104,8 @@ Stack agnostic: every tool that calls a model API gets per-call usage back, and 
 - Deduplicate by `message.id`; sidechain subagents live in their own files.
 - The deduplicated transcript sum came to $4.48 for one session against $4.89 in its `cost-state` entry, with all 106 main-thread requests accounted for. The extra cache reads and input are probably side requests that leave no transcript entry.
 
-> [!question] Guess
-> The ~8% gap between transcript and `cost-state` is side requests (classifiers, titles). Until checked, use `cost-state` or OpenTelemetry for totals and the transcript for the per-call shape.
+> [!note] Checked 2026-12-12 (TASK-27)
+> The gap has three causes: side requests on a small model (titles, summaries), short classifier-style side calls on the main model, and interrupted responses, which the transcript logs and `cost-state` leaves out. `factory usage` puts the first two in side rows and notes the third; see [usage-report.md](../../docs/usage-report.md) §3.3.
 
 What the sessions cost, in Opus 5.5 base-input units (list-price estimates; this account is on a plan):
 
@@ -158,7 +158,7 @@ The sources disagree. Anthropic's blog says to `/clear` between tasks; the costs
 
    > **When to clear.** Start a fresh context (a new session, or `/clear` in Claude Code) at task boundaries: the board carries the state, and a smaller context keeps quality up. Always start fresh rather than resume when coming back after the prompt cache has expired (for Claude models, 5 minutes by default and 1 hour on some setups), because resuming rewrites the whole context. Do not clear in the middle of a task, and do not compact to save tokens: compaction is itself a full-context request. Compact only when one task is about to fill the window.
 
-2. **Build a usage report** for the Claude Code adapter (per session, task and subagent, cost-weighted, from JSONL plus `cost-state`), with the per-call row format kept tool-neutral so other adapters can feed it.
+2. **Built a usage report** (TASK-27, `factory usage`, [usage-report.md](../../docs/usage-report.md)) for the Claude Code adapter (per session, task and subagent, cost-weighted, from JSONL plus `cost-state`), with the per-call row format kept tool-neutral so other adapters can feed it.
 3. **Build the benchmark**: reference tasks on a fixture repo, a headless runner with repeats, and a comparison across toolkit versions. Use it to measure clearing against continuing, for quality as well as cost.
 4. **Use `claude plugin eval`** for skill-level regression checks instead of building one.
 

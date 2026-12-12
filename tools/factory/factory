@@ -9,6 +9,8 @@
 #                                       check knowledge docs, rebuild knowledge/index.md
 #   factory init [--kind K] [--name N] [--prefix P] <folder>
 #                                       create a workspace, or list an existing one
+#   factory usage [SESSION] [--rows] [--from-rows FILE]
+#                                       token usage of an agent session (docs/usage-report.md)
 #   factory env                         print shell lines that put the tools on PATH
 #   factory version                     print the toolkit version
 set -u
@@ -31,7 +33,7 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
 # local `dotnet publish` in a checkout, or the copy install made in a release.
 
-ported=" index version --version "
+ported=" index usage version --version "
 case $ported in
   *" ${1:-help} "*)
     here=$(dirname "$self")
@@ -581,7 +583,7 @@ cmd_env() {
 }
 
 usage() {
-  sed -n '3,14s/^# \{0,1\}//p' "$self"
+  sed -n '3,16s/^# \{0,1\}//p' "$self"
 }
 
 cmd=${1:-help}

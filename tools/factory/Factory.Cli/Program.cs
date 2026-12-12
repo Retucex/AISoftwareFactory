@@ -20,6 +20,8 @@ public static class Program
             {
                 "version" or "--version" => Version(output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "usage" => UsageCommand.Run(rest, Directory.GetCurrentDirectory(), output,
+                    new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 _ => Fail($"{cmd} is not a ported command; run it through tools/factory/factory", 2),
             };
         }

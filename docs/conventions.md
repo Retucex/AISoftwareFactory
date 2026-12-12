@@ -181,6 +181,7 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 - Read frontmatter (`description`) first; open a body only if needed.
 - Link instead of copying: a task links its OpenSpec change, it does not restate the requirement.
 - Deterministic work goes in scripts (`tools/`), not prompts.
+- Measure before and after a change meant to save tokens: `factory usage` ([usage-report.md](usage-report.md)).
 
 ## 7. Open questions
 

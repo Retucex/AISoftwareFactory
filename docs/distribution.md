@@ -137,7 +137,7 @@ The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME
 
 Two ways in, split by kind of work, the same with every AI tool:
 
-- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `footprint`, `index`.
+- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
 - **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person, then call `factory` for the actual change.
 
 **`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For upstream flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.

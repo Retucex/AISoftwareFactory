@@ -117,3 +117,4 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
+| See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
