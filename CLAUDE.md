@@ -17,7 +17,8 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 5. **Save tokens.** Read frontmatter or headings before whole files. Prefer `grep`/search over reading many files. Delegate narrow tasks to focused subagents instead of growing one context. Do not paste large files into replies; link them.
 6. **Mark guesses.** When you assume something the owner has not confirmed, flag it with a `> [!question] Guess` callout so it is easy to find and resolve.
 7. **Work at any scale.** Nothing should assume a solo developer or a large org. Keep defaults simple, and make team, architecture, API-contract and compliance constraints configurable inputs, normally established during requirements gathering. Never add factory files to a repo whose team has not opted in, and never require teammates to adopt the factory to collaborate (see README principle 7).
-8. **Ask before irreversible actions** such as pushing to `main`, deleting files in bulk, or publishing anything outside the repo.
+8. **Ask before irreversible actions** such as deleting files in bulk or publishing anything outside the repo.
+9. **Commit and push straight to `main` in this repo.** No feature branches or pull requests here. This is how this repo works, not a toolkit default: product repos still follow [docs/workflow.md](docs/workflow.md) §7 and their team's channels.
 
 ## Conventions
 
