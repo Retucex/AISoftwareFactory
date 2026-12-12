@@ -9,9 +9,8 @@ desktop.ini
 *.swp
 *~
 
-# Obsidian: keep shared settings out until we decide what to commit
-.obsidian/workspace*.json
-.obsidian/cache
+# Obsidian: vault settings are personal; shared views live in boards/
+.obsidian/
 .trash/
 
 # Agent local settings and secrets
