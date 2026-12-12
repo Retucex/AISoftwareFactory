@@ -1,0 +1,48 @@
+---
+id: TASK-6.7
+title: Build the TeensyPilot slices and merge the PR
+status: In Progress
+assignee: []
+created_date: '2026-12-11T16:03:09Z'
+updated_date: '2026-12-12T02:42:11Z'
+labels:
+  - build
+  - ready-for-human
+dependencies:
+  - TASK-6.6
+  - TASK-8
+  - TASK-13
+  - TASK-14
+  - TASK-15
+  - TASK-16
+  - TASK-17
+  - TASK-19
+  - TASK-20
+  - TASK-21
+  - TASK-22
+  - TASK-23
+parent_task_id: TASK-6
+ordinal: 19000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Build the slices from the frontier on a branch of TeensyPilot, review them, open one PR, and merge it once the owner approves. Opening and merging the PR need the owner's go-ahead.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 PR merged on github.com/Retucex/TeensyPilot
+- [ ] #2 TeensyPilot has no factory files committed
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11: workspace TASK-1 to 3 built with /implement in a session started in the workspace with --add-dir; TeensyPilot 2.0 commits 04a579f, 3f27e6f, 8b2a61b, all local, none pushed, no factory files tracked. Paused here on purpose: fix the batch from the 6.8 findings first, then build the rest of the frontier (workspace TASK-4 next), open the PR and merge with the owner's go-ahead.
+
+2026-12-11: the fix batch is now this task's dependencies. Start build sessions as: cd ~/source/repos/personal-factory && claude --add-dir ~/source/repos/TeensyPilot (TASK-13 may change this).
+
+2026-12-11: workspace tasks renumbered TASK-n -> PF-n (TASK-19); the workspace TASK-1 to 4 above are now PF-1 to 4.
+<!-- SECTION:NOTES:END -->

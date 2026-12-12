@@ -1,0 +1,17 @@
+# CLAUDE.md
+
+This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds ideas, research, questions, and the specs and tasks of the repos registered in `knowledge/repos/`. It never holds product code.
+
+## Rules
+
+1. **Resolve paths through `knowledge/repos/<repo>.md`.** Its `footprint` key says where that repo's specs, glossary, tasks and map live. At `footprint: none` they are all in `targets/<repo>/` here, and nothing is ever added to the product repo except entries in its `.git/info/exclude`.
+2. **Skills' config for a registered repo is in `targets/<repo>/agents/`.** Read the tracker, triage-label and domain docs there before running to-tickets, triage, implement or wayfinder on that repo, never anything in the product repo.
+3. **Tasks go in this workspace's Backlog.md** (`backlog/`), labelled with the repo name. Change status with the `backlog` CLI; never hand-edit the board. Create a phase's tasks before doing its work.
+4. **Product output goes through the repo's normal channels:** branches, PRs with good descriptions, the team's tracker. PR descriptions never mention the factory or link to this workspace.
+5. **Ideas, research and questions are OKF docs** in `knowledge/`, with frontmatter (templates in the toolkit's `templates/`); run `factory index` after adding one. Use relative markdown links and callouts, never wiki-links.
+6. **Mark guesses** with a `> [!question] Guess` callout.
+7. **Ask before irreversible or outward-facing actions** (pushing, opening or merging PRs, deleting files).
+
+## Toolkit
+
+Conventions and workflow: `{{toolkit_dir}}/docs/` (`conventions.md`, `workflow.md`); templates in `{{toolkit_dir}}/templates/`. Put the pinned tools on PATH in each shell with `eval "$({{release}}/bin/factory env)"`.

@@ -1,0 +1,113 @@
+---
+type: guide
+title: User guide
+description: How to use the factory, step by step: install, set up a workspace, register a repo, start a session, run a flow.
+status: draft
+tags: [guide, install, workspace, sessions]
+---
+
+# User guide
+
+This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
+
+> [!note] Early days
+> The toolkit is at 0.1.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
+
+## The idea in one minute
+
+- The **toolkit** (this repo) holds the factory's tools, skills and docs. You install it once per machine.
+- A **workspace** is your own git repo for ideas, research, specs and tasks. A personal workspace is enough to start.
+- Your **product repos** hold code. You register each one in a workspace, with a **footprint** that says how much of the factory its team lets in. At footprint `none`, nothing is added to the product repo: its specs and tasks stay in your workspace, and teammates see only normal branches and PRs.
+
+## 1. Install the toolkit
+
+Once per machine, from a checkout of this repo:
+
+```sh
+tools/factory/factory install            # --skip-optional leaves out groma
+eval "$(~/.local/share/factory/<version>/bin/factory env)"
+factory doctor
+```
+
+This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-user release folder, never in global installs. Details: [distribution.md](distribution.md) §2 and §3.
+
+> [!note] Today
+> Commands such as `backlog` come from the release, so each shell needs the `eval "$(... factory env)"` line, or put it in your shell profile.
+
+> [!question] Planned
+> The Claude Code adapter step (TASK-8) will also make the pinned skills available to Claude Code and install the session hook from step 4.
+
+## 2. Set up your workspace
+
+```sh
+factory init ~/source/repos/my-factory
+```
+
+It creates the workspace if the folder is not one yet: git, Backlog.md, `factory.yml`, `GLOSSARY.md`, `CLAUDE.md`, and the `knowledge/` and `targets/` folders. It then adds the folder to this machine's list of workspaces (`~/.config/factory/workspaces`). The first workspace in the list is your **default workspace**. Review the files and make the first commit yourself.
+
+- `--kind personal|team|org` (default `personal`).
+- `--name` (default: the folder name) names the Backlog.md project.
+- `--prefix` sets the Backlog.md task prefix, letters only. The default is the name's initials (`my-factory` gives `MF-1`, `MF-2`), so task IDs differ from the toolkit's and from other workspaces.
+
+Running it on a folder that is already a workspace (it has `factory.yml`) changes nothing in it; it only adds the folder to the list. Use that for a workspace you made by hand, and on a second machine: clone your workspace and run the same command. It refuses a folder that has files but no `factory.yml`, so it never turns a product repo into a workspace.
+
+> [!note] Needs a current install
+> `init` points the workspace `CLAUDE.md` at the release's copy of the toolkit docs, so run `factory install` again if your release predates TASK-21.
+
+A `team` or `org` workspace is also an OpenSpec store: its `openspec/` holds requirements its repos share (API contracts, compliance). `init` sets up that store, lists it in `factory.yml` with `path: .`, and adds an `architecture/` folder for the landscape.
+
+The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace gets a remote is your choice; without one, you cannot use it from a second machine.
+
+## 3. Register a product repo
+
+Registering tells the factory about a repo: where it is, its footprint, and where its specs and tasks live. Nothing happens in a repo until you register it.
+
+**Planned (TASK-20):** `/factory-register` asks about the team and footprint, suggests your default workspace (you choose; a team repo may belong in a team workspace), and runs `factory register`.
+
+**Today, by hand at footprint `none`** (the steps from TASK-6.3):
+
+1. `openspec store setup <id> --path <workspace>/targets/<id> --no-init-git`, and add the store to `factory.yml`.
+2. `knowledge/repos/<id>.md` from [templates/repo.md](../templates/repo.md). Set `resource:` to the repo's URL and `footprint: none`.
+3. `targets/<id>/agents/`: `issue-tracker.md`, `triage-labels.md` and `domain.md`, the skills' config for that repo.
+4. `targets/<id>/GLOSSARY.md`.
+5. Any local-only tool files go in the product repo's `.git/info/exclude`, never in its `.gitignore`.
+
+## 4. Start a session
+
+A session must see your workspace's instructions, or skills write factory files into the product repo.
+
+**Today:** start in the workspace and add the product repo:
+
+```sh
+cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product
+```
+
+Do not start Claude Code in the product repo yet: there, the workspace instructions do not load.
+
+> [!question] Planned (TASK-8)
+> Decided, not yet installed: start Claude Code wherever you work, including in the product repo. A user-level hook finds the workspace that registered the repo (by its remote URL) and gives the session that workspace's instructions. A guard stops factory files being written into a repo at footprint `none`. In a repo nobody has registered, the factory does nothing. See [distribution.md](distribution.md) §5.
+
+## 5. Take an idea to a merged PR
+
+The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
+
+1. **Not sure what's next?** `/factory` says where you are and what to type (planned).
+2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md).
+3. **Shape it:** `/grill-with-docs` interviews you and keeps the glossary and decisions up to date.
+4. **Accept it:** the idea becomes an OpenSpec change (`/factory-promote`, planned; by hand today).
+5. **Slice it:** `/to-tickets` splits the change into small end-to-end tasks in your workspace's Backlog.md.
+6. **Build:** `/implement` with the ready tasks (`backlog task list --ready`). It runs TDD and review inside.
+7. **Open the PR** in the product repo as normal. PR descriptions never mention the factory.
+8. **Release:** `openspec archive <change>` merges the change into the living specs.
+
+A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change.
+
+## What works today
+
+| Step | Today | Planned |
+|---|---|---|
+| Install | `factory install`, `factory doctor` | Adapter step for Claude Code (TASK-8) |
+| Workspace | `factory init`, machine list, default workspace | |
+| Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
+| Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
+| Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |

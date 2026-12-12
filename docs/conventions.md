@@ -52,14 +52,16 @@ Each repo is registered in **exactly one** workspace: the widest one that works 
 
 ```text
 workspace/
-  factory.yml         kind (personal, team, org), toolkit version, own store id, referenced stores
+  factory.yml         kind (personal, team, org), toolkit version, stores: its own
+                      (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
     ideas/  research/  questions/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
-  backlog/            Backlog.md: tasks, maps, decisions (labelled by repo)
+  backlog/            Backlog.md: tasks, maps, decisions (labelled by repo);
+                      its own task prefix, so IDs differ across boards
   openspec/           the workspace's own store (team and org workspaces)
   targets/<repo>/     everything for a repo with footprint none:
     .openspec-store/    makes it an OpenSpec store (used with --store <id>)
@@ -171,7 +173,7 @@ Templates are in `templates/`.
 
 ## 5. Boards
 
-The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts.
+The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts. It is only a view: Backlog.md and factory frontmatter stay the source of truth. It relies on tasks carrying `status` (`To Do`, `In Progress`, `Done`) and lowercase `priority`, verified on Backlog.md 1.57.4 (2026-12-10); recheck when that pin changes. Keep notes about the view here, not in the file: Obsidian drops comments when it saves a `.base` file.
 
 ## 6. Token-lean rules for agents
 

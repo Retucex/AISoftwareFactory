@@ -24,3 +24,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 - File names: `kebab-case.md`.
 - Dates: ISO 8601 (`2026-12-10`).
 - One topic per file; link related files rather than merging them.
+
+## Tools
+
+`backlog`, `openspec` and `factory` come from the installed release, not the global `PATH`. Prefix each command with `eval "$(tools/factory/factory env)" &&` (run from the repo root); an agent's shell does not keep env between commands.

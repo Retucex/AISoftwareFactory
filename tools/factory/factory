@@ -7,6 +7,8 @@
 #                                       check this machine against a workspace
 #   factory index [--check] [--workspace DIR]
 #                                       check knowledge docs, rebuild knowledge/index.md
+#   factory init [--kind K] [--name N] [--prefix P] <folder>
+#                                       create a workspace, or list an existing one
 #   factory env                         print shell lines that put the tools on PATH
 #   factory version                     print the toolkit version
 set -u
@@ -145,7 +147,9 @@ cmd_install() {
     rm -rf "$REL/toolkit.new"
     mkdir -p "$REL/toolkit.new/tools"
     cp "$LOCK" "$REL/toolkit.new/" &&
-      cp -R "$TOOLKIT_DIR/tools/factory" "$REL/toolkit.new/tools/" || die "cannot copy toolkit files"
+      cp -R "$TOOLKIT_DIR/tools/factory" "$REL/toolkit.new/tools/" &&
+      cp -R "$TOOLKIT_DIR/docs" "$TOOLKIT_DIR/templates" "$REL/toolkit.new/" &&
+      cp "$TOOLKIT_DIR/GLOSSARY.md" "$REL/toolkit.new/" || die "cannot copy toolkit files"
     rm -rf "$REL/toolkit" && mv "$REL/toolkit.new" "$REL/toolkit"
   fi
 
@@ -439,6 +443,127 @@ cmd_index() {
   fi
 }
 
+# ---------------------------------------------------------------- init
+
+WORKSPACES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/factory/workspaces
+
+# machine_list_add DIR: append DIR to this machine's list of workspaces unless
+# it is there already. The first entry is the default workspace.
+machine_list_add() {
+  mkdir -p "$(dirname "$WORKSPACES_FILE")" || die "init: cannot create $(dirname "$WORKSPACES_FILE")"
+  if [ -f "$WORKSPACES_FILE" ] && grep -Fxq -- "$1" "$WORKSPACES_FILE"; then
+    ok "already in $WORKSPACES_FILE"
+  else
+    printf '%s\n' "$1" >>"$WORKSPACES_FILE" || die "init: cannot write $WORKSPACES_FILE"
+    ok "added to $WORKSPACES_FILE"
+  fi
+  first=$(head -n 1 "$WORKSPACES_FILE")
+  if [ "$first" = "$1" ]; then say "        this is the default workspace on this machine"
+  else say "        default workspace stays $first"; fi
+}
+
+# default_prefix NAME: Backlog.md task prefix from a workspace name: the
+# initials of a multi-word name (personal-factory -> pf), else the word.
+default_prefix() {
+  printf '%s' "$1" | tr 'A-Z' 'a-z' | awk '{
+    n = split($0, w, /[^a-z]+/); p = ""; c = 0
+    for (i = 1; i <= n; i++) if (w[i] != "") { c++; p = p substr(w[i], 1, 1); one = w[i] }
+    print (c > 1 ? p : one) }'
+}
+
+# render TEMPLATE OUT: copy a workspace template, filling {{key}} placeholders.
+render() {
+  sed -e "s|{{name}}|$name|g" -e "s|{{kind}}|$kind|g" -e "s|{{toolkit}}|$TOOLKIT_VERSION|g" \
+    -e "s|{{toolkit_dir}}|$REL/toolkit|g" -e "s|{{release}}|$REL|g" \
+    "$TOOLKIT_DIR/templates/workspace/$1" >"$2" || die "init: cannot write $2"
+}
+
+cmd_init() {
+  dir= kind=personal name= prefix=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --kind) shift; kind=${1:-} ;;
+      --name) shift; name=${1:-} ;;
+      --prefix) shift; prefix=${1:-} ;;
+      -*) die "init: unknown option $1" ;;
+      *) [ -z "$dir" ] || die "init: one folder only"; dir=$1 ;;
+    esac
+    shift
+  done
+  [ -n "$dir" ] || die "init: usage: factory init [--kind personal|team|org] [--name NAME] [--prefix LETTERS] <folder>"
+
+  # An existing workspace (a clone, or one made by hand) is only listed.
+  if [ -f "$dir/factory.yml" ]; then
+    dir=$(cd "$dir" && pwd -P) || die "init: cannot enter $dir"
+    say "Workspace $dir exists; nothing in it changes"
+    machine_list_add "$dir"
+    return 0
+  fi
+
+  case $kind in personal | team | org) ;; *) die "init: --kind must be personal, team or org" ;; esac
+  if [ -d "$dir" ] && [ -n "$(ls -A "$dir" | grep -vx '\.git')" ]; then
+    die "init: $dir is not empty and has no factory.yml; give a new or empty folder"
+  fi
+  backlog="$REL/bin/backlog"
+  [ -x "$backlog" ] || die "init: backlog is not installed; run: $TOOLKIT_DIR/tools/factory/factory install"
+  # The workspace CLAUDE.md points at the release copy, which outlives the checkout.
+  [ -d "$REL/toolkit/docs" ] && [ -d "$TOOLKIT_DIR/templates/workspace" ] ||
+    die "init: this release has no docs or templates; run: $TOOLKIT_DIR/tools/factory/factory install"
+
+  mkdir -p "$dir" || die "init: cannot create $dir"
+  dir=$(cd "$dir" && pwd -P) || die "init: cannot enter $dir"
+  [ -n "$name" ] || name=$(basename "$dir")
+  [ -n "$prefix" ] || prefix=$(default_prefix "$name")
+  case $prefix in
+    '' | *[!A-Za-z]*) die "init: task prefix must be letters only (found '$prefix'); pass --prefix" ;;
+    draft | doc | decision) die "init: task prefix '$prefix' is reserved by Backlog.md; pass --prefix" ;;
+  esac
+
+  say "Creating $kind workspace $name in $dir"
+  if [ -d "$dir/.git" ]; then ok "git repository already there"
+  else git init -q -b main "$dir" || die "init: git init failed"; ok "git init (branch main)"; fi
+
+  # Team and org workspaces are an OpenSpec store themselves: openspec/ holds
+  # shared requirements that repos reference. OpenSpec sets a store up only in
+  # a git-only folder, so this comes before anything else is written.
+  store=
+  if [ "$kind" != personal ]; then
+    store=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | sed -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//')
+    out=$("$REL/bin/openspec" store setup "$store" --path "$dir" --no-init-git 2>&1) ||
+      { printf '%s\n' "$out" >&2; die "init: openspec store setup failed"; }
+    ok "OpenSpec store $store in openspec/"
+  fi
+
+  if out=$(cd "$dir" && "$backlog" init "$name" --defaults --integration-mode none \
+    --auto-open-browser false --include-remote false --task-prefix "$prefix" 2>&1); then
+    ok "backlog init (task IDs $(printf '%s' "$prefix" | tr 'a-z' 'A-Z')-1, -2, ...)"
+  else
+    printf '%s\n' "$out" >&2; die "init: backlog init failed"
+  fi
+
+  render factory.yml "$dir/factory.yml"
+  if [ -n "$store" ]; then # listed, so doctor registers it on each machine
+    sed -e "s|^stores: \[\]\(.*\)|stores:\1\\
+  - id: $store\\
+    path: .                       # this workspace's own store|" "$dir/factory.yml" >"$dir/factory.yml.new" &&
+      mv "$dir/factory.yml.new" "$dir/factory.yml" || die "init: cannot write factory.yml"
+  fi
+  ok "factory.yml (kind $kind, toolkit $TOOLKIT_VERSION)"
+  render GLOSSARY.md "$dir/GLOSSARY.md" && ok "GLOSSARY.md"
+  render CLAUDE.md "$dir/CLAUDE.md" && ok "CLAUDE.md"
+  for d in knowledge/ideas knowledge/research knowledge/questions knowledge/repos targets; do
+    mkdir -p "$dir/$d" && : >"$dir/$d/.gitkeep" || die "init: cannot create $dir/$d"
+  done
+  [ -z "$store" ] || { mkdir -p "$dir/architecture" && : >"$dir/architecture/.gitkeep"; }
+  ok "knowledge/ and targets/ folders"
+  (cmd_index --workspace "$dir") || die "init: factory index failed"
+
+  machine_list_add "$dir"
+  say ""
+  say "Done. Review and commit it:  git -C $dir add -A && git -C $dir commit -m 'Create workspace'"
+  say "Then check it:               factory doctor --workspace $dir"
+}
+
 # ---------------------------------------------------------------- env, main
 
 cmd_env() {
@@ -447,7 +572,7 @@ cmd_env() {
 }
 
 usage() {
-  sed -n '3,12s/^# \{0,1\}//p' "$self"
+  sed -n '3,14s/^# \{0,1\}//p' "$self"
 }
 
 cmd=${1:-help}
@@ -456,10 +581,11 @@ case $cmd in
   install) cmd_install "$@" ;;
   doctor) cmd_doctor "$@" ;;
   index) cmd_index "$@" ;;
+  init) cmd_init "$@" ;;
   env) cmd_env ;;
   version | --version) say "$TOOLKIT_VERSION" ;;
   help | -h | --help) usage ;;
-  upgrade | init | register | footprint)
+  upgrade | register | footprint)
     die "$cmd is planned but not built yet (see docs/distribution.md §6)" ;;
   *) usage >&2; exit 2 ;;
 esac
