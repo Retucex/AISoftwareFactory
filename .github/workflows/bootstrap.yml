@@ -1,0 +1,46 @@
+# Check the first install on a fresh Linux machine: only node, npm and git (no
+# curl, no wget, no .NET SDK), x64 and arm64. The bootstrap downloads the release
+# binary the lockfile names, checks its sha256, and installs. See docs/distribution.md §2.
+name: bootstrap
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/factory/bootstrap.sh
+      - tools/factory/factory
+      - factory.lock.yml
+      - .github/workflows/bootstrap.yml
+
+permissions:
+  contents: read
+
+jobs:
+  fresh-machine:
+    name: fresh ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    container: node:22-bookworm-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    steps:
+      - name: Install git (the image has node and npm, no curl or wget)
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - name: Bootstrap
+        run: sh tools/factory/bootstrap.sh --skip-optional
+      - name: The installed factory works
+        run: |
+          rel="$HOME/.local/share/factory/$(sed -n 's/^toolkit:[ \t]*\([^ \t#]*\).*/\1/p' factory.lock.yml)"
+          eval "$("$rel/bin/factory" env)"
+          factory version
+          # From HOME: this checkout is itself a workspace, with its own factory.yml.
+          (cd "$HOME" && factory doctor --check) >doctor.txt || { cat doctor.txt; exit 1; }
+          cat doctor.txt
+          grep -q 'factory binary .*sha256 matches' doctor.txt
+          backlog --version
+          openspec --version

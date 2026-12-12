@@ -71,5 +71,18 @@ printf 'kind: solo\ntoolkit: 0.0.0-other\n' >"$W/factory.yml"
 check "bad kind reported"                1 "kind must be"              "$factory" doctor --check --workspace "$W"
 check "toolkit mismatch reported"        1 'wants toolkit 0.0.0-other' "$factory" doctor --check --workspace "$W"
 
+# The binary: a local build is marked; bootstrap downloads the release's and checks it (TASK-38).
+B="$REL/toolkit/tools/factory/.build/factory"
+check "doctor marks a local build"       0 'local build; sha256 not'    sh -c "cd '$HOME' && '$REL/bin/factory' doctor --check"
+check "bootstrap installs the release's" 0 'sha256 matches the lockfile' sh "$here/bootstrap.sh" --skip-optional
+check "doctor checks its sha256"         0 'binary .*sha256 matches'    sh -c "cd '$HOME' && '$REL/bin/factory' doctor --check"
+printf 'x' >>"$B"
+check "doctor reports a changed binary"  1 'does not match the lockfile' sh -c "cd '$HOME' && '$REL/bin/factory' doctor --check"
+C="$T/bad-lock"
+mkdir -p "$C/tools/factory"
+cp "$here/../../factory.lock.yml" "$C/" && cp "$here/factory" "$here/bootstrap.sh" "$C/tools/factory/"
+sed -i.bak 's/^\(    sha256: \).*/\10000000000000000000000000000000000000000000000000000000000000000/' "$C/factory.lock.yml"
+check "bootstrap refuses a bad download" 1 'refusing the download'      sh "$C/tools/factory/bootstrap.sh"
+
 printf '\n%s passed, %s failed\n' "$pass" "$failed"
 [ "$failed" = 0 ]

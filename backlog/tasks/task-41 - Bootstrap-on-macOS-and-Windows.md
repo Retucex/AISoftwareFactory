@@ -1,0 +1,26 @@
+---
+id: TASK-41
+title: Bootstrap on macOS and Windows
+status: To Do
+assignee: []
+created_date: '2026-12-12T18:32:02Z'
+labels:
+  - build
+dependencies:
+  - TASK-38
+  - TASK-39
+ordinal: 49000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Extend the TASK-38 bootstrap to macOS (sh, shasum) and Windows (bootstrap.ps1: pick win-x64 or win-arm64, download, check sha256, hand off to the binary's install). Windows needs install ported to the binary first (TASK-39). The owner chose to ship Linux first (2026-12-12). Decision: decision-6.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 sh bootstrap installs and passes doctor on macOS x64 and arm64
+- [ ] #2 bootstrap.ps1 installs and passes doctor on Windows x64
+- [ ] #3 distribution.md and user-guide.md cover both
+<!-- AC:END -->

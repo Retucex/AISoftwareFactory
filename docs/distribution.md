@@ -55,14 +55,18 @@ The binaries are built from the commit just before the release commit. The relea
 
 - One install command per adapter. The shared part is a small POSIX shell script that reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
-- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs ported commands in a native binary and the rest in shell ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). From a toolkit checkout, build the binary first (needs the .NET SDK until release binaries ship, TASK-37):
+- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs ported commands in a native binary and the rest in shell ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)).
+- Install has two stages. [`tools/factory/bootstrap.sh`](../tools/factory/bootstrap.sh) picks the machine's platform, downloads the binary the lockfile's `binaries` section names (with curl, wget, or else Node), and refuses it unless its sha256 matches. It then runs `factory install` with that binary, which copies it into the release. Run it from a checkout of the toolkit at a release tag:
 
   ```sh
-  dotnet publish tools/factory/Factory.Cli
-  tools/factory/factory install            # --skip-optional leaves out groma
+  git clone --depth 1 --branch v<version> https://github.com/Retucex/AISoftwareFactory factory-toolkit
+  sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
   eval "$(~/.local/share/factory/<version>/bin/factory env)"
   factory doctor
   ```
+
+  The bootstrap runs on Linux x64 and arm64 (glibc only, §1.1). macOS and Windows (a PowerShell bootstrap) are TASK-41. The `bootstrap` workflow checks a fresh machine with only node, npm and git on both CPUs.
+- **A local build stands in** for the download in a checkout with the .NET SDK: `dotnet publish tools/factory/Factory.Cli`, then `tools/factory/factory install`. A binary whose sha256 is not the lockfile's is marked as a local build in the release, and `doctor` warns about it instead of failing.
 
 - A release folder is `${XDG_DATA_HOME:-~/.local/share}/factory/<toolkit version>/` (override with `FACTORY_HOME`):
 
@@ -76,7 +80,7 @@ The binaries are built from the commit just before the release commit. The relea
                 checkout moves on; workspace CLAUDE.md files point here
   ```
 
-- Running `install` again skips what is already at its pin. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv).
+- Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv).
 
 > [!question] Guess
 > npm packages are pinned exactly, but their own dependencies are not locked. Shipping an npm lockfile per release would make installs fully reproducible; not done yet.
@@ -87,6 +91,7 @@ The binaries are built from the commit just before the release commit. The relea
 
 - reports anything missing or out of date and offers to fix it; it never installs globally;
 - registers every OpenSpec store the workspace lists (registration is per machine);
+- checks that the release's factory binary has the lockfile's sha256 for this platform, and fails if it does not (a local build only warns);
 - reports groma as missing without failing;
 - stops with a clear message when the workspace asks for another toolkit version.
 

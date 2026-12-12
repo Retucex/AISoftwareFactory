@@ -39,9 +39,9 @@ case $ported in
     build="dotnet publish $here/Factory.Cli"
     if [ ! -x "$bin" ]; then
       if [ -f "$here/Factory.Cli/Factory.Cli.csproj" ]; then
-        printf 'factory: the CLI is not built; run: %s\n' "$build" >&2
+        printf 'factory: the CLI is not built; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
       else
-        printf 'factory: binary missing: %s; reinstall this release\n' "$bin" >&2
+        printf 'factory: binary missing: %s; reinstall this release with bootstrap.sh\n' "$bin" >&2
       fi
       exit 1
     fi
@@ -119,6 +119,26 @@ REL=$(release_dir)
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# sha256_of FILE: the file's sha256, in hex.
+sha256_of() {
+  if have sha256sum; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# This machine's platform, spelled as in the lockfile's binaries section.
+platform() {
+  case $(uname -s) in Linux) o=linux ;; Darwin) o=osx ;; MINGW* | MSYS* | CYGWIN*) o=win ;; *) o=unknown ;; esac
+  case $(uname -m) in x86_64 | amd64) a=x64 ;; aarch64 | arm64) a=arm64 ;; *) a=unknown ;; esac
+  printf '%s-%s' "$o" "$a"
+}
+
+# lock_binary_sha: the lockfile's sha256 for this platform's binary, or empty.
+lock_binary_sha() {
+  yml_items "$LOCK" binaries platform sha256 | awk -v p="$(platform)" -F '\t' '$1 == p { print $2; exit }'
+}
+
+# The release's copy of the binary, and the marker install leaves beside a local build.
+release_binary() { printf '%s/toolkit/tools/factory/.build/factory' "$REL"; }
+
 # version_ge A B: true when version A >= B (numeric dotted).
 version_ge() {
   awk -v a="$1" -v b="$2" 'BEGIN {
@@ -173,17 +193,26 @@ cmd_install() {
   # A self-contained copy of the toolkit's own files, so this release keeps
   # working when the toolkit checkout moves to another version.
   if [ "$TOOLKIT_DIR" != "$REL/toolkit" ]; then
-    [ -x "${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}" ] ||
-      die "install: the CLI is not built; run: dotnet publish $TOOLKIT_DIR/tools/factory/Factory.Cli"
+    src_bin=${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}
+    [ -x "$src_bin" ] ||
+      die "install: no factory binary; run: sh $TOOLKIT_DIR/tools/factory/bootstrap.sh (or, with the .NET SDK: dotnet publish $TOOLKIT_DIR/tools/factory/Factory.Cli)"
     rm -rf "$REL/toolkit.new"
     mkdir -p "$REL/toolkit.new/tools"
     cp "$LOCK" "$REL/toolkit.new/" &&
       mkdir -p "$REL/toolkit.new/tools/factory/.build" &&
       cp "$TOOLKIT_DIR/tools/factory/factory" "$REL/toolkit.new/tools/factory/" &&
-      cp "${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}" "$REL/toolkit.new/tools/factory/.build/factory" &&
+      cp "$src_bin" "$REL/toolkit.new/tools/factory/.build/factory" &&
       cp -R "$TOOLKIT_DIR/docs" "$TOOLKIT_DIR/templates" "$REL/toolkit.new/" &&
       cp "$TOOLKIT_DIR/GLOSSARY.md" "$REL/toolkit.new/" || die "cannot copy toolkit files"
     rm -rf "$REL/toolkit" && mv "$REL/toolkit.new" "$REL/toolkit"
+    # A binary that is not the release's (a local build) is marked, so doctor
+    # warns about it instead of reporting a bad hash.
+    if [ "$(sha256_of "$src_bin")" = "$(lock_binary_sha)" ]; then
+      ok "factory binary $(platform), sha256 matches the lockfile"
+    else
+      : >"$(release_binary).local-build"
+      warn "factory binary is a local build (its sha256 is not the lockfile's)"
+    fi
   fi
 
   [ -f "$REL/npm/package.json" ] ||
@@ -320,6 +349,7 @@ cmd_doctor() {
   fi
 
   say "Pinned tools ($REL)"
+  doctor_binary || problems=1
   missing=0
   items=$(yml_items "$LOCK" packages name npm version bin required)
   while IFS=$tab read -r name npm version bin required; do
@@ -361,6 +391,26 @@ EOF
   say ""
   if [ $problems = 0 ]; then say "All good."; else say "Problems found."; fi
   return $problems
+}
+
+# doctor_binary: the release's factory binary must be the one the lockfile hashes.
+doctor_binary() {
+  b=$(release_binary)
+  want=$(lock_binary_sha)
+  if [ ! -f "$b" ]; then
+    [ -d "$REL/toolkit" ] || return 0   # nothing installed yet; the tools below say so
+    bad "factory binary missing: $b"
+  elif [ -z "$want" ]; then
+    warn "factory binary: the lockfile lists none for $(platform); sha256 not checked"; return 0
+  elif [ "$(sha256_of "$b")" = "$want" ]; then
+    ok "factory binary $(platform) (sha256 matches)"; return 0
+  elif [ -f "$b.local-build" ]; then
+    warn "factory binary is a local build; sha256 not checked"; return 0
+  else
+    bad "factory binary sha256 does not match the lockfile: $b"
+  fi
+  say "        fix: sh <toolkit checkout>/tools/factory/bootstrap.sh"
+  return 1
 }
 
 # doctor_stores ITEMS: register each listed store on this machine.

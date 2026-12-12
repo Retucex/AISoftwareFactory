@@ -21,14 +21,19 @@ This guide is for people who use the factory on their own products. It says what
 
 ## 1. Install the toolkit
 
-Once per machine, from a checkout of this repo (the first line builds the factory binary and needs the .NET SDK, until releases ship prebuilt binaries):
+Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit at a release tag and run the bootstrap: it downloads the factory binary for your machine, checks its sha256 against the lockfile, and installs the pinned tools.
 
 ```sh
-dotnet publish tools/factory/Factory.Cli
-tools/factory/factory install            # --skip-optional leaves out groma
-eval "$(~/.local/share/factory/<version>/bin/factory env)"
+git clone --depth 1 --branch v0.1.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
+sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
+eval "$(~/.local/share/factory/0.1.0/bin/factory env)"
 factory doctor
 ```
+
+> [!note] Today
+> The bootstrap runs on Linux (x64 and arm64, glibc 2.28 or newer). macOS and Windows are planned (TASK-41).
+
+If you work on the factory CLI itself and have the .NET SDK, build it instead of downloading: `dotnet publish tools/factory/Factory.Cli`, then `tools/factory/factory install`. Doctor then reports the binary as a local build.
 
 This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-user release folder, never in global installs. Details: [distribution.md](distribution.md) §2 and §3.
 
@@ -107,7 +112,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 
 | Step | Today | Planned |
 |---|---|---|
-| Install | `factory install`, `factory doctor` | Adapter step for Claude Code (TASK-8) |
+| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor` | macOS and Windows (TASK-41); adapter step for Claude Code (TASK-8) |
 | Workspace | `factory init`, machine list, default workspace | |
 | Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |

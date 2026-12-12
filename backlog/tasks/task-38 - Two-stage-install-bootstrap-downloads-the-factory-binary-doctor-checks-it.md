@@ -1,9 +1,10 @@
 ---
 id: TASK-38
 title: 'Two-stage install: bootstrap downloads the factory binary, doctor checks it'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T02:59:45Z'
+updated_date: '2026-12-12T18:32:06Z'
 labels:
   - build
 dependencies:
@@ -21,6 +22,6 @@ A small sh bootstrap (and a PowerShell one for Windows) picks the platform, down
 <!-- AC:BEGIN -->
 - [ ] #1 A fresh machine with only node, npm and git gets a working factory from the bootstrap
 - [ ] #2 A binary with the wrong hash is refused and doctor reports it
-- [ ] #3 Works on Linux, macOS and Windows (PowerShell)
-- [ ] #4 distribution.md and user-guide.md describe the new install
+- [ ] #3 distribution.md and user-guide.md describe the new install
+- [ ] #4 Works on Linux x64 and arm64 (glibc); macOS and Windows are TASK-41
 <!-- AC:END -->
