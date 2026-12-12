@@ -20,8 +20,36 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 | Backlog.md CLI | npm version | yes |
 | OpenSpec CLI | npm version | yes |
 | groma.md CLI | npm version | optional until its trial passes |
+| factory CLI binary | sha256, one per platform | yes |
 
 Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
+
+### 1.1 The factory binaries
+
+The factory CLI ships as a native binary per platform ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). Users need no runtime for it: on Linux it needs only glibc. The lockfile's `binaries` section has one item per platform:
+
+| Field | Meaning |
+|---|---|
+| `platform` | `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` or `win-arm64` |
+| `url` | where the release hosts that binary |
+| `sha256` | the binary's hash; install refuses a download that does not match |
+
+Supported platforms:
+
+- **Linux:** glibc 2.28 or newer, for example Debian 10, Ubuntu 20.04 or RHEL 8 (and its rebuilds). Node 22's own binaries already need glibc 2.28, so the binary adds no new floor. Release builds run in AlmaLinux 8 and fail if the binary needs a newer glibc. musl distributions such as Alpine are not supported, as with Node's official builds.
+- **macOS** and **Windows:** x64 and arm64, on the versions .NET 11 supports.
+
+> [!question] Guess
+> The macOS and Windows minimums follow .NET 11's support policy; they are not tested on old versions.
+
+### 1.2 Releasing
+
+A release is cut by hand with the `release` workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), given a version such as `0.2.0`:
+
+1. Each platform builds on its own runner, since native AOT does not cross-compile across operating systems. Each build runs the tests, publishes the binary and runs the tests again against it where it can run. Linux builds also check the glibc floor. The scripts are in `tools/factory/release/`.
+2. With `dry_run` off, a last job writes the version and each binary's `url` and `sha256` into `factory.lock.yml`, commits that to `main`, tags it `v<version>`, and creates the release with the six binaries and a `SHA256SUMS` file attached.
+
+The binaries are built from the commit just before the release commit. The release commit changes only the lockfile, which the binary reads at run time rather than building in, so the two match.
 
 ## 2. Install
 

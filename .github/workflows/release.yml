@@ -1,0 +1,99 @@
+# Release the toolkit: build the factory CLI as a native AOT binary for each
+# platform, then (unless dry_run) write their URLs and sha256 into
+# factory.lock.yml, commit and tag that, and attach the binaries to a GitHub
+# release. Native AOT does not cross-compile across operating systems, so each
+# OS builds on its own runner. Decision: decision-6. See docs/distribution.md.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Toolkit version to release, e.g. 0.2.0
+        required: true
+      dry_run:
+        description: Build and test only; do not commit, tag or release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Linux builds in AlmaLinux 8 (glibc 2.28), the oldest glibc we support.
+          - { rid: linux-x64, os: ubuntu-24.04, container: "almalinux:8" }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm, container: "almalinux:8" }
+          - { rid: osx-arm64, os: macos-15 }
+          - { rid: osx-x64, os: macos-15 }        # cross-arch on one OS works; runs under Rosetta
+          - { rid: win-x64, os: windows-2025 }
+          - { rid: win-arm64, os: windows-2025 }  # cross-arch; built, not run
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prepare the Linux container
+        if: matrix.container
+        run: dnf install -y -q git tar gzip >/dev/null
+      - uses: actions/checkout@v4
+      - name: Install build tools and the .NET SDK (Linux)
+        if: matrix.container
+        run: sh tools/factory/release/linux-deps.sh
+      - uses: actions/setup-dotnet@v4
+        if: ${{ !matrix.container }}
+        with:
+          dotnet-version: "11.0.x"
+      - name: Test, publish and check
+        run: sh tools/factory/release/build.sh ${{ matrix.rid }} dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: factory-${{ matrix.rid }}
+          path: dist/factory-*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check the version is new
+        run: |
+          case $VERSION in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad version: $VERSION" >&2; exit 1 ;; esac
+          if git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then echo "v$VERSION exists" >&2; exit 1; fi
+      - name: Write the lockfile
+        run: |
+          ls dist
+          [ "$(ls dist | wc -l)" = 6 ] || { echo "expected 6 binaries" >&2; exit 1; }
+          sh tools/factory/release/write-lock.sh "$VERSION" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION" dist
+          cat factory.lock.yml
+          (cd dist && sha256sum factory-*) >SHA256SUMS
+      - name: Commit, tag and release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release v$VERSION: factory binaries and their sha256"
+          git tag "v$VERSION"
+          git push origin "HEAD:$GITHUB_REF_NAME" "v$VERSION"
+          gh release create "v$VERSION" dist/factory-* SHA256SUMS --title "v$VERSION" --generate-notes

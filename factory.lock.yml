@@ -1,7 +1,8 @@
 # Factory lockfile: every pinned dependency of this toolkit release.
 # Read by tools/factory (POSIX shell), so keep to this flat shape:
-# top-level `key: value` lines, and list items that start with `- name:`
+# top-level `key: value` lines, and list items that start with `- <key>:`
 # followed by indented `key: value` lines. No nesting deeper than that.
+# The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
 toolkit: 0.1.0

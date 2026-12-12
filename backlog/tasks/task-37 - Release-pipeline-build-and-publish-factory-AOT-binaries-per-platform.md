@@ -1,9 +1,10 @@
 ---
 id: TASK-37
 title: 'Release pipeline: build and publish factory AOT binaries per platform'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T02:59:44Z'
+updated_date: '2026-12-12T17:14:32Z'
 labels:
   - build
 dependencies:
@@ -23,3 +24,9 @@ CI builds the AOT binary for linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64
 - [ ] #2 factory.lock.yml lists each binary's URL and sha256, and the conventions doc describes the new fields
 - [ ] #3 The Linux binary runs on the oldest distro the toolkit supports (named in distribution.md)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Built: .github/workflows/release.yml (workflow_dispatch: version, dry_run default true), tools/factory/release/{linux-deps,build,write-lock}.sh. Linux builds in almalinux:8 (glibc 2.28; Node 22 needs the same floor); osx-x64 and win-arm64 cross-arch on macos-15 and windows-2025. build.sh runs dotnet test, publishes, reruns the tests against the AOT binary when it runs, and on Linux fails if it needs glibc > 2.28. Release job writes toolkit + binaries (platform, url, sha256) into factory.lock.yml, commits to main, tags v<version>, creates the GitHub release with the six binaries and SHA256SUMS. Verified locally: linux-x64 built in almalinux:8 (73/73 tests on JIT and AOT, needs glibc 2.25) and runs on debian:10; write-lock.sh replaces the section idempotently. Not yet verified: the workflow on GitHub (dry run, then a real release) - needs the owner's go-ahead. actionlint was not run. Docs: distribution.md §1.1 (fields, platforms, glibc floor) and §1.2 (releasing); CLAUDE.md line.
+<!-- SECTION:NOTES:END -->
