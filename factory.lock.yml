@@ -31,3 +31,23 @@ skills:                # git repos, checked out at an exact commit
     tag: v1.3.1
     sha: 24fe0ef7737efae15c87225755e9f6f5965e4888
     required: true
+
+binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
+  - platform: linux-arm64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-linux-arm64
+    sha256: 91ada1b4ddb8bc5863918c74e64c17e8155cd51ec6bc342bbf133046a93f480c
+  - platform: linux-x64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-linux-x64
+    sha256: 498882053eaa3db5828fb714a3ada60be959edd9a3dcadb2c48dc02bdc371232
+  - platform: osx-arm64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-osx-arm64
+    sha256: a6d8c7e4f521d535797320eaa612ab2a3c1be9d9667ca45b35cdb1d060901e3e
+  - platform: osx-x64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-osx-x64
+    sha256: f605d82adb7eb833c37b15bd612683da9be9d7ed612a867867bc1256a33193c4
+  - platform: win-arm64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-win-arm64.exe
+    sha256: e226f4ced6fd9de87c9e5ef3e17519addbadda12c0fb418005cbd926f217d4ab
+  - platform: win-x64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.0/factory-win-x64.exe
+    sha256: 62aaae2955624a58495a3ce6ad0a1915a6d51d7f5eeaf78aa91f10126669ea64
