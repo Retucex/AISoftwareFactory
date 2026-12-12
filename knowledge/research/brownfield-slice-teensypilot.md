@@ -77,7 +77,7 @@ The skills came from the Claude Code plugin `mattpocock-skills 1.3.1` (claude-pl
 
 Fix in one batch after a few build slices (TeensyPilot TASK-1 to 3 in the workspace) have tested implement, tdd and code-review. Decisions to make:
 
-1. **Session start folder:** workspace with the product repo added, enforced or at least checked (for example, a workspace `CLAUDE.md` rule plus a `doctor` or skill check). Settles TASK-5.
+1. **Session start folder:** starting in the workspace is awkward, because people work from the product repo. TASK-13 researches starting there instead and still getting the workspace context, with zero footprint. Failing that, enforce or at least check the start folder. Settles TASK-5.
 2. **Skills source:** the adapter installs the pinned skills and the plugin is not used, or the lockfile pins the plugin's commit (TASK-8).
 3. **Proposal format:** OpenSpec's sections with to-spec's content folded in, or the reverse, written once in workflow.md.
 4. **One record of tasks:** Backlog.md with `tasks.md` generated from it, or OpenSpec's `tasks.md` with Backlog.md only for work outside changes.
