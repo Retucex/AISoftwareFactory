@@ -21,6 +21,7 @@ public static class Program
                 "version" or "--version" => Version(output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "tasks-md" => TasksMdCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "register" => RegisterCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "adapter" => AdapterCommand.Run(rest, output),

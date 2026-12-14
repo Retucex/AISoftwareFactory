@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T00:57:17Z'
+updated_date: '2026-12-14T01:02:05Z'
 labels:
   - build
   - ready-for-human
@@ -48,4 +48,6 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 2026-12-11: workspace tasks renumbered TASK-n -> PF-n (TASK-19); the workspace TASK-1 to 4 above are now PF-1 to 4.
 
 2026-12-13: TASK-23 done. personal-factory's CLAUDE.md and targets/teensypilot/agents/issue-tracker.md predate it: copy rules 7-8 and the tracker doc's slicing and deferred-findings sections in by hand.
+
+2026-12-13: TASK-44 done: factory tasks-md <change> generates tasks.md. Copy the tracker doc's new publish and close lines into personal-factory's targets/teensypilot/agents/issue-tracker.md too; the first run replaces TeensyPilot's hand-written tasks.md.
 <!-- SECTION:NOTES:END -->

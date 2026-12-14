@@ -16,8 +16,9 @@ public sealed record BacklogTask(
 /// <summary>
 /// A workspace's Backlog.md board: backlog/config.yml and backlog/tasks/*.md.
 /// Reads the files directly, in the format Backlog.md writes (pinned in
-/// factory.lock.yml), so it needs no Node start-up. Archived and completed
-/// tasks (other folders) are not read.
+/// factory.lock.yml), so it needs no Node start-up. Tasks moved to
+/// backlog/completed/ (by `backlog cleanup`) are read too; archived ones
+/// (dropped, backlog/archive/) are not.
 /// </summary>
 public sealed partial class Board
 {
@@ -43,11 +44,11 @@ public sealed partial class Board
 
     public static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public static Board Load(string workspace)
+    public static Board Load(string workspace, string command = "next")
     {
         var dir = Path.Combine(workspace, "backlog");
         var config = Path.Combine(dir, "config.yml");
-        if (!File.Exists(config)) throw new FactoryException("next: no backlog/config.yml; is this a workspace with a board?");
+        if (!File.Exists(config)) throw new FactoryException($"{command}: no backlog/config.yml; is this a workspace with a board?");
         var cfg = ReadFrontmatter("---\n" + File.ReadAllText(config) + "\n---\n").Scalars;
         var statuses = ParseInlineList(cfg.GetValueOrDefault("statuses", ""));
         if (statuses.Count < 2) statuses = ["To Do", "In Progress", "Done"];
@@ -55,10 +56,13 @@ public sealed partial class Board
         if (todo.Length == 0) todo = statuses[0];
 
         var tasks = new List<BacklogTask>();
-        var tasksDir = Path.Combine(dir, "tasks");
-        if (Directory.Exists(tasksDir))
+        foreach (var folder in new[] { "tasks", "completed" })
+        {
+            var tasksDir = Path.Combine(dir, folder);
+            if (!Directory.Exists(tasksDir)) continue;
             foreach (var f in Directory.EnumerateFiles(tasksDir, "*.md"))
                 if (ReadTask(File.ReadAllText(f)) is { } t) tasks.Add(t);
+        }
         return new Board { Statuses = statuses, Tasks = tasks, ToDo = todo };
     }
 
@@ -166,4 +170,30 @@ public sealed partial class Board
     [GeneratedRegex(@"\s+")] private static partial Regex Whitespace();
     [GeneratedRegex(@"\bnext(?: step)?\s*:|\bnext step\b(?!-)", RegexOptions.IgnoreCase)] private static partial Regex NextStep();
     [GeneratedRegex(@"^[>|][-+]?$")] private static partial Regex BlockScalar();
+}
+
+/// <summary>TASK-6.7 after TASK-6 and before TASK-10: prefix, then each number.</summary>
+public sealed class IdOrder : IComparer<BacklogTask>
+{
+    public static readonly IdOrder Instance = new();
+
+    public int Compare(BacklogTask? a, BacklogTask? b)
+    {
+        var (pa, na) = Split(a?.Id ?? "");
+        var (pb, nb) = Split(b?.Id ?? "");
+        var c = string.Compare(pa, pb, StringComparison.OrdinalIgnoreCase);
+        if (c != 0) return c;
+        for (var i = 0; i < Math.Min(na.Length, nb.Length); i++)
+            if (na[i] != nb[i]) return na[i].CompareTo(nb[i]);
+        return na.Length.CompareTo(nb.Length);
+    }
+
+    static (string Prefix, long[] Numbers) Split(string id)
+    {
+        var dash = id.LastIndexOf('-');
+        var prefix = dash >= 0 ? id[..dash] : "";
+        var nums = id[(dash + 1)..].Split('.')
+            .Select(p => long.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : long.MaxValue).ToArray();
+        return (prefix, nums);
+    }
 }

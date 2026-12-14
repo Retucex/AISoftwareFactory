@@ -83,30 +83,4 @@ public static class NextCommand
     }
 
     static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
-
-    /// <summary>TASK-6.7 after TASK-6 and before TASK-10: prefix, then each number.</summary>
-    sealed class IdOrder : IComparer<BacklogTask>
-    {
-        public static readonly IdOrder Instance = new();
-
-        public int Compare(BacklogTask? a, BacklogTask? b)
-        {
-            var (pa, na) = Split(a?.Id ?? "");
-            var (pb, nb) = Split(b?.Id ?? "");
-            var c = string.Compare(pa, pb, StringComparison.OrdinalIgnoreCase);
-            if (c != 0) return c;
-            for (var i = 0; i < Math.Min(na.Length, nb.Length); i++)
-                if (na[i] != nb[i]) return na[i].CompareTo(nb[i]);
-            return na.Length.CompareTo(nb.Length);
-        }
-
-        static (string Prefix, long[] Numbers) Split(string id)
-        {
-            var dash = id.LastIndexOf('-');
-            var prefix = dash >= 0 ? id[..dash] : "";
-            var nums = id[(dash + 1)..].Split('.')
-                .Select(p => long.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : long.MaxValue).ToArray();
-            return (prefix, nums);
-        }
-    }
 }
