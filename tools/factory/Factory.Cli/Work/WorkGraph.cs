@@ -33,8 +33,10 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
 /// <summary>A neighbour of an item and how it relates, from the item's side.</summary>
 public sealed record Link(string Relation, WorkItem Item);
 
+/// <summary>A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.</summary>
 public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyList<string> Labels,
-    string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References);
+    string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References,
+    string Priority = "", string Updated = "");
 
 public sealed record WorkDecision(string Id, string Title, string Status);
 
@@ -67,6 +69,9 @@ public sealed class WorkGraph
     public required IReadOnlyList<WorkChange> Changes { get; init; }
     public required IReadOnlyList<WorkSpec> Specs { get; init; }
     public required IReadOnlyList<WorkDoc> Docs { get; init; }
+
+    /// <summary>The board's task statuses in their configured order (`backlog config get statuses`).</summary>
+    public IReadOnlyList<string> TaskStatuses { get; init; } = [];
 
     /// <summary>The specs an active change has deltas for; asked only when needed, then kept.</summary>
     public required Func<WorkChange, IReadOnlyList<string>> DeltaSpecs { get; init; }

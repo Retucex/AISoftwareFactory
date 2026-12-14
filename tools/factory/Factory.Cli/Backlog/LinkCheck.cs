@@ -159,7 +159,7 @@ public static partial class LinkCheck
     }
 
     /// <summary>`a, b, c` as backlog config get prints a list; empty for nothing.</summary>
-    static List<string> SplitList(string s) =>
+    internal static List<string> SplitList(string s) =>
         s.Trim().Trim('[', ']').Split(',').Select(x => x.Trim().Trim('"', '\'')).Where(x => x.Length > 0).ToList();
 
     internal static string Call(string tool, string cwd, params string[] args)

@@ -168,20 +168,24 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal, read-only: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal, read-only: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
-| `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list, or scroll the text (`Space` pages too) |
+| `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list (it stops at the ends), or scroll the text (`Space` pages too) |
 | `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it |
 | `Backspace` | Back to the item before the last jump |
 | `Tab`, `Shift+Tab` | Move between the list, the links and the text |
-| `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all |
-| `/` | Edit the filter; `Enter` keeps it and returns to the list, `Esc` clears it and returns |
+| `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all. Each keeps its own filter and sort |
+| `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
+| `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
+| `c` | Clear the filter and both quick filters |
+| `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it |
+| `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `r` | Read the workspace again |
 | `q` | Quit |
 
-The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
+The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
 
 Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed. To change an item, use its tool: the detail pane shows the command that opens it (`open:`). Updates from the view are TASK-61.
 

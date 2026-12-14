@@ -4,7 +4,7 @@ title: 'Work view TUI, read-only: items and their links'
 status: In Progress
 assignee: []
 created_date: '2026-12-14T20:25:04Z'
-updated_date: '2026-12-14T22:01:51Z'
+updated_date: '2026-12-14T22:26:55Z'
 labels:
   - build
   - cli
@@ -41,4 +41,6 @@ From the TASK-57 spike (research §6): pin Terminal.Gui [2.6.0] in Factory.Cli.c
 Built 2026-12-14: `factory view` (Commands/ViewCommand.cs), Terminal.Gui code in Factory.Cli/Tui/ (ViewApp.cs draws; ViewModel.cs holds filter, selection, jumps and back, unit-tested in ViewModelTests.cs). Reads through WorkLoader/WorkGraph in-process, the join behind factory links. Terminal.Gui pinned [2.6.0], Onigwrap native assets excluded; AOT publish clean, binary 10.4 MB (was 3.9). Refuses without a sized interactive terminal. Docs lists docs too (key 5). Checked in tmux on this board: filter, kinds, follow, back, reload, quit. Left for the owner: AC #4, use it here and on personal-factory and file findings. Not done: wrapping long rows (lists truncate), horizontal scroll, only linux-x64 built.
 
 2026-12-14, owner feedback: a status filter seemed broken (Esc cleared the filter but kept focus there, so the next / was typed into it); Esc now clears and returns, and plain words also match status. Added the item's full text, rendered with Terminal.Gui's own Markdown view (Markdig, no syntax highlighter, so Onigwrap stays excluded): Work/ItemContent.cs builds it from backlog task/decision view --json, openspec show, or the knowledge file; '<' outside code is escaped so placeholders like <id> survive. Tab, Shift+Tab and the text pane's scroll keys are handled in ViewApp (Tab did not move between panes, and Markdown binds no scroll keys). Binary 11.7 MB.
+
+2026-12-14, owner feedback round 2: held-down arrow lagged (each row read its text synchronously), so the text now loads 120 ms after the selection rests, off the UI thread (ViewApp.ShowText; ViewModel content cache is concurrent, with a generation guard against reloads). Arrow keys at a list's ends no longer move focus to the filter (swallowed; filter has TabStop NoStop). Added quoted phrases in the filter, quick status (s/S) and label (l/L) filters, c to clear, sort (o: board, id, status, title, priority, updated; O reverses), and per-kind filter/sort state. WorkTask carries priority and updatedAt; WorkLoader reads the board's status order only for the view (statuses: true).
 <!-- SECTION:NOTES:END -->

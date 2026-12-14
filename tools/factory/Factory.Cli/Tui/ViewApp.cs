@@ -16,7 +16,7 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewApp
 {
-    const string Keys = "↑↓ move  Enter links/follow  Bksp back  Tab list/links/text  / filter  1-5 kind  0 all  r reload  q quit";
+    const string Keys = "Enter links/follow  Bksp back  Tab pane  / filter  s/S status  l/L label  c clear  o sort  O reverse  1-5 kind  0 all  r reload  q quit";
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -30,6 +30,8 @@ public sealed class ViewApp
     Markdown text = null!;
     FrameView left = null!, right = null!;
     bool drawing;
+    // Bumped on every selection; a text read or draw for an older one is dropped.
+    int textRequest;
 
     public ViewApp(ViewModel model, Func<WorkGraph> load, string name)
     {
@@ -46,7 +48,8 @@ public sealed class ViewApp
         win = window;
 
         var filterLabel = new Label { X = 0, Y = 0, Text = "Filter:" };
-        filter = new TextField { X = Pos.Right(filterLabel) + 1, Y = 0, Width = Dim.Fill() };
+        // Out of the Tab and arrow-key order: only `/` or a mouse click focuses the filter.
+        filter = new TextField { X = Pos.Right(filterLabel) + 1, Y = 0, Width = Dim.Fill(), TabStop = TabBehavior.NoStop };
         kinds = new Label { X = 0, Y = 1, Width = Dim.Fill(), Height = 1 };
         left = new FrameView { X = 0, Y = 2, Width = Dim.Percent(45), Height = Dim.Fill(1) };
         list = new ListView { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Fill() };
@@ -111,6 +114,14 @@ public sealed class ViewApp
             return true;
         }
         if (text.HasFocus && Scroll(key)) return true;
+        // At either end of a list, an arrow key would move focus to the next view; keep it in the list.
+        foreach (var l in (ListView[])[list, links])
+        {
+            if (!l.HasFocus) continue;
+            var last = (l.Source?.Count ?? 0) - 1;
+            if ((key == Key.CursorUp && (l.SelectedItem ?? 0) <= 0) || (key == Key.CursorDown && (l.SelectedItem ?? 0) >= last))
+                return true;
+        }
         if (key == Key.Backspace)
         {
             Say(model.Back() ? "" : "No earlier item.");
@@ -129,6 +140,27 @@ public sealed class ViewApp
             case 'r':
                 model.Reload(load());
                 Say("Reloaded.");
+                DrawAll();
+                return true;
+            case 's' or 'S':
+                model.CycleStatus(key.AsRune.Value == 's' ? 1 : -1);
+                DrawAll();
+                return true;
+            case 'l' or 'L':
+                if (model.LabelChoices().Count == 0) Say("Only tasks have labels.");
+                model.CycleLabel(key.AsRune.Value == 'l' ? 1 : -1);
+                DrawAll();
+                return true;
+            case 'c':
+                model.ClearFilters();
+                DrawAll();
+                return true;
+            case 'o':
+                model.CycleSort();
+                DrawAll();
+                return true;
+            case 'O':
+                model.ReverseSort();
                 DrawAll();
                 return true;
             case '0':
@@ -181,7 +213,7 @@ public sealed class ViewApp
         {
             if (filter.Text != model.Filter) filter.Text = model.Filter;
             kinds.Text = string.Join("  ", ViewModel.Kinds.Select((k, i) => Tab($"{i + 1} {Plural(k)}", model.Kind == k))
-                .Append(Tab("0 all", model.Kind is null)));
+                .Append(Tab("0 all", model.Kind is null))) + "  │  " + model.Describe();
         }
         finally { drawing = false; }
         DrawList();
@@ -216,7 +248,40 @@ public sealed class ViewApp
         // Links take up to a third of the pane; the item's text gets the rest.
         links.Height = Math.Clamp(all.Count, 1, Math.Max(3, right.Viewport.Height / 3));
         right.Title = $"Links ({all.Count})";
-        text.Text = model.Content;
+        ShowText();
+    }
+
+    /// <summary>
+    /// Shows the selected item's text once the selection has rested a moment,
+    /// reading it off the UI thread, so holding an arrow key does not wait on
+    /// a `backlog` or `openspec` call (or a long render) for every row passed.
+    /// </summary>
+    void ShowText()
+    {
+        var request = ++textRequest;
+        var item = model.Selected;
+        if (item is null)
+        {
+            SetText("");
+            return;
+        }
+        if (model.CachedContent(item) is null) SetText("");
+        app.AddTimeout(TimeSpan.FromMilliseconds(120), () =>
+        {
+            if (request != textRequest) return false;
+            if (model.CachedContent(item) is { } cached) SetText(cached);
+            else Task.Run(() =>
+            {
+                var read = model.ContentOf(item);
+                app.Invoke(() => { if (request == textRequest) SetText(read); });
+            });
+            return false;
+        });
+    }
+
+    void SetText(string markdown)
+    {
+        text.Text = markdown;
         text.Viewport = text.Viewport with { Y = 0 };
     }
 

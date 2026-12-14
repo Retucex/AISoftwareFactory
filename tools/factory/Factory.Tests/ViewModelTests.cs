@@ -6,17 +6,19 @@ namespace Factory.Tests;
 // The state behind `factory view`: filtering, selection, jumps along links and back.
 public class ViewModelTests
 {
-    static WorkTask T(string id, string status = "To Do", string[]? labels = null, string[]? deps = null, string[]? refs = null) =>
-        new(id, $"Task {id}", status, labels ?? [], null, deps ?? [], refs ?? []);
+    static WorkTask T(string id, string status = "To Do", string[]? labels = null, string[]? deps = null, string[]? refs = null,
+        string priority = "", string updated = "") =>
+        new(id, $"Task {id}", status, labels ?? [], null, deps ?? [], refs ?? [], priority, updated);
 
     static WorkGraph Graph() => new()
     {
         Tasks =
         [
-            T("T-1", "Done", ["cli"]),
-            T("T-2", "In Progress", ["cli", "docs"], deps: ["T-1", "T-9"], refs: ["https://example.com/4"]),
-            T("T-3", labels: ["add-imu"]),
+            T("T-1", "Done", ["cli"], priority: "low", updated: "2026-12-10T00:00:00Z"),
+            T("T-2", "In Progress", ["cli", "docs"], deps: ["T-1", "T-9"], refs: ["https://example.com/4"], priority: "high", updated: "2026-12-12T00:00:00Z"),
+            T("T-3", labels: ["add-imu"], updated: "2026-12-14T00:00:00Z"),
         ],
+        TaskStatuses = ["To Do", "In Progress", "Done"],
         Decisions = [new("decision-1", "Use the BNO055", "accepted")],
         Changes = [new("add-imu", "in-progress", false, null)],
         Specs = [new("imu", null)],
@@ -47,11 +49,66 @@ public class ViewModelTests
     [InlineData("Status: done", new[] { "T-1" })]
     [InlineData("DONE", new[] { "T-1" })]
     [InlineData("-status: done label:cli", new[] { "T-2" })]
+    [InlineData("\"to do\"", new[] { "T-3" })]
+    [InlineData("status:\"In Progress\"", new[] { "T-2" })]
+    [InlineData("-\"in progress\" -done", new[] { "T-3" })]
     public void Filters_tasks_by_status_label_and_words(string filter, string[] ids)
     {
         var m = new ViewModel(Graph());
         m.SetFilter(filter);
         Assert.Equal(ids, Ids(m));
+    }
+
+    [Fact]
+    public void Quick_filters_step_through_statuses_in_board_order_and_labels_by_name()
+    {
+        var m = new ViewModel(Graph());
+        Assert.Equal(["To Do", "In Progress", "Done"], m.StatusChoices());
+        m.CycleStatus();
+        Assert.Equal("To Do", m.StatusFilter);
+        Assert.Equal(["T-3"], Ids(m));
+        m.CycleStatus(-1);
+        m.CycleStatus(-1);
+        Assert.Equal("Done", m.StatusFilter);
+        m.CycleStatus();
+        Assert.Null(m.StatusFilter);
+
+        Assert.Equal(["add-imu", "cli", "docs"], m.LabelChoices());
+        m.CycleLabel();
+        m.CycleLabel();
+        Assert.Equal("cli", m.LabelFilter);
+        Assert.Equal(["T-1", "T-2"], Ids(m));
+        m.ClearFilters();
+        Assert.Equal(3, m.Rows.Count);
+    }
+
+    [Fact]
+    public void Sorts_by_priority_updated_and_in_reverse()
+    {
+        var m = new ViewModel(Graph());
+        Assert.Equal([SortBy.Board, SortBy.Id, SortBy.Status, SortBy.Title, SortBy.Priority, SortBy.Updated], m.SortChoices());
+        while (m.Sort != SortBy.Priority) m.CycleSort();
+        Assert.Equal(["T-2", "T-1", "T-3"], Ids(m));
+        m.CycleSort();
+        Assert.Equal(["T-3", "T-2", "T-1"], Ids(m));
+        m.ReverseSort();
+        Assert.Equal(["T-1", "T-2", "T-3"], Ids(m));
+        m.CycleSort();
+        Assert.Equal(SortBy.Board, m.Sort);
+    }
+
+    [Fact]
+    public void Each_kind_keeps_its_own_filters_and_sort()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("label:cli");
+        m.CycleSort();
+        m.SetKind(ItemKind.Decision);
+        Assert.Equal(("", SortBy.Board), (m.Filter, m.Sort));
+        Assert.Equal(["decision-1"], Ids(m));
+        Assert.Equal([SortBy.Board, SortBy.Id, SortBy.Status, SortBy.Title], m.SortChoices());
+        m.SetKind(ItemKind.Task);
+        Assert.Equal(("label:cli", SortBy.Id), (m.Filter, m.Sort));
     }
 
     [Fact]
@@ -136,7 +193,7 @@ public class ViewModelTests
     {
         var m = new ViewModel(Graph());
         m.Select(1);
-        Assert.Equal(["task T-2  [In Progress]", "Task T-2", "labels: cli, docs", "open: backlog task view T-2"], m.Heading());
+        Assert.Equal(["task T-2  [In Progress]", "Task T-2", "labels: cli, docs", "priority: high", "open: backlog task view T-2"], m.Heading());
         Assert.Equal("T-2  [In Progress] Task T-2", m.RowText(m.Rows[1], m.IdWidth()));
         Assert.Equal("depends on  task T-1: Task T-1 [Done]", ViewModel.LinkText(m.Links.First(l => l.Item.Id == "T-1")));
         m.SetFilter("nothing");

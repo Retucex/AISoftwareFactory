@@ -12,16 +12,19 @@ namespace Factory.Cli.Work;
 /// </summary>
 public static partial class WorkLoader
 {
-    public static WorkGraph Load(string ws, string command)
+    /// <param name="statuses">Also read the board's status order (the work view sorts and filters by it).</param>
+    public static WorkGraph Load(string ws, string command, bool statuses = false)
     {
         List<WorkTask> tasks = [];
         List<WorkDecision> decisions = [];
+        List<string> order = [];
         if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
         {
             var backlog = LinkCheck.Find("backlog")
                 ?? throw new FactoryException($"{command}: backlog is not on PATH (run eval \"$(factory env)\")");
             tasks = ParseTasks(LinkCheck.Call(backlog, ws, "task", "list", "--json"));
             decisions = ParseDecisions(LinkCheck.Call(backlog, ws, "decision", "list", "--json"));
+            if (statuses) order = LinkCheck.SplitList(LinkCheck.Call(backlog, ws, "config", "get", "statuses"));
         }
 
         List<WorkChange> changes = [];
@@ -47,6 +50,7 @@ public static partial class WorkLoader
             Changes = changes,
             Specs = specs,
             Docs = LoadDocs(ws),
+            TaskStatuses = order,
             DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, c.Repo is null ? ws : Path.Combine(ws, "targets", c.Repo),
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
         };
@@ -78,7 +82,8 @@ public static partial class WorkLoader
         root.GetProperty("tasks").EnumerateArray()
             .Where(t => !(t.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True))
             .Select(t => new WorkTask(Str(t, "id"), Str(t, "title"), Str(t, "status"), Strs(t, "labels"),
-                Str(t, "parentTaskId") is { Length: > 0 } p ? p : null, Strs(t, "dependencies"), Strs(t, "references")))
+                Str(t, "parentTaskId") is { Length: > 0 } p ? p : null, Strs(t, "dependencies"), Strs(t, "references"),
+                Str(t, "priority"), Str(t, "updatedAt")))
             .ToList());
 
     public static List<WorkDecision> ParseDecisions(string json) => Parse(json, "backlog decision list --json", root =>
