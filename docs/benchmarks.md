@@ -199,6 +199,23 @@ Smoke runs on 2026-12-13 against `895e1ca` (toolkit 0.1.1), Haiku, one trial per
 
 What the first two smoke runs found, now fixed: titles with an unquoted `: ` hid two tasks from Backlog.md, and under the read-only fence agents refused to close tasks they could not test. Across the three smoke runs the research agent made 12, 10 and 2 whole-file reads; in the first it read every knowledge doc whole and edited the existing research doc instead of writing a new one. One trial each is a smoke test: compare refs with 3 or more.
 
+### 4.5 First comparison
+
+`9ee5eb4` (before `factory tasks-md`) against `586c004` (HEAD), Haiku, 3 trials per task, on 2026-12-13. Cost $0.155 for 18 sessions.
+
+| Task | Ref | Pass | pass^k | Median $ | Weighted median (min-max) | Reads whole/partial/index | Avoidable |
+|---|---|---|---|---|---|---|---|
+| fast-lane-fix | 9ee5eb4 | 3/3 | 1.00 | $0.0077 | 61.6k (61.5k-66.9k) | 8/0/0 | 241 |
+| fast-lane-fix | HEAD | 1/3 | 0.00 | $0.0065 | 52.1k (33.9k-56.2k) | 5/0/0 | 154 |
+| research | 9ee5eb4 | 2/3 | 0.00 | $0.0096 | 78.0k (63.4k-84.3k) | 4/0/1 | 131 |
+| research | HEAD | 1/3 | 0.00 | $0.0091 | 70.4k (61.7k-91.2k) | 10/0/1 | 2.1k |
+| vertical-slice | 9ee5eb4 | 3/3 | 1.00 | $0.0097 | 79.1k (77.0k-80.9k) | 11/0/0 | 316 |
+| vertical-slice | HEAD | 1/3 | 0.00 | $0.0089 | 73.4k (66.1k-97.5k) | 7/0/0 | 122 |
+
+Verdicts: fast-lane-fix and vertical-slice "worse: pass^k dropped", research "cheaper, same quality" (both 0). **Every failure is the same check: the task was not closed.** All 18 runs passed every other check (hidden tests, repo tests, files changed, research doc, `factory index`): 9ee5eb4 closed 8 of 9 tasks, HEAD 3 of 9. The agents that left a task open said why: closing is "a tracker change", so they asked first (CLAUDE.md rule 9 asks before outward-facing actions; rule 4 says to change status with the CLI). Neither ref says that finishing a task's work includes closing it, and the guidance between them differs only by a `factory tasks-md` clause in the tracker doc's close step and the domain-modeling sentence, so the gap is most likely the model's judgement on an unguided point, not a regression. The one HEAD slice that closed also ran `factory tasks-md`.
+
+The weighted medians are 7 to 15% lower at HEAD, inside the spread; with pass^k at 0 that says nothing. During a session the sandbox leaves placeholder files (`.bashrc`, `.mcp.json`, `.vscode`, `.claude/`) in the folders it may write; agents notice and leave them, and they are gone afterwards, so they do not show as changes.
+
 > [!question] Guess
-> In all three smoke runs the fast-lane agent fixed and tested the bug but left BENCH-1 open (once because it could not run the tests, twice waiting to be told), while the slice and research agents closed theirs once they could. The guess is that the toolkit tells agents how to close a task (the tracker doc) but not that finishing the work includes closing it. Three trials per ref, before and after a guidance change, would show it.
+> The toolkit tells agents how to close a task (the tracker doc) but not that finishing the work includes closing it, so whether they close is left to the model's judgement (§4.5). A rule such as "closing a task whose work is done and checked is part of the task, not an outward-facing action" should make closing reliable; a comparison before and after it would show it.
 
