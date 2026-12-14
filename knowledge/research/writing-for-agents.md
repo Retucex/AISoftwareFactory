@@ -80,6 +80,8 @@ Change a48c6cc adds rule 10 to the workspace template, the one file every worksp
 > [!question] Guess
 > Likely causes, untested: (a) with five short docs, reading everything is a rational choice for a small model, so the fixture is too small to reward index-first; (b) the rule is reference, not a step with a completion criterion, so it loses to the task's pull. A measured run (3 trials of the research task, ideally with a larger knowledge base) is what settles it.
 
+**Measured** (TASK-46, 3 trials, 4c96b0a, $0.030): 3/3 pass. Whole-file reads 5, 7 and 11 (median 7, against 10 before the rule), avoidable 1.4k tokens (1.8k before), weighted median 80.6k (80.2k before). Every run read the index first or alongside; two of three still opened every knowledge doc. The rule helps a little at best, and on this fixture the bodies are under 2% of a run's cost, so neither rewording it as a step nor growing the fixture is worth the spend now. **Kept as written.** Revisit if a real workspace's knowledge base grows large enough for whole reads to show in `factory usage`.
+
 ## Recommendation
 
 1. **Make writing-for-agents the house rule for agent-facing text** (skills, `CLAUDE.md` files and their templates, the `agents/` docs, hook output, prompts and subagents), applied as edits that are measured, not as a restyle. Record it as a decision; the rule itself lives in [conventions.md](../../docs/conventions.md) as a short section that points at the pinned skill rather than copying it, with one pointer line in this repo's `CLAUDE.md` (rule 3 already sends agents to conventions). Skills follow SKILL-MECHANICS.

@@ -1,10 +1,10 @@
 ---
 id: TASK-46
 title: Measure the index-first rule on the research reference task
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T03:30:16Z'
-updated_date: '2026-12-14T03:44:25Z'
+updated_date: '2026-12-14T03:46:29Z'
 labels:
   - benchmark
 dependencies: []
@@ -22,6 +22,12 @@ Rule 10 of the workspace CLAUDE.md template (a48c6cc, TASK-26) says to read know
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Research task measured for 3 trials with the index-first rule, results in docs/benchmarks.md
-- [ ] #2 The rule is kept, reworded or dropped on that evidence, and writing-for-agents.md §4 says which
+- [x] #1 Research task measured for 3 trials with the index-first rule, results in docs/benchmarks.md
+- [x] #2 The rule is kept, reworded or dropped on that evidence, and writing-for-agents.md §4 says which
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+3 trials of the research task with rule 10: 3/3 pass, whole reads median 7 (from 10), avoidable 1.4k (from 1.8k), weighted 80.6k (from 80.2k): inside the spread, under 2% of cost. Rule kept as written; results in benchmarks.md §4.5 and writing-for-agents.md §4.
+<!-- SECTION:FINAL_SUMMARY:END -->
