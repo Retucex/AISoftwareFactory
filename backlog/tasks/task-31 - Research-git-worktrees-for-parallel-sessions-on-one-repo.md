@@ -4,7 +4,7 @@ title: 'Research: git worktrees for parallel sessions on one repo'
 status: In Progress
 assignee: []
 created_date: '2026-12-12T02:20:09Z'
-updated_date: '2026-12-14T23:40:59Z'
+updated_date: '2026-12-14T23:45:33Z'
 labels:
   - research
 dependencies: []
@@ -33,8 +33,14 @@ Start from prior knowledge, then check against primary sources and a small hands
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Findings doc in knowledge/research/ answers each question, with guesses marked
-- [ ] #2 Hands-on try with two parallel sessions in worktrees on one test repo, results recorded
-- [ ] #3 Recommendation: adopt, adopt with limits, or not, and how board updates stay consistent
+- [x] #1 Findings doc in knowledge/research/ answers each question, with guesses marked
+- [x] #2 Hands-on try with two parallel sessions in worktrees on one test repo, results recorded
+- [x] #3 Recommendation: adopt, adopt with limits, or not, and how board updates stay consistent
 - [ ] #4 Follow-up build or decision tasks created if adopted
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-14: findings in knowledge/research/parallel-sessions-worktrees.md. Recommendation: adopt with limits; board edits always go to the main checkout (factory env exports BACKLOG_CWD in a linked worktree; tested working). Key facts: task list/view --json see only the local checkout; status edits on task branches conflict at merge; claude -w bases on origin's default branch. AC #4 waits for the owner to accept.
+<!-- SECTION:NOTES:END -->
