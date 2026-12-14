@@ -168,7 +168,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal, read-only: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal, read-only: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
@@ -179,7 +179,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
-| `c` | Clear the filter and both quick filters |
+| `c` | Clear the filter and both quick filters, and put the sort back to board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `r` | Read the workspace again |

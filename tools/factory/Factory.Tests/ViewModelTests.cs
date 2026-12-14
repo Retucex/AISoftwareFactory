@@ -112,6 +112,39 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void Rows_colour_status_and_priority_and_dim_finished_titles()
+    {
+        var m = new ViewModel(Graph());
+        var c = m.RowColumns();
+        Assert.Equal([Tone.Id, Tone.Done, Tone.Low, Tone.Muted], m.RowSpans(m.Rows[0], c).Select(s => s.Tone));
+        Assert.Equal([Tone.Id, Tone.Doing, Tone.High, Tone.Text], m.RowSpans(m.Rows[1], c).Select(s => s.Tone));
+        m.SetKind(ItemKind.Decision);
+        Assert.Equal(0, m.RowColumns().Priority);
+        Assert.Equal(Tone.Done, ViewModel.StatusTone("accepted"));
+        Assert.Equal(Tone.Problem, ViewModel.StatusTone("not on the board"));
+    }
+
+    [Fact]
+    public void Clear_also_puts_the_sort_back()
+    {
+        var m = new ViewModel(Graph());
+        m.CycleSort();
+        m.ReverseSort();
+        m.CycleStatus();
+        m.ClearFilters();
+        Assert.Equal((SortBy.Board, false, (string?)null), (m.Sort, m.Reversed, m.StatusFilter));
+    }
+
+    [Fact]
+    public void Wrapping_breaks_at_spaces_and_keeps_colours()
+    {
+        var rows = SpanView.Wrap([new("abc ", Tone.Id), new("defgh ij", Tone.Text)], 6);
+        Assert.Equal(["abc", "defgh", "ij"], rows.Select(r => string.Concat(r.Select(x => x.Text))));
+        Assert.Equal(Tone.Id, rows[0][0].Tone);
+        Assert.Single(SpanView.Wrap([new("short", Tone.Text)], 40));
+    }
+
+    [Fact]
     public void Switching_kind_lists_that_kind_and_null_lists_all()
     {
         var m = new ViewModel(Graph());
@@ -193,9 +226,10 @@ public class ViewModelTests
     {
         var m = new ViewModel(Graph());
         m.Select(1);
-        Assert.Equal(["task T-2  [In Progress]", "Task T-2", "labels: cli, docs", "priority: high", "open: backlog task view T-2"], m.Heading());
-        Assert.Equal("T-2  [In Progress] Task T-2", m.RowText(m.Rows[1], m.IdWidth()));
-        Assert.Equal("depends on  task T-1: Task T-1 [Done]", ViewModel.LinkText(m.Links.First(l => l.Item.Id == "T-1")));
+        Assert.Equal(["task T-2  In Progress  high", "Task T-2", "labels cli, docs", "open backlog task view T-2"], m.Heading());
+        Assert.Equal("T-2  In Progress  high    Task T-2", m.RowText(m.Rows[1], m.RowColumns()));
+        Assert.Equal("T-3  To Do        -       Task T-3", m.RowText(m.Rows[2], m.RowColumns()));
+        Assert.Equal("depends on  task T-1  Done  Task T-1", ViewModel.LinkText(m.Links.First(l => l.Item.Id == "T-1")));
         m.SetFilter("nothing");
         Assert.Equal(["Nothing matches."], m.Heading());
     }

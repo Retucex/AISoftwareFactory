@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Factory.Cli.Work;
 using Terminal.Gui.App;
 using Terminal.Gui.Input;
@@ -16,7 +15,11 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewApp
 {
-    const string Keys = "Enter links/follow  Bksp back  Tab pane  / filter  s/S status  l/L label  c clear  o sort  O reverse  1-5 kind  0 all  r reload  q quit";
+    static readonly (string Key, string Does)[] Keys =
+    [
+        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q", "quit"),
+    ];
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -25,7 +28,7 @@ public sealed class ViewApp
     IApplication app = null!;
     Window win = null!;
     TextField filter = null!;
-    Label kinds = null!, heading = null!, status = null!;
+    SpanView kinds = null!, heading = null!, status = null!;
     ListView list = null!, links = null!;
     Markdown text = null!;
     FrameView left = null!, right = null!;
@@ -46,23 +49,28 @@ public sealed class ViewApp
         app = application;
         using var window = new Window { Title = $"factory view: {name}" };
         win = window;
+        // Rosé Pine everywhere; subviews inherit the window's scheme.
+        win.SetScheme(Palette.Scheme);
 
         var filterLabel = new Label { X = 0, Y = 0, Text = "Filter:" };
         // Out of the Tab and arrow-key order: only `/` or a mouse click focuses the filter.
         filter = new TextField { X = Pos.Right(filterLabel) + 1, Y = 0, Width = Dim.Fill(), TabStop = TabBehavior.NoStop };
-        kinds = new Label { X = 0, Y = 1, Width = Dim.Fill(), Height = 1 };
+        kinds = new SpanView { X = 0, Y = 1, Width = Dim.Fill(), Height = 1 };
         left = new FrameView { X = 0, Y = 2, Width = Dim.Percent(45), Height = Dim.Fill(1) };
         list = new ListView { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Fill() };
         left.Add(list);
         right = new FrameView { X = Pos.Right(left), Y = 2, Width = Dim.Fill(), Height = Dim.Fill(1), Title = "Links" };
-        heading = new Label { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Auto(DimAutoStyle.Text) };
+        heading = new SpanView { X = 0, Y = 0, Width = Dim.Fill(), Height = 1 };
         links = new ListView { X = 0, Y = Pos.Bottom(heading) + 1, Width = Dim.Fill(), Height = 1 };
         // Plain code blocks: no SyntaxHighlighter, so TextMate's native Onigwrap is never needed.
         text = new Markdown { X = 0, Y = Pos.Bottom(links) + 1, Width = Dim.Fill(), Height = Dim.Fill(), CanFocus = true, ShowCopyButtons = false };
         right.Add(heading, links, text);
-        status = new Label { X = 0, Y = Pos.AnchorEnd(1), Width = Dim.Fill(), Height = 1, Text = Keys };
+        status = new SpanView { X = 0, Y = Pos.AnchorEnd(1), Width = Dim.Fill(), Height = 1 };
+        Say("");
         win.Add(filterLabel, filter, kinds, left, right, status);
 
+        // The heading wraps, so its height follows the pane's width.
+        right.ViewportChanged += (_, _) => FitHeading();
         filter.TextChanged += (_, _) =>
         {
             if (drawing) return;
@@ -204,7 +212,10 @@ public sealed class ViewApp
         list.SetFocus();
     }
 
-    void Say(string message) => status.Text = message.Length > 0 ? message : Keys;
+    /// <summary>Shows a message in the bottom line, or the key hints when it is empty.</summary>
+    void Say(string message) => status.Lines = message.Length > 0
+        ? [[new(message, Tone.Text)]]
+        : [Keys.SelectMany(k => new Span[] { new(k.Key, Tone.Key), new($" {k.Does}   ", Tone.Muted) }).ToList()];
 
     void DrawAll()
     {
@@ -212,8 +223,25 @@ public sealed class ViewApp
         try
         {
             if (filter.Text != model.Filter) filter.Text = model.Filter;
-            kinds.Text = string.Join("  ", ViewModel.Kinds.Select((k, i) => Tab($"{i + 1} {Plural(k)}", model.Kind == k))
-                .Append(Tab("0 all", model.Kind is null))) + "  │  " + model.Describe();
+            var bar = new List<Span>();
+            foreach (var (k, n) in ViewModel.Kinds.Select((k, i) => ((ItemKind?)k, (i + 1).ToString())).Append((null, "0")))
+            {
+                var on = model.Kind == k;
+                bar.Add(new($"{n} ", on ? Tone.Key : Tone.Muted));
+                bar.Add(new((k is { } kind ? Plural(kind) : "all") + "   ", on ? Tone.Title : Tone.Subtle));
+            }
+            bar.Add(new("│  ", Tone.Muted));
+            bar.Add(new("status ", Tone.Muted));
+            bar.Add(new((model.StatusFilter ?? "any") + "   ", model.StatusFilter is { } st ? ViewModel.StatusTone(st) : Tone.Subtle));
+            if (model.Kind is ItemKind.Task)
+            {
+                bar.Add(new("label ", Tone.Muted));
+                bar.Add(new((model.LabelFilter ?? "any") + "   ", model.LabelFilter is null ? Tone.Subtle : Tone.Label));
+            }
+            bar.Add(new("sort ", Tone.Muted));
+            bar.Add(new(model.Sort.ToString().ToLowerInvariant() + (model.Reversed ? " (reversed)" : ""),
+                model.Sort == SortBy.Board && !model.Reversed ? Tone.Subtle : Tone.Doing));
+            kinds.Lines = [bar];
         }
         finally { drawing = false; }
         DrawList();
@@ -224,8 +252,8 @@ public sealed class ViewApp
         drawing = true;
         try
         {
-            var width = model.IdWidth();
-            list.SetSource(new ObservableCollection<string>(model.Rows.Select(i => model.RowText(i, width))));
+            var columns = model.RowColumns();
+            list.Source = new SpanListSource(model.Rows.Select(i => model.RowSpans(i, columns)).ToList());
             left.Title = $"{(model.Kind is { } k ? Plural(k) : "all")} ({model.Rows.Count})";
             if (model.SelectedIndex >= 0)
             {
@@ -239,12 +267,12 @@ public sealed class ViewApp
 
     void DrawDetail()
     {
-        var lines = model.Heading();
-        heading.Text = string.Join("\n", lines);
+        heading.Lines = model.HeadingSpans();
+        FitHeading();
         var all = model.Links;
-        links.SetSource(new ObservableCollection<string>(all.Count == 0 && model.Selected is not null
-            ? ["No linked items."]
-            : all.Select(ViewModel.LinkText)));
+        links.Source = new SpanListSource(all.Count == 0 && model.Selected is not null
+            ? [[new("No linked items.", Tone.Muted)]]
+            : all.Select(ViewModel.LinkSpans).ToList());
         // Links take up to a third of the pane; the item's text gets the rest.
         links.Height = Math.Clamp(all.Count, 1, Math.Max(3, right.Viewport.Height / 3));
         right.Title = $"Links ({all.Count})";
@@ -285,7 +313,11 @@ public sealed class ViewApp
         text.Viewport = text.Viewport with { Y = 0 };
     }
 
-    static string Tab(string text, bool on) => on ? $"[{text}]" : $" {text} ";
+    void FitHeading()
+    {
+        var width = right.Viewport.Width;
+        heading.Height = width > 0 ? Math.Max(1, heading.RowsAt(width)) : heading.Lines.Count;
+    }
 
     static string Plural(ItemKind k) => k.ToString().ToLowerInvariant() + "s";
 }

@@ -95,11 +95,13 @@ public sealed class ViewModel
         Refresh(Selected);
     }
 
-    /// <summary>Clears the filter text and both quick filters.</summary>
+    /// <summary>Clears the filter text and both quick filters, and puts the sort back to the board's order.</summary>
     public void ClearFilters()
     {
         Filter = "";
         StatusFilter = LabelFilter = null;
+        Sort = SortBy.Board;
+        Reversed = false;
         Refresh(Selected);
     }
 
@@ -203,7 +205,8 @@ public sealed class ViewModel
     {
         if (Kind is { } k && k != item.Kind) SetKind(item.Kind);
         Refresh(item);
-        if (IndexOf(item) < 0) ClearFilters();
+        // Filters that hide the target go; the sort stays.
+        if (IndexOf(item) < 0) (Filter, StatusFilter, LabelFilter) = ("", null, null);
         Refresh(item);
     }
 
@@ -256,57 +259,97 @@ public sealed class ViewModel
 
     IReadOnlyList<string> LabelsOf(WorkItem i) => TaskOf(i)?.Labels ?? [];
 
-    /// <summary>The quick filters and sort, for the screen's filter line.</summary>
-    public string Describe()
-    {
-        var parts = new List<string> { $"status: {StatusFilter ?? "any"}" };
-        if (Kind is ItemKind.Task) parts.Add($"label: {LabelFilter ?? "any"}");
-        parts.Add($"sort: {Sort.ToString().ToLowerInvariant()}{(Reversed ? " (reversed)" : "")}");
-        return string.Join("   ", parts);
-    }
-
     // ---------------------------------------------------------------- text
 
-    /// <summary>One list row: the ID padded to <paramref name="idWidth"/>, the status and the title.</summary>
-    public string RowText(WorkItem i, int idWidth)
+    /// <summary>One list row: ID, status and (for tasks) priority in columns, then the title.</summary>
+    public List<Span> RowSpans(WorkItem i, Columns c)
     {
-        var id = (Kind is null ? $"{i.KindName} {i.Id}" : i.Id) + (i.Repo is null ? "" : $" ({i.Repo})");
-        var title = i.Title != i.Id ? i.Title : "";
-        var status = i.Status.Length > 0 ? $"[{i.Status}] " : "";
-        return $"{id.PadRight(idWidth)}  {status}{title}".TrimEnd();
+        var spans = new List<Span>();
+        if (Kind is null) spans.Add(new(i.KindName.PadRight(9), Tone.Kind));
+        var id = i.Id + (i.Repo is null ? "" : $" ({i.Repo})");
+        spans.Add(new(id.PadRight(c.Id) + "  ", Tone.Id));
+        if (c.Status > 0) spans.Add(new(i.Status.PadRight(c.Status) + "  ", StatusTone(i.Status)));
+        if (c.Priority > 0)
+        {
+            var p = TaskOf(i)?.Priority ?? "";
+            spans.Add(new((p.Length > 0 ? p : "-").PadRight(c.Priority) + "  ", PriorityTone(p)));
+        }
+        if (i.Title != i.Id) spans.Add(new(i.Title, Finished(i.Status) ? Tone.Muted : Tone.Text));
+        return spans;
     }
 
-    /// <summary>The width of the widest row ID, for <see cref="RowText"/>; a few long doc IDs do not widen it past 24.</summary>
-    public int IdWidth() =>
-        Math.Min(24, Rows.Select(i => (Kind is null ? i.KindName.Length + 1 : 0) + i.Id.Length + (i.Repo is null ? 0 : i.Repo.Length + 3))
-            .DefaultIfEmpty(0).Max());
+    /// <summary>One list row as plain text.</summary>
+    public string RowText(WorkItem i, Columns c) => string.Concat(RowSpans(i, c).Select(s => s.Text)).TrimEnd();
 
-    public static string LinkText(Link l)
+    /// <summary>Column widths for the rows shown. A few long IDs do not widen the ID column past 24.</summary>
+    public readonly record struct Columns(int Id, int Status, int Priority);
+
+    public Columns RowColumns() => new(
+        Math.Min(24, Rows.Select(i => i.Id.Length + (i.Repo is null ? 0 : i.Repo.Length + 3)).DefaultIfEmpty(0).Max()),
+        Rows.Select(i => i.Status.Length).DefaultIfEmpty(0).Max(),
+        Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0);
+
+    public static List<Span> LinkSpans(Link l)
     {
         var i = l.Item;
-        var rel = l.Relation.Replace('-', ' ').PadRight(10);
-        if (i.Kind == ItemKind.Reference) return $"{rel}  {i.Id}";
-        var title = i.Title.Length > 0 && i.Title != i.Id ? $": {i.Title}" : "";
-        var status = i.Status.Length > 0 ? $" [{i.Status}]" : "";
-        var repo = i.Repo is null ? "" : $" ({i.Repo})";
-        return $"{rel}  {i.KindName} {i.Id}{repo}{title}{status}";
+        var spans = new List<Span> { new(l.Relation.Replace('-', ' ').PadRight(12), Tone.Relation) };
+        if (i.Kind == ItemKind.Reference) return [.. spans, new(i.Id, Tone.Subtle)];
+        spans.Add(new($"{i.KindName} ", Tone.Kind));
+        spans.Add(new(i.Id, Tone.Id));
+        if (i.Repo is not null) spans.Add(new($" ({i.Repo})", Tone.Subtle));
+        if (i.Status.Length > 0) spans.Add(new($"  {i.Status}", StatusTone(i.Status)));
+        if (i.Title.Length > 0 && i.Title != i.Id) spans.Add(new($"  {i.Title}", Finished(i.Status) ? Tone.Muted : Tone.Text));
+        return spans;
     }
 
-    /// <summary>The detail pane's heading lines for the selected item.</summary>
-    public List<string> Heading()
+    public static string LinkText(Link l) => string.Concat(LinkSpans(l).Select(s => s.Text));
+
+    /// <summary>The detail pane's heading, one list of spans per line.</summary>
+    public List<List<Span>> HeadingSpans()
     {
-        if (Selected is not { } i) return [Rows.Count == 0 ? "Nothing matches." : ""];
-        var lines = new List<string>
-        {
-            $"{i.KindName} {i.Id}" + (i.Repo is null ? "" : $" (repo {i.Repo})") + (i.Status.Length > 0 ? $"  [{i.Status}]" : ""),
-        };
-        if (i.Title != i.Id && i.Title.Length > 0) lines.Add(i.Title);
-        if (LabelsOf(i) is { Count: > 0 } labels) lines.Add("labels: " + string.Join(", ", labels));
-        if (TaskOf(i) is { Priority.Length: > 0 } t) lines.Add("priority: " + t.Priority);
-        lines.Add("open: " + i.Open);
+        if (Selected is not { } i) return [[new(Rows.Count == 0 ? "Nothing matches." : "", Tone.Muted)]];
+        var first = new List<Span> { new($"{i.KindName} ", Tone.Kind), new(i.Id, Tone.Id) };
+        if (i.Repo is not null) first.Add(new($" (repo {i.Repo})", Tone.Subtle));
+        if (i.Status.Length > 0) first.Add(new($"  {i.Status}", StatusTone(i.Status)));
+        if (TaskOf(i) is { Priority.Length: > 0 } t) first.Add(new($"  {t.Priority}", PriorityTone(t.Priority)));
+        var lines = new List<List<Span>> { first };
+        if (i.Title != i.Id && i.Title.Length > 0) lines.Add([new(i.Title, Tone.Title)]);
+        if (LabelsOf(i) is { Count: > 0 } labels) lines.Add([new("labels ", Tone.Muted), new(string.Join(", ", labels), Tone.Label)]);
+        lines.Add([new("open ", Tone.Muted), new(i.Open, Tone.Subtle)]);
         return lines;
     }
+
+    public List<string> Heading() => HeadingSpans().Select(l => string.Concat(l.Select(s => s.Text))).ToList();
+
+    /// <summary>The colour role of a status, across Backlog.md, OpenSpec and OKF words.</summary>
+    public static Tone StatusTone(string status) => Squash(status) switch
+    {
+        "todo" or "draft" or "proposed" or "open" or "new" or "notasks" => Tone.Todo,
+        "inprogress" or "active" or "review" or "inreview" => Tone.Doing,
+        "done" or "complete" or "accepted" or "stable" or "promoted" => Tone.Done,
+        "notontheboard" or "notfound" or "rejected" => Tone.Problem,
+        "archived" or "superseded" or "deprecated" => Tone.Muted,
+        _ => Tone.Subtle,
+    };
+
+    public static Tone PriorityTone(string priority) => priority.ToLowerInvariant() switch
+    {
+        "high" => Tone.High,
+        "medium" => Tone.Medium,
+        "low" => Tone.Low,
+        _ => Tone.Muted,
+    };
+
+    static bool Finished(string status) => StatusTone(status) is Tone.Done or Tone.Muted;
+
+    static string Squash(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 }
+
+/// <summary>A run of text and its colour role; the screen maps roles to a palette.</summary>
+public readonly record struct Span(string Text, Tone Tone);
+
+/// <summary>Colour roles. Palette-free, so the model stays testable without Terminal.Gui.</summary>
+public enum Tone { Text, Title, Muted, Subtle, Kind, Id, Relation, Label, Todo, Doing, Done, Problem, High, Medium, Low, Key }
 
 /// <summary>How the list is ordered. Board keeps the owning tool's order.</summary>
 public enum SortBy { Board, Id, Status, Title, Priority, Updated }
