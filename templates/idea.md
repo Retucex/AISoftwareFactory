@@ -14,3 +14,7 @@ repos: []
 ## Idea
 
 ## Why now
+
+## Requirements
+
+<!-- Grilling's result: decisions, constraints and open questions. Unchecked claims get a > [!question] Guess callout. -->

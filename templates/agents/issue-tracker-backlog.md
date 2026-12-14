@@ -37,6 +37,12 @@ Label strings equal the canonical role names: `needs-triage`, `needs-info`, `rea
 
 Create one task per ticket with the command above, in dependency order (blockers first), labelled `<repo>` and, for slices of an OpenSpec change, the change name. A **spec** is not a task: the factory keeps specs in OpenSpec, so a spec goes in an OpenSpec change's `proposal.md` (see the toolkit's workflow doc, §2) and its tasks link it with `--doc`.
 
+Before creating them, read each ticket's text against the requirements of the spec it names, and fix any ticket that contradicts its spec. A claim in a ticket that nobody has checked keeps a `> [!question] Guess` callout.
+
+## When a review defers a finding
+
+Write it to the task it is deferred to before closing the reviewed one: `backlog task edit <id> --comment "<finding>" --comment-author "<name>"`, or create a task for it (`-l <repo>`) if none fits. Never leave a deferred finding only in the session.
+
 ## When a skill says "fetch the relevant ticket"
 
 `backlog task view <id> --plain`. Accept `TASK-7`, `task-7` or `7`.

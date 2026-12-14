@@ -10,8 +10,9 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 4. **Tasks go in this workspace's Backlog.md** (`backlog/`), labelled with the repo name. Change status with the `backlog` CLI; never hand-edit the board. Create a phase's tasks before doing its work.
 5. **Product output goes through the repo's normal channels:** branches, PRs with good descriptions, the team's tracker. PR descriptions never mention the factory or link to this workspace.
 6. **Ideas, research and questions are OKF docs** in `knowledge/`, with frontmatter (templates in the toolkit's `templates/`); run `factory index` after adding one. Use relative markdown links and callouts, never wiki-links.
-7. **Mark guesses** with a `> [!question] Guess` callout.
-8. **Ask before irreversible or outward-facing actions** (pushing, opening or merging PRs, deleting files).
+7. **Mark guesses** with a `> [!question] Guess` callout, in shaped output too (idea docs, proposals, specs, task text): a claim not checked against code, docs or a measurement stays marked until it is checked.
+8. **Nothing lasting lives only in chat.** Grilling's result goes in the idea doc; a review finding deferred to another task goes on that task. See the toolkit's `workflow.md` §2.
+9. **Ask before irreversible or outward-facing actions** (pushing, opening or merging PRs, deleting files).
 
 ## Toolkit
 
