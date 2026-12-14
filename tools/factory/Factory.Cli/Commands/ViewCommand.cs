@@ -30,7 +30,7 @@ public static class ViewCommand
             throw new FactoryException("view: needs an interactive terminal; scripts and agents use factory links --json");
 
         var root = Workspace.Resolve("view", workspace, cwd);
-        var model = new ViewModel(WorkLoader.Load(root, "view"));
+        var model = new ViewModel(WorkLoader.Load(root, "view"), item => ItemContent.Load(root, item));
         new ViewApp(model, () => WorkLoader.Load(root, "view"), Path.GetFileName(root)).Run();
         return 0;
     }

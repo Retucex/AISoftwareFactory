@@ -43,6 +43,10 @@ public class ViewModelTests
     [InlineData("status:done status:todo", new[] { "T-1", "T-3" })]
     [InlineData("task t-2", new[] { "T-2" })]
     [InlineData("nothing", new string[0])]
+    [InlineData("status:DoNe", new[] { "T-1" })]
+    [InlineData("Status: done", new[] { "T-1" })]
+    [InlineData("DONE", new[] { "T-1" })]
+    [InlineData("-status: done label:cli", new[] { "T-2" })]
     public void Filters_tasks_by_status_label_and_words(string filter, string[] ids)
     {
         var m = new ViewModel(Graph());
@@ -137,6 +141,78 @@ public class ViewModelTests
         Assert.Equal("depends on  task T-1: Task T-1 [Done]", ViewModel.LinkText(m.Links.First(l => l.Item.Id == "T-1")));
         m.SetFilter("nothing");
         Assert.Equal(["Nothing matches."], m.Heading());
+    }
+}
+
+// The content pane's text: asked once per item, kept until a reload, errors shown in place.
+public class ViewContentTests
+{
+    static WorkGraph Graph() => new()
+    {
+        Tasks = [new("T-1", "One", "To Do", [], null, [], []), new("T-2", "Two", "To Do", [], null, [], [])],
+        Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [],
+    };
+
+    [Fact]
+    public void Content_is_read_once_per_item_until_reload()
+    {
+        var reads = 0;
+        var m = new ViewModel(Graph(), i => { reads++; return i.Id == "T-2" ? throw new Factory.Cli.FactoryException("boom") : $"# {i.Id}"; });
+        Assert.Equal("# T-1", m.Content);
+        Assert.Equal("# T-1", m.Content);
+        m.Select(1);
+        Assert.Contains("boom", m.Content);
+        Assert.Equal(2, reads);
+        m.Reload(Graph());
+        _ = m.Content;
+        Assert.Equal(3, reads);
+    }
+
+    [Fact]
+    public void A_task_becomes_sections_with_checklists_and_comments()
+    {
+        const string json = """
+            {"schemaVersion":1,"kind":"task-view","task":{"id":"T-1","description":"Run `factory links <id>` on <repo>.",
+             "acceptanceCriteria":[{"index":1,"text":"Works","checked":true},{"index":2,"text":"Docs","checked":false}],
+             "definitionOfDone":[],"implementationPlan":null,"implementationNotes":"<!-- SECTION:NOTES:BEGIN -->\nDone it.\n<!-- SECTION:NOTES:END -->",
+             "finalSummary":null,"comments":[{"index":1,"body":"Looks good","createdAt":"2026-12-14T03:30:23Z","author":"Claude"}]}}
+            """;
+        Assert.Equal("""
+            ## Description
+
+            Run `factory links <id>` on \<repo>.
+
+            ## Acceptance criteria
+
+            - [x] #1 Works
+            - [ ] #2 Docs
+
+            ## Implementation notes
+
+            Done it.
+
+            ## Comments
+
+            **Claude, 2026-12-14T03:30:23Z**
+
+            Looks good
+
+            """.Replace("\r\n", "\n"), ItemContent.TaskMarkdown(json));
+    }
+
+    [Fact]
+    public void A_decision_loses_its_section_markers_and_a_doc_its_frontmatter()
+    {
+        const string json = """{"decision":{"content":"## Context\n\n<!-- SECTION:CONTEXT:BEGIN -->\nWhy.\n<!-- SECTION:CONTEXT:END -->\n"}}""";
+        Assert.Equal("## Context\n\nWhy.\n", ItemContent.DecisionMarkdown(json));
+        Assert.Equal("# Title\n\nBody\n", ItemContent.DocMarkdown("---\ntitle: T\nstatus: draft\n---\n\n# Title\n\nBody\n"));
+        Assert.Equal("No frontmatter\n", ItemContent.DocMarkdown("No frontmatter\n"));
+    }
+
+    [Fact]
+    public void Tags_are_escaped_outside_code_only()
+    {
+        Assert.Equal("a \\<b> `<c>`\n```\n<d>\n```", ItemContent.EscapeTags("a <b> `<c>`\n```\n<d>\n```"));
     }
 }
 

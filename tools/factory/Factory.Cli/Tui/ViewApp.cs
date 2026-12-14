@@ -16,7 +16,7 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewApp
 {
-    const string Keys = "↑↓ move  Enter open/follow  Bksp back  Tab pane  / filter  1-5 kind  0 all  r reload  q quit";
+    const string Keys = "↑↓ move  Enter links/follow  Bksp back  Tab list/links/text  / filter  1-5 kind  0 all  r reload  q quit";
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -27,6 +27,7 @@ public sealed class ViewApp
     TextField filter = null!;
     Label kinds = null!, heading = null!, status = null!;
     ListView list = null!, links = null!;
+    Markdown text = null!;
     FrameView left = null!, right = null!;
     bool drawing;
 
@@ -52,8 +53,10 @@ public sealed class ViewApp
         left.Add(list);
         right = new FrameView { X = Pos.Right(left), Y = 2, Width = Dim.Fill(), Height = Dim.Fill(1), Title = "Links" };
         heading = new Label { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Auto(DimAutoStyle.Text) };
-        links = new ListView { X = 0, Y = Pos.Bottom(heading) + 1, Width = Dim.Fill(), Height = Dim.Fill() };
-        right.Add(heading, links);
+        links = new ListView { X = 0, Y = Pos.Bottom(heading) + 1, Width = Dim.Fill(), Height = 1 };
+        // Plain code blocks: no SyntaxHighlighter, so TextMate's native Onigwrap is never needed.
+        text = new Markdown { X = 0, Y = Pos.Bottom(links) + 1, Width = Dim.Fill(), Height = Dim.Fill(), CanFocus = true, ShowCopyButtons = false };
+        right.Add(heading, links, text);
         status = new Label { X = 0, Y = Pos.AnchorEnd(1), Width = Dim.Fill(), Height = 1, Text = Keys };
         win.Add(filterLabel, filter, kinds, left, right, status);
 
@@ -73,6 +76,7 @@ public sealed class ViewApp
         {
             e.Handled = true;
             if (model.Links.Count > 0) links.SetFocus();
+            else text.SetFocus();
         };
         links.Accepting += (_, e) =>
         {
@@ -86,16 +90,12 @@ public sealed class ViewApp
         app.Run(win);
     }
 
-    /// <summary>Global keys. The filter line keeps its typing keys; Enter or Esc leaves it.</summary>
+    /// <summary>Global keys. The filter line keeps its typing keys; Enter keeps the filter, Esc clears it, both return to the list.</summary>
     bool OnKey(Key key)
     {
         if (filter.HasFocus)
         {
-            if (key == Key.Esc && filter.Text.Length > 0)
-            {
-                filter.Text = "";
-                return true;
-            }
+            if (key == Key.Esc) filter.Text = "";
             if (key == Key.Enter || key == Key.Esc)
             {
                 list.SetFocus();
@@ -103,6 +103,14 @@ public sealed class ViewApp
             }
             return false;
         }
+        if (key == Key.Tab || key == Key.Tab.WithShift)
+        {
+            View[] panes = [list, links, text];
+            var at = Array.FindIndex(panes, p => p.HasFocus);
+            panes[(Math.Max(at, 0) + (key.IsShift ? 2 : 1)) % 3].SetFocus();
+            return true;
+        }
+        if (text.HasFocus && Scroll(key)) return true;
         if (key == Key.Backspace)
         {
             Say(model.Back() ? "" : "No earlier item.");
@@ -133,6 +141,19 @@ public sealed class ViewApp
                 return true;
         }
         return false;
+    }
+
+    /// <summary>The Markdown view binds no scroll keys, so the text pane scrolls here.</summary>
+    bool Scroll(Key key)
+    {
+        var page = Math.Max(1, text.Viewport.Height - 1);
+        var max = Math.Max(0, text.LineCount - text.Viewport.Height);
+        int? by = key == Key.CursorDown ? 1 : key == Key.CursorUp ? -1
+            : key == Key.PageDown || key == Key.Space ? page : key == Key.PageUp ? -page
+            : key == Key.Home ? -text.Viewport.Y : key == Key.End ? max - text.Viewport.Y : null;
+        if (by is not { } n) return false;
+        text.ScrollVertical(Math.Clamp(text.Viewport.Y + n, 0, max) - text.Viewport.Y);
+        return true;
     }
 
     void Follow()
@@ -192,7 +213,11 @@ public sealed class ViewApp
         links.SetSource(new ObservableCollection<string>(all.Count == 0 && model.Selected is not null
             ? ["No linked items."]
             : all.Select(ViewModel.LinkText)));
+        // Links take up to a third of the pane; the item's text gets the rest.
+        links.Height = Math.Clamp(all.Count, 1, Math.Max(3, right.Viewport.Height / 3));
         right.Title = $"Links ({all.Count})";
+        text.Text = model.Content;
+        text.Viewport = text.Viewport with { Y = 0 };
     }
 
     static string Tab(string text, bool on) => on ? $"[{text}]" : $" {text} ";

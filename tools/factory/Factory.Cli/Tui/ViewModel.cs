@@ -14,11 +14,15 @@ public sealed class ViewModel
     public static readonly ItemKind[] Kinds = [ItemKind.Task, ItemKind.Decision, ItemKind.Change, ItemKind.Spec, ItemKind.Doc];
 
     WorkGraph graph;
+    readonly Func<WorkItem, string> content;
+    readonly Dictionary<(ItemKind, string, string?), string> contents = [];
     readonly Stack<(ItemKind? Kind, string Filter, WorkItem Item)> history = new();
 
-    public ViewModel(WorkGraph graph)
+    /// <param name="content">An item's full text as Markdown (<see cref="ItemContent"/>); asked once per item, then kept.</param>
+    public ViewModel(WorkGraph graph, Func<WorkItem, string>? content = null)
     {
         this.graph = graph;
+        this.content = content ?? (_ => "");
         Refresh(null);
     }
 
@@ -31,6 +35,23 @@ public sealed class ViewModel
     public int SelectedIndex => Selected is null ? -1 : IndexOf(Selected);
     public IReadOnlyList<Link> Links => Selected is null ? [] : graph.Links(Selected);
     public bool CanGoBack => history.Count > 0;
+
+    /// <summary>The selected item's full text as Markdown; a failed read is shown in its place.</summary>
+    public string Content
+    {
+        get
+        {
+            if (Selected is not { } i) return "";
+            var key = (i.Kind, i.Id, i.Repo);
+            if (!contents.TryGetValue(key, out var text))
+            {
+                try { text = content(i); }
+                catch (FactoryException e) { text = $"*Could not read it:* {e.Message}"; }
+                contents[key] = text;
+            }
+            return text;
+        }
+    }
 
     public void SetKind(ItemKind? kind)
     {
@@ -50,6 +71,7 @@ public sealed class ViewModel
     public void Reload(WorkGraph fresh)
     {
         graph = fresh;
+        contents.Clear();
         Refresh(Selected);
     }
 
@@ -156,7 +178,7 @@ public sealed class ViewModel
 }
 
 /// <summary>
-/// The list filter: words matched against an item's ID and title, plus
+/// The list filter: words matched against an item's ID, title and status, plus
 /// `status:X` (spaces and case ignored, so `status:todo` matches "To Do") and
 /// `label:X`. A leading `-` excludes. Every word must match; `status:` or
 /// `label:` terms given more than once match any of their values.
@@ -168,10 +190,15 @@ public sealed class Query
     public static Query Parse(string text)
     {
         var q = new Query();
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < words.Length; i++)
         {
+            var word = words[i];
             var not = word.StartsWith('-') && word.Length > 1;
             var w = not ? word[1..] : word;
+            // `status: done` is read as `status:done`.
+            if (w.EndsWith(':') && w[..^1].ToLowerInvariant() is "status" or "label" && i + 1 < words.Length)
+                w += words[++i];
             var colon = w.IndexOf(':');
             var key = colon > 0 ? w[..colon].ToLowerInvariant() : "";
             if (key is "status" or "label" && colon < w.Length - 1)
@@ -198,7 +225,8 @@ public sealed class Query
         "status" => Squash(item.Status).Contains(Squash(value), StringComparison.Ordinal),
         "label" => labels.Contains(value, StringComparer.OrdinalIgnoreCase),
         _ => item.Id.Contains(value, StringComparison.OrdinalIgnoreCase)
-            || item.Title.Contains(value, StringComparison.OrdinalIgnoreCase),
+            || item.Title.Contains(value, StringComparison.OrdinalIgnoreCase)
+            || item.Status.Contains(value, StringComparison.OrdinalIgnoreCase),
     };
 
     static string Squash(string s) =>
