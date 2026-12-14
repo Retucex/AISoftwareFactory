@@ -32,6 +32,110 @@ skills:                # git repos, checked out at an exact commit
     sha: 24fe0ef7737efae15c87225755e9f6f5965e4888
     required: true
 
+scanners:              # groma scanner plugins, each compatible with the groma pinned above. Add one
+                       # to a repo's map with `groma plugin add <npm>@<version>`, at exactly this
+                       # version. groma downloads it; factory install does not. No scanner reads .ino.
+  - id: typescript
+    npm: "@groma/scanner-typescript"
+    version: 0.2.6
+    status: available
+  - id: javascript
+    npm: "@groma/scanner-javascript"
+    version: 0.2.6
+    status: available
+  - id: angular
+    npm: "@groma/scanner-angular"
+    version: 0.2.8
+    status: available
+  - id: react
+    npm: "@groma/scanner-react"
+    version: 0.2.7
+    status: available
+  - id: vue
+    npm: "@groma/scanner-vue"
+    version: 0.2.9
+    status: available
+  - id: csharp
+    npm: "@groma/scanner-csharp"
+    version: 0.2.3
+    status: available
+  - id: go
+    npm: "@groma/scanner-go"
+    version: 0.2.3
+    status: available
+  - id: java
+    npm: "@groma/scanner-java"
+    version: 0.2.3
+    status: available
+  - id: python
+    npm: "@groma/scanner-python"
+    version: 0.2.3
+    status: available
+  - id: rust
+    npm: "@groma/scanner-rust"
+    version: 0.2.5
+    status: available
+  - id: php
+    npm: "@groma/scanner-php"
+    version: 0.2.2
+    status: available
+  - id: swift
+    npm: "@groma/scanner-swift"
+    version: 0.2.3
+    status: available
+  - id: ada
+    npm: "@groma/scanner-ada"
+    version: 0.1.1
+    status: experimental
+  - id: c
+    npm: "@groma/scanner-c"
+    version: 0.1.1
+    status: experimental
+  - id: cobol
+    npm: "@groma/scanner-cobol"
+    version: 0.1.2
+    status: experimental
+  - id: cpp
+    npm: "@groma/scanner-cpp"
+    version: 0.1.1
+    status: experimental
+  - id: dart
+    npm: "@groma/scanner-dart"
+    version: 0.1.1
+    status: experimental
+  - id: elixir
+    npm: "@groma/scanner-elixir"
+    version: 0.1.0
+    status: experimental
+  - id: kotlin
+    npm: "@groma/scanner-kotlin"
+    version: 0.1.3
+    status: experimental
+  - id: mojo
+    npm: "@groma/scanner-mojo"
+    version: 0.1.1
+    status: experimental
+  - id: mql5
+    npm: "@groma/scanner-mql5"
+    version: 0.1.1
+    status: experimental
+  - id: nasm
+    npm: "@groma/scanner-nasm"
+    version: 0.1.2
+    status: experimental
+  - id: r
+    npm: "@groma/scanner-r"
+    version: 0.1.0
+    status: experimental
+  - id: ruby
+    npm: "@groma/scanner-ruby"
+    version: 0.1.0
+    status: experimental
+  - id: scala
+    npm: "@groma/scanner-scala"
+    version: 0.1.2
+    status: experimental
+
 binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
   - platform: linux-arm64
     url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-linux-arm64

@@ -84,7 +84,7 @@ Every PR description comes from the pr skill: summary, before and after evidence
 Only where nothing upstream fits. Each calls the `factory` command for the actual change (see [distribution.md](distribution.md) §6).
 
 - **`factory`:** the front door; names the next command to type.
-- **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma.
+- **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma (the scanners `groma scanner discover` recommends, at the lockfile's versions: [distribution.md](distribution.md) §1).
 - **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
 - **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
 - **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.

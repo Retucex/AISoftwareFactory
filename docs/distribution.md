@@ -20,9 +20,12 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 | Backlog.md CLI | npm version | yes |
 | OpenSpec CLI | npm version | yes |
 | groma.md CLI | npm version | optional until its trial passes |
+| groma scanners | npm version, one per scanner | only those a repo's map uses |
 | factory CLI binary | sha256, one per platform | yes |
 
 Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
+
+groma reads code only through scanner plugins, which it installs per repo map from npm. The lockfile's `scanners` section pins every official scanner at a version compatible with the pinned groma (`status` is groma's own: `available` or `experimental`). To add one to a map, run `groma plugin add <npm>@<version>` with the lockfile's values, never a bare package name; `groma scanner discover` says which a repo needs. groma downloads and caches the scanner itself, so `factory install` does not install them. Bumping groma means checking each scanner's `groma.scanner.discovery.compatibility` (`npm view <npm>@<version> groma`) and bumping the scanners with it. Arduino `.ino` sketches are read by no scanner.
 
 ### 1.1 The factory binaries
 
