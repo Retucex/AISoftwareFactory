@@ -1,0 +1,202 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Factory.Cli.Backlog;
+
+/// <summary>
+/// Backlog.md tasks and OpenSpec changes are joined only by the change-name
+/// label (workflow.md §2, §4). This reports two drifts between them, reading
+/// both tools through their CLIs and changing nothing:
+/// (1) a task label that names no change, active or archived, and is no other
+/// known label (a typo or a renamed change); (2) an archived change with slice
+/// tasks still open. Run by `factory index`.
+/// </summary>
+public static partial class LinkCheck
+{
+    /// <summary>Labels the workflow defines (workflow.md §3, §4), never change names.</summary>
+    static readonly string[] WorkflowLabels =
+        ["ready-for-agent", "ready-for-human", "needs-triage", "needs-info", "wontfix", "map", "research", "prototype", "grilling", "task"];
+
+    /// <summary>One task as `backlog task list --json` gives it.</summary>
+    public sealed record TaskRow(string Id, string Status, IReadOnlyList<string> Labels);
+
+    /// <summary>One change as `openspec list --all --json` gives it, its date prefix removed when archived.</summary>
+    public sealed record ChangeRow(string Name, bool Archived);
+
+    /// <summary>
+    /// Checks the workspace's board against its stores and prints what drifted.
+    /// Returns the number of drifts; 0 when there is no board or a tool is missing.
+    /// </summary>
+    public static int Run(string ws, Output output, bool strict)
+    {
+        if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
+        if (Find("backlog") is not { } backlog)
+        {
+            output.Warn("links: not checked, backlog is not on PATH (run eval \"$(factory env)\")");
+            return 0;
+        }
+        var stores = Stores(ws);
+        string? openspec = null;
+        if (stores.Count > 0 && (openspec = Find("openspec")) is null)
+        {
+            output.Warn("links: not checked, openspec is not on PATH (run eval \"$(factory env)\")");
+            return 0;
+        }
+
+        var tasks = ParseTasks(Call(backlog, ws, "task", "list", "--json"));
+        var statuses = SplitList(Call(backlog, ws, "config", "get", "statuses"));
+        var done = statuses.Count > 0 ? statuses[^1] : "Done";
+        var configured = SplitList(Call(backlog, ws, "config", "get", "labels"));
+        var changes = stores.SelectMany(s => ParseChanges(Call(openspec!, s, "list", "--all", "--json"))).ToList();
+        var repos = Repos(ws);
+
+        var problems = Check(tasks, done, changes, configured, repos.Select(r => r.Name).ToList(),
+            repos.Where(r => r.Footprint == "specs").Select(r => r.Name).ToList());
+        foreach (var p in problems)
+            if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
+        if (problems.Count == 0)
+            output.Ok($"links: {tasks.Count} task(s) and {changes.Count} change(s) agree");
+        return problems.Count;
+    }
+
+    /// <summary>The drifts, as messages, in a stable order.</summary>
+    public static List<string> Check(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<ChangeRow> changes,
+        IReadOnlyList<string> configured, IReadOnlyList<string> repos, IReadOnlyList<string> unreachableRepos)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var active = changes.Where(c => !c.Archived).Select(c => c.Name).ToHashSet(cmp);
+        var archived = changes.Where(c => c.Archived && !active.Contains(c.Name)).Select(c => c.Name).ToHashSet(cmp);
+        var known = WorkflowLabels.Concat(configured).Concat(repos).Concat(active).Concat(archived).ToHashSet(cmp);
+        var problems = new List<string>();
+
+        // One line per unknown label, naming the tasks that carry it.
+        var unknown = tasks
+            // Its change may live in a repo at footprint specs, which the workspace cannot read.
+            .Where(t => !t.Labels.Any(l => unreachableRepos.Contains(l, cmp)))
+            .SelectMany(t => t.Labels.Where(l => !known.Contains(l)).Select(l => (Label: l, t.Id)))
+            .GroupBy(x => x.Label, cmp).OrderBy(g => g.Key, StringComparer.Ordinal);
+        foreach (var g in unknown)
+        {
+            var near = active.Concat(archived).Where(c => Distance(c.ToLowerInvariant(), g.Key.ToLowerInvariant()) <= Math.Max(2, c.Length / 4))
+                .Order(StringComparer.Ordinal).FirstOrDefault();
+            problems.Add($"label {g.Key} on {Ids(g.Select(x => x.Id))} names no OpenSpec change, repo or configured label"
+                + (near is null ? "" : $" (did you mean {near}?)"));
+        }
+        foreach (var c in archived.Order(StringComparer.Ordinal))
+        {
+            var open = tasks.Where(t => t.Labels.Contains(c, cmp) && !string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase))
+                .Select(t => t.Id).ToList();
+            if (open.Count > 0) problems.Add($"change {c} is archived but {Ids(open)} labelled with it {(open.Count == 1 ? "is" : "are")} not {done}");
+        }
+        return problems;
+    }
+
+    /// <summary>`T-1, T-2, T-3 and 4 more`: IDs in board order, at most five.</summary>
+    static string Ids(IEnumerable<string> ids)
+    {
+        var all = ids.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(Comparer<string>.Create((a, b) => IdOrder.Compare(a, b))).ToList();
+        return string.Join(", ", all.Take(5)) + (all.Count > 5 ? $" and {all.Count - 5} more" : "");
+    }
+
+    /// <summary>The workspace's own store and each targets/&lt;repo&gt;/ store: folders with openspec/.</summary>
+    static List<string> Stores(string ws)
+    {
+        var stores = new List<string>();
+        if (Directory.Exists(Path.Combine(ws, "openspec"))) stores.Add(ws);
+        var targets = Path.Combine(ws, "targets");
+        if (Directory.Exists(targets))
+            stores.AddRange(Directory.EnumerateDirectories(targets).Where(d => Directory.Exists(Path.Combine(d, "openspec"))).Order(StringComparer.Ordinal));
+        return stores;
+    }
+
+    /// <summary>Registered repos: knowledge/repos/&lt;name&gt;.md and its footprint.</summary>
+    static List<(string Name, string Footprint)> Repos(string ws)
+    {
+        var dir = Path.Combine(ws, "knowledge", "repos");
+        if (!Directory.Exists(dir)) return [];
+        return Directory.EnumerateFiles(dir, "*.md")
+            .Select(f => (Path.GetFileNameWithoutExtension(f), FlatYaml.GetScalar(File.ReadAllText(f), "footprint") ?? "none"))
+            .ToList();
+    }
+
+    public static List<TaskRow> ParseTasks(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.GetProperty("tasks").EnumerateArray()
+                .Where(t => !(t.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True))
+                .Select(t => new TaskRow(
+                    t.GetProperty("id").GetString() ?? "",
+                    t.TryGetProperty("status", out var s) ? s.GetString() ?? "" : "",
+                    t.TryGetProperty("labels", out var l) && l.ValueKind == JsonValueKind.Array
+                        ? l.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList() : []))
+                .ToList();
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new FactoryException("links: backlog task list --json gave output this toolkit cannot read");
+        }
+    }
+
+    public static List<ChangeRow> ParseChanges(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.GetProperty("changes").EnumerateArray().Select(c =>
+            {
+                var name = c.GetProperty("name").GetString() ?? "";
+                var archived = c.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True;
+                return new ChangeRow(archived ? DatePrefix().Replace(name, "") : name, archived);
+            }).ToList();
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new FactoryException("links: openspec list --all --json gave output this toolkit cannot read");
+        }
+    }
+
+    /// <summary>`a, b, c` as backlog config get prints a list; empty for nothing.</summary>
+    static List<string> SplitList(string s) =>
+        s.Trim().Trim('[', ']').Split(',').Select(x => x.Trim().Trim('"', '\'')).Where(x => x.Length > 0).ToList();
+
+    static string Call(string tool, string cwd, params string[] args)
+    {
+        var (code, stdout, stderr) = Machine.RunSplit(tool, cwd, args);
+        if (code != 0) throw new FactoryException($"links: {Path.GetFileName(tool)} {string.Join(' ', args)} failed in {cwd}: {(stdout + stderr).Trim()}");
+        return stdout;
+    }
+
+    /// <summary>A program on PATH (as `factory env` sets it), else in the installed release.</summary>
+    static string? Find(string name)
+    {
+        var exts = OperatingSystem.IsWindows() ? new[] { ".cmd", ".exe", "" } : [""];
+        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var ext in exts)
+                if (File.Exists(Path.Combine(dir, name + ext))) return Path.Combine(dir, name + ext);
+        try { return Machine.Tool(Toolkit.Locate(), name); }
+        catch (FactoryException) { return null; }
+    }
+
+    static int Distance(string a, string b)
+    {
+        var d = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) d[j] = j;
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var prev = d[0];
+            d[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var tmp = d[j];
+                d[j] = Math.Min(Math.Min(d[j] + 1, d[j - 1] + 1), prev + (a[i - 1] == b[j - 1] ? 0 : 1));
+                prev = tmp;
+            }
+        }
+        return d[b.Length];
+    }
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
+}

@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T01:13:28Z'
+updated_date: '2026-12-14T01:17:07Z'
 labels:
   - build
   - ready-for-human
@@ -52,4 +52,6 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 2026-12-13: TASK-44 done: factory tasks-md <change> generates tasks.md. Copy the tracker doc's new publish and close lines into personal-factory's targets/teensypilot/agents/issue-tracker.md too; the first run replaces TeensyPilot's hand-written tasks.md.
 
 2026-12-13: TASK-22 done: scanners pinned in factory.lock.yml. For TeensyPilot: groma plugin add @groma/scanner-csharp@0.2.3 (and @groma/scanner-cpp@0.1.1, experimental), then groma scan; the .ino sketches stay unmapped.
+
+2026-12-13: TASK-14 done: factory index checks change-name labels against OpenSpec. In personal-factory, list the board's own labels in backlog/config.yml labels: or index will warn about them.
 <!-- SECTION:NOTES:END -->

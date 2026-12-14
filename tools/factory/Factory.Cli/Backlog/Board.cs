@@ -177,10 +177,13 @@ public sealed class IdOrder : IComparer<BacklogTask>
 {
     public static readonly IdOrder Instance = new();
 
-    public int Compare(BacklogTask? a, BacklogTask? b)
+    public int Compare(BacklogTask? a, BacklogTask? b) => Compare(a?.Id ?? "", b?.Id ?? "");
+
+    /// <summary>Compares two task IDs the same way.</summary>
+    public static int Compare(string a, string b)
     {
-        var (pa, na) = Split(a?.Id ?? "");
-        var (pb, nb) = Split(b?.Id ?? "");
+        var (pa, na) = Split(a);
+        var (pb, nb) = Split(b);
         var c = string.Compare(pa, pb, StringComparison.OrdinalIgnoreCase);
         if (c != 0) return c;
         for (var i = 0; i < Math.Min(na.Length, nb.Length); i++)

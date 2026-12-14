@@ -1,7 +1,7 @@
 project_name: "AISoftwareFactory"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Done"]
-labels: []
+labels: ["build", "decision", "benchmark", "design", "docs", "bug", "cli"]
 date_format: "yyyy-mm-dd"
 max_column_width: 20
 default_editor: 'code'

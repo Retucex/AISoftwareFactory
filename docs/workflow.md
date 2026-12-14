@@ -59,6 +59,10 @@ Statuses stay Backlog.md's defaults: `To Do`, `In Progress`, `Done`. Everything 
 | `map` | A map (§3) | everywhere |
 | `<change-name>` | Slice of that OpenSpec change | everywhere |
 
+A task's other labels (its repo name, or a board's own such as `build`) are listed in the board's `labels:` in `backlog/config.yml`, which Backlog.md has you edit by hand. Repo names need no listing.
+
+**Keeping labels and changes in step.** The change-name label is the only link between a task and its change, so `factory index` checks it after the knowledge docs. Through `backlog` and `openspec` (their JSON output, never their files) it reports (1) a label that names no change, active or archived, no repo and no label of the list above (a typo or a renamed change; the nearest change name is suggested), and (2) an archived change with slice tasks not yet Done. It changes nothing. Plain `factory index` prints these as warnings; `factory index --check` fails on them, for CI. It reads the workspace's own store and each `targets/<repo>/` store; tasks of a repo at footprint `specs` are skipped, because the workspace does not know where that repo is checked out. It lives in `index`, not `doctor`, because it checks the workspace's content, as index does, while doctor checks the machine.
+
 Backlog.md is the system of record at `full`, in personal workspaces and in the toolkit itself. Where a team's issue tracker owns status, its own triage is read through the bridge, and only `ready-for-agent` / `ready-for-human` go on the working copy.
 
 ## 5. Questions

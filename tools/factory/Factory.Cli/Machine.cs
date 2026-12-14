@@ -38,6 +38,13 @@ public static class Machine
     /// <summary>Runs a program and returns its exit code and combined output.</summary>
     public static (int Code, string Output) Run(string file, string cwd, params string[] args)
     {
+        var (code, stdout, stderr) = RunSplit(file, cwd, args);
+        return (code, (stdout + stderr).Trim());
+    }
+
+    /// <summary>Runs a program and returns its exit code, standard output and standard error apart.</summary>
+    public static (int Code, string Stdout, string Stderr) RunSplit(string file, string cwd, params string[] args)
+    {
         var psi = new ProcessStartInfo(file)
         {
             WorkingDirectory = cwd,
@@ -57,7 +64,7 @@ public static class Machine
             var err = p.StandardError.ReadToEndAsync();
             var output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
-            return (p.ExitCode, (output + err.Result).Trim());
+            return (p.ExitCode, output, err.Result);
         }
     }
 }

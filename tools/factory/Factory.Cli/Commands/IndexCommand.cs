@@ -5,6 +5,8 @@ namespace Factory.Cli.Commands;
 /// <summary>
 /// `factory index [--check] [--workspace DIR]`: check every OKF doc under
 /// knowledge/ and architecture/, and rebuild knowledge/index.md when all pass.
+/// Then check that the board's change-name labels and the OpenSpec changes
+/// agree (<see cref="Backlog.LinkCheck"/>): warnings, failures with --check.
 /// </summary>
 public static class IndexCommand
 {
@@ -24,6 +26,13 @@ public static class IndexCommand
             }
         }
         var root = Workspace.Resolve("index", workspace, cwd);
+        var code = Docs(root, check, output);
+        var drift = Backlog.LinkCheck.Run(root, output, check);
+        return check && drift > 0 ? 1 : code;
+    }
+
+    static int Docs(string root, bool check, Output output)
+    {
 
         var errors = new List<(string Path, string Message)>();
         var entries = new List<IndexEntry>();
