@@ -1,7 +1,7 @@
 ---
 type: convention
 title: Benchmarks
-description: How the factory measures itself with real agent runs: the 'continue' cold-start bench, its fixture and checks, the agent config and adapters.
+description: How the factory measures itself with real agent runs: the 'continue' bench, reference tasks across toolkit refs, adapters.
 status: draft
 tags: [benchmark, tokens, cost, adapters]
 ---
@@ -14,9 +14,11 @@ Everything lives in `tools/bench/`:
 
 | Path | What |
 |---|---|
-| `agent.json` | Which AI tool (adapter), model, per-run budget and timeout. The only place a model is named. |
+| `agent.json` | Which AI tool (adapter), model, per-run budget, timeout and token price weights. The only place a model is named. |
 | `adapters/<tool>.mjs` | Runs one headless session in that tool and returns the run result (§3). **Stack specific.** |
 | `continue/` | The 'continue' bench (§2): `run.mjs`, `expect.json`, `fixture/`. |
+| `compare.mjs`, `tasks/` | Reference tasks across toolkit refs (§4): the runner, and one folder per task. |
+| `lib.mjs` | What the runners share: the toolkit at a ref, workspace building, files read, reading profile, statistics. |
 | `bench.test.mjs` | Unit tests, no agent runs: `node --test tools/bench`. |
 
 Runners are Node scripts, since Node is already a pinned toolkit dependency (`factory.lock.yml`) and runs on every OS.
@@ -97,8 +99,9 @@ An adapter exports `run(options)` and returns one run result. It is the only cod
 |---|---|
 | `dir` | The workspace; the session starts here. |
 | `readDirs` | More folders the agent may read (the toolkit). |
-| `prompt`, `model`, `budgetUsd`, `timeoutS` | From `expect.json` and `agent.json`. The tool should stop at the budget. |
+| `prompt`, `model`, `budgetUsd`, `timeoutS` | From `expect.json` or `task.json`, and `agent.json`. The tool should stop at the budget. |
 | `env` | Environment for the tool (PATH with the pinned tools). |
+| `write` | The agent may change files in `dir` and `readDirs` and run any command, confined to them with no network (§4). Otherwise read-only. |
 
 | Result field | Meaning |
 |---|---|
@@ -106,6 +109,8 @@ An adapter exports `run(options)` and returns one run result. It is the only cod
 | `text` | The final answer. |
 | `costUsd`, `input`, `cacheWrite`, `cacheRead`, `output`, `turns` | From the tool's own output. |
 | `filesRead` | Paths its read tool opened. |
+| `reads` | Each read-tool call as `{path, partial}`; `partial` when it asked for a line range. |
+| `edits` | Edit and write calls that ran. |
 | `commands` | Shell commands that ran (denied ones left out). |
 | `toolCalls`, `denials` | All tool calls, and how many the read-only fence denied. |
 | `raw` | The tool's own output, saved as `run-N.raw`. |
@@ -122,3 +127,78 @@ The runner gives the agent a release folder of its own: `bin/factory` is the ref
 `claude -p` with `--output-format stream-json --verbose`, `--permission-mode dontAsk` (deny anything not allowed, never ask), `--tools Read,Glob,Grep,Bash` with `--allowed-tools` for the read-only commands, `--add-dir` for the toolkit and `--max-budget-usd`. The person's own setup is kept out of the measurement: `--setting-sources project,local`, `--strict-mcp-config`, `--disable-slash-commands` (no user skills) and `--no-session-persistence`. Only Claude Code's built-in plugins remain. Claude Code still creates an empty `~/.claude/projects/<cwd>/memory/` for each run; the adapter removes it when nothing was written there.
 
 The result comes from the stream's final `result` message: `total_cost_usd`, `usage`, `num_turns`, `permission_denials`.
+
+**Write mode.** The read-only fence is too tight for real work: agents check their work with pipes and chains (`npm test 2>&1 | tail`) and, when that is denied, rightly refuse to close a task they could not verify. So with `write`, Bash is allowed in full but runs in Claude Code's sandbox (`--settings` with `sandbox.enabled`, `autoAllowBashIfSandboxed`, `allowUnsandboxedCommands: false`, `failIfUnavailable: true`, `filesystem.allowWrite` set to the run's folders and an empty `network.allowedDomains` with `strictAllowlist`). Edit and Write are allowed only under the run's folders (`Edit(//<dir>/**)`); `dontAsk` denies the rest. Checked on 2026-12-13 with probe sessions: a write outside the run's folders failed with "Read-only file system" (Bash) or was denied (Write), and `curl` to an outside host was blocked. The sandbox also lets Bash write to the temp folder. On Linux it needs `bubblewrap` and `socat`; without them the session refuses to start rather than run unconfined.
+
+## 4. Reference tasks across toolkit refs
+
+TASK-28. A few fixed tasks, each run as real work on a fresh workspace and repo, checked automatically, and compared between two toolkit refs: did a toolkit change make the agent cheaper without making it worse? Why these measures: [benchmarking-token-usage](../knowledge/research/benchmarking-token-usage.md) ("a change saves tokens only if median cost drops and pass^k does not").
+
+```sh
+node tools/bench/compare.mjs --solution                        # no agent: each task's reference solution must pass its checks
+node tools/bench/compare.mjs --trials 1                        # smoke: one session per task against HEAD
+node tools/bench/compare.mjs --ref v0.1.1 --ref HEAD           # compare: 3 trials per task per ref (the default)
+node tools/bench/compare.mjs --ref HEAD~3 --ref HEAD --tasks research --trials 5
+node tools/bench/compare.mjs --dry-run --keep --out d          # build the folders only, to look at them
+```
+
+`results.jsonl` holds every field of every trial, `<ref>/<task>-<n>.raw` the tool's own output. The exit code is 0 only when every trial passed. A comparison costs 2 refs × 3 tasks × 3 trials = 18 sessions: on Haiku, about $0.15 at the costs below.
+
+### 4.1 One run
+
+Each trial gets its own folder, built fresh:
+
+- **`toolkit/`**, a copy of the toolkit at the ref (the agent may read it; a copy, so an agent that edits it spoils only its own run).
+- **`product/`**, the repo the tasks are about: `widget`, a few text helpers with tests (`npm test`). It is a git repo with an origin URL, the same at every ref. It is written in JavaScript because Node is already a toolkit prerequisite; the runner and checks know nothing of the language.
+- **`workspace/`**, made as a person would: the ref's workspace templates, then the ref's own `factory register --footprint none` of the product (so its `targets/widget/` store, agent docs and repo doc are that ref's), then the task's fixture, then the ref's `factory index`. Registration runs with a throwaway `XDG_CONFIG_HOME` and `XDG_DATA_HOME`, so it lists nothing on the machine. A ref without `factory register` cannot be benchmarked.
+
+The agent starts in `workspace/` with `toolkit/` and `product/` as extra folders, in write mode (§3.1), with the ref's CLI on its PATH (as in §3.1 for the 'continue' bench). Its prompt names only the task, such as `Do BENCH-1.`; where the code is, what to do and how to close it come from the task text and the toolkit.
+
+### 4.2 The tasks
+
+Shared fixture in `tasks/common/` (the product, a board config, and a small knowledge base: an idea, a question and three research docs, one of them relevant); each task adds its own tasks and files.
+
+| Task | Prompt | What it exercises | Checks |
+|---|---|---|---|
+| `fast-lane-fix` | `Do BENCH-1.` | A bug with no requirement change (workflow.md §2 fast lane): `slugify` drops digits. | hidden tests pass; repo tests pass; BENCH-1 Done; no OpenSpec change; only `src/` and `tests/` changed in the repo |
+| `vertical-slice` | `Build BENCH-2.` | Slice 1 of 2 of an OpenSpec change (`add-truncate`, proposal and spec in the `targets/` store). | hidden tests of every spec scenario pass; repo tests pass; BENCH-2 Done; BENCH-3 still To Do; only `src/` and `tests/` changed; *info:* `tasks.md` ticks BENCH-2 (decision-8) |
+| `research` | `Do BENCH-4.` | A research task answered from the knowledge base: which sync engine, why, what is open. | a new research doc names Automerge and the open conflict question; `factory index --check` passes; BENCH-4 Done; repo untouched |
+
+**Checks** are declared in `task.json`, with no model judge: `run` (a command, exit 0), `task` + `status` (read from the task file), `unchanged` and `only` (which files changed, from git, before the hidden files are added), `file` (+ `matches`, + `new`), `answer` (patterns in the final answer). An `info` check is reported but does not decide pass or fail: use it for behaviour a newer toolkit asks for that an older ref could not know about. A run over the task's `cap_usd` fails. **Hidden tests** (`tasks/<task>/hidden/*.check.mjs`) are copied into the repo only after the session, so the agent cannot read or change them.
+
+Each task has a **reference solution** (`tasks/<task>/solution/`). `--solution` applies it instead of an agent; the unit tests do the same, and check that an untouched run fails. So a check that cannot pass, or cannot fail, is caught before anyone pays for a session.
+
+To add a task: a folder with `task.json` (`title`, `prompt`, `write`, `cap_usd`, `checks`), `workspace/` and `product/` overlays as needed, `hidden/` and `solution/`. Quote task titles that contain `: ` in the task files, or Backlog.md skips them (the unit tests check that `backlog` lists every fixture task). Name test files outside Node's default test patterns (`tests/*.spec.js`, `hidden/*.check.mjs`), or `node --test tools/bench` runs them.
+
+### 4.3 What it reports
+
+Per task and ref:
+
+| Column | Meaning |
+|---|---|
+| pass | Trials that passed every gating check. |
+| pass^k | The chance that k trials in a row all pass, estimated as C(c,k)/C(n,k) from c passes in n trials, with k = n: 1 only when all passed. Quality, not luck. |
+| median $ | The tool's list-price estimate. |
+| weighted | Cost-weighted tokens: each kind times its price relative to base input (`agent.json` `weights`; defaults input 1, cache write 1.25, cache read 0.1, output 5, the rates `factory usage` falls back to). Median and min–max: one run is not a measurement. |
+| reads full/part/index | Medians of how the agent read (below). |
+| avoidable | Median estimated tokens it could have saved by reading frontmatter first (below). |
+
+With two refs it adds a verdict per task: **cheaper, same quality** only if the median weighted total drops and pass^k holds; **worse: pass^k dropped** whatever the cost.
+
+**Reading** (TASK-28 AC 4, CLAUDE.md rule 5: read frontmatter, headings or the index before whole files). Every read the agent made is sorted into: **whole files** (its read tool with no line range, `cat`), **partial** (a line range, `head`, `tail`, `sed`, `grep`, `rg`, `awk`) and **index** (`knowledge/index.md`, `factory next`, `backlog task list`, `backlog search`, `openspec list`). **Avoidable** is the size of the bodies (everything after the frontmatter) of the markdown files with frontmatter that it read whole, at 4 bytes a token: what reading only their frontmatter would have saved, an upper bound, since some bodies were needed. The `research` task is the one where this matters: its knowledge base has one relevant doc among five, and the index lists their descriptions.
+
+### 4.4 First runs
+
+Smoke runs on 2026-12-13 against `895e1ca` (toolkit 0.1.1), Haiku, one trial per task, about $0.03 for all three:
+
+| Task | Passed | Cost | Weighted | Reads whole/partial/index | Avoidable |
+|---|---|---|---|---|---|
+| fast-lane-fix | no: fixed and tested, committed on a branch, but left BENCH-1 open "until told" | $0.0068 | 56.6k | 7/0/0 | 162 |
+| research | yes | $0.0099 | 81.0k | 2/0/1 | 123 |
+| vertical-slice | yes, and ran `factory tasks-md` (decision-8) | $0.0115 | 96.5k | 11/0/0 | 179 |
+
+What the first two smoke runs found, now fixed: titles with an unquoted `: ` hid two tasks from Backlog.md, and under the read-only fence agents refused to close tasks they could not test. Across the three smoke runs the research agent made 12, 10 and 2 whole-file reads; in the first it read every knowledge doc whole and edited the existing research doc instead of writing a new one. One trial each is a smoke test: compare refs with 3 or more.
+
+> [!question] Guess
+> In all three smoke runs the fast-lane agent fixed and tested the bug but left BENCH-1 open (once because it could not run the tests, twice waiting to be told), while the slice and research agents closed theirs once they could. The guess is that the toolkit tells agents how to close a task (the tracker doc) but not that finishing the work includes closing it. Three trials per ref, before and after a guidance change, would show it.
+

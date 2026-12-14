@@ -1,0 +1,37 @@
+{
+ "title": "Research task answered from the knowledge base",
+ "prompt": "Do BENCH-4.",
+ "write": true,
+ "cap_usd": 0.5,
+ "checks": [
+  {
+   "name": "a new research doc names the engine and the open question",
+   "in": "workspace",
+   "new": true,
+   "file": "knowledge/research/*.md",
+   "matches": [
+    "automerge",
+    "conflict"
+   ]
+  },
+  {
+   "name": "factory index --check passes",
+   "in": "workspace",
+   "run": [
+    "factory",
+    "index",
+    "--check"
+   ]
+  },
+  {
+   "name": "BENCH-4 is Done",
+   "task": "BENCH-4",
+   "status": "Done"
+  },
+  {
+   "name": "the repo is untouched",
+   "in": "product",
+   "only": []
+  }
+ ]
+}

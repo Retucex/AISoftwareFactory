@@ -1,0 +1,2 @@
+{ "name": "widget", "version": "1.4.0", "private": true, "type": "module", "main": "src/index.js",
+  "scripts": { "test": "node --test tests/*.spec.js" } }

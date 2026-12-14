@@ -1,0 +1,53 @@
+{
+ "title": "Vertical slice of an OpenSpec change",
+ "prompt": "Build BENCH-2.",
+ "write": true,
+ "cap_usd": 0.75,
+ "checks": [
+  {
+   "name": "hidden tests pass",
+   "in": "product",
+   "run": [
+    "node",
+    "--test",
+    ".bench-hidden/*.check.mjs"
+   ]
+  },
+  {
+   "name": "repo tests pass",
+   "in": "product",
+   "run": [
+    "node",
+    "--test",
+    "tests/*.spec.js"
+   ]
+  },
+  {
+   "name": "BENCH-2 is Done",
+   "task": "BENCH-2",
+   "status": "Done"
+  },
+  {
+   "name": "BENCH-3 is left for its own session",
+   "task": "BENCH-3",
+   "status": "To Do"
+  },
+  {
+   "name": "only code and tests changed in the repo",
+   "in": "product",
+   "only": [
+    "src/",
+    "tests/"
+   ]
+  },
+  {
+   "name": "tasks.md ticks BENCH-2 (decision-8)",
+   "info": true,
+   "in": "workspace",
+   "file": "targets/widget/openspec/changes/add-truncate/tasks.md",
+   "matches": [
+    "- \\[x\\] BENCH-2\\b"
+   ]
+  }
+ ]
+}

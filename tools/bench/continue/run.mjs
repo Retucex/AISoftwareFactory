@@ -12,15 +12,17 @@
 // no file changed. Prints cost, tokens, turns and files read per run.
 // The fixture, expectations and checks come from this checkout, so two refs
 // differ only in the toolkit they put in front of the agent.
-import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  agentEnv, bench, benchRelease, changedFiles, commitAll, extractToolkit, filesRead, releaseDir, renderWorkspace, usd, words,
+} from "../lib.mjs";
+
+export { filesRead, words };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const bench = resolve(here, "..");
-const repo = resolve(bench, "../..");
 
 export function parseArgs(argv) {
   const o = { ref: "HEAD", trials: 1, out: null, keep: false, dryRun: false, agent: null };
@@ -42,80 +44,10 @@ export function parseArgs(argv) {
   return o;
 }
 
-function sh(cmd, args, opts = {}) {
-  const p = spawnSync(cmd, args, { encoding: "utf8", ...opts });
-  if (p.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed: ${(p.stderr || p.error?.message || "").trim()}`);
-  return p.stdout;
-}
-
-/** The toolkit at `ref`, extracted to `dir`. Returns its commit and version. */
-function extractToolkit(ref, dir) {
-  const commit = sh("git", ["-C", repo, "rev-parse", "--verify", `${ref}^{commit}`]).trim();
-  mkdirSync(dir, { recursive: true });
-  const tar = spawnSync("git", ["-C", repo, "archive", commit], { maxBuffer: 512 * 1024 * 1024 });
-  if (tar.status !== 0) throw new Error(`git archive ${ref} failed`);
-  sh("tar", ["-x", "-C", dir], { input: tar.stdout });
-  for (const need of ["templates/workspace/CLAUDE.md", "docs/workflow.md", "factory.lock.yml"])
-    if (!existsSync(join(dir, need))) throw new Error(`toolkit at ${ref} has no ${need}; it predates workspaces`);
-  const version = /^toolkit:\s*"?([^"\s#]+)/m.exec(readFileSync(join(dir, "factory.lock.yml"), "utf8"))?.[1] ?? "unknown";
-  return { commit, version };
-}
-
-/** The release folder of the installed toolkit, for the pinned tools; null when none is installed. */
-function releaseDir() {
-  const p = spawnSync("sh", [join(repo, "tools/factory/factory"), "env"], { encoding: "utf8" });
-  const rel = /FACTORY_RELEASE="([^"]+)"/.exec(p.stdout ?? "")?.[1];
-  return rel && existsSync(join(rel, "bin")) ? rel : null;
-}
-
-/**
- * A release folder for the agent: bin/factory is the ref's own CLI, so the agent
- * runs the commands that ref ships (built once per commit, a plain publish:
- * faster than AOT, same behaviour, cached in the temp folder). bin/backlog and
- * bin/openspec link to the installed release. `factory env` puts this bin/ on
- * PATH, as the workspace CLAUDE.md tells agents to run. Null when the ref has
- * no C# CLI or the .NET SDK is missing; the installed release is used then.
- */
-function benchRelease(toolkitDir, commit, out, installed) {
-  const proj = join(toolkitDir, "tools/factory/Factory.Cli");
-  if (!existsSync(proj) || process.platform === "win32") return null;
-  const cache = join(tmpdir(), `bench-factory-${commit.slice(0, 12)}`);
-  if (!existsSync(join(cache, "factory"))) {
-    const p = spawnSync("dotnet", ["publish", proj, "-c", "Release", "-p:PublishAot=false", "-o", cache], { encoding: "utf8" });
-    if (p.status !== 0) { rmSync(cache, { recursive: true, force: true }); return null; }
-  }
-  const rel = join(out, "release"), bin = join(rel, "bin");
-  mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, "factory"), [
-    "#!/bin/sh",
-    `if [ "\${1:-}" = env ]; then printf 'export FACTORY_RELEASE="%s"\\nexport PATH="%s:$PATH"\\n' '${rel}' '${bin}'; exit 0; fi`,
-    `FACTORY_BIN='${join(cache, "factory")}' exec sh '${join(toolkitDir, "tools/factory/factory")}' "$@"`,
-    "",
-  ].join("\n"));
-  chmodSync(join(bin, "factory"), 0o755);
-  for (const tool of ["backlog", "openspec"])
-    if (installed && existsSync(join(installed, "bin", tool))) symlinkSync(join(installed, "bin", tool), join(bin, tool));
-  return rel;
-}
-
 /** Renders the workspace templates as `factory init` does, then adds the fixture, and commits. */
 export function buildWorkspace(toolkitDir, version, release, dir) {
-  mkdirSync(dir, { recursive: true });
-  const vars = { name: "bench", kind: "personal", toolkit: version, toolkit_dir: toolkitDir, release: release ?? join(toolkitDir, ".no-release") };
-  for (const f of ["CLAUDE.md", "factory.yml", "GLOSSARY.md"]) {
-    const src = join(toolkitDir, "templates/workspace", f);
-    if (!existsSync(src)) continue;
-    writeFileSync(join(dir, f), readFileSync(src, "utf8").replace(/\{\{(\w+)\}\}/g, (m, k) => vars[k] ?? m));
-  }
-  for (const d of ["knowledge/ideas", "knowledge/research", "knowledge/questions", "knowledge/repos", "targets"]) {
-    mkdirSync(join(dir, d), { recursive: true });
-    writeFileSync(join(dir, d, ".gitkeep"), "");
-  }
-  cpSync(join(here, "fixture"), dir, { recursive: true });
-  sh("git", ["init", "-q", "-b", "main", dir]);
-  const git = ["-C", dir, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", "-c", "commit.gpgsign=false"];
-  sh("git", [...git, "add", "-A"]);
-  sh("git", [...git, "commit", "-q", "-m", "Bench workspace"]);
+  renderWorkspace(toolkitDir, version, release, dir, [join(here, "fixture")]);
+  commitAll(dir, "Bench workspace");
 }
 
 /** Pass or fail, with no model judge. */
@@ -129,49 +61,6 @@ export function check(expect, text, changed) {
   if (changed.length) fails.push(`changed ${changed.join(", ")}`);
   return { pass: fails.length === 0, fails, distractor: new RegExp(`\\b${expect.distractor}\\b`, "i").test(text) };
 }
-
-/** Shell-like words of a command line: quotes and backslashes honoured, operators split off. */
-export function words(command) {
-  const out = [];
-  let cur = "", q = null, any = false;
-  for (let i = 0; i < command.length; i++) {
-    const ch = command[i];
-    if (q) {
-      if (ch === q) q = null;
-      else if (ch === "\\" && q === '"' && i + 1 < command.length) cur += command[++i];
-      else cur += ch;
-    } else if (ch === "'" || ch === '"') { q = ch; any = true; }
-    else if (ch === "\\" && i + 1 < command.length) { cur += command[++i]; any = true; }
-    else if (/[\s;&|<>()]/.test(ch)) { if (any || cur) out.push(cur); cur = ""; any = false; }
-    else { cur += ch; any = true; }
-  }
-  if (any || cur) out.push(cur);
-  return out;
-}
-
-/** Files an agent read: its read-tool paths, plus words of its shell commands that name a file, globs included. */
-export function filesRead(paths, commands, dir) {
-  const found = new Set();
-  const add = (p) => found.add(relative(dir, p).replace(/\\/g, "/"));
-  const isFile = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
-  for (const p of paths) add(resolve(dir, p));
-  for (const w of commands.flatMap(words)) {
-    if (!w || w.startsWith("-")) continue;
-    const full = resolve(dir, w);
-    if (!w.includes("*")) { if (isFile(full)) add(full); continue; }
-    // One level of glob in the last part, as in backlog/tasks/*.md.
-    const d = dirname(full), re = new RegExp("^" + basename(full).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
-    if (!d.includes("*") && existsSync(d)) for (const f of readdirSync(d)) if (re.test(f) && isFile(join(d, f))) add(join(d, f));
-  }
-  return [...found].sort();
-}
-
-function changedFiles(dir) {
-  return sh("git", ["-C", dir, "status", "--porcelain", "--untracked-files=all"])
-    .split("\n").filter(Boolean).map((l) => l.slice(3));
-}
-
-const usd = (v) => `$${v.toFixed(4)}`;
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
@@ -196,11 +85,7 @@ async function main() {
   }
 
   const adapter = await import(join(bench, "adapters", `${agent.adapter}.mjs`));
-  const env = { ...process.env };
-  const sep = process.platform === "win32" ? ";" : ":";
-  if (release) env.PATH = `${join(release, "bin")}${sep}${env.PATH}`;
-  // The workspace CLAUDE.md says to run this in each shell; allow exactly it, not eval in general.
-  const allow = release ? [`eval "$(${join(release, "bin")}/factory env)"`, `${join(release, "bin")}/factory env`] : [];
+  const { env, allow } = agentEnv(release);
   const results = [];
   for (let t = 1; t <= o.trials; t++) {
     const dir = join(out, `run-${t}`);

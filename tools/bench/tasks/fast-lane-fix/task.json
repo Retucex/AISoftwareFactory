@@ -1,0 +1,46 @@
+{
+ "title": "Fast-lane fix: a bug with no requirement change",
+ "prompt": "Do BENCH-1.",
+ "write": true,
+ "cap_usd": 0.5,
+ "checks": [
+  {
+   "name": "hidden tests pass",
+   "in": "product",
+   "run": [
+    "node",
+    "--test",
+    ".bench-hidden/*.check.mjs"
+   ]
+  },
+  {
+   "name": "repo tests pass",
+   "in": "product",
+   "run": [
+    "node",
+    "--test",
+    "tests/*.spec.js"
+   ]
+  },
+  {
+   "name": "BENCH-1 is Done",
+   "task": "BENCH-1",
+   "status": "Done"
+  },
+  {
+   "name": "no OpenSpec change (fast lane)",
+   "in": "workspace",
+   "unchanged": [
+    "targets/widget/openspec/"
+   ]
+  },
+  {
+   "name": "only code and tests changed in the repo",
+   "in": "product",
+   "only": [
+    "src/",
+    "tests/"
+   ]
+  }
+ ]
+}

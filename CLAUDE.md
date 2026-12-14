@@ -41,4 +41,4 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 
 ### Benchmarks
 
-`tools/bench/` runs real agent sessions on a fixture and checks them ([docs/benchmarks.md](docs/benchmarks.md)). `node --test tools/bench` runs its unit tests (no agent). `node tools/bench/continue/run.mjs` runs one agent session and costs money: ask before running more than a smoke run.
+`tools/bench/` runs real agent sessions on a fixture and checks them ([docs/benchmarks.md](docs/benchmarks.md)). `node --test tools/bench` runs its unit tests (no agent). `node tools/bench/compare.mjs --solution` checks the reference tasks' checks with no agent. `node tools/bench/continue/run.mjs` and `node tools/bench/compare.mjs` run agent sessions and cost money: ask before running more than a smoke run (one trial per task).

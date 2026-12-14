@@ -1,13 +1,15 @@
 // Unit tests for the bench runners and adapters: node --test tools/bench
-// No agent runs here; a real run is `node tools/bench/continue/run.mjs`.
+// No agent runs here; a real run is `node tools/bench/continue/run.mjs` or `node tools/bench/compare.mjs`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
+import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, taskStatus } from "./compare.mjs";
+import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
 
 const expect = JSON.parse(readFileSync(new URL("./continue/expect.json", import.meta.url), "utf8"));
 
@@ -91,4 +93,137 @@ test("Claude Code: an error result or no result fails the run", () => {
   const none = parse("", 1, "not logged in");
   assert.equal(none.ok, false);
   assert.match(none.error, /exit 1.*not logged in/);
+});
+
+test("Claude Code: notes which reads asked for a line range, and counts edits", () => {
+  const lines = [
+    { type: "assistant", message: { content: [
+      { type: "tool_use", id: "r1", name: "Read", input: { file_path: "/w/a.md", limit: 12 } },
+      { type: "tool_use", id: "r2", name: "Read", input: { file_path: "/w/b.md" } },
+      { type: "tool_use", id: "e1", name: "Edit", input: { file_path: "/w/b.md" } },
+      { type: "tool_use", id: "e2", name: "Write", input: { file_path: "/w/c.md" } }] } },
+    { type: "result", subtype: "success", is_error: false, result: "done", usage: {} },
+  ].map((e) => JSON.stringify(e)).join("\n");
+  const r = parse(lines);
+  assert.deepEqual(r.reads, [{ path: "/w/a.md", partial: true }, { path: "/w/b.md", partial: false }]);
+  assert.equal(r.edits, 2);
+});
+
+// ---- reference tasks (compare.mjs, lib.mjs)
+
+test("pass^k is C(c,k)/C(n,k): 1 only when all n passed, for k = n", () => {
+  assert.equal(passHatK(3, 3), 1);
+  assert.equal(passHatK(2, 3), 0);
+  assert.equal(passHatK(4, 5, 2), 0.6);
+  assert.equal(passHatK(0, 0), 0);
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 2, 3]), 2.5);
+});
+
+test("weights tokens by price relative to base input", () => {
+  assert.equal(weighted({ input: 10, cacheWrite: 100, cacheRead: 1000, output: 2 }, defaultWeights), 10 + 125 + 100 + 10);
+});
+
+test("reading profile: whole files, ranges and searches, the index, and what frontmatter-first would save", () => {
+  const d = mkdtempSync(join(tmpdir(), "bench-test-"));
+  try {
+    mkdirSync(join(d, "knowledge/research"), { recursive: true });
+    writeFileSync(join(d, "knowledge/index.md"), "# index\n");
+    writeFileSync(join(d, "knowledge/research/a.md"), "---\ntype: research\n---\n" + "x".repeat(400));
+    writeFileSync(join(d, "knowledge/research/b.md"), "---\ntype: research\n---\n" + "y".repeat(800));
+    writeFileSync(join(d, "notes.txt"), "plain");
+    const p = readProfile(
+      [{ path: join(d, "knowledge/research/a.md"), partial: false }, { path: join(d, "knowledge/index.md"), partial: false },
+        { path: join(d, "notes.txt"), partial: true }],
+      ["cat knowledge/research/b.md | head -3", "grep -l sync knowledge/research/*.md", "factory next", "backlog task list --plain"], d);
+    assert.deepEqual(p.fullFiles, ["knowledge/research/a.md", "knowledge/research/b.md"]);
+    assert.equal(p.full, 2);
+    assert.equal(p.partial, 3); // notes.txt, then a.md and b.md through grep
+    assert.equal(p.index, 3); // index.md, factory next, backlog task list
+    assert.equal(p.avoidableTokens, (400 + 800) / 4);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test("checks: task status, changed files, new files, answers and commands", () => {
+  const d = mkdtempSync(join(tmpdir(), "bench-test-"));
+  try {
+    mkdirSync(join(d, "ws/backlog/tasks"), { recursive: true });
+    mkdirSync(join(d, "ws/knowledge/research"), { recursive: true });
+    writeFileSync(join(d, "ws/backlog/tasks/bench-1 - x.md"), "---\nid: BENCH-1\ntitle: x\nstatus: Done\n---\n");
+    writeFileSync(join(d, "ws/knowledge/research/old.md"), "automerge conflict");
+    writeFileSync(join(d, "ws/knowledge/research/new.md"), "Automerge; the conflict display is open");
+    const where = { workspace: join(d, "ws"), product: d };
+    const changed = { workspace: ["knowledge/research/new.md"], product: ["src/a.js", "docs/adr/0001.md"] };
+    const res = runChecks([
+      { name: "done", task: "BENCH-1", status: "Done" },
+      { name: "missing", task: "BENCH-9", status: "Done" },
+      { name: "only", in: "product", only: ["src/"] },
+      { name: "unchanged", in: "product", unchanged: ["src/"] },
+      { name: "new doc", file: "knowledge/research/*.md", new: true, matches: ["automerge", "conflict"] },
+      { name: "new doc says yjs", file: "knowledge/research/*.md", new: true, matches: ["yjs"], info: true },
+      { name: "answer", answer: ["bench-1"] },
+      { name: "command", run: ["node", "-e", "process.exit(3)"] },
+    ], { where, changed, text: "Closed BENCH-1.", env: process.env });
+    assert.deepEqual(res.map((c) => [c.name, c.pass]), [
+      ["done", true], ["missing", false], ["only", false], ["unchanged", false], ["new doc", true],
+      ["new doc says yjs", false], ["answer", true], ["command", false]]);
+    assert.equal(res[2].detail, "changed docs/adr/0001.md");
+    assert.equal(res[5].info, true);
+    assert.equal(taskStatus(join(d, "ws"), "BENCH-1"), "Done");
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test("comparison: cheaper only counts when pass^k holds", () => {
+  const s = (task, ref, passK, weighted) => ({ task, ref, passK, weighted });
+  const c = compare([
+    s("a", "old", 1, 100), s("a", "new", 1, 80),
+    s("b", "old", 1, 100), s("b", "new", 0, 50),
+    s("c", "old", 0, 100), s("c", "new", 1, 120),
+    s("d", "old", 1, 100),
+  ], "old", "new");
+  assert.deepEqual(c.map((x) => [x.task, x.verdict]), [
+    ["a", "cheaper, same quality"], ["b", "worse: pass^k dropped"], ["c", "more passes, dearer"], ["d", "missing a ref"]]);
+  assert.equal(c[0].delta, -0.2);
+});
+
+test("compare options", () => {
+  const o = compareArgs(["--ref", "v0.1.1", "--ref", "HEAD", "--tasks", "research, fast-lane-fix", "--trials", "5"]);
+  assert.deepEqual([o.refs, o.tasks, o.trials], [["v0.1.1", "HEAD"], ["research", "fast-lane-fix"], 5]);
+  assert.deepEqual(compareArgs([]).refs, ["HEAD"]);
+  assert.throws(() => compareArgs(["--ref", "a", "--ref", "b", "--ref", "c"]), /two to compare/);
+  assert.throws(() => compareArgs(["--dry-run", "--solution"]), /do not go together/);
+  assert.deepEqual(listTasks(), ["fast-lane-fix", "research", "vertical-slice"]);
+});
+
+// End to end, no agent: each task's reference solution passes its checks, and an untouched run fails them.
+// Needs an installed release (factory register, backlog, openspec); skipped without one.
+test("reference tasks: solutions pass, untouched runs fail", { skip: !releaseDir() && "no installed release" }, () => {
+  const d = mkdtempSync(join(tmpdir(), "bench-test-"));
+  try {
+    const installed = releaseDir();
+    const { commit, version } = extractToolkit("HEAD", join(d, "tk"));
+    const release = benchRelease(join(d, "tk"), commit, d, installed) ?? installed;
+    for (const name of listTasks()) {
+      const task = loadTask(name);
+      for (const solved of [false, true]) {
+        const { product, ws, env } = buildRun(task, join(d, "tk"), version, release, installed, join(d, `${name}-${solved}`));
+        if (!solved) { // Backlog.md must read every fixture task (an unquoted ": " in a title hides it)
+          const listed = execFileSync(join(release, "bin", "backlog"), ["task", "list", "--plain"], { cwd: ws, encoding: "utf8", env });
+          for (const f of readdirSync(join(ws, "backlog/tasks")))
+            assert.match(listed, new RegExp(`\\b${/^id: (\S+)/m.exec(readFileSync(join(ws, "backlog/tasks", f), "utf8"))[1]}\\b`), `${name}: backlog does not list ${f}`);
+        }
+        if (solved) {
+          for (const [from, to] of [["solution/workspace", ws], ["solution/product", product]])
+            if (existsSync(join(task.dir, from))) cpSync(join(task.dir, from), to, { recursive: true });
+          factory(release, env, "index", "--workspace", ws);
+        }
+        const changed = { workspace: changedFiles(ws), product: changedFiles(product) };
+        if (existsSync(join(task.dir, "hidden"))) cpSync(join(task.dir, "hidden"), join(product, ".bench-hidden"), { recursive: true });
+        const res = runChecks(task.checks, { where: { workspace: ws, product }, changed, text: "", env });
+        const gating = res.filter((c) => !c.info);
+        if (solved) assert.deepEqual(res.filter((c) => !c.pass).map((c) => `${name}: ${c.name}: ${c.detail}`), []);
+        else assert.ok(gating.some((c) => !c.pass), `${name}: an untouched run passed`);
+      }
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
