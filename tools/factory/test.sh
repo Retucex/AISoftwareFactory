@@ -29,7 +29,7 @@ printf 'kind: team\ntoolkit: %s\nstores:\n  - id: app-a\n    path: targets/app-a
 
 check "doctor before install fails"      1 'FAIL  backlog .* missing'   "$factory" doctor --check --workspace "$W"
 check "unknown command is a usage error" 2 'factory install'           "$factory" frobnicate
-check "planned command says so"          1 'not built yet'             "$factory" register
+check "planned command says so"          1 'not built yet'             "$factory" footprint
 check "init before install fails"        1 'backlog is not installed'  "$factory" init "$T/early"
 check "install"                          0 'ok    mattpocock-skills'   "$factory" install
 check "install again is a no-op"         0 'backlog .* already'        "$factory" install

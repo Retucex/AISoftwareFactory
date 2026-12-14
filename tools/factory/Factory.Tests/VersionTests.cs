@@ -37,7 +37,7 @@ public class VersionTests
     {
         if (OperatingSystem.IsWindows()) return;
         using var f = new FactoryRun();
-        var r = f.RunDispatcher("register");
+        var r = f.RunDispatcher("footprint");
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("not built yet", r.Stderr);
     }

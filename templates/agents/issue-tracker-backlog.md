@@ -1,9 +1,9 @@
 # Issue tracker: Backlog.md
 
 <!--
-Factory template for the Matt Pocock skills' "Other" tracker doc. `factory-register` copies it
+Factory template for the Matt Pocock skills' "Other" tracker doc. `factory register` copies it
 to `targets/<repo>/agents/issue-tracker.md` (footprint none) or `docs/agents/issue-tracker.md`
-(specs or full) and fills in the two placeholders:
+(full) and fills in the two placeholders:
   <workspace>  absolute path of the folder holding `backlog/` (the product repo itself at full)
   <repo>       the repo's `repos/` doc name, used as its label
 Checked against backlog.md 1.57.4 (see factory.lock.yml). Delete this comment when filled in.

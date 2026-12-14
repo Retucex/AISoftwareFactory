@@ -4,7 +4,7 @@ title: Write the user guide
 status: In Progress
 assignee: []
 created_date: '2026-12-12T02:28:53Z'
-updated_date: '2026-12-12T02:38:17Z'
+updated_date: '2026-12-14T00:33:10Z'
 labels:
   - docs
 dependencies: []
@@ -32,4 +32,6 @@ docs/user-guide.md: how a person uses the factory, task by task: install the too
 2026-12-11: first version of docs/user-guide.md, linked from README.md. Covers install, workspace (with default workspace and machine list as planned), registration, session start, first flow, and a today/planned table. Stays In Progress: it grows as TASK-8, 13, 19 and 20 land (each has an AC to update it). type: guide is not in the conventions registry, like type: convention for the other docs/ files; docs/ is not checked by factory index.
 
 2026-12-11: workspace section rewritten for factory init (TASK-19).
+
+2026-12-13: register section rewritten for factory register (TASK-20).
 <!-- SECTION:NOTES:END -->

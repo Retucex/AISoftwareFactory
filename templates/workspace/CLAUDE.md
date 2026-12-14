@@ -5,7 +5,7 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 ## Rules
 
 1. **Resolve paths through `knowledge/repos/<repo>.md`.** Its `footprint` key says where that repo's specs, glossary, tasks and map live. At `footprint: none` they are all in `targets/<repo>/` here, and nothing is ever added to the product repo except entries in its `.git/info/exclude`.
-2. **Skills' config for a registered repo is in `targets/<repo>/agents/`.** Read the tracker, triage-label and domain docs there before running to-tickets, triage, implement or wayfinder on that repo, never anything in the product repo.
+2. **Skills' config for a registered repo is in `targets/<repo>/agents/`.** Read the tracker, triage-label, domain and standards docs there before running to-tickets, triage, implement or wayfinder on that repo, never anything in the product repo.
 3. **To resume** (a new session, or `continue`), run `factory next` first, as a plain command (no subshell, `||` or `$(…)`). It lists tasks in progress with their latest note, then ready tasks by priority. Resume an in-progress task unless the person says otherwise: an in-progress task comes before any To Do task, whatever its priority.
 4. **Tasks go in this workspace's Backlog.md** (`backlog/`), labelled with the repo name. Change status with the `backlog` CLI; never hand-edit the board. Create a phase's tasks before doing its work.
 5. **Product output goes through the repo's normal channels:** branches, PRs with good descriptions, the team's tracker. PR descriptions never mention the factory or link to this workspace.

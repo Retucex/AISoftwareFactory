@@ -68,15 +68,30 @@ The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace g
 
 Registering tells the factory about a repo: where it is, its footprint, and where its specs and tasks live. Nothing happens in a repo until you register it.
 
-**Planned (TASK-20):** `/factory-register` asks about the team and footprint, suggests your default workspace (you choose; a team repo may belong in a team workspace), and runs `factory register`.
+**Today:** run `factory register` with the repo's folder:
 
-**Today, by hand at footprint `none`** (the steps from TASK-6.3):
+```sh
+factory register ~/source/repos/my-product
+```
 
-1. `openspec store setup <id> --path <workspace>/targets/<id> --no-init-git`, and add the store to `factory.yml`.
-2. `knowledge/repos/<id>.md` from [templates/repo.md](../templates/repo.md). Set `resource:` to the repo's URL and `footprint: none`.
-3. `targets/<id>/agents/`: `issue-tracker.md`, `triage-labels.md` and `domain.md`, the skills' config for that repo.
-4. `targets/<id>/GLOSSARY.md`.
-5. Any local-only tool files go in the product repo's `.git/info/exclude`, never in its `.gitignore`.
+It lists the workspaces on this machine and asks which one, suggesting your default workspace (press Enter for it). Choose the widest workspace that works on the repo: a team repo may belong in a team workspace. `--workspace <folder>` names one without asking; `--yes` takes the default.
+
+The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The repo needs an `origin` remote: its URL is how a session finds the workspace that registered it.
+
+`--footprint` says how much of the factory the repo's team lets in ([conventions.md](conventions.md) §2.3). The default is `none`:
+
+| Footprint | What `register` writes |
+|---|---|
+| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), and `knowledge/repos/<name>.md`. In the product repo, only `.groma` in `.git/info/exclude`, which is never committed. |
+| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md` and `docs/agents/` (triage labels, domain, standards). Tasks stay in your workspace or the team's tracker, so the tracker doc is the team's choice. |
+| `full` | As `specs`, plus the repo's own `backlog/` and a tracker doc for it. |
+
+> [!question] Guess
+> At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
+
+It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
+
+**Planned:** `/factory-register`, a skill that asks about the team and footprint, then runs `factory register`.
 
 ## 4. Start a session
 
@@ -114,7 +129,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 |---|---|---|
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor` | macOS and Windows (TASK-41); adapter step for Claude Code (TASK-8) |
 | Workspace | `factory init`, machine list, default workspace | |
-| Register a repo | By hand | `/factory-register`, `factory register` (TASK-20) |
+| Register a repo | `factory register`, any footprint | `/factory-register` (asks about team and footprint) |
 | Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |

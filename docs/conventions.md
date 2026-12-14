@@ -67,9 +67,11 @@ workspace/
     .openspec-store/    makes it an OpenSpec store (used with --store <id>)
     openspec/           that repo's specs
     GLOSSARY.md         that repo's product terms
-    agents/             tracker, triage-label and domain docs for the skills
+    agents/             tracker, triage-label, domain and standards docs for the skills
     groma/              that repo's architecture map
 ```
+
+A repo's **name** is its folder name in lowercase kebab-case (`TeensyPilot` → `teensypilot`) unless registration chose another. The same name is its `repos/` doc, its `targets/` folder, its OpenSpec store id and its Backlog.md label. `factory register` writes all of them.
 
 Each `repos/` doc says where that repo's factory files live, with one key:
 

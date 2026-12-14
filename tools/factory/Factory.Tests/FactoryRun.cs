@@ -65,13 +65,21 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunDispatcher(params string[] args) =>
         Exec("/bin/sh", [Dispatcher, .. args], null, ("FACTORY_BIN", Binary));
 
-    RunResult Exec(string file, string[] args, string? cwd = null, params (string Key, string Value)[] env)
+    /// <summary>Runs the binary in <paramref name="cwd"/> with extra environment and <paramref name="stdin"/> as input.</summary>
+    public RunResult RunWith(string cwd, string? stdin, (string Key, string Value)[] env, params string[] args) =>
+        Exec(Binary, args, cwd, stdin, env);
+
+    RunResult Exec(string file, string[] args, string? cwd = null, params (string Key, string Value)[] env) =>
+        Exec(file, args, cwd, null, env);
+
+    RunResult Exec(string file, string[] args, string? cwd, string? stdin, (string Key, string Value)[] env)
     {
         var psi = new ProcessStartInfo(file)
         {
             WorkingDirectory = cwd ?? Workspace,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = true,
             // The CLI writes UTF-8; Windows would otherwise decode with the console code page.
             StandardOutputEncoding = Output.Utf8,
             StandardErrorEncoding = Output.Utf8,
@@ -86,6 +94,8 @@ public sealed class FactoryRun : IDisposable
         foreach (var (k, v) in env) psi.Environment[k] = v;
 
         using var p = Process.Start(psi) ?? throw new InvalidOperationException($"cannot start {file}");
+        if (stdin is not null) p.StandardInput.Write(stdin);
+        p.StandardInput.Close();
         var stderr = p.StandardError.ReadToEndAsync();
         var stdout = p.StandardOutput.ReadToEnd();
         if (!p.WaitForExit(TimeSpan.FromSeconds(60)))
