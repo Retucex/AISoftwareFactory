@@ -216,6 +216,13 @@ Verdicts: fast-lane-fix and vertical-slice "worse: pass^k dropped", research "ch
 
 The weighted medians are 7 to 15% lower at HEAD, inside the spread; with pass^k at 0 that says nothing. During a session the sandbox leaves placeholder files (`.bashrc`, `.mcp.json`, `.vscode`, `.claude/`) in the folders it may write; agents notice and leave them, and they are gone afterwards, so they do not show as changes.
 
-> [!question] Guess
-> The toolkit tells agents how to close a task (the tracker doc) but not that finishing the work includes closing it, so whether they close is left to the model's judgement (§4.5). A rule such as "closing a task whose work is done and checked is part of the task, not an outward-facing action" should make closing reliable; a comparison before and after it would show it.
+**After the closing rule** (`6b8d320`: the workspace `CLAUDE.md` says closing a task whose work is done and checked is part of the task, not an outward-facing action, and that the workspace's own board is not one), same setup, 9 sessions, $0.086:
+
+| Task | Pass | pass^k | Median $ | Weighted median (min-max) | Reads whole/partial/index | Avoidable |
+|---|---|---|---|---|---|---|
+| fast-lane-fix | 3/3 | 1.00 | $0.0083 | 66.6k (53.6k-70.9k) | 7/0/0 | 223 |
+| research | 3/3 | 1.00 | $0.0099 | 80.2k (69.1k-93.6k) | 10/1/2 | 1.8k |
+| vertical-slice | 3/3 | 1.00 | $0.0107 | 88.2k (84.5k-92.5k) | 9/0/0 | 197 |
+
+Every task closed in every run, so pass^k is 1 on all three. Closing costs a few turns: medians are 8 to 28% above `586c004` and 3 to 12% above `9ee5eb4`, which closed most tasks unprompted. Two of the three slices also ran `factory tasks-md`. The research agent still reads most docs whole (median 10 whole-file reads, about 1.8k avoidable tokens a run): the index-first rule is the next thing this bench can test.
 
