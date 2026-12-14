@@ -166,6 +166,7 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"registered in the factory workspace {run.Workspace}", r.Stdout);
         Assert.Contains("At footprint none", r.Stdout);
+        Assert.Contains($"domain-modeling's glossary is {Path.Combine(run.Workspace, "targets", "teensypilot", "GLOSSARY.md")}, and each ADR", r.Stdout);
         Assert.Contains("Canary: WS-ALPHA", r.Stdout);
 
         // Unregistered: a workspace, a folder outside git, no input at all.

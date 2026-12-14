@@ -4,7 +4,7 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 
 ## Rules
 
-1. **Resolve paths through `knowledge/repos/<repo>.md`.** Its `footprint` key says where that repo's specs, glossary, tasks and map live. At `footprint: none` they are all in `targets/<repo>/` here, and nothing is ever added to the product repo except entries in its `.git/info/exclude`.
+1. **Resolve paths through `knowledge/repos/<repo>.md`.** Its `footprint` key says where that repo's specs, glossary, tasks and map live. At `footprint: none` they are all in `targets/<repo>/` here, and nothing is ever added to the product repo except entries in its `.git/info/exclude`. domain-modeling writes `GLOSSARY.md` and `docs/adr/` at the repo root whatever its config says, so at `none` its glossary is `targets/<repo>/GLOSSARY.md` and each ADR is a decision on this workspace's board (`backlog decision create`).
 2. **Skills' config for a registered repo is in `targets/<repo>/agents/`.** Read the tracker, triage-label, domain and standards docs there before running to-tickets, triage, implement or wayfinder on that repo, never anything in the product repo.
 3. **To resume** (a new session, or `continue`), run `factory next` first, as a plain command (no subshell, `||` or `$(…)`). It lists tasks in progress with their latest note, then ready tasks by priority. Resume an in-progress task unless the person says otherwise: an in-progress task comes before any To Do task, whatever its priority.
 4. **Tasks go in this workspace's Backlog.md** (`backlog/`), labelled with the repo name. Change status with the `backlog` CLI; never hand-edit the board. Create a phase's tasks before doing its work.
