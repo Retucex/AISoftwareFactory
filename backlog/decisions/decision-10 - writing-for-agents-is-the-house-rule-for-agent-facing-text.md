@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-14T03:44:28Z'
 id: decision-10
 title: writing-for-agents is the house rule for agent-facing text
 date: '2026-12-14T03:30:03Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

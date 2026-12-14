@@ -185,6 +185,17 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 - Deterministic work goes in scripts (`tools/`), not prompts.
 - Measure before and after a change meant to save tokens: `factory usage` ([usage-report.md](usage-report.md)).
 
-## 7. Open questions
+## 7. Writing for agents
+
+Agent-facing text follows mattpocock-skills' **writing-for-agents** skill at the version `factory.lock.yml` pins (`skills/mattpocock-skills/skills/productivity/writing-for-agents/` in the release folder), read in full before writing or reviewing such text ([decision-10](../backlog/decisions/decision-10%20-%20writing-for-agents-is-the-house-rule-for-agent-facing-text.md)). Agent-facing means an agent reads it as instructions:
+
+- skills, prompts and subagent definitions;
+- `CLAUDE.md` / `AGENTS.md` files and their templates (`templates/workspace/`);
+- the skills' config docs (`templates/agents/`);
+- text the factory CLI injects into a session (the session-start hook).
+
+Human-only docs (README, the user guide, distribution, benchmarks) are not bound by it. Skills also follow its `SKILL-MECHANICS.md`: a flow a person starts is a user-invoked skill, and `/factory` is the router that names the others. Change agent-facing text in small edits, each checked with the reference-task bench ([benchmarks.md](benchmarks.md) §4) where a task covers it. The audit that led here is [writing for agents](../knowledge/research/writing-for-agents.md).
+
+## 8. Open questions
 
 1. **groma.md.** Trial agreed; scanning a real repo is still to do (see [org architecture](../knowledge/research/org-architecture.md) §6).

@@ -1,9 +1,10 @@
 ---
 id: TASK-46
 title: Measure the index-first rule on the research reference task
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-14T03:30:16Z'
+updated_date: '2026-12-14T03:44:25Z'
 labels:
   - benchmark
 dependencies: []
