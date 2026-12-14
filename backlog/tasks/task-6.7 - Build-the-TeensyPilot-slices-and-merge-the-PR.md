@@ -1,10 +1,10 @@
 ---
 id: TASK-6.7
 title: Build the TeensyPilot slices and merge the PR
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T19:40:51Z'
+updated_date: '2026-12-14T19:45:03Z'
 labels:
   - build
   - ready-for-human
@@ -34,8 +34,8 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 PR merged on github.com/Retucex/TeensyPilot
-- [ ] #2 TeensyPilot has no factory files committed
+- [x] #1 PR merged on github.com/Retucex/TeensyPilot
+- [x] #2 TeensyPilot has no factory files committed
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -69,3 +69,9 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 
 2026-12-14: 2.0 pushed; PR https://github.com/Retucex/TeensyPilot/pull/1 open. Merge needs the owner's go-ahead; then openspec archive pilot2-flight-core --store teensypilot.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TeensyPilot PR #1 merged (d97358a): pilot2.0 with flight_core, 58 host tests, all 12 slices PF-1 to PF-12. master tracks no factory files. Change archived as 2026-12-14-pilot2-flight-core in the workspace store. Findings in brownfield-slice-teensypilot.md §9 (TASK-49 to 52).
+<!-- SECTION:FINAL_SUMMARY:END -->

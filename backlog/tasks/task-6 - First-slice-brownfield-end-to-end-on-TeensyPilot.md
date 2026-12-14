@@ -1,13 +1,12 @@
 ---
 id: TASK-6
 title: 'First slice: brownfield, end to end on TeensyPilot'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-11T01:36:33Z'
-updated_date: '2026-12-12T01:40:37Z'
+updated_date: '2026-12-14T19:45:11Z'
 labels:
   - build
-  - ready-for-human
 dependencies:
   - TASK-1
   - TASK-2
@@ -29,3 +28,9 @@ Register TeensyPilot (github.com/Retucex/TeensyPilot, an existing C# solution wi
 <!-- SECTION:NOTES:BEGIN -->
 Handoff note retired 2026-12-11 (TASK-24): state is in TASK-6.6 to 6.8's notes, findings in knowledge/research/brownfield-slice-teensypilot.md, the order in TASK-6.7's dependencies. See knowledge/research/session-handoffs.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TeensyPilot registered at footprint none in personal-factory; change pilot2-flight-core taken from idea to merged PR #1 (12 slices), archived in the workspace store; TeensyPilot tracks no factory files. What broke: knowledge/research/brownfield-slice-teensypilot.md (findings 1-9, fix tasks TASK-13 to 23 done, TASK-49 to 52 open).
+<!-- SECTION:FINAL_SUMMARY:END -->
