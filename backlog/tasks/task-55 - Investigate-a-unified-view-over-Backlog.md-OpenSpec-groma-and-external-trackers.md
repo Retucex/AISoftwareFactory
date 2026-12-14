@@ -3,10 +3,10 @@ id: TASK-55
 title: >-
   Investigate a unified view over Backlog.md, OpenSpec, groma and external
   trackers
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-14T19:55:03Z'
-updated_date: '2026-12-14T19:56:47Z'
+updated_date: '2026-12-14T19:59:41Z'
 labels:
   - design
 dependencies: []
@@ -25,8 +25,14 @@ Constraints: it may update items, but every read and write goes through the owni
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Options compared: TUI, local web page, extending backlog browser, Obsidian view; with their tradeoffs
-- [ ] #2 Which links between items can be resolved from today's data, and what is missing
-- [ ] #3 Findings written as a research doc in knowledge/research/, with a recommendation (build, extend or drop)
-- [ ] #4 Which updates each tool's commands support (status, labels, archive, ...), and which the view should offer
+- [x] #1 Options compared: TUI, local web page, extending backlog browser, Obsidian view; with their tradeoffs
+- [x] #2 Which links between items can be resolved from today's data, and what is missing
+- [x] #3 Findings written as a research doc in knowledge/research/, with a recommendation (build, extend or drop)
+- [x] #4 Which updates each tool's commands support (status, labels, archive, ...), and which the view should offer
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Findings: knowledge/research/unified-work-view.md. Recommendation: extend, small. Add a read-only factory links <id> (text and --json) over the backlog and openspec JSON, close the cheap link gaps (decisions, groma tags), and keep each tool's own view. Drop the TUI, the web page and extending backlog browser for now; revisit the web page once the first bridge exists.
+<!-- SECTION:NOTES:END -->
