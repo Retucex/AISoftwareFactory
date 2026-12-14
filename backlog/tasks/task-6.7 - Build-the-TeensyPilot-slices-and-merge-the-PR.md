@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T01:19:05Z'
+updated_date: '2026-12-14T02:24:04Z'
 labels:
   - build
   - ready-for-human
@@ -56,4 +56,6 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 2026-12-13: TASK-14 done: factory index checks change-name labels against OpenSpec. In personal-factory, list the board's own labels in backlog/config.yml labels: or index will warn about them.
 
 2026-12-13: TASK-17 done (decision-9). personal-factory's CLAUDE.md predates it: copy the domain-modeling sentence from the template's rule 1. Nothing blocks this task now; the session needs the owner (ready-for-human).
+
+2026-12-13: the workspace template now says closing a done, checked task is part of the task (rules 4 and 9, 6b8d320; benchmarks.md §4.5). Copy that into personal-factory's CLAUDE.md too.
 <!-- SECTION:NOTES:END -->
