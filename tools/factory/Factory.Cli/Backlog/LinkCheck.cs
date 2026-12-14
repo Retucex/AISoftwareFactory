@@ -100,7 +100,7 @@ public static partial class LinkCheck
     }
 
     /// <summary>The workspace's own store and each targets/&lt;repo&gt;/ store: folders with openspec/.</summary>
-    static List<string> Stores(string ws)
+    internal static List<string> Stores(string ws)
     {
         var stores = new List<string>();
         if (Directory.Exists(Path.Combine(ws, "openspec"))) stores.Add(ws);
@@ -162,7 +162,7 @@ public static partial class LinkCheck
     static List<string> SplitList(string s) =>
         s.Trim().Trim('[', ']').Split(',').Select(x => x.Trim().Trim('"', '\'')).Where(x => x.Length > 0).ToList();
 
-    static string Call(string tool, string cwd, params string[] args)
+    internal static string Call(string tool, string cwd, params string[] args)
     {
         var (code, stdout, stderr) = Machine.RunSplit(tool, cwd, args);
         if (code != 0) throw new FactoryException($"links: {Path.GetFileName(tool)} {string.Join(' ', args)} failed in {cwd}: {(stdout + stderr).Trim()}");
@@ -170,7 +170,7 @@ public static partial class LinkCheck
     }
 
     /// <summary>A program on PATH (as `factory env` sets it), else in the installed release.</summary>
-    static string? Find(string name)
+    internal static string? Find(string name)
     {
         var exts = OperatingSystem.IsWindows() ? new[] { ".cmd", ".exe", "" } : [""];
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))

@@ -1,0 +1,126 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Factory.Cli.Backlog;
+using Factory.Cli.Okf;
+
+namespace Factory.Cli.Work;
+
+/// <summary>
+/// Loads a <see cref="WorkGraph"/> for a workspace. Backlog.md and OpenSpec are
+/// read only through their JSON commands, never their files; knowledge docs
+/// are the factory's own and are read from disk.
+/// </summary>
+public static partial class WorkLoader
+{
+    public static WorkGraph Load(string ws, string command)
+    {
+        List<WorkTask> tasks = [];
+        List<WorkDecision> decisions = [];
+        if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
+        {
+            var backlog = LinkCheck.Find("backlog")
+                ?? throw new FactoryException($"{command}: backlog is not on PATH (run eval \"$(factory env)\")");
+            tasks = ParseTasks(LinkCheck.Call(backlog, ws, "task", "list", "--json"));
+            decisions = ParseDecisions(LinkCheck.Call(backlog, ws, "decision", "list", "--json"));
+        }
+
+        List<WorkChange> changes = [];
+        List<WorkSpec> specs = [];
+        var stores = LinkCheck.Stores(ws);
+        string? openspec = null;
+        if (stores.Count > 0)
+        {
+            openspec = LinkCheck.Find("openspec")
+                ?? throw new FactoryException($"{command}: openspec is not on PATH (run eval \"$(factory env)\")");
+            foreach (var store in stores)
+            {
+                var repo = RepoOf(ws, store);
+                changes.AddRange(ParseChanges(LinkCheck.Call(openspec, store, "list", "--all", "--json"), repo));
+                specs.AddRange(ParseSpecs(LinkCheck.Call(openspec, store, "list", "--specs", "--json"), repo));
+            }
+        }
+
+        return new WorkGraph
+        {
+            Tasks = tasks,
+            Decisions = decisions,
+            Changes = changes,
+            Specs = specs,
+            Docs = LoadDocs(ws),
+            DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, c.Repo is null ? ws : Path.Combine(ws, "targets", c.Repo),
+                "show", c.Name, "--type", "change", "--json", "--deltas-only")),
+        };
+    }
+
+    /// <summary>The repo a store belongs to: its targets/&lt;repo&gt;/ folder name, or null for the workspace's own.</summary>
+    static string? RepoOf(string ws, string store) =>
+        Path.GetFullPath(store) == Path.GetFullPath(ws) ? null : Path.GetFileName(store);
+
+    /// <summary>Every .md under knowledge/ but the index, with the frontmatter keys links use.</summary>
+    public static List<WorkDoc> LoadDocs(string ws)
+    {
+        var root = Path.Combine(ws, "knowledge");
+        if (!Directory.Exists(root)) return [];
+        var docs = new List<WorkDoc>();
+        foreach (var file in Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var id = Path.GetRelativePath(root, file).Replace('\\', '/')[..^3];
+            if (id == "index") continue;
+            var fm = Frontmatter.Parse(File.ReadAllText(file));
+            var title = fm.Get("title");
+            docs.Add(new WorkDoc(id, fm.Get("type"), title.Length > 0 ? title : Path.GetFileName(id), fm.Get("status"),
+                fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos")));
+        }
+        return docs;
+    }
+
+    public static List<WorkTask> ParseTasks(string json) => Parse(json, "backlog task list --json", root =>
+        root.GetProperty("tasks").EnumerateArray()
+            .Where(t => !(t.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True))
+            .Select(t => new WorkTask(Str(t, "id"), Str(t, "title"), Str(t, "status"), Strs(t, "labels"),
+                Str(t, "parentTaskId") is { Length: > 0 } p ? p : null, Strs(t, "dependencies"), Strs(t, "references")))
+            .ToList());
+
+    public static List<WorkDecision> ParseDecisions(string json) => Parse(json, "backlog decision list --json", root =>
+        root.GetProperty("decisions").EnumerateArray()
+            .Select(d => new WorkDecision(Str(d, "id"), Str(d, "title"), Str(d, "status")))
+            .ToList());
+
+    public static List<WorkChange> ParseChanges(string json, string? repo) => Parse(json, "openspec list --all --json", root =>
+        root.GetProperty("changes").EnumerateArray().Select(c =>
+        {
+            var archived = c.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True;
+            var name = Str(c, "name");
+            return new WorkChange(archived ? DatePrefix().Replace(name, "") : name, Str(c, "status"), archived, repo);
+        }).ToList());
+
+    public static List<WorkSpec> ParseSpecs(string json, string? repo) => Parse(json, "openspec list --specs --json", root =>
+        root.GetProperty("specs").EnumerateArray().Select(s => new WorkSpec(Str(s, "id"), repo)).ToList());
+
+    public static List<string> ParseDeltaSpecs(string json) => Parse(json, "openspec show --json --deltas-only", root =>
+        root.GetProperty("deltas").EnumerateArray().Select(d => Str(d, "spec")).Where(s => s.Length > 0)
+            .Distinct(StringComparer.Ordinal).ToList());
+
+    static T Parse<T>(string json, string what, Func<JsonElement, T> read)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return read(doc.RootElement);
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new FactoryException($"links: {what} gave output this toolkit cannot read");
+        }
+    }
+
+    static string Str(JsonElement e, string key) =>
+        e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+
+    static List<string> Strs(JsonElement e, string key) =>
+        e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList()
+            : [];
+
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
+}

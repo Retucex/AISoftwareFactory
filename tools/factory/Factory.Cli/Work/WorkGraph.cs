@@ -1,0 +1,244 @@
+using Factory.Cli.Backlog;
+
+namespace Factory.Cli.Work;
+
+/// <summary>What sort of thing an item is, and which tool owns it.</summary>
+public enum ItemKind { Task, Decision, Change, Spec, Doc, Reference }
+
+/// <summary>
+/// One item of a workspace. <see cref="Repo"/> names the targets/&lt;repo&gt;/
+/// store a change or spec lives in; null for the workspace's own store and for
+/// everything else.
+/// </summary>
+public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null)
+{
+    public string KindName => Kind.ToString().ToLowerInvariant();
+
+    /// <summary>The owning tool's command that shows this item, run from the workspace root.</summary>
+    public string Open => Kind switch
+    {
+        ItemKind.Task => $"backlog task view {Id}",
+        ItemKind.Decision => $"backlog decision view {Id}",
+        // openspec show finds no archived change, so list them instead.
+        ItemKind.Change when Status == WorkGraph.Archived => $"openspec list --archived{Store}",
+        ItemKind.Change => $"openspec show {Id} --type change{Store}",
+        ItemKind.Spec => $"openspec show {Id} --type spec{Store}",
+        ItemKind.Doc => $"knowledge/{Id}.md",
+        _ => Id,
+    };
+
+    string Store => Repo is null ? "" : $" --store {Repo}";
+}
+
+/// <summary>A neighbour of an item and how it relates, from the item's side.</summary>
+public sealed record Link(string Relation, WorkItem Item);
+
+public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyList<string> Labels,
+    string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References);
+
+public sealed record WorkDecision(string Id, string Title, string Status);
+
+/// <summary>An OpenSpec change; an archived one has its date prefix removed from <see cref="Name"/>.</summary>
+public sealed record WorkChange(string Name, string Status, bool Archived, string? Repo);
+
+public sealed record WorkSpec(string Id, string? Repo);
+
+/// <summary>A knowledge doc; <see cref="Id"/> is its OKF ID, the path under knowledge/ without .md.</summary>
+public sealed record WorkDoc(string Id, string Type, string Title, string Status,
+    IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos);
+
+/// <summary>
+/// A workspace's tasks, decisions, changes, specs and knowledge docs, and the
+/// links between them that today's data holds (knowledge/research/unified-work-view.md §3):
+/// change-name and repo labels, parents and dependencies, task references and
+/// doc `tasks:`, doc `change:` and `repos:`, and an active change's spec deltas.
+/// Read-only: it never changes an item.
+/// </summary>
+public sealed class WorkGraph
+{
+    public const string Archived = "archived";
+
+    /// <summary>Relations in the order they are listed.</summary>
+    public static readonly string[] Relations =
+        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "repo", "doc", "reference"];
+
+    public required IReadOnlyList<WorkTask> Tasks { get; init; }
+    public required IReadOnlyList<WorkDecision> Decisions { get; init; }
+    public required IReadOnlyList<WorkChange> Changes { get; init; }
+    public required IReadOnlyList<WorkSpec> Specs { get; init; }
+    public required IReadOnlyList<WorkDoc> Docs { get; init; }
+
+    /// <summary>The specs an active change has deltas for; asked only when needed, then kept.</summary>
+    public required Func<WorkChange, IReadOnlyList<string>> DeltaSpecs { get; init; }
+
+    readonly Dictionary<WorkChange, IReadOnlyList<string>> deltas = [];
+
+    static readonly StringComparer Cmp = StringComparer.OrdinalIgnoreCase;
+
+    IReadOnlyList<string> SpecsOf(WorkChange c)
+    {
+        if (c.Archived) return [];
+        if (!deltas.TryGetValue(c, out var s)) deltas[c] = s = DeltaSpecs(c);
+        return s;
+    }
+
+    public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status);
+    public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status);
+    public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo);
+    public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo);
+    public WorkItem Item(WorkDoc d) => new(ItemKind.Doc, d.Id, d.Title, d.Status);
+
+    /// <summary>Every item, tasks first, in a stable order.</summary>
+    public IEnumerable<WorkItem> All() =>
+        Tasks.Select(Item).Concat(Decisions.Select(Item)).Concat(Changes.Select(Item)).Concat(Specs.Select(Item)).Concat(Docs.Select(Item));
+
+    /// <summary>
+    /// The items <paramref name="query"/> names: a task or decision ID, a change
+    /// name, a spec id, or a doc's ID or path (`research/x`, `knowledge/research/x.md`),
+    /// or a repo name for its repos/ doc. A `kind:` prefix (task, decision, change,
+    /// spec, doc) narrows it; <paramref name="repo"/> narrows changes and specs to
+    /// one store ("." for the workspace's own).
+    /// </summary>
+    public List<WorkItem> Find(string query, string? repo = null)
+    {
+        var q = query.Trim();
+        ItemKind? kind = null;
+        var colon = q.IndexOf(':');
+        if (colon > 0 && Enum.TryParse<ItemKind>(q[..colon], ignoreCase: true, out var k) && k != ItemKind.Reference)
+        {
+            kind = k;
+            q = q[(colon + 1)..];
+        }
+        bool In(string? r) => repo is null || (repo == "." ? r is null : Cmp.Equals(r, repo));
+        var docId = DocId(q);
+
+        var found = new List<WorkItem>();
+        if (kind is null or ItemKind.Task) found.AddRange(Tasks.Where(t => Cmp.Equals(t.Id, q)).Select(Item));
+        if (kind is null or ItemKind.Decision) found.AddRange(Decisions.Where(d => Cmp.Equals(d.Id, q)).Select(Item));
+        if (kind is null or ItemKind.Change) found.AddRange(Changes.Where(c => Cmp.Equals(c.Name, q) && In(c.Repo)).Select(Item));
+        if (kind is null or ItemKind.Spec) found.AddRange(Specs.Where(s => Cmp.Equals(s.Id, q) && In(s.Repo)).Select(Item));
+        if (kind is null or ItemKind.Doc)
+        {
+            var docs = Docs.Where(d => Cmp.Equals(d.Id, docId ?? q)).ToList();
+            // A bare repo name means its repos/ doc, unless something else has that name.
+            if (docs.Count == 0 && (found.Count == 0 || kind == ItemKind.Doc))
+                docs = Docs.Where(d => d.Type == "repo" && Cmp.Equals(d.Id, "repos/" + q)).ToList();
+            found.AddRange(docs.Select(Item));
+        }
+        // A change that is both active and archived is listed once, as active.
+        return found.Where(i => !(i.Kind == ItemKind.Change && i.Status == Archived
+                && found.Any(o => o.Kind == ItemKind.Change && o.Status != Archived && Cmp.Equals(o.Id, i.Id) && o.Repo == i.Repo)))
+            .ToList();
+    }
+
+    /// <summary>The doc ID a path or reference names (`knowledge/a/b.md`, `a/b.md`, `./knowledge/a/b`), or null.</summary>
+    public static string? DocId(string path)
+    {
+        var p = path.Replace('\\', '/').Trim();
+        if (p.Contains("://", StringComparison.Ordinal)) return null;
+        while (p.StartsWith("./", StringComparison.Ordinal)) p = p[2..];
+        var inKnowledge = p.StartsWith("knowledge/", StringComparison.Ordinal);
+        if (inKnowledge) p = p["knowledge/".Length..];
+        if (p.EndsWith(".md", StringComparison.Ordinal)) p = p[..^3];
+        else if (!inKnowledge && p.Contains('.')) return null;
+        return p.Length > 0 && p.Contains('/') ? p : null;
+    }
+
+    /// <summary>The neighbours of <paramref name="item"/>, grouped by relation in <see cref="Relations"/> order.</summary>
+    public List<Link> Links(WorkItem item)
+    {
+        var links = item.Kind switch
+        {
+            ItemKind.Task => TaskLinks(item.Id),
+            ItemKind.Change => ChangeLinks(item),
+            ItemKind.Spec => SpecLinks(item),
+            ItemKind.Doc => DocLinks(item.Id),
+            _ => [],
+        };
+        return links.Distinct()
+            .OrderBy(l => Array.IndexOf(Relations, l.Relation))
+            .ThenBy(l => l.Item.Kind)
+            .ThenBy(l => l.Item.Id, Comparer<string>.Create(IdOrder.Compare))
+            .ThenBy(l => l.Item.Repo ?? "", StringComparer.Ordinal)
+            .ToList();
+    }
+
+    List<Link> TaskLinks(string id)
+    {
+        var t = Tasks.First(x => Cmp.Equals(x.Id, id));
+        var links = new List<Link>();
+        if (t.Parent is { Length: > 0 } parent) links.Add(new("parent", TaskOrMissing(parent)));
+        links.AddRange(Tasks.Where(x => Cmp.Equals(x.Parent, t.Id)).Select(x => new Link("subtask", Item(x))));
+        links.AddRange(t.Dependencies.Select(d => new Link("depends-on", TaskOrMissing(d))));
+        links.AddRange(Tasks.Where(x => x.Dependencies.Contains(t.Id, Cmp)).Select(x => new Link("needed-by", Item(x))));
+        foreach (var label in t.Labels)
+        {
+            links.AddRange(Changes.Where(c => Cmp.Equals(c.Name, label)).Select(c => new Link("change", Item(c))));
+            links.AddRange(RepoDocs(label).Select(d => new Link("repo", Item(d))));
+        }
+        foreach (var r in t.References)
+        {
+            var doc = DocId(r) is { } did ? Docs.FirstOrDefault(d => Cmp.Equals(d.Id, did)) : null;
+            links.Add(doc is null ? new("reference", new(ItemKind.Reference, r, r, "")) : new("doc", Item(doc)));
+        }
+        links.AddRange(Docs.Where(d => d.Tasks.Contains(t.Id, Cmp)).Select(d => new Link("doc", Item(d))));
+        return links;
+    }
+
+    List<Link> ChangeLinks(WorkItem item)
+    {
+        var links = new List<Link>();
+        links.AddRange(Tasks.Where(t => t.Labels.Contains(item.Id, Cmp)).Select(t => new Link("task", Item(t))));
+        var change = Changes.FirstOrDefault(c => Cmp.Equals(c.Name, item.Id) && c.Repo == item.Repo && !c.Archived)
+            ?? Changes.First(c => Cmp.Equals(c.Name, item.Id) && c.Repo == item.Repo);
+        foreach (var spec in SpecsOf(change))
+        {
+            var known = Specs.FirstOrDefault(s => Cmp.Equals(s.Id, spec) && s.Repo == item.Repo);
+            // A spec the change adds is not a living spec until the change is archived.
+            links.Add(new("spec", known is null ? new(ItemKind.Spec, spec, spec, "proposed", item.Repo) : Item(known)));
+        }
+        links.AddRange(Docs.Where(d => Cmp.Equals(d.Change, item.Id)).Select(d => new Link("doc", Item(d))));
+        if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
+        return links;
+    }
+
+    List<Link> SpecLinks(WorkItem item)
+    {
+        var links = Changes.Where(c => c.Repo == item.Repo && SpecsOf(c).Contains(item.Id, Cmp))
+            .Select(c => new Link("change", Item(c))).ToList();
+        if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
+        return links;
+    }
+
+    List<Link> DocLinks(string id)
+    {
+        var doc = Docs.First(d => Cmp.Equals(d.Id, id));
+        var links = new List<Link>();
+        links.AddRange(doc.Tasks.Select(t => new Link("task", TaskOrMissing(t))));
+        links.AddRange(Tasks.Where(t => t.References.Any(r => DocId(r) is { } did && Cmp.Equals(did, doc.Id)))
+            .Select(t => new Link("task", Item(t))));
+        if (doc.Change.Length > 0)
+        {
+            var changes = Changes.Where(c => Cmp.Equals(c.Name, doc.Change)).ToList();
+            links.AddRange(changes.Count > 0
+                ? changes.Select(c => new Link("change", Item(c)))
+                : [new("change", new(ItemKind.Change, doc.Change, doc.Change, "not found"))]);
+        }
+        links.AddRange(doc.Repos.SelectMany(RepoDocs).Select(d => new Link("repo", Item(d))));
+
+        if (doc.Type == "repo" && doc.Id.StartsWith("repos/", StringComparison.Ordinal))
+        {
+            var name = doc.Id["repos/".Length..];
+            links.AddRange(Tasks.Where(t => t.Labels.Contains(name, Cmp)).Select(t => new Link("task", Item(t))));
+            links.AddRange(Changes.Where(c => Cmp.Equals(c.Repo, name)).Select(c => new Link("change", Item(c))));
+            links.AddRange(Specs.Where(s => Cmp.Equals(s.Repo, name)).Select(s => new Link("spec", Item(s))));
+        }
+        return links;
+    }
+
+    IEnumerable<WorkDoc> RepoDocs(string name) =>
+        Docs.Where(d => d.Type == "repo" && Cmp.Equals(d.Id, "repos/" + name));
+
+    WorkItem TaskOrMissing(string id) =>
+        Tasks.FirstOrDefault(t => Cmp.Equals(t.Id, id)) is { } t ? Item(t) : new(ItemKind.Task, id, "", "not on the board");
+}

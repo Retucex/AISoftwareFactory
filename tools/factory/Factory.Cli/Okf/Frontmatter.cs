@@ -23,6 +23,26 @@ public sealed partial class Frontmatter
 
     public string Get(string key) => Values.GetValueOrDefault(key, "");
 
+    /// <summary>Items of a block list under each key, in order.</summary>
+    readonly Dictionary<string, List<string>> items = [];
+
+    /// <summary>
+    /// A list value: an inline `[a, b]`, a block list of `- a` lines, or one
+    /// plain scalar as a single item. Quotes around items are removed.
+    /// </summary>
+    public List<string> GetList(string key)
+    {
+        if (items.TryGetValue(key, out var block) && block.Count > 0) return block;
+        var v = Get(key).Trim();
+        if (v.Length == 0) return [];
+        if (v.StartsWith('[') && v.EndsWith(']')) v = v[1..^1];
+        else return [Unquote(v)];
+        return v.Split(',').Select(x => Unquote(x.Trim())).Where(x => x.Length > 0).ToList();
+    }
+
+    static string Unquote(string v) =>
+        v.Length >= 2 && v[0] is '"' or '\'' && v[^1] == v[0] ? v[1..^1] : v;
+
     public static Frontmatter Parse(string text)
     {
         var fm = new Frontmatter();
@@ -78,7 +98,12 @@ public sealed partial class Frontmatter
                     fm.Errors.Add($"nested map under {cur} (only sources may nest)");
                     continue;
                 }
-                if (ListItem().IsMatch(line)) continue;
+                if (ListItem().IsMatch(line))
+                {
+                    if (!fm.items.TryGetValue(cur, out var list)) fm.items[cur] = list = [];
+                    list.Add(Unquote(TrailingComment().Replace(line.TrimStart(' ', '\t')[1..].Trim(' ', '\t'), "", 1)));
+                    continue;
+                }
                 fm.Errors.Add($"cannot parse line under {cur}: {line}");
                 continue;
             }

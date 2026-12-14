@@ -133,6 +133,39 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
 A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change.
 
+## 6. See how things link
+
+`factory links <id>` shows one item and everything linked to it, each with the command that opens it in its own tool. The item can be a task or decision ID, a change name, a spec id, a knowledge doc (`research/x` or `knowledge/research/x.md`) or a repo name:
+
+```sh
+factory links TASK-56            # parent, subtasks, dependencies, its change, repo, docs, references
+factory links pilot2-flight-core # the change's tasks, specs, idea doc and repo
+factory links teensypilot        # the repo's tasks, changes and specs
+```
+
+If a name matches more than one item, prefix it with its kind (`spec:motor`) or pass `--repo <name>` (`--repo .` for the workspace's own store). It only reads, and reads Backlog.md and OpenSpec only through their JSON commands. Links it cannot draw yet (decisions, groma maps, the specs of an archived change) are TASK-59.
+
+`--json` prints a versioned shape, for agents and the work view (TASK-60):
+
+```json
+{
+  "schemaVersion": 1,
+  "kind": "links",
+  "item": { "kind": "task", "id": "TASK-56", "title": "...", "status": "In Progress", "repo": null, "open": "backlog task view TASK-56" },
+  "links": [
+    { "relation": "needed-by", "kind": "task", "id": "TASK-60", "title": "...", "status": "To Do", "repo": null, "open": "backlog task view TASK-60" }
+  ]
+}
+```
+
+- `kind`: `task`, `decision`, `change`, `spec`, `doc`, or `reference` (a task reference that is not a knowledge doc: a URL or a file).
+- `relation`, from the item's side: `parent`, `subtask`, `depends-on`, `needed-by`, `change`, `spec`, `task`, `repo` (the repo's `repos/` doc), `doc`, `reference`.
+- `repo`: the `targets/<repo>/` store a change or spec lives in; `null` for the workspace's own store and for other kinds.
+- `status`: the owning tool's status; `archived` for an archived change, `proposed` for a spec a change adds, `not on the board` for a task ID that no task has.
+- `open`: run it from the workspace root; for a doc it is the file's path.
+
+A new field may be added without changing `schemaVersion`; a renamed or removed one changes it.
+
 ## What works today
 
 | Step | Today | Planned |
@@ -142,5 +175,6 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
+| See how items link | `factory links` (tasks, decisions, changes, specs, docs) | Decision, groma and archived-change links (TASK-59); the work view TUI (TASK-60, 61) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

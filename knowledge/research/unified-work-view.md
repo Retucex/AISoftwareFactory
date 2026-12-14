@@ -23,6 +23,10 @@ sources:
     resource: ../../docs/conventions.md
   - title: Hands-on checks of Backlog.md, OpenSpec stores and groma
     resource: tool-hands-on-checks.md
+  - title: Terminal.Gui NuGet package (2.6.0 published, AOT spike run 2026-12-14)
+    resource: https://www.nuget.org/packages/Terminal.Gui
+  - title: Terminal.Gui repository (Examples/NativeAot)
+    resource: https://github.com/tui-cs/Terminal.Gui
 ---
 
 ## Question
@@ -115,13 +119,47 @@ Today the factory has one adopter, one personal workspace (`personal-factory`, o
 
 The owner still wants the view early (2026-12-14): building it sooner means it gets tested on real work sooner, starting with this toolkit's own board and `personal-factory`.
 
+### 6. Spike: Terminal.Gui under native AOT (TASK-57)
+
+A throwaway app, built outside the repo on 2026-12-14, with the factory CLI's settings copied: `net11.0`, `PublishAot`, `IsAotCompatible`, `TreatWarningsAsErrors`, `TrimmerSingleWarn=false`, `InvariantGlobalization=true`, `StripSymbols`. It shows a window with a `ListView` of four items and a `Label` that updates on selection, and quits on `q`. Published for `linux-x64` with .NET SDK 11.0.100.
+
+**Version.** Terminal.Gui v2 is no longer in beta: the newest stable NuGet release is **2.6.0** (newer `2.6.1-develop.*` builds are prereleases). It targets `net10.0` and runs on `net11.0`. It pulls in Markdig, TextMateSharp (with grammars and the native `Onigwrap`), ColorHelper, Wcwidth, System.IO.Abstractions and `Microsoft.Extensions.Configuration`, `Logging.Abstractions` and `Options` 11.0.0.
+
+**Warnings.** None. The publish was clean with zero trim, AOT or other warnings, and no mitigations. The NativeAot example's `TrimmerRootAssembly` and `InvariantGlobalization=false` were not needed, and `InvariantGlobalization=true` works (the UI just stays in English). Two catches:
+
+- `TextView` is marked obsolete in 2.6.0 (moved to `tui-cs/Editor`), so with `TreatWarningsAsErrors` it fails the build. Use `Label` or other views for read-only text.
+- TextMateSharp's native `libonigwrap.so` is copied next to the binary. The app runs without it, so `<PackageReference Include="Onigwrap" Version="1.0.11" ExcludeAssets="native;runtime" />` keeps the output one file. Views that use syntax highlighting or Markdown would likely need it (not checked).
+
+**Size and startup** (linux-x64, stripped):
+
+| Binary | Size | Start and exit, no UI |
+|---|---|---|
+| Hello world, same settings | 1.19 MB | 1.2 ms |
+| Same app with Terminal.Gui | 9.12 MB | 4.9 ms (exits before `Application.Create`) |
+| Terminal.Gui's cost | +7.9 MB | +3.7 ms |
+| Current `factory` binary (`tools/factory/.build/factory`) | 3.93 MB | not measured |
+
+So `factory` with a TUI would be about 12 MB. That sum is an estimate, not a build. Where the extra 3.7 ms comes from (static setup or a larger binary to load) was not checked.
+
+**Run.** Under a pseudo-terminal sized 100x20 the app drew the window, the list and the detail, updated the detail on arrow keys, quit on `q`, restored the screen and exited 0. Under `script` with no terminal size it switched to the alternate screen, drew nothing and hung until killed. Terminal.Gui 2.6.0 also sends colour queries (OSC 10 and 11) at start-up. A `q` key had to go on `app.Keyboard.KeyDown`: on the window, the focused `ListView` took it first.
+
+Only linux-x64 was built. The other five platforms of the release workflow (§1.2 of the distribution doc) were not tried. Onigwrap ships native files for all six, which suggests no gap, but that is not proof.
+
+**One binary or two.** Keep the TUI in the `factory` binary as a ported command (for example `factory view`), with the Terminal.Gui code in its own folder so it can move out later:
+
+- The release workflow, the bootstrap, the lockfile's `binaries` section and `doctor` all assume one binary per platform. A second binary doubles the release to twelve files and adds a second download and hash check.
+- 8 MB more on a 4 MB binary is a modest download, and 3.7 ms per run is small next to the shell dispatcher and the Node tools it calls.
+- The publish is trim-clean today. If a later Terminal.Gui version adds warnings, `TreatWarningsAsErrors` fails the publish at upgrade time, which is the gate we want. Revisit a separate `factory-view` binary only if size or start-up time becomes a problem.
+
+**Pinning.** Add `<PackageReference Include="Terminal.Gui" Version="[2.6.0]" />` (the brackets mean exactly 2.6.0) to `Factory.Cli.csproj`. `factory.lock.yml` does not list it: the lockfile pins what is installed at run time, and this package is compiled into the binary, whose hash the lockfile already pins. To pin its dependencies too, turn on `RestorePackagesWithLockFile` and commit `packages.lock.json`.
+
 ## Recommendation
 
-**Build a TUI (option A) on Terminal.Gui, over a read-only join (option E).** The owner chose the TUI over a local web page on 2026-12-14: it fits the terminal-first workflow, needs no server and so carries none of option B's security hazard, and Terminal.Gui is C#, the factory CLI's language (decision-6). Terminal.Gui v2's project file sets `IsAotCompatible` and `IsTrimmable` and its repo ships a native AOT example, but v2 is still in beta (`v2.0.0-beta.1` in the local checkout). So the order is:
+**Build a TUI (option A) on Terminal.Gui, over a read-only join (option E).** The owner chose the TUI over a local web page on 2026-12-14: it fits the terminal-first workflow, needs no server and so carries none of option B's security hazard, and Terminal.Gui is C#, the factory CLI's language (decision-6). The spike (§6) found Terminal.Gui 2.6.0 stable and trim-clean under the factory's AOT settings, at about 8 MB. The order:
 
-1. **`factory links <id>`** (TASK-56, option E): a task ID, change name, spec id or knowledge doc, text by default and `--json`, printing the item and its neighbours from §3. It reuses `LinkCheck`'s loaders, and every read goes through `backlog` and `openspec` JSON. Agents get the join at once, and the TUI is a front end over the same model, not a second join.
+1. **`factory links <id>`** (TASK-56, option E; built 2026-12-14, see [the user guide](../../docs/user-guide.md) §6): a task ID, change name, spec id or knowledge doc, text by default and `--json`, printing the item and its neighbours from §3. Every read goes through `backlog` and `openspec` JSON. Agents get the join at once, and the TUI uses the same model (`Work/WorkGraph.cs`) in-process, not a second join.
 2. **Close the link gaps** (TASK-59) with the workarounds in §3: the decision `## Related` section, groma element IDs in task `references`, and the read-only archive exception, each written into conventions first and then read by `factory links`.
-3. **Spike Terminal.Gui under native AOT** (TASK-57), in parallel with 1: does it publish trim-clean with the factory's settings, how much does it add to the binary, and does the TUI go into the `factory` binary or a second one.
+3. **Spike Terminal.Gui under native AOT** (TASK-57, done): trim-clean, about +8 MB; the TUI goes into the `factory` binary as a ported command, with Terminal.Gui pinned at exactly 2.6.0 (§6).
 4. **The TUI itself, read-only first** (TASK-60): a list of tasks, changes and decisions, and a detail pane showing an item's links from the join. Then **updates** (TASK-61), from the "Offer in the view?" column of §4, each one run through the owning tool's command.
 5. **Keep the views people already have:** `backlog browser` for editing task text, `openspec view`, `groma web`, and `boards/work.base` as a read-only Obsidian table. Note in conventions §5 that Bases must not be used to edit task properties.
 6. **Drop B and C.** C stays off the table unless Backlog.md gains a plugin API.

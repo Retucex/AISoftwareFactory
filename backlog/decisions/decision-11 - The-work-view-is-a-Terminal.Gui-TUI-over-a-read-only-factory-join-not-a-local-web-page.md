@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-14T20:32:53Z'
 id: decision-11
 title: >-
   The work view is a Terminal.Gui TUI over a read-only factory join, not a local
@@ -21,7 +22,7 @@ Build a TUI on Terminal.Gui (C#, the factory CLI's language per decision-6). It 
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Terminal.Gui v2 (beta) becomes a pinned NuGet dependency and must publish trim-clean under native AOT; a spike checks this and whether the TUI ships in the factory binary or a second one. Agents use factory links --json directly. Nobody needs a browser or a local server.
+Terminal.Gui (pinned at exactly 2.6.0 in Factory.Cli.csproj) is compiled into the factory binary as a ported command; the TASK-57 spike found it trim-clean under native AOT, at about +8 MB and +4 ms start-up. Agents use factory links --json directly. Nobody needs a browser or a local server.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
