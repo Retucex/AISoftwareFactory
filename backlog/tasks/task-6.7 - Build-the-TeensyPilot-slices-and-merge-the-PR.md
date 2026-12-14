@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T00:50:37Z'
+updated_date: '2026-12-14T00:57:17Z'
 labels:
   - build
   - ready-for-human
@@ -21,6 +21,7 @@ dependencies:
   - TASK-21
   - TASK-22
   - TASK-23
+  - TASK-44
 parent_task_id: TASK-6
 ordinal: 19000
 ---
