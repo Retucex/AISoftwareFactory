@@ -16,3 +16,4 @@
 | [Session handoffs](research/session-handoffs.md) | draft | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |
 | [Session start folder](research/session-start-folder.md) | stable | Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on. |
 | [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | draft | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
+| [Writing for agents across the factory](research/writing-for-agents.md) | draft | What writing-for-agents prescribes, each agent-facing factory file checked against it, and what to change. |

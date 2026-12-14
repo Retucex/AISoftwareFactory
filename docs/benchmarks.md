@@ -224,5 +224,5 @@ The weighted medians are 7 to 15% lower at HEAD, inside the spread; with pass^k 
 | research | 3/3 | 1.00 | $0.0099 | 80.2k (69.1k-93.6k) | 10/1/2 | 1.8k |
 | vertical-slice | 3/3 | 1.00 | $0.0107 | 88.2k (84.5k-92.5k) | 9/0/0 | 197 |
 
-Every task closed in every run, so pass^k is 1 on all three. Closing costs a few turns: medians are 8 to 28% above `586c004` and 3 to 12% above `9ee5eb4`, which closed most tasks unprompted. Two of the three slices also ran `factory tasks-md`. The research agent still reads most docs whole (median 10 whole-file reads, about 1.8k avoidable tokens a run): the index-first rule is the next thing this bench can test.
+Every task closed in every run, so pass^k is 1 on all three. Closing costs a few turns: medians are 8 to 28% above `586c004` and 3 to 12% above `9ee5eb4`, which closed most tasks unprompted. Two of the three slices also ran `factory tasks-md`. The research agent still reads most docs whole (median 10 whole-file reads, about 1.8k avoidable tokens a run): the index-first rule is the next thing this bench can test. Rule 10 (`a48c6cc`, "Index first, then bodies") made no difference in a one-trial smoke run: the agent read the index in the same batch as every doc (13 whole reads, 1.9k avoidable). TASK-46 measures it properly ([writing for agents](../knowledge/research/writing-for-agents.md) §4).
 
