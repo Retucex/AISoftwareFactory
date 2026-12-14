@@ -1,10 +1,10 @@
 ---
 id: TASK-60
 title: 'Work view TUI, read-only: items and their links'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T20:25:04Z'
-updated_date: '2026-12-14T22:33:25Z'
+updated_date: '2026-12-14T23:40:59Z'
 labels:
   - build
   - cli
@@ -29,7 +29,7 @@ First cut of the decision-11 TUI on Terminal.Gui, a front end over factory links
 - [x] #1 Lists tasks (filterable by status and label), decisions, changes and specs of the current workspace
 - [x] #2 Detail pane shows the selected item's neighbours from factory links; Enter on one jumps to it
 - [x] #3 Reads only through factory links and the tools' JSON commands
-- [ ] #4 Owner has used it on this toolkit's board and on personal-factory; findings filed as tasks
+- [x] #4 Owner has used it on this toolkit's board and on personal-factory; findings filed as tasks
 - [x] #5 docs/user-guide.md updated
 <!-- AC:END -->
 

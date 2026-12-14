@@ -1,9 +1,10 @@
 ---
 id: TASK-31
 title: 'Research: git worktrees for parallel sessions on one repo'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T02:20:09Z'
+updated_date: '2026-12-14T23:40:59Z'
 labels:
   - research
 dependencies: []
