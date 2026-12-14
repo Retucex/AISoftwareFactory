@@ -99,7 +99,7 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
-**Planned:** `/factory-register`, a skill that asks about the team and footprint, then runs `factory register`.
+**Planned (TASK-43):** `/factory-register`, a skill that asks about the team and footprint, then runs `factory register`.
 
 ## 4. Start a session
 
@@ -122,10 +122,10 @@ Starting in the workspace still works too: `cd ~/source/repos/my-factory && clau
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
-1. **Not sure what's next?** `/factory` says where you are and what to type (planned).
+1. **Not sure what's next?** `/factory` says where you are and what to type (planned, TASK-53).
 2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md).
 3. **Shape it:** `/grill-with-docs` interviews you and keeps the glossary and decisions up to date.
-4. **Accept it:** the idea becomes an OpenSpec change (`/factory-promote`, planned; by hand today).
+4. **Accept it:** the idea becomes an OpenSpec change (`/factory-promote`, planned in TASK-54; by hand today).
 5. **Slice it:** `/to-tickets` splits the change into small end-to-end tasks in your workspace's Backlog.md.
 6. **Build:** `/implement` with the ready tasks (`backlog task list --ready`). It runs TDD and review inside.
 7. **Open the PR** in the product repo as normal. PR descriptions never mention the factory.
@@ -139,8 +139,8 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 |---|---|---|
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace | |
-| Register a repo | `factory register`, any footprint | `/factory-register` (asks about team and footprint) |
+| Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
-| Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
+| Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

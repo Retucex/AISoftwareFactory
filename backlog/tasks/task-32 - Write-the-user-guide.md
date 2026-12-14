@@ -1,10 +1,10 @@
 ---
 id: TASK-32
 title: Write the user guide
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T02:28:53Z'
-updated_date: '2026-12-14T00:43:15Z'
+updated_date: '2026-12-14T19:46:47Z'
 labels:
   - docs
 dependencies: []
@@ -36,4 +36,6 @@ docs/user-guide.md: how a person uses the factory, task by task: install the too
 2026-12-13: register section rewritten for factory register (TASK-20).
 
 2026-12-13: install and session-start sections rewritten for factory adapter claude-code (TASK-8). Waits on nothing else listed in AC #4; keep it In Progress only while flows (/factory, /factory-promote) are planned.
+
+2026-12-14: closed. Every planned step now names its task (TASK-5, 41, 43, 53, 54, 28), and each of those updates the guide when it lands (memory rule: usage-changing work updates docs/user-guide.md). TASK-53 (/factory) and TASK-54 (/factory-promote) were created for the flow skills.
 <!-- SECTION:NOTES:END -->
