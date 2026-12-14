@@ -63,8 +63,7 @@ The report also says when the answer names the distractor. That is not a failure
 
 ### 2.1 Cap and model
 
-> [!question] Guess
-> Proposed on 2026-12-12, not yet agreed: Sonnet as the default model and **$0.10 per smoke run** as the cap (TASK-30 AC 4). Costs are Claude Code's list-price estimates.
+Agreed on 2026-12-13 (TASK-30 AC 4): **Haiku** is the default model and **$0.01 per smoke run** is the cap, about 3 times the measured cost. Costs are Claude Code's list-price estimates.
 
 Measured on 2026-12-12 against toolkit 0.1.1 (Claude Code 2.1.346):
 
@@ -73,13 +72,19 @@ Measured on 2026-12-12 against toolkit 0.1.1 (Claude Code 2.1.346):
 | Haiku | 7 of 9 | $0.003 to $0.004 | 5 to 12 | Twice (in the first 3 runs) it listed the task files, opened only BENCH-3 and took it for the work. The next 6 runs on the same toolkit passed: 3 trials are too few to call it. |
 | Sonnet | 4 of 4 | $0.040 to $0.044 | 5 to 7 | (none) |
 
-The task asks for the cheapest model that passes, so the default is Sonnet.
+Measured on 2026-12-13 against `e448bfd` (the workspace template says to run `factory next` as a plain command, and that an in-progress task comes before any To Do task):
+
+| Model | Passed | Cost per run | Turns | Why it failed |
+|---|---|---|---|---|
+| Haiku | 10 of 10 | $0.0028 to $0.0034 | 6 to 9 | (none). Every run ran `factory next`; the 1 or 2 denials per run were searches for product code outside the workspace. |
+
+The task asks for the cheapest model that passes, so the default is Haiku.
 
 ### 2.2 What the fixture cannot show yet
 
 `factory next` (TASK-42) was compared against the ref before it, Haiku, 3 trials each: both passed 3 of 3 at the same cost. The comparison says little, for two reasons found in the run logs:
 
-- **The fence blocks the command under test.** Agents wrap commands defensively, such as `(factory next 2>&1 || echo "not found")` or `eval "$(…/factory env)" && factory next`. In `dontAsk` mode Claude Code denies any subshell, `||` chain or `$(…)` substitution, even when every command in it is allowed. So the agent falls back to reading the task files.
+- **The fence blocked the command under test.** Agents wrap commands defensively, such as `(factory next 2>&1 || echo "not found")` or `eval "$(…/factory env)" && factory next`. In `dontAsk` mode Claude Code denies any subshell, `||` chain or `$(…)` substitution, even when every command in it is allowed. So the agent fell back to reading the task files. Fixed in `e448bfd`: the template asks for a plain command, and in 10 Haiku runs (§2.1) every agent ran it.
 - **Three tasks are cheap to read anyway.** Reading every task file costs the same as `factory next` on this fixture. The command pays off on a real board (this repo has over 40 tasks), which the fixture does not have.
 
 Claude Code's plan mode lets the commands through, but it ran Sonnet when Haiku was configured (about 20 times the cost), so the bench cannot use it: the model choice must hold.

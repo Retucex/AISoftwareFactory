@@ -1,6 +1,6 @@
 {
   "adapter": "claude-code",
-  "model": "sonnet",
+  "model": "haiku",
   "budget_usd": 0.25,
   "timeout_s": 300
 }
