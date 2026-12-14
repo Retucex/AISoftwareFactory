@@ -1,0 +1,200 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using Factory.Cli;
+using Factory.Cli.Commands;
+
+namespace Factory.Tests;
+
+public class RepoUrlTests
+{
+    [Theory]
+    [InlineData("https://github.com/Acme/TeensyPilot.git", "github.com/acme/teensypilot")]
+    [InlineData("git@github.com:Acme/TeensyPilot.git", "github.com/acme/teensypilot")]
+    [InlineData("ssh://git@github.com/Acme/TeensyPilot", "github.com/acme/teensypilot")]
+    [InlineData("https://github.com/Acme/TeensyPilot/", "github.com/acme/teensypilot")]
+    public void Ssh_and_https_forms_compare_equal(string url, string normal) =>
+        Assert.Equal(normal, Repos.NormalizeUrl(url));
+
+    [Theory]
+    [InlineData("openspec/changes/x/proposal.md", true)]
+    [InlineData("backlog/tasks/task-1.md", true)]
+    [InlineData("docs/adr/0001-x.md", true)]
+    [InlineData("docs/agents/domain.md", true)]
+    [InlineData("CONTEXT.md", true)]
+    [InlineData("GLOSSARY.md", true)]
+    [InlineData("src/main.c", false)]
+    [InlineData("docs/readme.md", false)]
+    [InlineData("lib/GLOSSARY.md", false)]
+    public void Factory_paths_are_known(string rel, bool factory) =>
+        Assert.Equal(factory, HookCommand.IsFactoryPath(rel));
+
+    [Theory]
+    [InlineData("/home/a/.local/share/factory/0.1.1/toolkit/tools/factory/.build/factory hook guard", true)]
+    [InlineData("\"/c/My Files/factory/.build/factory.exe\" hook session-start", true)]
+    [InlineData("my-own-hook.sh", false)]
+    [InlineData("/usr/bin/other hook guard", false)]
+    public void Only_our_hooks_are_ours(string command, bool ours) =>
+        Assert.Equal(ours, AdapterCommand.IsOurs(command));
+}
+
+/// <summary>
+/// `factory adapter claude-code` and `factory hook` end to end, in a throwaway
+/// HOME, release folder (FACTORY_HOME) and workspace, with a real git repo.
+/// </summary>
+public sealed class AdapterTests : IDisposable
+{
+    readonly FactoryRun run = new();
+    readonly string factoryHome, release, repo, settings;
+    const string Url = "https://example.com/acme/TeensyPilot.git";
+
+    public AdapterTests()
+    {
+        factoryHome = Path.Combine(run.Root, "fh");
+        release = Path.Combine(factoryHome, Toolkit.Load(FactoryRun.ToolkitDir).Version);
+        settings = Path.Combine(run.Home, ".claude", "settings.json");
+        var exe = Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
+        Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+        File.WriteAllText(exe, "");
+        var market = Path.Combine(release, "skills", "some-skills", ".claude-plugin");
+        Directory.CreateDirectory(market);
+        File.WriteAllText(Path.Combine(market, "marketplace.json"), """{ "name": "someone", "plugins": [ { "name": "some-skills", "source": "./" } ] }""");
+        Directory.CreateDirectory(Path.Combine(release, "skills", "plain"));
+
+        // The workspace registers the repo at footprint none.
+        run.Write("factory.yml", "kind: personal\ntoolkit: 0.1.1\n");
+        run.Write("CLAUDE.md", "# Workspace\n\nCanary: WS-ALPHA\n");
+        run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "title: TeensyPilot", "resource: git@example.com:acme/teensypilot.git", "footprint: none"));
+        var list = Path.Combine(run.Home, ".config", "factory", "workspaces");
+        Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+        File.WriteAllText(list, run.Workspace + "\n");
+
+        repo = Path.Combine(run.Root, "TeensyPilot");
+        Directory.CreateDirectory(Path.Combine(repo, "docs", "adr"));
+        Git(repo, "init", "-q");
+        Git(repo, "remote", "add", "origin", Url);
+        File.WriteAllText(Path.Combine(repo, "docs", "adr", "0001-team.md"), "theirs\n");
+        Git(repo, "add", "-A");
+    }
+
+    public void Dispose() => run.Dispose();
+
+    static bool Skip => OperatingSystem.IsWindows();
+
+    static void Git(string dir, params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        p.WaitForExit();
+    }
+
+    (string, string)[] Env => [("FACTORY_HOME", factoryHome), ("CLAUDE_CONFIG_DIR", "")];
+
+    RunResult Factory(string? stdin, params string[] args) => run.RunWith(run.Root, stdin, Env, args);
+
+    JsonObject Settings() => (JsonObject)JsonNode.Parse(File.ReadAllText(settings))!;
+
+    static string Event(string cwd, string? file = null) => new JsonObject
+    {
+        ["cwd"] = cwd,
+        ["tool_input"] = file is null ? null : new JsonObject { ["file_path"] = file },
+    }.ToJsonString();
+
+    [Fact]
+    public void Writes_skills_hooks_and_workspace_access_and_keeps_the_rest()
+    {
+        if (Skip) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllText(settings, """
+            {
+              // the user's own
+              "theme": "dark",
+              "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "mine.sh" } ] } ] },
+            }
+            """);
+
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("plain: not a Claude Code plugin marketplace, skipped", r.Stdout);
+        r = Factory(null, "adapter", "claude-code");
+        Assert.Equal(0, r.ExitCode);
+
+        var s = Settings();
+        Assert.Equal("dark", s["theme"]!.GetValue<string>());
+        Assert.Equal("directory", s["extraKnownMarketplaces"]!["someone"]!["source"]!["source"]!.GetValue<string>());
+        Assert.Equal(Path.Combine(release, "skills", "some-skills"), s["extraKnownMarketplaces"]!["someone"]!["source"]!["path"]!.GetValue<string>());
+        Assert.True(s["enabledPlugins"]!["some-skills@someone"]!.GetValue<bool>());
+        Assert.Equal([run.Workspace], s["permissions"]!["additionalDirectories"]!.AsArray().Select(d => d!.GetValue<string>()));
+
+        // Run twice, one hook each; the user's Bash hook is kept.
+        var start = s["hooks"]!["SessionStart"]!.AsArray();
+        var pre = s["hooks"]!["PreToolUse"]!.AsArray();
+        Assert.Single(start);
+        Assert.Equal(2, pre.Count);
+        Assert.Equal("mine.sh", pre[0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.EndsWith("factory hook guard", pre[1]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.StartsWith(release, start[0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.True(File.Exists(settings + ".factory-backup"));
+
+        r = Factory(null, "adapter", "claude-code", "--remove");
+        Assert.Equal(0, r.ExitCode);
+        s = Settings();
+        Assert.Single(s["hooks"]!["PreToolUse"]!.AsArray());
+        Assert.Null(s["hooks"]!["SessionStart"]);
+        Assert.Null(s["extraKnownMarketplaces"]!["someone"]);
+        Assert.Null(s["enabledPlugins"]!["some-skills@someone"]);
+        Assert.Single(s["permissions"]!["additionalDirectories"]!.AsArray());
+    }
+
+    [Fact]
+    public void Refuses_a_release_that_is_not_installed()
+    {
+        if (Skip) return;
+        Directory.Delete(Path.Combine(release, "toolkit"), recursive: true);
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("run: factory install", r.Stderr);
+        Assert.False(File.Exists(settings));
+    }
+
+    [Fact]
+    public void Session_start_prints_the_workspace_context_in_a_registered_repo_only()
+    {
+        if (Skip) return;
+        var sub = Directory.CreateDirectory(Path.Combine(repo, "src")).FullName;
+        var r = Factory(Event(sub), "hook", "session-start");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"registered in the factory workspace {run.Workspace}", r.Stdout);
+        Assert.Contains("At footprint none", r.Stdout);
+        Assert.Contains("Canary: WS-ALPHA", r.Stdout);
+
+        // Unregistered: a workspace, a folder outside git, no input at all.
+        foreach (var (stdin, args) in new[] { (Event(run.Workspace), "session-start"), (Event(run.Root), "session-start"), ("", "session-start"), ("not json", "guard") })
+        {
+            r = Factory(stdin, "hook", args);
+            Assert.Equal(0, r.ExitCode);
+            Assert.Equal("", r.Stdout);
+        }
+    }
+
+    [Fact]
+    public void Guard_refuses_new_factory_files_at_footprint_none()
+    {
+        if (Skip) return;
+        RunResult Guard(string file) => Factory(Event(repo, file), "hook", "guard");
+
+        var r = Guard("openspec/changes/add-x/proposal.md");
+        Assert.Equal(2, r.ExitCode);
+        Assert.Contains("footprint none", r.Stderr);
+        Assert.Equal(2, Guard(Path.Combine(repo, "CONTEXT.md")).ExitCode);
+        Assert.Equal(2, Guard("docs/adr/0002-new.md").ExitCode);
+        // The team's own tracked file, code, and the workspace itself pass.
+        Assert.Equal(0, Guard("docs/adr/0001-team.md").ExitCode);
+        Assert.Equal(0, Guard("src/main.c").ExitCode);
+        Assert.Equal(0, Guard(Path.Combine(run.Workspace, "targets", "teensypilot", "openspec", "x.md")).ExitCode);
+
+        // At footprint specs the factory files belong in the repo.
+        run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "resource: " + Url, "footprint: specs"));
+        Assert.Equal(0, Guard("openspec/changes/add-x/proposal.md").ExitCode);
+    }
+}

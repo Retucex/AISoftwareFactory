@@ -40,8 +40,16 @@ This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-
 > [!note] Today
 > Commands such as `backlog` come from the release, so each shell needs the `eval "$(... factory env)"` line, or put it in your shell profile.
 
-> [!question] Planned
-> The Claude Code adapter step (TASK-8) will also make the pinned skills available to Claude Code and install the session hook from step 4.
+Then set up your AI tool. For Claude Code:
+
+```sh
+factory adapter claude-code
+```
+
+It writes your user-level Claude Code settings (the old file is kept as `settings.json.factory-backup`): the pinned skills as a plugin (they show as `mattpocock-skills:<skill>`), the session hook and guard from step 4, and read access to your workspaces. Run it again after `factory init` adds a workspace, and after an upgrade. `--remove` takes the hooks and skills out. Details: [adapters/claude-code](../adapters/claude-code/README.md).
+
+> [!note] Needs a current install
+> The hooks run the release's own binary, so a release installed before TASK-8 needs `factory install` again first.
 
 ## 2. Set up your workspace
 
@@ -97,16 +105,18 @@ It never overwrites a file that is already there, and refuses a repo that some w
 
 A session must see your workspace's instructions, or skills write factory files into the product repo.
 
-**Today:** start in the workspace and add the product repo:
+Once the adapter is set up (step 1), start Claude Code wherever you work, including in the product repo:
 
 ```sh
-cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product
+cd ~/source/repos/my-product && claude
 ```
 
-Do not start Claude Code in the product repo yet: there, the workspace instructions do not load.
+The session hook finds the workspace that registered the repo (by its `origin` URL) and gives the session that workspace's instructions. At footprint `none`, a guard refuses new factory files (specs, tasks, glossary, ADRs, skill config) in the product repo, and the agent writes them in the workspace instead. In a repo nobody has registered, the factory does nothing. See [distribution.md](distribution.md) §5.
 
-> [!question] Planned (TASK-8)
-> Decided, not yet installed: start Claude Code wherever you work, including in the product repo. A user-level hook finds the workspace that registered the repo (by its remote URL) and gives the session that workspace's instructions. A guard stops factory files being written into a repo at footprint `none`. In a repo nobody has registered, the factory does nothing. See [distribution.md](distribution.md) §5.
+Starting in the workspace still works too: `cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product`.
+
+> [!note] Today
+> Checked in print mode (`claude -p`). The check in an interactive session, and after `/clear`, is TASK-5.
 
 ## 5. Take an idea to a merged PR
 
@@ -127,10 +137,10 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 
 | Step | Today | Planned |
 |---|---|---|
-| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor` | macOS and Windows (TASK-41); adapter step for Claude Code (TASK-8) |
+| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace | |
 | Register a repo | `factory register`, any footprint | `/factory-register` (asks about team and footprint) |
-| Start a session | In the workspace, with `--add-dir` | From any folder, with a session hook (TASK-8) |
+| Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory`, `/factory-promote` |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

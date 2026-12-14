@@ -4,7 +4,7 @@ title: Write the user guide
 status: In Progress
 assignee: []
 created_date: '2026-12-12T02:28:53Z'
-updated_date: '2026-12-14T00:33:10Z'
+updated_date: '2026-12-14T00:43:15Z'
 labels:
   - docs
 dependencies: []
@@ -34,4 +34,6 @@ docs/user-guide.md: how a person uses the factory, task by task: install the too
 2026-12-11: workspace section rewritten for factory init (TASK-19).
 
 2026-12-13: register section rewritten for factory register (TASK-20).
+
+2026-12-13: install and session-start sections rewritten for factory adapter claude-code (TASK-8). Waits on nothing else listed in AC #4; keep it In Progress only while flows (/factory, /factory-promote) are planned.
 <!-- SECTION:NOTES:END -->

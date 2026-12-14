@@ -1,0 +1,213 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Factory.Cli.Commands;
+
+/// <summary>
+/// `factory adapter claude-code [--remove]`: the Claude Code adapter step
+/// (distribution.md §2, §5; decision-5). Once per machine, after `factory install`,
+/// it writes the user's Claude Code settings:
+///
+/// - each skills repo in the release that is a Claude Code plugin marketplace,
+///   as a directory marketplace with its plugins enabled (the pinned skills);
+/// - a SessionStart hook and a PreToolUse guard that run `factory hook`;
+/// - permissions.additionalDirectories with each workspace in the machine list.
+///
+/// Running it again updates what it wrote, so it follows an upgrade or a new
+/// workspace. --remove takes out the hooks and plugins; it leaves the
+/// additional directories, which may predate the factory.
+/// </summary>
+public static class AdapterCommand
+{
+    const string Usage = "adapter: usage: factory adapter claude-code [--remove]";
+    const string GuardMatcher = "Write|Edit|MultiEdit|NotebookEdit";
+
+    public static int Run(string[] args, Output output)
+    {
+        if (args.Length == 0 || args[0] != "claude-code") throw new FactoryException(Usage);
+        var remove = args[1..] switch
+        {
+            [] => false,
+            ["--remove"] => true,
+            _ => throw new FactoryException(Usage),
+        };
+
+        var toolkit = Toolkit.Locate();
+        var release = Machine.ReleaseDir(toolkit.Version);
+        var settingsPath = Path.Combine(ConfigDir, "settings.json");
+        var settings = Load(settingsPath);
+
+        var plugins = Plugins(Path.Combine(release, "skills"), output, quiet: remove);
+        RemoveHooks(settings);
+        var known = Obj(settings, "extraKnownMarketplaces");
+        var enabled = Obj(settings, "enabledPlugins");
+
+        if (remove)
+        {
+            foreach (var (market, _, names) in plugins)
+            {
+                known.Remove(market);
+                foreach (var n in names) enabled.Remove($"{n}@{market}");
+            }
+            Save(settingsPath, settings);
+            output.Ok($"removed the factory hooks and skills from {settingsPath}");
+            output.Say("The workspaces stay in permissions.additionalDirectories; remove them there if you want.");
+            return 0;
+        }
+
+        var exe = Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
+        if (!File.Exists(exe)) throw new FactoryException($"adapter: toolkit {toolkit.Version} is not installed ({exe} missing); run: factory install");
+        output.Say($"Setting up Claude Code for toolkit {toolkit.Version} in {settingsPath}");
+
+        foreach (var (market, path, names) in plugins)
+        {
+            if (known[market] is JsonNode prior && prior["source"]?["path"]?.ToString() is var old && old != path)
+                output.Ok($"marketplace {market} was {old ?? "another source"}, now the pinned copy");
+            known[market] = new JsonObject { ["source"] = new JsonObject { ["source"] = "directory", ["path"] = path } };
+            foreach (var n in names) enabled[$"{n}@{market}"] = true;
+            output.Ok($"skills: {string.Join(", ", names.Select(n => $"{n}@{market}"))} (pinned, {path})");
+        }
+
+        var command = $"{Quote(exe)} hook";
+        var hooks = Obj(settings, "hooks");
+        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} session-start"));
+        Arr(hooks, "PreToolUse").Add((JsonNode)Group(GuardMatcher, $"{command} guard"));
+        output.Ok("SessionStart hook: gives a session in a registered repo its workspace's instructions");
+        output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
+
+        var dirs = Arr(Obj(settings, "permissions"), "additionalDirectories");
+        var workspaces = Machine.Workspaces();
+        foreach (var ws in workspaces)
+        {
+            if (dirs.Any(d => d?.GetValueKind() == JsonValueKind.String && d.GetValue<string>() == ws)) continue;
+            dirs.Add((JsonNode)JsonValue.Create(ws));
+        }
+        if (workspaces.Count == 0)
+            output.Warn($"no workspace in {Machine.WorkspacesFile} yet: run factory init <folder>, then this command again");
+        else
+            output.Ok($"read access to {workspaces.Count} workspace(s) from {Machine.WorkspacesFile}");
+
+        Save(settingsPath, settings);
+        output.Say("");
+        output.Say("Done. New Claude Code sessions pick this up; the skills install on the first one.");
+        output.Say("Run this again after factory init adds a workspace, or after an upgrade.");
+        return 0;
+    }
+
+    /// <summary>Claude Code's user config folder: CLAUDE_CONFIG_DIR, else ~/.claude.</summary>
+    static string ConfigDir =>
+        Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } d
+            ? d
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+
+    /// <summary>
+    /// The skills repos in the release that are Claude Code plugin marketplaces:
+    /// the marketplace name (Claude Code requires it as the settings key), its
+    /// folder, and its plugins. Others are reported and skipped.
+    /// </summary>
+    static List<(string Market, string Path, string[] Plugins)> Plugins(string skills, Output output, bool quiet)
+    {
+        var found = new List<(string, string, string[])>();
+        if (!Directory.Exists(skills))
+        {
+            if (!quiet) throw new FactoryException($"adapter: no skills in {skills}; run: factory install");
+            return found;
+        }
+        foreach (var dir in Directory.EnumerateDirectories(skills).Where(d => !Path.GetFileName(d).StartsWith('.')).Order(StringComparer.Ordinal))
+        {
+            var manifest = Path.Combine(dir, ".claude-plugin", "marketplace.json");
+            if (!File.Exists(manifest))
+            {
+                if (!quiet) output.Warn($"{Path.GetFileName(dir)}: not a Claude Code plugin marketplace, skipped");
+                continue;
+            }
+            var node = JsonNode.Parse(File.ReadAllText(manifest));
+            var name = node?["name"]?.GetValue<string>();
+            var names = (node?["plugins"] as JsonArray ?? []).Select(p => p?["name"]?.GetValue<string>()).OfType<string>().ToArray();
+            if (string.IsNullOrEmpty(name) || names.Length == 0)
+                throw new FactoryException($"adapter: {manifest} names no marketplace or plugins");
+            found.Add((name, dir, names));
+        }
+        return found;
+    }
+
+    static JsonObject Group(string? matcher, string command)
+    {
+        var group = new JsonObject();
+        if (matcher is not null) group["matcher"] = matcher;
+        group["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = command });
+        return group;
+    }
+
+    /// <summary>True for a hook command this adapter wrote, from any release.</summary>
+    internal static bool IsOurs(string command) =>
+        command.Contains("factory", StringComparison.Ordinal) &&
+        (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
+
+    /// <summary>Takes out every hook this adapter wrote; groups left empty go too.</summary>
+    static void RemoveHooks(JsonObject settings)
+    {
+        if (settings["hooks"] is not JsonObject hooks) return;
+        foreach (var evt in new[] { "SessionStart", "PreToolUse" })
+        {
+            if (hooks[evt] is not JsonArray groups) continue;
+            for (var i = groups.Count - 1; i >= 0; i--)
+            {
+                if (groups[i]?["hooks"] is not JsonArray list) continue;
+                for (var j = list.Count - 1; j >= 0; j--)
+                    if (list[j]?["command"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && IsOurs(v.GetValue<string>()))
+                        list.RemoveAt(j);
+                if (list.Count == 0) groups.RemoveAt(i);
+            }
+            if (groups.Count == 0) hooks.Remove(evt);
+        }
+        if (hooks.Count == 0) settings.Remove("hooks");
+    }
+
+    static JsonObject Obj(JsonObject parent, string key)
+    {
+        if (parent[key] is JsonObject o) return o;
+        if (parent[key] is not null) throw new FactoryException($"adapter: settings key {key} is not an object; fix it by hand");
+        return (JsonObject)(parent[key] = new JsonObject());
+    }
+
+    static JsonArray Arr(JsonObject parent, string key)
+    {
+        if (parent[key] is JsonArray a) return a;
+        if (parent[key] is not null) throw new FactoryException($"adapter: settings key {key} is not a list; fix it by hand");
+        return (JsonArray)(parent[key] = new JsonArray());
+    }
+
+    static string Quote(string path) => path.Contains(' ') || path.Contains('"') ? "\"" + path.Replace("\"", "\\\"") + "\"" : path;
+
+    static JsonObject Load(string path)
+    {
+        if (!File.Exists(path)) return [];
+        try
+        {
+            return JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+            }) as JsonObject ?? throw new FactoryException($"adapter: {path} is not a JSON object");
+        }
+        catch (JsonException e)
+        {
+            throw new FactoryException($"adapter: cannot read {path}: {e.Message}");
+        }
+    }
+
+    /// <summary>Writes the settings, keeping the previous file as settings.json.factory-backup.</summary>
+    static void Save(string path, JsonObject settings)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (File.Exists(path)) File.Copy(path, path + ".factory-backup", overwrite: true);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            settings.WriteTo(writer);
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, Encoding.UTF8.GetString(stream.ToArray()) + "\n", Output.Utf8);
+        File.Move(tmp, path, overwrite: true);
+    }
+}

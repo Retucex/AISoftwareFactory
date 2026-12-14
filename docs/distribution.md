@@ -63,6 +63,7 @@ The binaries are built from the commit just before the release commit. The relea
   sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
   eval "$(~/.local/share/factory/<version>/bin/factory env)"
   factory doctor
+  factory adapter claude-code    # the adapter step, per AI tool (§5)
   ```
 
   The bootstrap runs on Linux x64 and arm64 (glibc only, §1.1). macOS and Windows (a PowerShell bootstrap) are TASK-41. The `bootstrap` workflow checks a fresh machine with only node, npm and git on both CPUs.
@@ -122,11 +123,14 @@ Upgrading means bumping the toolkit version in a workspace's `factory.yml`. `doc
 
 Skills read their config through a pointer in the agent's context, never through files in the product repo. Each adapter says how its AI tool gets that pointer.
 
-**Claude Code** ([decision-5](../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md), research in [session-start-folder.md](../knowledge/research/session-start-folder.md)): sessions start wherever the person works. The adapter (TASK-8) installs, once per machine and at user level:
+**Claude Code** ([decision-5](../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md), research in [session-start-folder.md](../knowledge/research/session-start-folder.md)): sessions start wherever the person works. `factory adapter claude-code` ([adapters/claude-code](../adapters/claude-code/README.md)) writes, once per machine and at user level:
 
+- the pinned skills: each skills repo in the release that is a Claude Code plugin marketplace, as a `directory` marketplace with its plugins enabled;
 - a `SessionStart` hook that matches the repo's `origin` URL against the `resource:` key of each workspace's `knowledge/repos/` docs, and prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the rule that no factory files go in the repo;
 - `permissions.additionalDirectories` with each workspace, so the session can read it;
-- a `PreToolUse` guard on `Write|Edit` that refuses factory paths in repos registered at `none`.
+- a `PreToolUse` guard on `Write|Edit` that refuses new factory files in repos registered at `none` (files the team already tracks stay editable).
+
+Both hooks are `factory hook <name>`, run from the release, and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks and skills out.
 
 The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, written by `factory init` (TASK-19). The first entry is the **default workspace**: the place `factory register` suggests, never where work lands automatically. In a repo nobody has registered, the hook and the guard do nothing. Starting in the workspace with `--add-dir` keeps working.
 
@@ -137,7 +141,7 @@ The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME
 
 Two ways in, split by kind of work, the same with every AI tool:
 
-- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
+- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `adapter` (an AI tool's setup), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
 - **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person, then call `factory` for the actual change.
 
 **`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For upstream flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.
