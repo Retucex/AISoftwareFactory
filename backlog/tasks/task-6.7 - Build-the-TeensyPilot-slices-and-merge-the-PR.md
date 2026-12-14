@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T19:35:36Z'
+updated_date: '2026-12-14T19:40:51Z'
 labels:
   - build
   - ready-for-human
@@ -66,4 +66,6 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 2026-12-14: PF-4 done (TeensyPilot 3074c0f, local): AxisPid in flight_core, host differential 0 mismatches over 5M loops. PF-3 and PF-4 still want a bench run on the board. Next: PF-5 (heading hold).
 
 2026-12-14: PF-5 to PF-12 built (TeensyPilot 4060aa6..0e2845a, local, 12 commits ahead of master); change 12/12, no factory files on the branch. Findings in the research doc §9 (TASK-49 to 52). PR body drafted; waiting on the owner's go-ahead to push 2.0 and open the PR.
+
+2026-12-14: 2.0 pushed; PR https://github.com/Retucex/TeensyPilot/pull/1 open. Merge needs the owner's go-ahead; then openspec archive pilot2-flight-core --store teensypilot.
 <!-- SECTION:NOTES:END -->
