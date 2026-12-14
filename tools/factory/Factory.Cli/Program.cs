@@ -22,6 +22,7 @@ public static class Program
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "links" => LinksCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "view" => ViewCommand.Run(rest, Directory.GetCurrentDirectory()),
                 "tasks-md" => TasksMdCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "register" => RegisterCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),

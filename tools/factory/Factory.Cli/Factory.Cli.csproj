@@ -16,6 +16,13 @@
     <PublishDir>$(MSBuildThisFileDirectory)../.build/</PublishDir>
   </PropertyGroup>
 
+  <!-- The work view TUI (factory view, decision-11). Pinned exactly: an upgrade must pass the trim-clean publish.
+       Onigwrap's native library is not needed by the views used, so the output stays one file. -->
+  <ItemGroup>
+    <PackageReference Include="Terminal.Gui" Version="[2.6.0]" />
+    <PackageReference Include="Onigwrap" Version="1.0.11" ExcludeAssets="native;runtime" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Factory.Tests" />
   </ItemGroup>

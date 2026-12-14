@@ -22,6 +22,7 @@
 #                                       rewrite a change's tasks.md from its Backlog.md tasks
 #   factory usage [SESSION] [--rows] [--from-rows FILE]
 #                                       token usage of an agent session (docs/usage-report.md)
+#   factory view [--workspace DIR]      browse items and their links in the terminal (read-only)
 #   factory env                         print shell lines that put the tools on PATH
 #   factory version                     print the toolkit version
 set -u
@@ -44,7 +45,7 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
 # local `dotnet publish` in a checkout, or the copy install made in a release.
 
-ported=" adapter hook index links next register tasks-md usage version --version "
+ported=" adapter hook index links next register tasks-md usage version view --version "
 case $ported in
   *" ${1:-help} "*)
     here=$(dirname "$self")

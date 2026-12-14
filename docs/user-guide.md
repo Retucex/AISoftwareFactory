@@ -145,7 +145,7 @@ factory links teensypilot        # the repo's tasks, changes and specs
 
 If a name matches more than one item, prefix it with its kind (`spec:motor`) or pass `--repo <name>` (`--repo .` for the workspace's own store). It only reads, and reads Backlog.md and OpenSpec only through their JSON commands. Links it cannot draw yet (decisions, groma maps, the specs of an archived change) are TASK-59.
 
-`--json` prints a versioned shape, for agents and the work view (TASK-60):
+`--json` prints a versioned shape, for agents and scripts:
 
 ```json
 {
@@ -166,6 +166,25 @@ If a name matches more than one item, prefix it with its kind (`spec:motor`) or 
 
 A new field may be added without changing `schemaVersion`; a renamed or removed one changes it.
 
+### The work view
+
+`factory view` browses the same links in the terminal, read-only: the workspace's items on the left, the selected one and its links on the right. It reads through the same join as `factory links`, so it shows what `factory links` would. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+
+| Key | Does |
+|---|---|
+| `↑` `↓`, `PgUp` `PgDn` | Move in the focused list |
+| `Enter` | On an item: move to its links. On a link: select that item, switching kind and clearing the filter if they hide it |
+| `Backspace` | Back to the item before the last jump |
+| `Tab` | Move between the filter, the list and the links |
+| `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all |
+| `/` | Edit the filter; `Enter` keeps it and returns to the list, `Esc` clears it (a second `Esc` returns) |
+| `r` | Read the workspace again |
+| `q` | Quit |
+
+The filter matches words in an item's ID or title, plus `status:` and `label:` terms. Status ignores spaces and case (`status:todo` matches "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
+
+Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed. To change an item, use its tool: the detail pane shows the command that opens it (`open:`). Updates from the view are TASK-61.
+
 ## What works today
 
 | Step | Today | Planned |
@@ -175,6 +194,6 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
-| See how items link | `factory links` (tasks, decisions, changes, specs, docs) | Decision, groma and archived-change links (TASK-59); the work view TUI (TASK-60, 61) |
+| See how items link | `factory links` (tasks, decisions, changes, specs, docs), `factory view` (read-only TUI) | Decision, groma and archived-change links (TASK-59); updates from the view (TASK-61) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

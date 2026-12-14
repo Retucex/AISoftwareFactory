@@ -1,0 +1,155 @@
+using Factory.Cli.Tui;
+using Factory.Cli.Work;
+
+namespace Factory.Tests;
+
+// The state behind `factory view`: filtering, selection, jumps along links and back.
+public class ViewModelTests
+{
+    static WorkTask T(string id, string status = "To Do", string[]? labels = null, string[]? deps = null, string[]? refs = null) =>
+        new(id, $"Task {id}", status, labels ?? [], null, deps ?? [], refs ?? []);
+
+    static WorkGraph Graph() => new()
+    {
+        Tasks =
+        [
+            T("T-1", "Done", ["cli"]),
+            T("T-2", "In Progress", ["cli", "docs"], deps: ["T-1", "T-9"], refs: ["https://example.com/4"]),
+            T("T-3", labels: ["add-imu"]),
+        ],
+        Decisions = [new("decision-1", "Use the BNO055", "accepted")],
+        Changes = [new("add-imu", "in-progress", false, null)],
+        Specs = [new("imu", null)],
+        Docs = [new("research/imu", "research", "IMU choice", "draft", ["T-3"], "", [])],
+        DeltaSpecs = _ => ["imu"],
+    };
+
+    static List<string> Ids(ViewModel m) => m.Rows.Select(r => r.Id).ToList();
+
+    [Fact]
+    public void Starts_on_tasks_with_the_first_selected()
+    {
+        var m = new ViewModel(Graph());
+        Assert.Equal(["T-1", "T-2", "T-3"], Ids(m));
+        Assert.Equal("T-1", m.Selected!.Id);
+    }
+
+    [Theory]
+    [InlineData("status:todo", new[] { "T-3" })]
+    [InlineData("status:progress", new[] { "T-2" })]
+    [InlineData("-status:done", new[] { "T-2", "T-3" })]
+    [InlineData("label:cli", new[] { "T-1", "T-2" })]
+    [InlineData("label:cli -label:docs", new[] { "T-1" })]
+    [InlineData("status:done status:todo", new[] { "T-1", "T-3" })]
+    [InlineData("task t-2", new[] { "T-2" })]
+    [InlineData("nothing", new string[0])]
+    public void Filters_tasks_by_status_label_and_words(string filter, string[] ids)
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter(filter);
+        Assert.Equal(ids, Ids(m));
+    }
+
+    [Fact]
+    public void Switching_kind_lists_that_kind_and_null_lists_all()
+    {
+        var m = new ViewModel(Graph());
+        m.SetKind(ItemKind.Decision);
+        Assert.Equal(["decision-1"], Ids(m));
+        m.SetKind(null);
+        Assert.Equal(7, m.Rows.Count);
+    }
+
+    [Fact]
+    public void A_filter_keeps_the_selection_when_it_still_shows()
+    {
+        var m = new ViewModel(Graph());
+        m.Select(1);
+        m.SetFilter("label:cli");
+        Assert.Equal("T-2", m.Selected!.Id);
+        m.SetFilter("status:todo");
+        Assert.Equal("T-3", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void Jumping_switches_kind_clears_a_hiding_filter_and_back_restores()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("label:add-imu");
+        var change = m.Links.Single(l => l.Relation == "change").Item;
+        Assert.Null(m.Jump(change));
+        Assert.Equal(ItemKind.Change, m.Kind);
+        Assert.Equal("add-imu", m.Selected!.Id);
+
+        var spec = m.Links.Single(l => l.Relation == "spec").Item;
+        Assert.Null(m.Jump(spec));
+        Assert.Equal((ItemKind.Spec, "imu"), (m.Selected!.Kind, m.Selected.Id));
+
+        Assert.True(m.Back());
+        Assert.Equal("add-imu", m.Selected!.Id);
+        Assert.True(m.Back());
+        Assert.Equal((ItemKind.Task, "label:add-imu", "T-3"), (m.Kind!.Value, m.Filter, m.Selected!.Id));
+        Assert.False(m.Back());
+    }
+
+    [Fact]
+    public void A_jump_within_the_kind_clears_the_filter_only_when_it_hides_the_target()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("label:cli");
+        m.Select(1);
+        Assert.Null(m.Jump(m.Links.First(l => l.Item.Id == "T-1").Item));
+        Assert.Equal("label:cli", m.Filter);
+        m.SetFilter("T-2");
+        Assert.Null(m.Jump(m.Links.First(l => l.Item.Id == "T-1").Item));
+        Assert.Equal("", m.Filter);
+        Assert.Equal("T-1", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void References_and_items_off_the_board_cannot_be_followed()
+    {
+        var m = new ViewModel(Graph());
+        m.Select(1);
+        Assert.Contains("is a reference", m.Jump(m.Links.Single(l => l.Relation == "reference").Item));
+        Assert.Contains("not in this workspace", m.Jump(m.Links.Single(l => l.Item.Id == "T-9").Item));
+        Assert.Equal("T-2", m.Selected!.Id);
+        Assert.False(m.CanGoBack);
+    }
+
+    [Fact]
+    public void Reload_keeps_kind_filter_and_selection()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("label:cli");
+        m.Select(1);
+        m.Reload(Graph());
+        Assert.Equal(("label:cli", "T-2"), (m.Filter, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void Heading_and_row_text_show_status_labels_and_open_command()
+    {
+        var m = new ViewModel(Graph());
+        m.Select(1);
+        Assert.Equal(["task T-2  [In Progress]", "Task T-2", "labels: cli, docs", "open: backlog task view T-2"], m.Heading());
+        Assert.Equal("T-2  [In Progress] Task T-2", m.RowText(m.Rows[1], m.IdWidth()));
+        Assert.Equal("depends on  task T-1: Task T-1 [Done]", ViewModel.LinkText(m.Links.First(l => l.Item.Id == "T-1")));
+        m.SetFilter("nothing");
+        Assert.Equal(["Nothing matches."], m.Heading());
+    }
+}
+
+// `factory view` end to end: only what runs without a terminal.
+public class ViewCommandTests
+{
+    [Fact]
+    public void Refuses_to_start_without_a_terminal()
+    {
+        using var f = new FactoryRun();
+        var r = f.Run("view");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("needs an interactive terminal", r.Stderr);
+        Assert.Equal("", r.Stdout);
+    }
+}

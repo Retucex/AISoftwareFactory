@@ -1,10 +1,10 @@
 ---
 id: TASK-60
 title: 'Work view TUI, read-only: items and their links'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-14T20:25:04Z'
-updated_date: '2026-12-14T20:32:53Z'
+updated_date: '2026-12-14T21:25:42Z'
 labels:
   - build
   - cli
@@ -26,15 +26,17 @@ First cut of the decision-11 TUI on Terminal.Gui, a front end over factory links
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Lists tasks (filterable by status and label), decisions, changes and specs of the current workspace
-- [ ] #2 Detail pane shows the selected item's neighbours from factory links; Enter on one jumps to it
-- [ ] #3 Reads only through factory links and the tools' JSON commands
+- [x] #1 Lists tasks (filterable by status and label), decisions, changes and specs of the current workspace
+- [x] #2 Detail pane shows the selected item's neighbours from factory links; Enter on one jumps to it
+- [x] #3 Reads only through factory links and the tools' JSON commands
 - [ ] #4 Owner has used it on this toolkit's board and on personal-factory; findings filed as tasks
-- [ ] #5 docs/user-guide.md updated
+- [x] #5 docs/user-guide.md updated
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 From the TASK-57 spike (research §6): pin Terminal.Gui [2.6.0] in Factory.Cli.csproj; the TUI is a ported command in the factory binary (e.g. factory view), its code in its own folder. TextView is obsolete in 2.6.0 (an error under TreatWarningsAsErrors): use Label or other views. Exclude Onigwrap's native assets to keep one file. Without a real terminal size (under script) it hangs on the alternate screen: refuse to start when stdout is not a terminal. Put global keys on app.Keyboard.KeyDown; a focused ListView takes keys first. Use WorkGraph in-process (tools/factory/Factory.Cli/Work/) rather than spawning factory links.
+
+Built 2026-12-14: `factory view` (Commands/ViewCommand.cs), Terminal.Gui code in Factory.Cli/Tui/ (ViewApp.cs draws; ViewModel.cs holds filter, selection, jumps and back, unit-tested in ViewModelTests.cs). Reads through WorkLoader/WorkGraph in-process, the join behind factory links. Terminal.Gui pinned [2.6.0], Onigwrap native assets excluded; AOT publish clean, binary 10.4 MB (was 3.9). Refuses without a sized interactive terminal. Docs lists docs too (key 5). Checked in tmux on this board: filter, kinds, follow, back, reload, quit. Left for the owner: AC #4, use it here and on personal-factory and file findings. Not done: wrapping long rows (lists truncate), horizontal scroll, only linux-x64 built.
 <!-- SECTION:NOTES:END -->
