@@ -1,7 +1,7 @@
 ---
 type: research
 title: Brownfield slice on TeensyPilot
-description: What broke taking TeensyPilot at footprint none from install to three built slices (TASK-6.1 to 6.7).
+description: What broke taking TeensyPilot at footprint none from install to all twelve built slices (TASK-6.1 to 6.7).
 status: draft
 stage: test
 tags: [brownfield, footprint, workspace, openspec, backlog-md, groma, skills]
@@ -80,6 +80,19 @@ The session was started in the workspace with `--add-dir` for TeensyPilot. The w
 
 What worked here: implement → tdd → code-review ran unchanged against the Backlog.md tracker doc. Red-green characterisation tests on a brownfield seam, and the parallel Standards and Spec reviewers, both earned their keep. The agent skipped tdd and review for a commit-only task, with a stated reason.
 
+### 9. Finishing the slices on the fixed toolkit (6.7, 2026-12-14)
+
+After the fix batch, PF-4 to PF-12 were built in one session started in the toolkit repo, with the workspace and TeensyPilot as sibling folders. Nine slices closed, `tasks.md` regenerated after each, and the change reached 12/12 in OpenSpec. TeensyPilot tracks no factory files.
+
+- **Old workspaces do not get template fixes.** personal-factory predates the fixes to the workspace `CLAUDE.md` (rules 3, 8, 10, closing, domain-modeling) and to the tracker, domain and triage docs, and had no `standards.md`. Each was re-rendered by hand with a placeholder-filling script. Nothing shows a workspace that it is behind (TASK-50).
+- **The tracker doc ignores the workspace's task prefix.** `init` sets one (`pf`), but `register` writes `TASK-<n>` into the tracker doc (TASK-49).
+- **The fixes are not released.** `next` and `tasks-md` exist only in this checkout; the workspace's `CLAUDE.md` had to point at it (TASK-52).
+- **`tasks-md` replaced hand-written structure.** The first run dropped `tasks.md`'s section headings and its post-merge steps (the PR, `openspec archive`). The archive step moved to TASK-6.7's notes; nothing in the workflow says where post-merge steps live.
+- **A workspace ID reached product code.** A comment cited `PF-10`. A self-check caught it before the commit; rule 5 covers only PR descriptions (TASK-51).
+- **A spec number that the input cannot produce.** The setpoint scenario says 0.4°, but the stick is read in whole µs (0.09° a step). The test uses 0.36° and 0.45°, noted on PF-9. A `> [!question] Guess` on the number at shaping would have flagged it (TASK-23's rule, written after this spec).
+
+What worked: the workspace's `factory next`, the frontier, claim, close and `tasks-md` loop ran nine times without a hand edit to the board. Red-then-green held for every fix slice. For refactor slices with no hardware, a host comparison of old and new code plus a look at the compiled float operations gave a check the owner accepted ("no need to check against hardware").
+
 ### What worked
 
 - `factory install`, `doctor` and `index` ran first time.
@@ -113,6 +126,10 @@ Cheap fixes that need no decision: a `domain.md` template for `none`, a workspac
 | `factory register`, `domain.md` and standards templates, `targets/` naming (4, 5, 8) | TASK-20 |
 | `docs/` and `templates/` in the release (6) | TASK-21 |
 | groma scanners (7) | TASK-22 |
+| Tracker doc task prefix (9) | TASK-49 |
+| Refresh old workspaces from templates (9) | TASK-50 |
+| No workspace IDs in product code (9) | TASK-51 |
+| Release the fixes (9) | TASK-52 |
 | Guess callouts, task-against-spec check, deferred review findings, grilling write-up (4, 8) | TASK-23 |
 
 Not tasked: the per-command `factory env` prefix (the TASK-8 adapter can set the env), decision labels by title prefix (left as is until it hurts), and the product's own toolchain (outside the factory).
