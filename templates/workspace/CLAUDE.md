@@ -13,6 +13,7 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 7. **Mark guesses** with a `> [!question] Guess` callout, in shaped output too (idea docs, proposals, specs, task text): a claim not checked against code, docs or a measurement stays marked until it is checked.
 8. **Nothing lasting lives only in chat.** Grilling's result goes in the idea doc; a review finding deferred to another task goes on that task. See the toolkit's `workflow.md` §2.
 9. **Ask before irreversible or outward-facing actions** (pushing, opening or merging PRs, deleting files). Changes to this workspace's own board and docs are neither.
+10. **Index first, then bodies.** To find what the workspace knows, read `knowledge/index.md` (one line per doc, from its frontmatter), then open only the docs whose description bears on the question. For any other doc, read its frontmatter or headings before the whole file.
 
 ## Toolkit
 
