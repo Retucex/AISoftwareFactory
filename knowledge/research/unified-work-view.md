@@ -2,11 +2,11 @@
 type: research
 title: A unified view over Backlog.md, OpenSpec, groma and trackers
 description: Should the factory build one TUI or local page over tasks, decisions, specs, maps and issues? Options, links, updates.
-status: draft
+status: stable
 stage: research
 tags: [backlog-md, openspec, groma, bridges, views, factory-cli]
 repos: []
-tasks: [TASK-55]
+tasks: [TASK-55, TASK-56, TASK-57, TASK-58, TASK-59, TASK-60, TASK-61]
 stale_after: 2027-03-14
 sources:
   - title: backlog 1.57.4 CLI help (task, task edit, decision, doc, browser, mcp) and `task list --json`, run 2026-12-14
@@ -68,22 +68,24 @@ The Backlog.md browser has no plugin or custom-view mechanism. Its server expose
 | Idea to change | idea's `change:` key | **Yes** (the TeensyPilot idea has `change: pilot2-flight-core`) |
 | Repo to its stores and map | `repos/` doc: `footprint`, `store`, and the `targets/<repo>/` layout | **Yes** at `none` and `full`; **no** at `specs`, because the workspace does not know where the repo is checked out (TASK-10) |
 | Active change to the specs it touches | change deltas | **Yes**, `openspec show <change> --json --deltas-only` |
-| Archived change to the specs it changed | `openspec/changes/archive/<date>-<name>/` | **No** through the CLI: `show` does not find archived changes (checked on the TeensyPilot store). Only `list --all --json` names them |
+| Archived change to the specs it changed | `openspec/changes/archive/<date>-<name>/` | **No** through the CLI: `show` does not find archived changes (checked on the TeensyPilot store). Only `list --all --json` names them. **Workaround:** read the archive folder's `specs/` names, read-only |
 | Spec back to the changes that shaped it | nowhere | **No** |
 | Task to tracker issue | issue URL in task `references` (conventions §2.6) | **Partly.** The URL can be matched by host (`github.com/<o>/<r>/issues/<n>`, `dev.azure.com/.../_workitems/edit/<n>`), but no bridge exists yet, so nothing reads the issue's live state, and no task carries one yet |
-| Decision to tasks or changes | only in the decision's body text | **No.** `decision list --json` has id, title, status, date and `supersededBy`, with no references or labels |
-| groma element to task, change or spec | nowhere | **No.** groma has OKF tags on elements (`edit --add-tags`) but no JSON output, and the TeensyPilot map holds only `project.md` |
+| Decision to tasks or changes | only in the decision's body text | **No** as data: `decision list --json` has id, title, status, date and `supersededBy`, with no references or labels. **Workaround:** `decision view <id> --json` returns the whole body as `content`, so a fixed `## Related` section can be parsed from it |
+| groma element to task, change or spec | nowhere | **No.** groma has OKF tags on elements (`edit --add-tags`) but no JSON output, and the TeensyPilot map holds only `project.md`. **Workaround:** keep the link on our side: the task names the element in `references`, and `groma view <id> --plain` confirms it exists |
 | Task across workspaces | different task prefixes (`TASK-`, `PF-`) | **No** link, but IDs never collide, so a future link is unambiguous |
 
-So the task/change/repo/doc core is fully joinable now; decisions, groma and trackers are not.
+So the task/change/repo/doc core is fully joinable now. Decisions, groma and archived changes are not, but each has a workaround that needs nothing from upstream. Trackers wait for a bridge.
 
-What is missing, smallest fix first:
+What is missing, and how to close it without waiting on upstream:
 
-1. **Decisions:** a convention that a decision names its tasks and change in a fixed `## Related` section, which a reader can parse from `backlog decision view`, or an upstream request for `references` or labels on decisions.
-2. **groma:** a convention to tag an element with the change name (`groma edit <id> --add-tags <change>`), plus an upstream request for `view --json`. Until then groma can only be linked by opening `groma web` beside the view.
-3. **Archived changes:** read their spec deltas from `list --all` plus the archive folder, which breaks the "commands only" rule, or ask OpenSpec for `show --archived`.
+1. **Decisions:** a convention that a decision names its tasks and change in a fixed `## Related` section. `backlog decision view <id> --json` returns the body as `content` (checked on decision-1), so the section is read through the tool's own command. Nothing else is needed.
+2. **groma:** the link lives on our side. A task names a groma element in `references` (form to be fixed in conventions, for example `groma:<element-id>`), and the reader checks the element with `groma view <id> --plain`. groma never needs to know about tasks.
+3. **Archived changes:** read the names under `openspec/changes/archive/<date>-<name>/specs/`. This bends the "commands only" rule for reads only, the same exception `factory next` already makes; every write still goes through the tools. The other way, saving `openspec show <change> --json --deltas-only` somewhere we own before archiving, keeps to the rule but adds a frontmatter key and a release step, so it is not chosen.
 4. **Trackers:** the first bridge (none exists yet), with a read contract: given a URL, return title, state and labels as JSON.
 5. **Footprint `specs`:** depends on TASK-10 (a path per machine for referenced stores).
+
+Upstream requests (`references` on Backlog.md decisions, `groma view --json`, `openspec show` for archived changes) would remove workarounds 1 to 3 and are worth filing, but nothing waits on them.
 
 ### 4. Updates: what each tool's commands support
 
@@ -111,12 +113,17 @@ What is missing, smallest fix first:
 
 Today the factory has one adopter, one personal workspace (`personal-factory`, one registered repo) and the toolkit's own board. Backlog.md's browser already serves everything this toolkit tracks; the TeensyPilot workspace adds one change, four specs and an empty groma map. The view pays off once a workspace has several repos, a team tracker and live maps, which is the "whole team" level of the adoption path (conventions §2.4). Nothing in the backlog targets that level yet.
 
+The owner still wants the view early (2026-12-14): building it sooner means it gets tested on real work sooner, starting with this toolkit's own board and `personal-factory`.
+
 ## Recommendation
 
-**Extend, small; do not build a TUI or a web page yet.**
+**Build a TUI (option A) on Terminal.Gui, over a read-only join (option E).** The owner chose the TUI over a local web page on 2026-12-14: it fits the terminal-first workflow, needs no server and so carries none of option B's security hazard, and Terminal.Gui is C#, the factory CLI's language (decision-6). Terminal.Gui v2's project file sets `IsAotCompatible` and `IsTrimmable` and its repo ships a native AOT example, but v2 is still in beta (`v2.0.0-beta.1` in the local checkout). So the order is:
 
-1. **Build option E now**, as one slice: `factory links <id>` (a task ID, change name, spec id or knowledge doc), text by default and `--json`, printing the item and its neighbours from §3, each with the owning tool's command to open or update it. It reuses `LinkCheck`'s loaders and keeps to the rule that every read goes through `backlog` and `openspec` JSON. Agents get the join at once, and any later TUI or page is a front end over `--json`, not a second join.
-2. **Close the cheap link gaps** in conventions: a `## Related` section for decisions, and change-name tags on groma elements. File upstream requests for `references` on Backlog.md decisions, `groma view --json` and `openspec show` for archived changes.
-3. **Keep the views people already have**: `backlog browser` for editing tasks, `openspec view` for specs, `groma web` for maps, `boards/work.base` for a read-only Obsidian table. Note in conventions §5 that Bases must not be used to edit task properties.
-4. **Drop options A, B and C for now.** Revisit B (a local page over `factory links --json`, bound to `127.0.0.1` with a per-run token) when the first bridge exists and a team workspace wants it. C stays off the table unless Backlog.md gains a plugin API.
-5. **Do not offer tracker writes** until a bridge contract v2 is decided. That is a decision task of its own, alongside the first bridge.
+1. **`factory links <id>`** (TASK-56, option E): a task ID, change name, spec id or knowledge doc, text by default and `--json`, printing the item and its neighbours from §3. It reuses `LinkCheck`'s loaders, and every read goes through `backlog` and `openspec` JSON. Agents get the join at once, and the TUI is a front end over the same model, not a second join.
+2. **Close the link gaps** (TASK-59) with the workarounds in §3: the decision `## Related` section, groma element IDs in task `references`, and the read-only archive exception, each written into conventions first and then read by `factory links`.
+3. **Spike Terminal.Gui under native AOT** (TASK-57), in parallel with 1: does it publish trim-clean with the factory's settings, how much does it add to the binary, and does the TUI go into the `factory` binary or a second one.
+4. **The TUI itself, read-only first** (TASK-60): a list of tasks, changes and decisions, and a detail pane showing an item's links from the join. Then **updates** (TASK-61), from the "Offer in the view?" column of §4, each one run through the owning tool's command.
+5. **Keep the views people already have:** `backlog browser` for editing task text, `openspec view`, `groma web`, and `boards/work.base` as a read-only Obsidian table. Note in conventions §5 that Bases must not be used to edit task properties.
+6. **Drop B and C.** C stays off the table unless Backlog.md gains a plugin API.
+7. **No tracker writes** until a bridge contract v2 is decided, alongside the first bridge.
+8. **File the upstream requests** (TASK-58) when convenient; nothing above waits on them.
