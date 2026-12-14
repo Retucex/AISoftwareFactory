@@ -4,7 +4,7 @@ title: Build the TeensyPilot slices and merge the PR
 status: In Progress
 assignee: []
 created_date: '2026-12-11T16:03:09Z'
-updated_date: '2026-12-14T03:30:45Z'
+updated_date: '2026-12-14T19:23:32Z'
 labels:
   - build
   - ready-for-human
@@ -60,4 +60,8 @@ Build the slices from the frontier on a branch of TeensyPilot, review them, open
 2026-12-13: the workspace template now says closing a done, checked task is part of the task (rules 4 and 9, 6b8d320; benchmarks.md §4.5). Copy that into personal-factory's CLAUDE.md too.
 
 2026-12-13: workspace template rule 10 (index first, then bodies; a48c6cc) is new too; copy it into personal-factory's CLAUDE.md with the closing rule.
+
+2026-12-14: personal-factory prep done (82b8c38): CLAUDE.md re-rendered from the workspace template (rules 1-10), teensypilot agent docs re-rendered (tracker, triage, domain, new standards.md), tasks.md now from factory tasks-md (drops the old section headings and the follow-up list). Installed releases 0.1.0/0.1.1 lack next and tasks-md: the workspace CLAUDE.md points at this checkout's dispatcher until the next release. After the merge: openspec archive pilot2-flight-core --store teensypilot. Next: PF-4.
+
+2026-12-14: PF-4 done (TeensyPilot 3074c0f, local): AxisPid in flight_core, host differential 0 mismatches over 5M loops. PF-3 and PF-4 still want a bench run on the board. Next: PF-5 (heading hold).
 <!-- SECTION:NOTES:END -->
