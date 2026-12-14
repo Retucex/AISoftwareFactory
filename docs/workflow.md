@@ -26,7 +26,7 @@ Ideation, requirements, research, design, build, test, release, operate. A stage
 
 1. **Idea:** an OKF doc in `knowledge/ideas/`. Backlog.md drafts are never used.
 2. **Requirements:** grilling (design-tree interview) with domain-modeling, which keeps `GLOSSARY.md` and decisions up to date as terms settle. Grilling's result is written to the idea doc (its Requirements section) before the session ends: promotion reads the doc, not the transcript.
-3. **Promotion:** an accepted idea becomes an OpenSpec change. Its `proposal.md` uses to-spec's sections: problem, solution, user stories, implementation decisions, testing decisions (including the agreed testing seams), out of scope. For a new product, promotion creates the repo first. A claim that nobody checked against the code, the docs or a measurement keeps a `> [!question] Guess` callout in the idea doc, the proposal and the spec; it is checked, or kept marked, before it becomes a requirement or a task's text.
+3. **Promotion:** an accepted idea becomes an OpenSpec change. Its `proposal.md` has OpenSpec's sections, with to-spec's content folded in: **Why** (the problem), **What Changes** (the solution and implementation decisions), **Capabilities** (one entry per spec added or modified; the user stories become those specs' requirements and scenarios) and **Impact** (affected code and systems, testing decisions with the agreed testing seams, out of scope). See decision-7. For a new product, promotion creates the repo first. A claim that nobody checked against the code, the docs or a measurement keeps a `> [!question] Guess` callout in the idea doc, the proposal and the spec; it is checked, or kept marked, before it becomes a requirement or a task's text.
 4. **Slicing:** the change is split into **vertical slices** (to-tickets), each one small end-to-end Backlog.md task, linked with native dependencies and labelled with the change name. Before publishing, each task's text is read against the requirements of the spec it names: a task that contradicts its spec ("behaviour unchanged" where the spec changes behaviour) is fixed first.
 5. **Build and test:** implement builds the slices it is given, taken from the frontier (`backlog task list --ready`), with tdd at the agreed seams; code-review checks the work against the repo's standards and against the OpenSpec change. A review finding deferred to another task is written to that task (a comment, or a new task if none fits) before the reviewed task closes; nothing deferred lives only in chat.
 6. **Release:** archiving the change merges its deltas into the living specs.
@@ -86,7 +86,7 @@ Only where nothing upstream fits. Each calls the `factory` command for the actua
 - **`factory`:** the front door; names the next command to type.
 - **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and groma.
 - **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
-- **`factory-promote`:** idea to OpenSpec change (with to-spec's sections), creating the repo for a new product.
+- **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
 - **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.
 
 ## 9. What you type
