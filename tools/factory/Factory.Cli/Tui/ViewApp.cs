@@ -26,6 +26,7 @@ public sealed class ViewApp
     readonly Func<WorkGraph> load;
     readonly Func<ToolCall, (int Code, string Stdout, string Stderr)> exec;
     readonly string name;
+    readonly IReadOnlyList<string> watched;
 
     IApplication app = null!;
     Window win = null!;
@@ -43,13 +44,22 @@ public sealed class ViewApp
     WorkItem? peeked;
     // The quit confirmation, while it is open: OnKey answers it.
     Dialog? quitting;
+    // A change on disk is being read (reloading), or came in while that, an update or a dialog was under way (pending).
+    bool reloading, pending;
+    // After a reload that kept the same item, the text's scroll position to put back.
+    int? keepAt;
+    // How long the watched folders must be quiet before the view reads them again.
+    static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
     readonly StatusLine said = new();
     // How long a one-off note stays before the key legend comes back.
     static readonly TimeSpan NoteFor = TimeSpan.FromSeconds(4);
 
     /// <param name="exec">Runs one owning tool's command and returns its exit code and output.</param>
-    public ViewApp(ViewModel model, Func<WorkGraph> load, Func<ToolCall, (int Code, string Stdout, string Stderr)> exec, string name)
+    /// <param name="watched">The folders whose changes read the workspace again (<see cref="BoardWatch.Folders"/>).</param>
+    public ViewApp(ViewModel model, Func<WorkGraph> load, Func<ToolCall, (int Code, string Stdout, string Stderr)> exec, string name,
+        IReadOnlyList<string>? watched = null)
     {
+        this.watched = watched ?? [];
         this.model = model;
         this.load = load;
         this.exec = exec;
@@ -94,6 +104,7 @@ public sealed class ViewApp
         {
             if (drawing) return;
             model.Select(list.SelectedItem ?? -1);
+            keepAt = null;
             DrawDetail();
         };
         list.Accepting += (_, e) =>
@@ -111,6 +122,7 @@ public sealed class ViewApp
 
         DrawAll();
         list.SetFocus();
+        using var watch = new BoardWatch(watched, Settle, () => app.Invoke(Changed));
         app.Run(win);
     }
 
@@ -185,6 +197,7 @@ public sealed class ViewApp
                 Update();
                 return true;
             case 'r':
+                pending = false;
                 model.Reload(load());
                 Note("Reloaded.");
                 DrawAll();
@@ -258,7 +271,7 @@ public sealed class ViewApp
     }
 
     /// <summary>Shows a link's text in the text pane until Backspace or another selection.</summary>
-    void Peek(WorkItem item)
+    void Peek(WorkItem item, bool quietly = false)
     {
         var request = ++textRequest;
         peeked = item;
@@ -266,13 +279,14 @@ public sealed class ViewApp
         if (model.CachedContent(item) is { } cached) SetText(cached);
         else
         {
-            SetText("");
+            if (keepAt is null) SetText("");
             Task.Run(() =>
             {
                 var read = model.ContentOf(item);
                 app.Invoke(() => { if (request == textRequest) SetText(read); });
             });
         }
+        if (quietly) return;
         text.SetFocus();
         Note($"Showing {item.Id}; Bksp returns to {model.Selected?.Id}.");
     }
@@ -358,6 +372,8 @@ public sealed class ViewApp
             app.Invoke(() =>
             {
                 busy = false;
+                // The update's own writes are read below; a change from elsewhere meanwhile is in that read too.
+                pending = false;
                 if (!outcome.Ok)
                 {
                     Say($"{u.Name} failed.");
@@ -431,7 +447,62 @@ public sealed class ViewApp
     {
         modal = true;
         try { return show(); }
-        finally { modal = false; }
+        finally
+        {
+            modal = false;
+            if (pending) Changed();
+        }
+    }
+
+    /// <summary>
+    /// Something the view reads changed on disk (another session, an editor, a
+    /// checkout): read the workspace again off the UI thread, keeping the
+    /// selection, the link and the text's scroll where they can stay. Waits
+    /// while an update runs or a dialog is open.
+    /// </summary>
+    void Changed()
+    {
+        if (busy || modal || quitting is not null || reloading)
+        {
+            pending = true;
+            return;
+        }
+        pending = false;
+        reloading = true;
+        Task.Run(() =>
+        {
+            WorkGraph? fresh = null;
+            string? error = null;
+            try { fresh = load(); }
+            catch (FactoryException e) { error = e.Message; }
+            app.Invoke(() =>
+            {
+                reloading = false;
+                // An update started meanwhile reads the workspace itself when it ends.
+                if (busy) return;
+                if (fresh is null) Note($"Reading the change failed: {error}");
+                else Reload(fresh);
+                if (pending) Changed();
+            });
+        });
+    }
+
+    void Reload(WorkGraph fresh)
+    {
+        var before = model.Selected;
+        var (link, scroll, peek) = (links.SelectedItem, text.Viewport.Y, peeked);
+        model.Reload(fresh);
+        var same = before is not null && model.Selected is { } now && now.Kind == before.Kind && now.Repo == before.Repo
+            && string.Equals(now.Id, before.Id, StringComparison.OrdinalIgnoreCase);
+        keepAt = same ? scroll : null;
+        DrawAll();
+        if (!same) return;
+        if (link is { } l && l < model.Links.Count) links.SelectedItem = l;
+        if (peek is not null)
+        {
+            keepAt = scroll;
+            Peek(peek, quietly: true);
+        }
     }
 
     /// <summary>Shows a message the user must read until the next key press, or the key legend when it is empty.</summary>
@@ -543,7 +614,8 @@ public sealed class ViewApp
             SetText("");
             return;
         }
-        if (model.CachedContent(item) is null) SetText("");
+        // After a reload that kept the item, the old text stays until the new one is read: no blank flash.
+        if (model.CachedContent(item) is null && keepAt is null) SetText("");
         app.AddTimeout(TimeSpan.FromMilliseconds(120), () =>
         {
             if (request != textRequest) return false;
@@ -560,7 +632,9 @@ public sealed class ViewApp
     void SetText(string markdown)
     {
         text.Text = markdown;
-        text.Viewport = text.Viewport with { Y = 0 };
+        var y = Math.Clamp(keepAt ?? 0, 0, Math.Max(0, text.LineCount - text.Viewport.Height));
+        keepAt = null;
+        text.Viewport = text.Viewport with { Y = y };
     }
 
     void FitHeading()

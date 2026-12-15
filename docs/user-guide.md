@@ -187,9 +187,11 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
-| `r` | Read the workspace again |
+| `r` | Read the workspace again (the view also does this on its own, see below) |
 | `q` | Quit |
 | `Esc` | Ask before quitting: `Enter`, `Esc` or `y` quits, any other key stays |
+
+The view reads the workspace again on its own when its files change: an edit from another session, an editor or a `git checkout` shows up within a second, and the selection, link and scroll stay where they can. It uses the OS's file notifications, not polling, on `backlog/`, `knowledge/` and each store's `openspec/` and groma map; nothing else in a target repo is watched. If the OS runs out of watches, `r` still works.
 
 The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
 

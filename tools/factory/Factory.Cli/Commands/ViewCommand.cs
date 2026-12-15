@@ -33,7 +33,8 @@ public static class ViewCommand
 
         var root = Workspace.Resolve("view", workspace, cwd);
         var model = new ViewModel(WorkLoader.Load(root, "view", statuses: true), item => ItemContent.Load(root, item));
-        new ViewApp(model, () => WorkLoader.Load(root, "view", statuses: true), call => Exec(root, call), Path.GetFileName(root)).Run();
+        new ViewApp(model, () => WorkLoader.Load(root, "view", statuses: true), call => Exec(root, call), Path.GetFileName(root),
+            BoardWatch.Folders(root)).Run();
         return 0;
     }
 
