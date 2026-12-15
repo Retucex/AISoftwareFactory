@@ -189,7 +189,9 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  skip  broken (optional)", r.Stdout);
         Assert.StartsWith("npm ci --prefix", File.ReadAllLines(calls).Last());
-        Assert.EndsWith("--omit=optional", File.ReadAllLines(calls).Last());
+        // Never --omit=optional: that also drops the required tools' own optional dependencies (backlog.md's platform binary).
+        Assert.DoesNotContain("--omit", File.ReadAllLines(calls).Last());
+        Assert.False(File.Exists(Path.Combine(rel, "bin", "broken")) || new FileInfo(Path.Combine(rel, "bin", "broken")).LinkTarget is not null);
         r = Factory("install");
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  warn  broken 1.0.0 (optional): npm install failed", r.Stdout);

@@ -79,8 +79,10 @@ public static class InstallCommand
 
     /// <summary>
     /// The npm tools, from the toolkit's npm package.json and package-lock.json (tools/factory/npm),
-    /// with `npm ci`, so their dependencies are locked too. Optional tools are optionalDependencies:
-    /// --skip-optional leaves them out. Skipped when every tool is at its pin and the lock is the same.
+    /// with `npm ci`, so their dependencies are locked too. Optional tools are optionalDependencies;
+    /// --skip-optional leaves them off PATH. It cannot leave them out of `npm ci`: `--omit=optional`
+    /// also drops the required tools' own optional dependencies, such as backlog.md's platform binary.
+    /// Skipped when every tool is at its pin and the lock is the same.
     /// </summary>
     static bool InstallPackages(Toolkit toolkit, Lockfile lk, Release rel, bool skipOptional, Output output)
     {
@@ -100,7 +102,7 @@ public static class InstallCommand
         {
             Directory.CreateDirectory(dest);
             foreach (var f in new[] { "package.json", lockFile }) File.Copy(Path.Combine(src, f), Path.Combine(dest, f), overwrite: true);
-            string[] args = ["ci", "--prefix", dest, "--no-fund", "--no-audit", "--loglevel=error", .. skipOptional ? new[] { "--omit=optional" } : []];
+            string[] args = ["ci", "--prefix", dest, "--no-fund", "--no-audit", "--loglevel=error"];
             var (code, outText) = Machine.Run(Paths.Which("npm") ?? "npm", dest, args);
             if (code != 0) output.Say(string.Join('\n', outText.Split('\n').Where(l => l.Length > 0).TakeLast(3).Select(l => "        " + l)));
             ran = true;

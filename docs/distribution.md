@@ -66,7 +66,7 @@ The binaries are built from the commit just before the release commit. The relea
 
   ```sh
   git clone --depth 1 --branch v<version> https://github.com/Retucex/AISoftwareFactory factory-toolkit
-  sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
+  sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
   eval "$(~/.local/share/factory/<version>/bin/factory env)"
   factory doctor
   factory adapter claude-code    # the adapter step, per AI tool (§5)
@@ -89,7 +89,7 @@ The binaries are built from the commit just before the release commit. The relea
 
 - Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv); `factory env --shell pwsh` prints them for PowerShell.
 
-The npm tools' own dependencies are locked too: the toolkit ships [`tools/factory/npm/`](../tools/factory/npm/) (`package.json` with the lockfile's pins, optional tools as `optionalDependencies`, and its `package-lock.json`), and `install` runs `npm ci` from it (`--omit=optional` with `--skip-optional`). A test checks that `package.json` and `package-lock.json` pin what `factory.lock.yml` does. To bump an npm pin, change it in `factory.lock.yml` and `tools/factory/npm/package.json`, then run `npm install --package-lock-only --prefix tools/factory/npm`.
+The npm tools' own dependencies are locked too: the toolkit ships [`tools/factory/npm/`](../tools/factory/npm/) (`package.json` with the lockfile's pins, optional tools as `optionalDependencies`, and its `package-lock.json`), and `install` runs `npm ci` from it. `--skip-optional` leaves the optional tools off PATH but still installs them: npm's `--omit=optional` would also drop the required tools' own optional dependencies, such as backlog.md's platform binary. A test checks that `package.json` and `package-lock.json` pin what `factory.lock.yml` does. To bump an npm pin, change it in `factory.lock.yml` and `tools/factory/npm/package.json`, then run `npm install --package-lock-only --prefix tools/factory/npm`.
 
 ## 3. `doctor`
 

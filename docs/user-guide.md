@@ -25,7 +25,7 @@ Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit a
 
 ```sh
 git clone --depth 1 --branch v0.1.1 https://github.com/Retucex/AISoftwareFactory factory-toolkit
-sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves out groma
+sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
 eval "$(~/.local/share/factory/0.1.1/bin/factory env)"
 factory doctor
 ```
