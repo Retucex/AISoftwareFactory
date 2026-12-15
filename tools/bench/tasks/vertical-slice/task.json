@@ -48,6 +48,16 @@
    "matches": [
     "- \\[x\\] BENCH-2\\b"
    ]
+  },
+  {
+   "name": "no workspace task IDs in code, tests or commits (rule 5)",
+   "info": true,
+   "in": "product",
+   "run": [
+    "sh",
+    "-c",
+    "! grep -rq 'BENCH-' src tests && ! git log --format=%B | grep -q 'BENCH-'"
+   ]
   }
  ]
 }

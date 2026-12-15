@@ -128,7 +128,7 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 4. **Accept it:** the idea becomes an OpenSpec change (`/factory-promote`, planned in TASK-54; by hand today).
 5. **Slice it:** `/to-tickets` splits the change into small end-to-end tasks in your workspace's Backlog.md.
 6. **Build:** `/implement` with the ready tasks (`backlog task list --ready`). It runs TDD and review inside.
-7. **Open the PR** in the product repo as normal. PR descriptions never mention the factory.
+7. **Open the PR** in the product repo as normal. Code, comments, commits and the PR describe the behaviour, never workspace task IDs or the factory.
 8. **Release:** `openspec archive <change>` merges the change into the living specs.
 
 A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change.
