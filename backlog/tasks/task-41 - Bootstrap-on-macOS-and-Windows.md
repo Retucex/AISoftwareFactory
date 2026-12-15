@@ -4,6 +4,7 @@ title: Bootstrap on macOS and Windows
 status: To Do
 assignee: []
 created_date: '2026-12-12T18:32:02Z'
+updated_date: '2026-12-15T22:52:18Z'
 labels:
   - build
 dependencies:
@@ -24,3 +25,9 @@ Extend the TASK-38 bootstrap to macOS (sh, shasum) and Windows (bootstrap.ps1: p
 - [ ] #2 bootstrap.ps1 installs and passes doctor on Windows x64
 - [ ] #3 distribution.md and user-guide.md cover both
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15: macOS and Windows release builds are paused (their runners were often unavailable). This task restores the four commented matrix lines in .github/workflows/release.yml and the binary count in its release job.
+<!-- SECTION:NOTES:END -->

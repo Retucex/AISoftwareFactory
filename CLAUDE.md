@@ -36,7 +36,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 
 - Build: `dotnet publish tools/factory/Factory.Cli` writes `tools/factory/.build/factory`, where the dispatcher looks. In a checkout the dispatcher refuses a build older than its sources, so publish again after editing. With no build (a fresh worktree) it borrows the installed release's binary, unless that release predates the command.
 - Test: `dotnet test` from the repo root runs the xUnit unit and end-to-end tests (`tools/factory/Factory.Tests`). Set `FACTORY_BIN` to the published binary to run them against the AOT build. `FACTORY_NETWORK_TESTS=1` adds the real install (network; needs the AOT publish).
-- Release: the `release` workflow builds all six platform binaries and writes their hashes into `factory.lock.yml` (docs/distribution.md §1.2). Run it with `dry_run` first.
+- Release: the `release` workflow builds the platform binaries (Linux x64 and arm64 for now; macOS and Windows are paused until TASK-41) and writes their hashes into `factory.lock.yml` (docs/distribution.md §1.2). Run it with `dry_run` first.
 - Port a command: implement it in `Factory.Cli`, add it to `ported` in the dispatcher, and keep code trim-safe (warnings fail the publish).
 
 ### Benchmarks

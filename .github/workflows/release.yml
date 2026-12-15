@@ -29,16 +29,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     strategy:
-      fail-fast: false   # see every platform; the release job still needs all six
+      fail-fast: false   # see every platform; the release job still needs all of them
       matrix:
         include:
           # Linux builds in AlmaLinux 8 (glibc 2.28), the oldest glibc we support.
           - { rid: linux-x64, os: ubuntu-24.04, container: "almalinux:8" }
           - { rid: linux-arm64, os: ubuntu-24.04-arm, container: "almalinux:8" }
-          - { rid: osx-arm64, os: macos-15 }
-          - { rid: osx-x64, os: macos-15 }        # cross-arch on one OS works; runs under Rosetta
-          - { rid: win-x64, os: windows-2025 }
-          - { rid: win-arm64, os: windows-2025 }  # cross-arch; built, not run
+          # macOS and Windows are paused: their runners were often unavailable and the
+          # bootstrap is Linux only until TASK-41. Restore these four lines (and the
+          # count in the release job) to release them again.
+          # - { rid: osx-arm64, os: macos-15 }
+          # - { rid: osx-x64, os: macos-15 }        # cross-arch on one OS works; runs under Rosetta
+          # - { rid: win-x64, os: windows-2025 }
+          # - { rid: win-arm64, os: windows-2025 }  # cross-arch; built, not run
     defaults:
       run:
         shell: bash
@@ -84,7 +87,7 @@ jobs:
       - name: Write the lockfile
         run: |
           ls dist
-          [ "$(ls dist | wc -l)" = 6 ] || { echo "expected 6 binaries" >&2; exit 1; }
+          [ "$(ls dist | wc -l)" = 2 ] || { echo "expected 2 binaries (Linux only for now)" >&2; exit 1; }
           sh tools/factory/release/write-lock.sh "$VERSION" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION" dist
           cat factory.lock.yml

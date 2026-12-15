@@ -50,7 +50,10 @@ Supported platforms:
 A release is cut by hand with the `release` workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), given a version such as `0.2.0`:
 
 1. Each platform builds on its own runner, since native AOT does not cross-compile across operating systems. Each build runs the tests, publishes the binary and runs the tests again against it where it can run. Linux builds also check the glibc floor. The scripts are in `tools/factory/release/`.
-2. With `dry_run` off, a last job writes the version and each binary's `url` and `sha256` into `factory.lock.yml`, commits that to `main`, tags it `v<version>`, and creates the release with the six binaries and a `SHA256SUMS` file attached.
+2. With `dry_run` off, a last job writes the version and each binary's `url` and `sha256` into `factory.lock.yml`, commits that to `main`, tags it `v<version>`, and creates the release with the binaries and a `SHA256SUMS` file attached.
+
+> [!note] Linux only for now
+> Releases build Linux x64 and arm64 only. macOS and Windows builds are paused (their CI runners were often unavailable, and the bootstrap is Linux only until TASK-41); the four matrix lines are commented out in the workflow, ready to restore.
 
 The binaries are built from the commit just before the release commit. The release commit changes only the lockfile, which the binary reads at run time rather than building in, so the two match.
 
