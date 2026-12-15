@@ -25,7 +25,7 @@ public static class Registry
         ["stage"] = AllButRepo, ["priority"] = "idea question", ["tags"] = AllTypes,
         ["repos"] = "idea research question", ["resource"] = AllTypes, ["footprint"] = "repo",
         ["store"] = "repo", ["ai_disclosure"] = "repo", ["change"] = AllTypes, ["tasks"] = AllTypes,
-        ["stale_after"] = "research", ["sources"] = "research", ["answer"] = "question",
+        ["stale_after"] = "research", ["superseded_by"] = "research", ["sources"] = "research", ["answer"] = "question",
         ["team"] = AllTypes, ["domain"] = AllTypes, ["owner"] = "interface",
         ["consumers"] = "interface", ["kind"] = "interface", ["version"] = "interface",
     };

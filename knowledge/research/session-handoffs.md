@@ -2,7 +2,7 @@
 type: research
 title: Session handoffs
 description: Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone.
-status: draft
+status: stable
 stage: research
 tags: [workflow, sessions, backlog-md, handoff]
 repos: []

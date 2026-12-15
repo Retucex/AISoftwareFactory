@@ -77,7 +77,9 @@ Each kind of question has exactly one home:
 
 ## 6. Decisions
 
-Recorded with `backlog decision create` in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Only for choices that are hard to reverse, surprising without context, and the result of a real trade-off. Decisions about a shared repo are also published through its team's channel.
+Recorded with `backlog decision create` in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Only for choices that are hard to reverse, surprising without context, and the result of a real trade-off. Decisions about a shared repo are also published through its team's channel. Cite the research a decision rests on by its path; once the decision is accepted, run `factory index` and set each research note it reports as looking stable to `stable` ([conventions.md](conventions.md) §4.1).
+
+**Research that replaces research.** A new note on a topic an existing note covers makes the old one `deprecated`, with `superseded_by` naming the new note. A note found wrong with no replacement yet is `deprecated` with `superseded_by` empty, and the research to replace it goes on the board.
 
 ## 7. Pull requests
 

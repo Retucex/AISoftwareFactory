@@ -23,6 +23,7 @@ public class DocCheckTests
         { "knowledge/ideas/folded.md", Doc("type: idea", "description: >", "  folded text", "status: new"), ["key description uses a block scalar; keep frontmatter flat and on one line", "missing description"] },
         { "knowledge/ideas/Bad_Name.md", Doc("type: idea", "description: x", "status: new"), ["file name must be kebab-case"] },
         { "knowledge/ideas/misplaced.md", Doc("type: question", "description: x", "status: open"), ["a question doc belongs in knowledge/questions/"] },
+        { "knowledge/ideas/superseded.md", Doc("type: idea", "description: x", "status: dropped", "superseded_by: b.md"), ["key superseded_by is not used on type idea"] },
         { "knowledge/research/bad-date.md", Doc("type: research", "description: x", "status: draft", "stale_after: soon"), ["stale_after must be a YYYY-MM-DD date"] },
         { "knowledge/ideas/bare.md", "# No frontmatter\n", ["no frontmatter: line 1 must be ---"] },
         { "knowledge/ideas/unclosed.md", "---\ntype: idea\n", ["frontmatter is never closed with ---"] },

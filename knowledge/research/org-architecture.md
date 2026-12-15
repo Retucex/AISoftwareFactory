@@ -6,6 +6,7 @@ status: draft
 stage: design
 tags: [architecture, groma, c4, multi-team]
 repos: []
+stale_after: 2027-03-10
 ---
 
 # Organisation-wide architecture with groma.md

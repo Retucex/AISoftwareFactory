@@ -189,6 +189,18 @@ The filter matches words, in any case, in an item's ID, title or status (`done` 
 
 Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed. To change an item, use its tool: the detail pane shows the command that opens it (`open:`). Updates from the view are TASK-61.
 
+## 7. Keep research current
+
+A research note in `knowledge/research/` is `draft` until something relies on it, `stable` once it is relied on, and `deprecated` once replaced. The rules are in [conventions.md](conventions.md) §4.1. You change the status by hand; `factory index` tells you when it looks wrong, reading which decisions and tasks cite each note:
+
+```text
+  warn  research: knowledge/research/x.md: looks stable: every decision citing it is accepted (decision-3); set status: stable
+  warn  research: knowledge/research/y.md: past stale_after (2027-03-10): re-check its findings, then move the date or deprecate it
+  warn  research: knowledge/research/z.md: deprecated with no superseded_by: its replacement research is not done yet
+```
+
+These are warnings: `factory index --check` still passes. `factory next` ends with a count of them (`Research notes: 3 status warning(s)`) so they are seen at the start of a session. To mark a note replaced, set `status: deprecated` and `superseded_by: <new-note>.md`.
+
 ## What works today
 
 | Step | Today | Planned |

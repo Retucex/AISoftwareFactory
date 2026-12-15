@@ -7,6 +7,7 @@ namespace Factory.Cli.Commands;
 /// knowledge/ and architecture/, and rebuild knowledge/index.md when all pass.
 /// Then check that the board's change-name labels and the OpenSpec changes
 /// agree (<see cref="Backlog.LinkCheck"/>): warnings, failures with --check.
+/// Research status warnings (<see cref="ResearchStatus"/>) never fail it.
 /// </summary>
 public static class IndexCommand
 {
@@ -27,6 +28,11 @@ public static class IndexCommand
         }
         var root = Workspace.Resolve("index", workspace, cwd);
         var code = Docs(root, check, output);
+        try { ResearchStatus.Run(root, output); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException("index: reading research notes or backlog/ failed");
+        }
         var drift = Backlog.LinkCheck.Run(root, output, check);
         return check && drift > 0 ? 1 : code;
     }

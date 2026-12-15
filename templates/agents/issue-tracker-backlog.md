@@ -24,7 +24,7 @@ Tasks for `<repo>` live in Backlog.md in `<workspace>`, labelled `<repo>`. Use t
 - **Comment**: `backlog task edit <id> --comment "<text>" --comment-author "<name>"`.
 - **Apply / remove labels**: `backlog task edit <id> --add-label <label>` / `--remove-label <label>`.
 - **Start**: `backlog task edit <id> -s "In Progress"`.
-- **Close as done**: `backlog task edit <id> -s Done --final-summary "<what was done>"`, after checking its criteria with `--check-ac <n>`. If the task is a slice of an OpenSpec change (labelled with its name), then run `factory tasks-md <change>` to tick it in the change's `tasks.md`; never edit that file by hand.
+- **Close as done**: `backlog task edit <id> -s Done --final-summary "<what was done>"`, after checking its criteria with `--check-ac <n>`. If the task is a slice of an OpenSpec change (labelled with its name), then run `factory tasks-md <change>` to tick it in the change's `tasks.md`; never edit that file by hand. Then run `factory index` from `<workspace>` and settle each `research:` warning it prints, following the toolkit's conventions doc §4.1.
 - **Close as rejected**: comment why, `--add-label wontfix`, then `backlog task archive <id>`. An archived task that never reached `Done` **still blocks its dependents**, so first drop it from each dependent's list (`backlog task edit <dependent> --dep <remaining ids>`, or `--clear-deps`).
 
 Statuses are `To Do`, `In Progress` and `Done`; every other state is a label.

@@ -2,7 +2,7 @@
 type: research
 title: Matt Pocock skills vs the factory design
 description: What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt.
-status: draft
+status: stable
 stage: research
 tags: [skills, reuse, mattpocock, openspec, backlog-md]
 repos: []

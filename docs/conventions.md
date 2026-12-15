@@ -142,6 +142,7 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 | `change` | any | OpenSpec change name | Link to the spec side |
 | `tasks` | any | list of Backlog.md task IDs | Link to the work side |
 | `stale_after` | research | `YYYY-MM-DD` | When findings need re-checking |
+| `superseded_by` | research | relative path | The note that replaces a `deprecated` one; empty while that research is not done yet |
 | `sources` | research | OKF source list | Provenance (the one allowed nested key) |
 | `answer` | question | one line | Lets blocked work resume without reading the body |
 | `team`, `domain` | repo, system, any optional | short slugs | Only when a project has teams or domains |
@@ -153,7 +154,7 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 Statuses, per type:
 
 - **idea:** `new`, `exploring`, `promoted` (became an OpenSpec change), `dropped`
-- **research:** OKF's own `draft`, `stable`, `deprecated`
+- **research:** OKF's own `draft`, `stable`, `deprecated` (when each applies: §4.1)
 - **question:** `open`, `answered`, `moot`
 - **repo:** `active`, `archived`
 - **system, interface:** `planned`, `live`, `retired`
@@ -170,6 +171,18 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | repo | What it is, Owner and contacts, How to get context |
 
 Templates are in `templates/`.
+
+### 4.1 Research status
+
+A research note's status says whether its findings can be relied on:
+
+- **`draft`**: new, or not yet relied on. Every note starts here.
+- **`stable`**: relied on. A note cited by decisions is stable once every one of them is `accepted` (`rejected` and `superseded` decisions no longer count). A note no decision cites is stable once every task citing it is done.
+- **`deprecated`**: replaced. `superseded_by` names the note that replaces it, relative to this one; left empty, the replacement research is not done yet.
+
+`stale_after` is separate from status: past that date, a `stable` or `draft` note's findings are re-checked, then the date moves on or the note is deprecated.
+
+A note is cited by a decision or task whose text holds its path (`knowledge/research/<name>.md`, as a link, a reference or plain text), and by each task in its own `tasks` key. `factory index` reads these links where they already are and warns when a status no longer matches them: a `draft` that looks stable, a note past or missing `stale_after`, a `deprecated` note with no `superseded_by`, or `superseded_by` on a live note. The warnings never fail `--check`, because the status change is a judgement; `factory next` shows how many there are. Whoever records a decision, closes a task or writes a replacement note settles them.
 
 `factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI. Both also check that task labels and OpenSpec changes agree ([workflow.md](workflow.md) §4). Its tables live in [`Registry.cs`](../tools/factory/Factory.Cli/Okf/Registry.cs); change it with this section.
 

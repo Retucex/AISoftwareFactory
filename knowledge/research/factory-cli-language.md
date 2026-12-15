@@ -2,7 +2,7 @@
 type: research
 title: Factory CLI language
 description: Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike.
-status: draft
+status: stable
 stage: research
 tags: [factory-cli, distribution, testing, csharp, typescript]
 repos: []

@@ -1,10 +1,10 @@
 ---
 id: TASK-62
 title: Keep research note statuses accurate
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T02:30:27Z'
-updated_date: '2026-12-15T02:30:31Z'
+updated_date: '2026-12-15T02:37:04Z'
 labels:
   - docs
   - build
@@ -41,11 +41,23 @@ Then apply the rule once to the current notes.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Conventions §4 defines when a research note is draft, stable or deprecated, and registers superseded_by
-- [ ] #2 Decision, task-closing and research skills or workflow steps include the status update
-- [ ] #3 factory index --check warns (exit code unchanged) on status mismatches, past stale_after, missing stale_after and deprecated notes with empty superseded_by
-- [ ] #4 Links come from scanning decision and task bodies, with tests
-- [ ] #5 factory next shows the warning summary
-- [ ] #6 Current research notes have correct statuses and stale_after
-- [ ] #7 docs/user-guide.md describes the warnings
+- [x] #1 Conventions §4 defines when a research note is draft, stable or deprecated, and registers superseded_by
+- [x] #2 Decision, task-closing and research skills or workflow steps include the status update
+- [x] #3 factory index --check warns (exit code unchanged) on status mismatches, past stale_after, missing stale_after and deprecated notes with empty superseded_by
+- [x] #4 Links come from scanning decision and task bodies, with tests
+- [x] #5 factory next shows the warning summary
+- [x] #6 Current research notes have correct statuses and stale_after
+- [x] #7 docs/user-guide.md describes the warnings
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-14: Guess confirmed by owner (task-only notes go stable when all their tasks are Done). Added on my own judgement: rejected and superseded decisions no longer count toward stable (conventions §4.1). Also fixed parallel-sessions-worktrees.md's over-long description, which was failing factory index. Bench fixtures under tools/bench/tasks have fixed stale_after dates (earliest 2027-01-15), so factory next in bench sessions will show a research warning count once those dates pass.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Conventions §4.1 defines draft/stable/deprecated and adds superseded_by. factory index warns (never fails) on drafts that look stable, past or missing stale_after, deprecated notes without superseded_by, and superseded_by on live notes, reading citations from decision and task text plus the note's tasks key. factory next shows the count. Workflow §6, the tracker doc's Close as done step and the user guide §7 cover the steps. Four notes moved to stable; org-architecture got stale_after.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -15,7 +15,7 @@ public class IndexCommandTests
             "stage: ideation", "priority: high", "tags: [sync, mobile]", "repos:", "  - billing-api"));
         f.Write("knowledge/research/sync-options.md", Doc("type: research", "title: Sync options",
             "description: Which sync engines fit. # trailing comment", "status: draft",
-            "stale_after: 2027-01-01", "sources:", "  - title: A paper", "    resource: https://example.com/x#y"));
+            "stale_after: 2099-01-01", "sources:", "  - title: A paper", "    resource: https://example.com/x#y"));
         f.Write("knowledge/repos/billing-api.md", Doc("type: repo", "description: The billing service.",
             "status: active", "footprint: none", "store: billing-api", "ai_disclosure:"));
         f.Write("architecture/billing.md", Doc("type: system", "title: Billing", "description: Takes payments.", "status: live"));

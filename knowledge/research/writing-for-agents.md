@@ -2,7 +2,7 @@
 type: research
 title: Writing for agents across the factory
 description: What writing-for-agents prescribes, each agent-facing factory file checked against it, and what to change.
-status: draft
+status: stable
 stage: research
 tags: [agents, writing, tokens, skills]
 repos: []

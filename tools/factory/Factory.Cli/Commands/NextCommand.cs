@@ -7,7 +7,8 @@ namespace Factory.Cli.Commands;
 /// `factory next [--label L] [--limit N] [--workspace DIR]`: what to work on.
 /// Tasks in progress first (resume these), each with its latest note and what
 /// still blocks it; then To Do tasks whose dependencies are all done, by
-/// priority. For a fresh session and for `continue` (workflow.md §1).
+/// priority. For a fresh session and for `continue` (workflow.md §1). Ends
+/// with a count of research status warnings, when there are any.
 /// </summary>
 public static class NextCommand
 {
@@ -69,6 +70,14 @@ public static class NextCommand
             foreach (var t in shown) output.Say(Line(t));
         }
         output.Say("");
+        int research;
+        try { research = Okf.ResearchStatus.Check(root, Okf.ResearchStatus.Today()).Count; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { research = 0; }
+        if (research > 0)
+        {
+            output.Say($"Research notes: {research} status warning(s); factory index lists them.");
+            output.Say("");
+        }
         output.Say("Details: backlog task view <id>. Start one: backlog task edit <id> -s \"In Progress\".");
         return 0;
     }

@@ -1,7 +1,7 @@
 ---
 type: research
 title: Parallel sessions in git worktrees
-description: Should the factory run parallel agent sessions on one repo in git worktrees, and how does the board stay consistent? Sources plus a hands-on try with two sessions.
+description: Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try.
 status: draft
 stage: research
 tags: [git, worktrees, sessions, backlog-md, claude-code, parallel]
