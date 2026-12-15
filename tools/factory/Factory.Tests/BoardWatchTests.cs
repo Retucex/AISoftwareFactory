@@ -16,16 +16,19 @@ public class BoardWatchTests
             var calls = 0;
             using var watch = new BoardWatch(BoardWatch.Folders(ws), TimeSpan.FromMilliseconds(200), () => Interlocked.Increment(ref calls));
             Assert.Equal(2, watch.Watching);
+            // macOS can deliver the folders' own creation late, as one reload: count from after it settles.
+            Thread.Sleep(600);
+            var before = Volatile.Read(ref calls);
 
             File.WriteAllText(Path.Combine(tasks, ".task-1.md.swp"), "x");
             Thread.Sleep(600);
-            Assert.Equal(0, calls);
+            Assert.Equal(before, Volatile.Read(ref calls));
 
             for (var i = 0; i < 5; i++) File.WriteAllText(Path.Combine(tasks, "task-1.md"), $"v{i}");
             var until = DateTime.UtcNow.AddSeconds(5);
-            while (calls == 0 && DateTime.UtcNow < until) Thread.Sleep(50);
+            while (Volatile.Read(ref calls) == before && DateTime.UtcNow < until) Thread.Sleep(50);
             Thread.Sleep(500);
-            Assert.Equal(1, calls);
+            Assert.Equal(before + 1, Volatile.Read(ref calls));
         }
         finally { Directory.Delete(ws, true); }
     }
