@@ -2,7 +2,7 @@
 type: research
 title: Parallel sessions in git worktrees
 description: Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try.
-status: draft
+status: stable
 stage: research
 tags: [git, worktrees, sessions, backlog-md, claude-code, parallel]
 repos: []
@@ -109,9 +109,9 @@ Other tools:
 
 ### Lifecycle
 
-1. **Create:** one worktree per task, named after the task ID (`claude -w task-31`, or `git worktree add ../<repo>-task-31 -b task-31`). Base it on fresh `main`.
+1. **Create:** for example one worktree per task, named after the task ID (`claude -w task-31`, or `git worktree add ../<repo>-task-31 -b task-31`). Base it on fresh `main`.
 2. **Set up:** install dependencies; copy gitignored config through `.worktreeinclude` (Claude Code) or a setup step.
-3. **Work:** commit on the task branch, and write board edits to the one board (see the recommendation).
+3. **Work:** commit on the task branch. Board edits made there travel with the branch and can conflict at merge, unless they are sent to one checkout (`BACKLOG_CWD`, see the recommendation).
 4. **Merge back:** in product repos, through a PR as [workflow.md](../../docs/workflow.md) §7 says (the branch-per-task habit already fits). In this repo, rule 9 means committing to `main`, so a worktree branch is rebased onto `main` and fast-forwarded, then pushed.
 5. **Clean up:** `git worktree remove` and delete the branch once it is merged. `git worktree prune` clears worktrees deleted by hand.
 
@@ -119,23 +119,21 @@ Other tools:
 
 | Option | Isolation | Board | Cost | Fits |
 |---|---|---|---|---|
-| Worktrees | Files, index, `HEAD` | One board via `BACKLOG_CWD` | Low disk; per-worktree setup | Parallel tasks on one machine |
+| Worktrees | Files, index, `HEAD` | Per branch; one board if `BACKLOG_CWD` is set | Low disk; per-worktree setup | Parallel tasks on one machine |
 | Separate clones | Everything in git | Syncs only after a push and a fetch; ID collisions are possible (Backlog.md docs) | Full clone each | Different machines or people |
 | Containers or cloud sessions | Files, ports, dependencies | As clones | Heaviest | Services that must not share ports |
 | One session with subagents | None for files, unless `isolation: worktree` | One board, one owner | Lowest; the context grows | Narrow, short side tasks |
 
 ## Recommendation
 
-**Adopt, with limits.** Worktrees isolate files cheaply, and every tool can use them through plain git. The board is what needs a rule.
+**Support worktrees, do not prescribe them.** Worktrees isolate files cheaply, and every tool can use them through plain git. But how a team splits parallel work (worktrees, branches, clones, or none) is its own choice, and the factory adapts to it rather than imposing one (README principle 7). So the factory works correctly when someone uses worktrees, branches or clones, and asks nothing of anyone who does not.
 
-1. **One board, one writer location.** Board edits (status, notes, new tasks, decisions) always go to the main checkout, never to a task branch. In a linked worktree, `factory env` exports `BACKLOG_CWD` set to the main worktree. Every `backlog` call, and so `factory next`, `links` and `view`, then reads and writes the one board, with no merge conflicts and no blind spots. The main checkout commits board changes on its own.
-2. **In workspace mode, nothing changes.** The board is already in the workspace repo.
-3. **One task per worktree, named after the task, based on fresh `main`.** Remove it after the merge rather than reusing it.
-4. **Know the limits:** set up each worktree's environment (or script it), give services per-worktree ports, and do not run two `backlog browser`s on 6420.
-5. **Claude Code adapter:** prefer `claude -w <task-id>`. Ignore `.claude/worktrees/`: in a repo at footprint `none`, through `.git/info/exclude`, the only file such a repo allows. Keep `.worktreeinclude` optional.
-6. **Not for:** work that is really one task (use subagents), or work across machines (use clones and push).
+1. **Observe, at any footprint.** `factory view` shows tasks from the main checkout, from each worktree (uncommitted edits included) and from each local or already-fetched branch, wherever the board lives: the product repo at `full`, the workspace repo at `none` and `specs`. A task's state elsewhere shows as a badge next to its state on main; a task that exists only on a branch is listed and marked. A branch or worktree whose name holds a task ID is shown against that task, but nothing depends on a naming rule. The view reloads on its own. It never fetches by itself.
+2. **Leave `continue` alone.** `factory next` keeps reading only the local board. It stays cheap and does not change behaviour because worktrees exist.
+3. **Document, not enforce.** A short section in [workflow.md](../../docs/workflow.md) names what collides (ports, dependency installs, `backlog browser` on 6420, board edits on branches conflicting at merge), offers `BACKLOG_CWD` as an opt-in way to send a worktree's board edits to one checkout, and names `claude -w` as one Claude Code way to make a worktree (ignore `.claude/worktrees/`).
+4. **In this repo,** the dispatcher falls back to the installed release's binary when a worktree has no build, so ported commands work in a fresh worktree.
+
+Not adopted: a worktree-per-task rule, a naming convention, routing board edits by default, and `factory next` treating a task's worktree as a claim on it. These were considered with the owner on 2026-12-14 and dropped because they impose a way of working.
 
 > [!question] Guess
-> Board edits from many worktrees land as uncommitted changes in the main checkout. That checkout is the human's own working copy, and its `git add -A` may sweep them into an unrelated commit. A small `factory` command that commits only `backlog/` may be needed; whether it is worth it should show in use.
-
-Follow-up tasks wait for the owner to accept this recommendation (TASK-31 AC #4).
+> Reading task files from other branches and worktrees means parsing Backlog.md's file format directly (as `factory next` already does in `Backlog/Board.cs`), not only its JSON commands. A format change upstream would then break the view's cross-branch part first.

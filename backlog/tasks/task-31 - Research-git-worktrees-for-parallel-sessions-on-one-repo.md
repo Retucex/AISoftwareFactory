@@ -1,10 +1,10 @@
 ---
 id: TASK-31
 title: 'Research: git worktrees for parallel sessions on one repo'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T02:20:09Z'
-updated_date: '2026-12-14T23:45:33Z'
+updated_date: '2026-12-15T03:00:12Z'
 labels:
   - research
 dependencies: []
@@ -36,11 +36,13 @@ Start from prior knowledge, then check against primary sources and a small hands
 - [x] #1 Findings doc in knowledge/research/ answers each question, with guesses marked
 - [x] #2 Hands-on try with two parallel sessions in worktrees on one test repo, results recorded
 - [x] #3 Recommendation: adopt, adopt with limits, or not, and how board updates stay consistent
-- [ ] #4 Follow-up build or decision tasks created if adopted
+- [x] #4 Follow-up build or decision tasks created if adopted
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-14: findings in knowledge/research/parallel-sessions-worktrees.md. Recommendation: adopt with limits; board edits always go to the main checkout (factory env exports BACKLOG_CWD in a linked worktree; tested working). Key facts: task list/view --json see only the local checkout; status edits on task branches conflict at merge; claude -w bases on origin's default branch. AC #4 waits for the owner to accept.
+
+2026-12-14: owner chose 'support, don't prescribe' over the adopt-with-limits proposal (decision-12). Follow-ups: TASK-65 (view across worktrees and branches), TASK-66 (view auto-reload), TASK-67 (dispatcher fallback in worktrees), TASK-68 (workflow.md section).
 <!-- SECTION:NOTES:END -->
