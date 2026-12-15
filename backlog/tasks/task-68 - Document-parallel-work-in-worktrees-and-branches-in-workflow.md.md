@@ -1,9 +1,10 @@
 ---
 id: TASK-68
 title: Document parallel work in worktrees and branches in workflow.md
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T03:00:07Z'
+updated_date: '2026-12-15T21:29:31Z'
 labels:
   - docs
 dependencies: []
@@ -21,6 +22,12 @@ Per decision-12. A short section: what collides (ports, dependency installs, bac
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 workflow.md has the section, stack-specific parts named as such
-- [ ] #2 Nothing in it reads as required
+- [x] #1 workflow.md has the section, stack-specific parts named as such
+- [x] #2 Nothing in it reads as required
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+workflow.md §10 Parallel work: collisions (ports, installs, backlog browser 6420/--port, board edits on branches at full only), options (BACKLOG_CWD opt-in, plain git worktree, Claude Code claude -w marked adapter-specific). Every option worded as optional. user-guide §6 points to it. Checked: backlog browser has -p/--port; factory index --check ok.
+<!-- SECTION:NOTES:END -->

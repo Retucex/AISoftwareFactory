@@ -115,3 +115,20 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Releasing a change | `openspec archive <change>` (terminal) | Deltas merged into the living specs |
 | Team opts in further | `/factory-footprint` | Folders moved, one key changed |
 | Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
+
+## 10. Parallel work
+
+Some people run several sessions on one repo at once, in git worktrees, branches or separate clones; others do not. The factory works either way and asks for none of it ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md), research in [parallel-sessions-worktrees](../knowledge/research/parallel-sessions-worktrees.md)). If you do work in parallel, these are the things that collide, and some ways around them.
+
+- **Ports and services.** Two worktrees that start the same dev server or database compete for its port. Give each its own port, or use containers when services must not share.
+- **Dependency installs.** Each worktree has its own build outputs and installed dependencies, so a new one needs its setup step again. The installed release that `factory env` points to is per user, so `backlog`, `openspec` and `factory` need no setup.
+- **The Backlog.md browser.** `backlog browser` listens on port 6420 by default; a second one needs `--port`.
+- **Board edits on branches.** When the board lives in the repo (footprint `full`), each branch carries its own copy of the task files. Two branches that move the same task (In Progress on one, Done on the other) conflict when merged. `backlog task list` and `factory next` read only your checkout; `factory view` shows other worktrees' and branches' states as badges, so you can see a clash before the merge. At footprints `none` and `specs` the board lives in the workspace repo, which a product worktree never holds, so this does not arise there.
+
+Options, none of them required:
+
+- **One board for all worktrees.** Set `BACKLOG_CWD` to the main checkout's path (the first line of `git worktree list --porcelain`) in a worktree's shell, and `backlog` reads and writes the main checkout's board from there. The worktree's branch then carries no board edits. This is opt-in per shell; the factory does not set it.
+- **Plain git.** `git worktree add ../<repo>-<name> -b <branch>` works with any tool. Remove it with `git worktree remove` once the branch is merged.
+- **Claude Code** (adapter-specific): `claude -w <name>` makes a worktree under `.claude/worktrees/<name>` on a new branch, based on the remote's default branch unless `worktree.baseRef` is `head`. Add `.claude/worktrees/` to `.gitignore`, or it shows as untracked. Gitignored files such as `.env` are copied only if listed in `.worktreeinclude`.
+
+Merging back follows §7 and the team's own channels; nothing here changes how a branch reaches the default branch.
