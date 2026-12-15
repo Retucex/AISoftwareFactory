@@ -1,10 +1,10 @@
 ---
 id: TASK-52
 title: Cut a release with factory next and tasks-md
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-14T19:35:03Z'
-updated_date: '2026-12-15T21:43:17Z'
+updated_date: '2026-12-15T21:51:48Z'
 labels:
   - build
   - ready-for-human

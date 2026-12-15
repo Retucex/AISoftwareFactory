@@ -341,7 +341,7 @@ public sealed class MachineCommandTests : IDisposable
             Assert.True(File.Exists(Path.Combine(n, f)), f);
         Assert.StartsWith($"# Workspace settings.", File.ReadAllText(Path.Combine(n, "factory.yml")));
         Assert.Contains("kind: personal", File.ReadAllText(Path.Combine(n, "factory.yml")));
-        Assert.Equal([n], File.ReadAllLines(WorkspacesList));
+        Assert.Equal([Paths.Real(n)], File.ReadAllLines(WorkspacesList));   // init records the path with links resolved (macOS temp is under a link)
 
         Assert.Contains("Every rendered file is current", Factory("refresh", "--check", "--workspace", n).Stdout);
         Assert.EndsWith("All good.\n", Factory("doctor", "--check", "--workspace", n).Stdout);
@@ -361,11 +361,11 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("nothing in it changes", r.Stdout);
         Assert.Contains("already in", r.Stdout);
         Assert.Equal(before, Snapshot(n));
-        Assert.Equal([n], File.ReadAllLines(WorkspacesList));
+        Assert.Equal([Paths.Real(n)], File.ReadAllLines(WorkspacesList));   // init records the path with links resolved (macOS temp is under a link)
 
         r = Factory("init", "--kind", "team", "--prefix", "tw", Path.Combine(run.Root, "team-ws"));
         Assert.Equal(0, r.ExitCode);
-        Assert.Contains($"default workspace stays {n}", r.Stdout);
+        Assert.Contains($"default workspace stays {Paths.Real(n)}", r.Stdout);
     }
 
     [Fact]

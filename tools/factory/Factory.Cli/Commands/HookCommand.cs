@@ -72,7 +72,8 @@ public static class HookCommand
         if (probe is null || Repos.Origin(probe) is not { } origin) return 0;
         if (Repos.Find(origin.Url) is not { Footprint: "none" } reg) return 0;
 
-        var rel = Path.GetRelativePath(origin.Top, path).Replace('\\', '/');
+        // Git gives the top with links resolved; resolve the file's path too, or a repo under a link reads as outside it.
+        var rel = Path.GetRelativePath(Paths.Real(origin.Top), Paths.Real(path)).Replace('\\', '/');
         if (rel.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(rel) || !IsFactoryPath(rel)) return 0;
         // A file the team already tracks is theirs to edit; only new factory files are refused.
         if (Machine.Run("git", origin.Top, "ls-files", "--error-unmatch", "--", rel).Code == 0) return 0;

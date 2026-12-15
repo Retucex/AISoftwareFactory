@@ -110,8 +110,18 @@ public sealed class FactoryRun : IDisposable
         return new RunResult(p.ExitCode, stdout, stderr.Result);
     }
 
-    public void Dispose()
+    public void Dispose() => DeleteTree(Root);
+
+    /// <summary>Deletes <paramref name="dir"/> and all in it. Git writes its objects read-only, which Windows will not delete until cleared.</summary>
+    public static void DeleteTree(string dir)
     {
-        try { Directory.Delete(Root, recursive: true); } catch (IOException) { }
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(dir, recursive: true);
+        }
+        catch (IOException) { }
     }
 }

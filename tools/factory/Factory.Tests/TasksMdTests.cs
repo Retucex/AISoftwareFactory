@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Factory.Cli;
 
 namespace Factory.Tests;
 
@@ -42,8 +43,9 @@ public class TasksMdTests
         var r = f.Run("tasks-md", "add-imu");
 
         Assert.Equal(0, r.ExitCode);
-        var path = Path.Combine(f.Workspace, "targets/pilot/openspec/changes/add-imu/tasks.md");
-        Assert.Contains("Wrote " + path + " (4 tasks, 2 done)", r.Stdout);
+        var path = Path.Combine(f.Workspace, "targets", "pilot", "openspec", "changes", "add-imu", "tasks.md");
+        // The workspace comes from the cwd, which the OS gives with links resolved (macOS temp is under a link).
+        Assert.Contains("Wrote " + Paths.Real(path) + " (4 tasks, 2 done)", r.Stdout);
         var text = File.ReadAllText(path);
         var tasks = text.Split('\n').Where(l => l.StartsWith("- [")).ToList();
         Assert.Equal([

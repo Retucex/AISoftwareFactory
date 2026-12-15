@@ -122,7 +122,7 @@ public static class Elsewhere
         try
         {
             if (Top(ws) is not { } top) return [];
-            var rel = Path.GetRelativePath(top, ws);
+            var rel = RelativeTo(top, ws);
             var folders = Worktrees(top).Where(w => !SamePath(w.Path, top))
                 .Select(w => Path.GetFullPath(Path.Combine(w.Path, rel, "backlog"))).Where(Directory.Exists).ToList();
             // Branch tips move here on a commit, checkout or fetch (packed refs aside).
@@ -141,7 +141,7 @@ public static class Elsewhere
     {
         var head = Git(top, "rev-parse", "HEAD");
         if (head is null) return ([], []);
-        var rel = Path.GetRelativePath(top, ws).Replace('\\', '/');
+        var rel = RelativeTo(top, ws).Replace('\\', '/');
         var board = rel == "." ? "backlog" : rel + "/backlog";
         string[] paths = ["--", board + "/tasks", board + "/completed"];
 
@@ -235,6 +235,9 @@ public static class Elsewhere
         : refName.StartsWith("refs/remotes/", StringComparison.Ordinal) ? refName[13..] : refName;
 
     static string? Top(string dir) => Git(dir, "rev-parse", "--show-toplevel") is { } t ? Path.GetFullPath(t) : null;
+
+    /// <summary><paramref name="ws"/> relative to the repo's top. Git gives the top with links resolved, so <paramref name="ws"/> is resolved too (a workspace under /tmp on macOS, or any linked folder).</summary>
+    static string RelativeTo(string top, string ws) => Path.GetRelativePath(Paths.Real(top), Paths.Real(ws));
 
     static bool SamePath(string a, string b) =>
         string.Equals(Path.GetFullPath(a).TrimEnd('/', '\\'), Path.GetFullPath(b).TrimEnd('/', '\\'), StringComparison.Ordinal);

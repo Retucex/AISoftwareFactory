@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Factory.Cli;
 using Factory.Cli.Tui;
 using Factory.Cli.Work;
 
@@ -96,7 +97,7 @@ public sealed class ElsewhereGitTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("factory-elsewhere-").FullName;
 
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose() => FactoryRun.DeleteTree(root);
 
     static string Git(string dir, params string[] args)
     {
@@ -168,7 +169,7 @@ public sealed class ElsewhereGitTests : IDisposable
         Assert.Contains("on task-3-fix", found.States[0].Place.Detail);
 
         var watched = Elsewhere.WatchFolders(ws);
-        Assert.Contains(Path.Combine(wtWs, "backlog"), watched);
+        Assert.Contains(Paths.Real(Path.Combine(wtWs, "backlog")), watched);   // git names worktrees with links resolved
     }
 
     [Fact]

@@ -141,8 +141,12 @@ public class SessionLogTests
     [Theory]
     [InlineData("/home/a/source/My.Repo", "-home-a-source-My-Repo")]
     [InlineData("/home/a/x_y/", "-home-a-x-y")]
-    public void Finds_the_project_folder_as_Claude_Code_names_it(string cwd, string folder) =>
+    [InlineData(@"C:\Users\a\My.Repo", "C--Users-a-My-Repo")]
+    public void Finds_the_project_folder_as_Claude_Code_names_it(string cwd, string folder)
+    {
+        if (OperatingSystem.IsWindows() != cwd.Contains(':')) return;   // each path is rooted on its own OS only
         Assert.Equal(Path.Combine("/c", "projects", folder), SessionLog.ProjectDir("/c", cwd));
+    }
 }
 
 public class UsageReportTests
