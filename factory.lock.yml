@@ -4,7 +4,7 @@
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
-toolkit: 0.1.1
+toolkit: 0.2.0
 node: 22.20.0          # minimum; OpenSpec 2.3.0 needs >=22.20.0
 
 packages:              # npm packages, installed into the per-user factory folder
@@ -137,20 +137,8 @@ scanners:              # groma scanner plugins, each compatible with the groma p
 
 binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
   - platform: linux-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-linux-arm64
-    sha256: 2b79f299f3c7459d625754eaad19212edac7b25310017461b40a3f80846b3dd8
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.2.0/factory-linux-arm64
+    sha256: 3bae3dc7bd25391e0ba9a7eec1f90005b94c989c7557846bb968f0b18dd5d425
   - platform: linux-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-linux-x64
-    sha256: 56970e6d86a335f5c5c9bae9a360aaa545002dea01825f17f480755f3a92afa2
-  - platform: osx-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-osx-arm64
-    sha256: 1564a967b6edafde36c0f4f666f2846578265bae88387916b8903c6d7a577304
-  - platform: osx-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-osx-x64
-    sha256: 3829c24c6c8a16dd0579078a8fc621814b122ca8ede7d45cd4a9f07708d0ba7d
-  - platform: win-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-win-arm64.exe
-    sha256: d152c87bf45f4685147ee73fe8e726773dae83a34c57b6d9a11acab00b33eeb9
-  - platform: win-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.1.1/factory-win-x64.exe
-    sha256: 748cec8b999f6559424513f32c426638be3abb010e54dd8c8561d60083750e35
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.2.0/factory-linux-x64
+    sha256: 81b239bc99643e32b821fb9e84d9ce33422af2f33f00b468754da9b2b0d99f87
