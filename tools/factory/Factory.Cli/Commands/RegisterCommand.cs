@@ -96,9 +96,11 @@ public static partial class RegisterCommand
             AddStore(Path.Combine(ws, Workspace.ConfigFile), id, $"targets/{id}");
             output.Ok($"factory.yml lists store {id}");
             WriteNew(Path.Combine(target, "GLOSSARY.md"), Render(templates, "repo-glossary.md", fill), output, $"targets/{id}/GLOSSARY.md");
-            var agents = Path.Combine(target, "agents");
-            WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, ws, ws), output, $"targets/{id}/agents/issue-tracker.md");
-            WriteAgents(templates, agents, "domain-none.md", fill, output, $"targets/{id}/agents/");
+            // The agents/ docs follow the templates (factory refresh), so their renders are recorded.
+            var written = Rendered.AgentDocs(templates, id, ws)
+                .Where(f => WriteNew(Path.Combine(ws, f.Rel), f.Text, output, f.Rel)).ToList();
+            if (!Rendered.Record(ws, written))
+                output.Warn("the workspace is not a git repository: factory refresh will not be able to merge edits to these docs");
             if (AddExclude(repo, ".groma")) output.Ok("product repo: .groma added to .git/info/exclude");
             else output.Ok("product repo: .groma already in .git/info/exclude");
         }
@@ -123,9 +125,9 @@ public static partial class RegisterCommand
                     if (code != 0) throw new FactoryException($"register: backlog init failed\n{outText}");
                     output.Ok("product repo: backlog/ (backlog init)");
                 }
-                WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
+                WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
             }
-            WriteAgents(templates, agents, "domain-repo.md", fill, output, "product repo: docs/agents/");
+            WriteAgents(templates, agents, fill, output);
         }
 
         WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description), output, docRel);
@@ -183,47 +185,13 @@ public static partial class RegisterCommand
     /// <summary>A repo name as a kebab-case id: lowercase, other characters runs become '-'.</summary>
     public static string Slug(string name) => NonSlugRegex().Replace(name.ToLowerInvariant(), "-").Trim('-');
 
-    static string Render(string templates, string file, Dictionary<string, string> fill)
-    {
-        var path = Path.Combine(templates, file);
-        if (!File.Exists(path)) throw new FactoryException($"register: template missing: {path}; run factory install");
-        var text = File.ReadAllText(path);
-        foreach (var (k, v) in fill) text = text.Replace("{{" + k + "}}", v);
-        return text;
-    }
+    static string Render(string templates, string file, Dictionary<string, string> fill) => Rendered.Fill(templates, file, fill);
 
-    /// <summary>
-    /// The Backlog.md tracker doc, filled in; <paramref name="ws"/> null means the repo's own board.
-    /// <paramref name="board"/> is the folder holding that board's backlog/, whose task prefix the IDs use.
-    /// </summary>
-    static string Tracker(string templates, string id, string? ws, string board)
+    /// <summary>The skills' docs in the product repo (footprint specs and full), for the team to keep.</summary>
+    static void WriteAgents(string templates, string agents, Dictionary<string, string> fill, Output output)
     {
-        var prefix = TaskPrefix(board);
-        var text = Render(templates, Path.Combine("agents", "issue-tracker-backlog.md"), []);
-        var start = text.IndexOf("<!--", StringComparison.Ordinal);
-        var end = text.IndexOf("-->", StringComparison.Ordinal);
-        if (start >= 0 && end > start) text = text[..start] + text[(end + 3)..].TrimStart('\n');
-        text = ws is null
-            ? text.Replace("in `<workspace>`", "in this repo").Replace("that folder: `cd <workspace>` first", "the repo root")
-            : text.Replace("<workspace>", ws);
-        return text.Replace("<repo>", id)
-            .Replace("<PREFIX>", prefix.ToUpperInvariant())
-            .Replace("<prefix>", prefix.ToLowerInvariant());
-    }
-
-    /// <summary>The board's task prefix (backlog/config.yml task_prefix); Backlog.md's default is task.</summary>
-    static string TaskPrefix(string board)
-    {
-        var config = Path.Combine(board, "backlog", "config.yml");
-        var prefix = File.Exists(config) ? FlatYaml.GetScalar(File.ReadAllText(config), "task_prefix") : null;
-        return string.IsNullOrWhiteSpace(prefix) ? "task" : prefix.Trim();
-    }
-
-    static void WriteAgents(string templates, string agents, string domain, Dictionary<string, string> fill, Output output, string label)
-    {
-        WriteNew(Path.Combine(agents, "triage-labels.md"), Render(templates, Path.Combine("agents", "triage-labels.md"), fill), output, label + "triage-labels.md");
-        WriteNew(Path.Combine(agents, "domain.md"), Render(templates, Path.Combine("agents", domain), fill), output, label + "domain.md");
-        WriteNew(Path.Combine(agents, "standards.md"), Render(templates, Path.Combine("agents", "standards.md"), fill), output, label + "standards.md");
+        foreach (var (file, template) in new[] { ("triage-labels.md", "triage-labels.md"), ("domain.md", "domain-repo.md"), ("standards.md", "standards.md") })
+            WriteNew(Path.Combine(agents, file), Render(templates, Path.Combine("agents", template), fill), output, "product repo: docs/agents/" + file);
     }
 
     static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description)
@@ -288,17 +256,18 @@ public static partial class RegisterCommand
         return true;
     }
 
-    /// <summary>Writes a new file; an existing one is kept, never overwritten.</summary>
-    static void WriteNew(string path, string text, Output output, string label)
+    /// <summary>Writes a new file; an existing one is kept, never overwritten. False when kept.</summary>
+    static bool WriteNew(string path, string text, Output output, string label)
     {
         if (File.Exists(path))
         {
             output.Ok($"{label} already there, kept");
-            return;
+            return false;
         }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text, new UTF8Encoding(false));
         output.Ok(label);
+        return true;
     }
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]

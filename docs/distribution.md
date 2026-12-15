@@ -122,6 +122,8 @@ stores:                 # OpenSpec stores to register on each machine
 
 Upgrading means bumping the toolkit version in a workspace's `factory.yml`. `doctor` then installs the matching pins, and each release's notes list any migration the workspace needs. A workspace never upgrades silently.
 
+`factory refresh` then brings the files the factory rendered into the workspace up to the new templates: the workspace `CLAUDE.md` and the `targets/<repo>/agents/` docs of repos at footprint `none`. It refuses to run when `factory.yml` names another toolkit version than its own. `init`, `register` and `refresh` record the git blob of each file's last render in `.factory/rendered`; refresh merges the owner's edits three ways against it (`git merge-file`), shows a diff before each change and asks. It never touches a file with uncommitted changes, so whatever it replaces is still in git. How to run it: [user-guide.md](user-guide.md) §8.
+
 ## 5. Adapters and the session context
 
 Skills read their config through a pointer in the agent's context, never through files in the product repo. Each adapter says how its AI tool gets that pointer.
@@ -144,7 +146,7 @@ The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME
 
 Two ways in, split by kind of work, the same with every AI tool:
 
-- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `register` (repo), `adapter` (an AI tool's setup), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
+- **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `refresh` (the workspace's rendered files), `register` (repo), `adapter` (an AI tool's setup), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
 - **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person, then call `factory` for the actual change.
 
 **`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For upstream flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.

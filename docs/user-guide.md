@@ -201,12 +201,27 @@ A research note in `knowledge/research/` is `draft` until something relies on it
 
 These are warnings: `factory index --check` still passes. `factory next` ends with a count of them (`Research notes: 3 status warning(s)`) so they are seen at the start of a session. To mark a note replaced, set `status: deprecated` and `superseded_by: <new-note>.md`.
 
+## 8. Upgrade a workspace
+
+A workspace keeps the text its templates had when it was made: the workspace `CLAUDE.md`, and the tracker, triage-label, domain and standards docs in `targets/<repo>/agents/` for each repo at footprint `none`. To bring them up to a newer toolkit:
+
+1. Commit or stash your changes in the workspace. Refresh never touches a file with uncommitted changes, so anything it replaces stays in git.
+2. Set `toolkit:` in `factory.yml` to the new version, then run `factory doctor` to install it (distribution.md §4). Run `factory adapter claude-code` again too.
+3. Run `factory refresh --check` to list the files behind the templates, then `factory refresh` to update them.
+
+For each file that differs, refresh shows a diff of what it would write and asks. Your own edits (a rule you added to `CLAUDE.md`, the team's labels in `triage-labels.md`) are merged with the new template against the last render, which `init`, `register` and `refresh` record in `.factory/rendered`. A clean merge keeps them. When your edit and the template change the same lines, applying writes conflict markers (`<<<<<<< yours`) for you to resolve. A file with no recorded render, such as one in a workspace made before this command existed, cannot be merged: its diff shows your lines as removed (`-`), and you decide.
+
+`--yes` applies only what is safe (new files, files you never edited, clean merges) and leaves the rest for you. `--check` changes nothing and exits non-zero while a file is behind, for CI. Glossaries and `factory.yml` are yours and never refreshed, and neither are the factory files in a product repo at footprint `specs` or `full`: those go through the team's review.
+
+> [!question] Guess
+> The workspace `CLAUDE.md` and the agents/ docs hold absolute paths (the release, the workspace) from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. This is the open question in TASK-10.
+
 ## What works today
 
 | Step | Today | Planned |
 |---|---|---|
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
-| Workspace | `factory init`, machine list, default workspace | |
+| Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |

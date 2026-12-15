@@ -46,6 +46,7 @@ public sealed class RegisterTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(ws, "knowledge", "repos"));
         File.WriteAllText(Path.Combine(ws, "factory.yml"), "kind: personal\ntoolkit: 0.1.1\nstores: []   # stores\n");
+        Git(ws, "init", "-q");
     }
 
     void ListWorkspaces(params string[] list)
@@ -103,6 +104,10 @@ public sealed class RegisterTests : IDisposable
         Assert.DoesNotContain("<workspace>", tracker);
         Assert.DoesNotContain("<repo>", tracker);
         Assert.DoesNotContain("{{", Read(ws2, "targets/teensypilot/agents/domain.md"));
+        // Their renders are recorded, the base of factory refresh's merge.
+        var rendered = Read(ws2, ".factory/rendered").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(4, rendered.Length);
+        Assert.All(rendered, l => Assert.Matches(@"^[0-9a-f]{40,64} targets/teensypilot/agents/[a-z-]+\.md$", l));
         Assert.True(File.Exists(Path.Combine(ws2, "knowledge", "index.md")));
         // The product repo: nothing new but an exclude entry.
         Assert.Equal("", Git(repo, "status", "--porcelain", "--ignored"));

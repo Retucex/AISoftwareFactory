@@ -55,6 +55,7 @@ workspace/
   factory.yml         kind (personal, team, org), toolkit version, stores: its own
                       (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
+  .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
     ideas/  research/  questions/

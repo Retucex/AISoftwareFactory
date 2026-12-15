@@ -26,6 +26,8 @@ public static class Program
                 "tasks-md" => TasksMdCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "register" => RegisterCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
+                "refresh" => RefreshCommand.Run(rest, Directory.GetCurrentDirectory(), output,
+                    new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "adapter" => AdapterCommand.Run(rest, output),
                 "hook" => HookCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8), Console.Error),

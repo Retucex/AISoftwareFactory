@@ -11,6 +11,8 @@
 #                                       create a workspace, or list an existing one
 #   factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
 #                                       add a product repo to a workspace
+#   factory refresh [--yes|--check] [--workspace DIR]
+#                                       bring a workspace's CLAUDE.md and agents/ docs up to the templates
 #   factory adapter claude-code [--remove]
 #                                       set up Claude Code: pinned skills, session hook, guard
 #   factory hook session-start|guard    the hooks Claude Code runs (adapter installs them)
@@ -45,7 +47,7 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
 # local `dotnet publish` in a checkout, or the copy install made in a release.
 
-ported=" adapter hook index links next register tasks-md usage version view --version "
+ported=" adapter hook index links next refresh register tasks-md usage version view --version "
 case $ported in
   *" ${1:-help} "*)
     here=$(dirname "$self")
@@ -574,6 +576,9 @@ cmd_init() {
   ok "factory.yml (kind $kind, toolkit $TOOLKIT_VERSION)"
   render GLOSSARY.md "$dir/GLOSSARY.md" && ok "GLOSSARY.md"
   render CLAUDE.md "$dir/CLAUDE.md" && ok "CLAUDE.md"
+  # The render's blob is the base `factory refresh` merges local edits against.
+  mkdir -p "$dir/.factory" && blob=$(git -C "$dir" hash-object -w --no-filters -- CLAUDE.md) &&
+    printf '%s CLAUDE.md\n' "$blob" >"$dir/.factory/rendered" || die "init: cannot write .factory/rendered"
   for d in knowledge/ideas knowledge/research knowledge/questions knowledge/repos targets; do
     mkdir -p "$dir/$d" && : >"$dir/$d/.gitkeep" || die "init: cannot create $dir/$d"
   done
