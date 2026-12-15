@@ -172,14 +172,14 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so the view says so. Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
 | `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list (it stops at the ends), or scroll the text (`Space` pages too) |
-| `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it |
-| `Backspace` | Back to the item before the last jump |
-| `Tab`, `Shift+Tab` | Move between the list, the links and the text |
+| `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
+| `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
+| `Tab`, `Shift+Tab` | Alternate between the list and the text (`Enter` on an item reaches its links) |
 | `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
@@ -189,10 +189,11 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
 | `r` | Read the workspace again |
 | `q` | Quit |
+| `Esc` | Ask before quitting: `Enter`, `Esc` or `y` quits, any other key stays |
 
 The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
 
-Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed.
+Links to tasks that are not on the board are shown but cannot be followed. A reference to a file in the workspace shows that file in the text pane (markdown rendered, any other text in a code block); a URL, folder, binary or missing file, or a path outside the workspace shows a short note.
 
 `e` opens the updates for the selected item. Each one runs the owning tool's command, and the list is read again after; the view never edits a tool's files.
 
@@ -202,7 +203,7 @@ Links to references (URLs, files) and to tasks that are not on the board are sho
 | Task | Archive as wontfix, after a confirmation that names the open tasks it still blocks | `backlog task edit <id> --add-label wontfix`, then `backlog task archive <id>` |
 | Active change | Validate (read-only) | `openspec validate <name> --type change`, in the change's store |
 | Active change | Archive: shown, not run, because `factory tasks-md` comes first (workflow §2.6) | Shows `factory tasks-md <name>` and `openspec archive <name>` to run yourself |
-| groma element (in the links; `Tab` there first) | Add a tag | `groma edit <id> --add-tags <tag>`, in the element's store |
+| groma element (selected in the links) | Add a tag | `groma edit <id> --add-tags <tag>`, in the element's store |
 
 Assign takes names separated by commas or spaces, adds the `@` Backlog.md expects, and clears the assignees when left empty. If a command fails, the view shows its error and changes nothing else: when archiving fails, the `wontfix` label it just added is removed again. Decisions, specs, docs, title, description and dependencies are not updated from the view: use their tool or an editor; the detail pane shows the command that opens the item (`open:`).
 

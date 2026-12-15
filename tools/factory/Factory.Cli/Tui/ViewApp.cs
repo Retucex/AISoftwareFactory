@@ -18,8 +18,8 @@ public sealed class ViewApp
 {
     static readonly (string Key, string Does)[] Keys =
     [
-        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
-        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q", "quit"),
+        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "list/text"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
     readonly ViewModel model;
@@ -39,6 +39,10 @@ public sealed class ViewApp
     bool modal, busy;
     // Bumped on every selection; a text read or draw for an older one is dropped.
     int textRequest;
+    // The reference or element whose text the pane shows in place of the selected item's.
+    WorkItem? peeked;
+    // The quit confirmation, while it is open: OnKey answers it.
+    Dialog? quitting;
     readonly StatusLine said = new();
     // How long a one-off note stays before the key legend comes back.
     static readonly TimeSpan NoteFor = TimeSpan.FromSeconds(4);
@@ -113,6 +117,12 @@ public sealed class ViewApp
     /// <summary>Global keys. The filter line keeps its typing keys; Enter keeps the filter, Esc clears it, both return to the list.</summary>
     bool OnKey(Key key)
     {
+        if (quitting is { } ask)
+        {
+            if (key == Key.Enter || key == Key.Esc || key == Key.Y || key == Key.Y.WithShift) ask.Data = true;
+            app.RequestStop(ask);
+            return true;
+        }
         if (modal) return false;
         // Any key clears a message that lasts until one; the key's own handling may show another.
         if (said.KeyPressed()) DrawStatus();
@@ -126,11 +136,15 @@ public sealed class ViewApp
             }
             return false;
         }
+        // Tab alternates between the list and the text; from the links it goes back to the list.
         if (key == Key.Tab || key == Key.Tab.WithShift)
         {
-            View[] panes = [list, links, text];
-            var at = Array.FindIndex(panes, p => p.HasFocus);
-            panes[(Math.Max(at, 0) + (key.IsShift ? 2 : 1)) % 3].SetFocus();
+            (list.HasFocus ? (View)text : list).SetFocus();
+            return true;
+        }
+        if (key == Key.Esc)
+        {
+            ConfirmQuit();
             return true;
         }
         if (text.HasFocus && Scroll(key)) return true;
@@ -144,6 +158,12 @@ public sealed class ViewApp
         }
         if (key == Key.Backspace)
         {
+            if (peeked is not null)
+            {
+                ShowText();
+                links.SetFocus();
+                return true;
+            }
             Note(model.Back() ? "" : "No earlier item.");
             DrawAll();
             return true;
@@ -216,6 +236,12 @@ public sealed class ViewApp
         var at = links.SelectedItem ?? -1;
         var all = model.Links;
         if (at < 0 || at >= all.Count) return;
+        // A reference or groma element is not listed: its text shows in place of the item's.
+        if (all[at].Item.Kind is ItemKind.Reference or ItemKind.Element)
+        {
+            Peek(all[at].Item);
+            return;
+        }
         var why = model.Jump(all[at].Item);
         if (why is not null)
         {
@@ -225,6 +251,39 @@ public sealed class ViewApp
         Say("");
         DrawAll();
         list.SetFocus();
+    }
+
+    /// <summary>Shows a link's text in the text pane until Backspace or another selection.</summary>
+    void Peek(WorkItem item)
+    {
+        var request = ++textRequest;
+        peeked = item;
+        right.Title = $"{item.KindName} {item.Id}";
+        if (model.CachedContent(item) is { } cached) SetText(cached);
+        else
+        {
+            SetText("");
+            Task.Run(() =>
+            {
+                var read = model.ContentOf(item);
+                app.Invoke(() => { if (request == textRequest) SetText(read); });
+            });
+        }
+        text.SetFocus();
+        Note($"Showing {item.Id}; Bksp returns to {model.Selected?.Id}.");
+    }
+
+    /// <summary>Asks before quitting: Enter, Esc or y quits, any other key stays.</summary>
+    void ConfirmQuit()
+    {
+        using var dialog = new Dialog { Title = "Quit", Width = 34, Height = 5 };
+        dialog.SetScheme(Palette.Scheme);
+        dialog.Add(new Label { X = Pos.Center(), Y = 0, Text = "Quit factory view?" },
+            new Label { X = Pos.Center(), Y = 1, Text = "Enter, Esc or y: quit" });
+        quitting = dialog;
+        try { app.Run(dialog); }
+        finally { quitting = null; }
+        if (dialog.Data is true) app.RequestStop(win);
     }
 
     /// <summary>
@@ -467,6 +526,11 @@ public sealed class ViewApp
     void ShowText()
     {
         var request = ++textRequest;
+        if (peeked is not null)
+        {
+            peeked = null;
+            right.Title = $"Links ({model.Links.Count})";
+        }
         var item = model.Selected;
         if (item is null)
         {

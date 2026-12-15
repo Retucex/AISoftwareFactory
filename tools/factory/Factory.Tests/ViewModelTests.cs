@@ -318,6 +318,28 @@ public class ViewContentTests
     }
 
     [Fact]
+    public void A_reference_shows_its_file_or_a_note()
+    {
+        var ws = Directory.CreateTempSubdirectory("factory-ref-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(ws, "docs"));
+            File.WriteAllText(Path.Combine(ws, "docs", "a.md"), "---\ntitle: A\n---\n# A\n");
+            File.WriteAllText(Path.Combine(ws, "x.cs"), "var s = \"```\";\n");
+            File.WriteAllBytes(Path.Combine(ws, "b.bin"), [1, 0, 2]);
+            Assert.Equal("# A\n", ItemContent.ReferenceMarkdown(ws, "docs/a.md#a"));
+            Assert.Equal("````cs\nvar s = \"```\";\n````\n", ItemContent.ReferenceMarkdown(ws, "./x.cs:1"));
+            Assert.Contains("binary", ItemContent.ReferenceMarkdown(ws, "b.bin"));
+            Assert.Contains("folder", ItemContent.ReferenceMarkdown(ws, "docs"));
+            Assert.Contains("No file", ItemContent.ReferenceMarkdown(ws, "docs/none.md"));
+            Assert.Contains("web link", ItemContent.ReferenceMarkdown(ws, "https://example.com/4"));
+            Assert.Contains("not a file in this workspace", ItemContent.ReferenceMarkdown(ws, "../etc/passwd"));
+            Assert.Contains("not a file in this workspace", ItemContent.ReferenceMarkdown(ws, "/etc/passwd"));
+        }
+        finally { Directory.Delete(ws, true); }
+    }
+
+    [Fact]
     public void Tags_are_escaped_outside_code_only()
     {
         Assert.Equal("a \\<b> `<c>`\n```\n<d>\n```", ItemContent.EscapeTags("a <b> `<c>`\n```\n<d>\n```"));

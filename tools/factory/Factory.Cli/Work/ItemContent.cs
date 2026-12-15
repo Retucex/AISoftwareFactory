@@ -9,8 +9,8 @@ namespace Factory.Cli.Work;
 /// An item's full text as Markdown, for the work view's content pane. Tasks and
 /// decisions come from `backlog ... view --json`, specs and active changes from
 /// `openspec show`, groma elements from `groma view --plain`, knowledge docs
-/// from their file (the factory's own).
-/// Read-only.
+/// from their file (the factory's own), and a reference from the file it
+/// names in the workspace. Read-only.
 /// </summary>
 public static partial class ItemContent
 {
@@ -36,9 +36,43 @@ public static partial class ItemContent
                     "view", item.Id, "--plain").TrimEnd() + "\n```\n";
             case ItemKind.Element:
                 return $"*groma element {item.Id}: {item.Status}.*";
+            case ItemKind.Reference:
+                return ReferenceMarkdown(ws, item.Id);
             default:
                 return "";
         }
+    }
+
+    /// <summary>The largest file a reference shows; past it, only a note.</summary>
+    const int MaxReference = 512 * 1024;
+
+    /// <summary>
+    /// The file a reference names, relative to the workspace: markdown as it is,
+    /// other text in a code block. A web link, a path outside the workspace, a
+    /// missing, binary or very large file, or a folder gives a short note.
+    /// </summary>
+    public static string ReferenceMarkdown(string ws, string reference)
+    {
+        var r = reference.Trim();
+        if (r.Contains("://", StringComparison.Ordinal)) return $"*{r} is a web link; open it in a browser.*\n";
+        // A `#heading` or `:line` after the path names a place in the file; show the whole file.
+        var path = r.Split('#')[0];
+        if (Colon().Match(path) is { Success: true } m) path = path[..m.Index];
+        var root = Path.GetFullPath(ws);
+        var full = Path.GetFullPath(Path.Combine(root, path));
+        if (path.Length == 0 || !(full + Path.DirectorySeparatorChar).StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            return $"*{r} is not a file in this workspace.*\n";
+        if (Directory.Exists(full)) return $"*{path} is a folder.*\n";
+        if (!File.Exists(full)) return $"*No file at {path}.*\n";
+        if (new FileInfo(full).Length > MaxReference) return $"*{path} is too large to show here.*\n";
+        var bytes = File.ReadAllBytes(full);
+        if (Array.IndexOf(bytes, (byte)0) >= 0) return $"*{path} is a binary file.*\n";
+        var text = Encoding.UTF8.GetString(bytes).Replace("\r\n", "\n");
+        var ext = Path.GetExtension(full).TrimStart('.').ToLowerInvariant();
+        if (ext is "md" or "markdown") return DocMarkdown(text);
+        // A fence longer than any backtick run in the file, so the file cannot close it.
+        var fence = new string('`', Math.Max(3, Backticks().Matches(text).Select(b => b.Length + 1).DefaultIfEmpty(0).Max()));
+        return $"{fence}{ext}\n{text.TrimEnd('\n')}\n{fence}\n";
     }
 
     static string Tool(string name) =>
@@ -141,6 +175,12 @@ public static partial class ItemContent
 
     [GeneratedRegex(@"[ \t]*<!--.*?-->[ \t]*\n?", RegexOptions.Singleline)]
     private static partial Regex HtmlComment();
+
+    [GeneratedRegex(@":\d+(-\d+)?$")]
+    private static partial Regex Colon();
+
+    [GeneratedRegex("`+")]
+    private static partial Regex Backticks();
 
     [GeneratedRegex(@"\x1b\[[0-9;]*[A-Za-z]")]
     private static partial Regex Ansi();
