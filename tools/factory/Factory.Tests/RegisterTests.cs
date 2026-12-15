@@ -103,6 +103,7 @@ public sealed class RegisterTests : IDisposable
         Assert.DoesNotContain("<!--", tracker);
         Assert.DoesNotContain("<workspace>", tracker);
         Assert.DoesNotContain("<repo>", tracker);
+        Assert.Contains("Its task IDs stay on this board", tracker);
         Assert.DoesNotContain("{{", Read(ws2, "targets/teensypilot/agents/domain.md"));
         // Their renders are recorded, the base of factory refresh's merge.
         var rendered = Read(ws2, ".factory/rendered").Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -193,6 +194,7 @@ public sealed class RegisterTests : IDisposable
         var tracker = Read(repo, "docs/agents/issue-tracker.md");
         Assert.Contains("live in Backlog.md in this repo", tracker);
         Assert.DoesNotContain(run.Workspace, tracker);
+        Assert.DoesNotContain("<workspace>", tracker);
     }
 
     [Fact]

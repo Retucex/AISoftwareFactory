@@ -35,9 +35,13 @@ public static class Rendered
         var start = text.IndexOf("<!--", StringComparison.Ordinal);
         var end = text.IndexOf("-->", StringComparison.Ordinal);
         if (start >= 0 && end > start) text = text[..start] + text[(end + 3)..].TrimStart('\n');
+        // At full the board is the repo's own, so the workspace-only lines go.
+        const string workspaceOnly = "When `<workspace>` is not the product repo";
         text = ws is null
-            ? text.Replace("in `<workspace>`", "in this repo").Replace("that folder: `cd <workspace>` first", "the repo root")
-            : text.Replace("<workspace>", ws);
+            ? string.Join('\n', text.Split('\n').Where(l => !l.Contains(workspaceOnly, StringComparison.Ordinal)))
+                .Replace("in `<workspace>`", "in this repo").Replace("that folder: `cd <workspace>` first", "the repo root")
+                .Replace("from `<workspace>`", "from the repo root")
+            : text.Replace(workspaceOnly + ", its", "Its").Replace("<workspace>", ws);
         return text.Replace("<repo>", id)
             .Replace("<PREFIX>", prefix.ToUpperInvariant())
             .Replace("<prefix>", prefix.ToLowerInvariant());
