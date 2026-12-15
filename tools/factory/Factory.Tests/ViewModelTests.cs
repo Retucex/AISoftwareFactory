@@ -83,6 +83,21 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void Ties_sort_by_id_ascending_even_when_reversed()
+    {
+        var m = new ViewModel(new WorkGraph
+        {
+            Tasks = [T("T-10"), T("T-2", "Done"), T("T-1"), T("T-3", "Done")],
+            TaskStatuses = ["To Do", "In Progress", "Done"],
+            Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [],
+        });
+        while (m.Sort != SortBy.Status) m.CycleSort();
+        Assert.Equal(["T-1", "T-10", "T-2", "T-3"], Ids(m));
+        m.ReverseSort();
+        Assert.Equal(["T-2", "T-3", "T-1", "T-10"], Ids(m));
+    }
+
+    [Fact]
     public void Sorts_by_priority_updated_and_in_reverse()
     {
         var m = new ViewModel(Graph());

@@ -252,18 +252,23 @@ public sealed class ViewModel
     {
         var statuses = StatusChoices();
         var ids = Comparer<string>.Create(IdOrder.Compare);
-        // OrderBy is stable, so equal keys keep the board's order.
-        IEnumerable<WorkItem> sorted = Sort switch
+        // The board's order and ID sort alone; every other sort breaks ties by ID, which stays ascending when reversed.
+        Func<WorkItem, int>? rank = Sort switch
         {
-            SortBy.Id => rows.OrderBy(i => i.Id, ids),
-            SortBy.Status => rows.OrderBy(i => statuses.IndexOf(i.Status) is var n && n < 0 ? int.MaxValue : n),
-            SortBy.Title => rows.OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase),
-            SortBy.Priority => rows.OrderBy(i => Array.IndexOf(Priorities, TaskOf(i)?.Priority.ToLowerInvariant()) is var n && n < 0 ? int.MaxValue : n),
-            // Newest first; a task with no date goes last.
-            SortBy.Updated => rows.OrderByDescending(i => TaskOf(i)?.Updated ?? "", StringComparer.Ordinal),
-            _ => rows,
+            SortBy.Status => i => statuses.IndexOf(i.Status) is var n && n < 0 ? int.MaxValue : n,
+            SortBy.Priority => i => Array.IndexOf(Priorities, TaskOf(i)?.Priority.ToLowerInvariant()) is var n && n < 0 ? int.MaxValue : n,
+            _ => null,
         };
-        var list = sorted.ToList();
+        IOrderedEnumerable<WorkItem>? sorted = Sort switch
+        {
+            SortBy.Status or SortBy.Priority => Reversed ? rows.OrderByDescending(rank!) : rows.OrderBy(rank!),
+            SortBy.Title => Reversed ? rows.OrderByDescending(i => i.Title, StringComparer.OrdinalIgnoreCase) : rows.OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase),
+            // Newest first; a task with no date goes last.
+            SortBy.Updated => Reversed ? rows.OrderBy(i => TaskOf(i)?.Updated ?? "", StringComparer.Ordinal) : rows.OrderByDescending(i => TaskOf(i)?.Updated ?? "", StringComparer.Ordinal),
+            _ => null,
+        };
+        if (sorted is not null) return sorted.ThenBy(i => i.Id, ids).ToList();
+        var list = Sort == SortBy.Id ? rows.OrderBy(i => i.Id, ids).ToList() : rows.ToList();
         if (Reversed) list.Reverse();
         return list;
     }

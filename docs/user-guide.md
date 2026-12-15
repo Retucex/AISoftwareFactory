@@ -184,7 +184,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
 | `c` | Clear the filter and both quick filters, and put the sort back to board order |
-| `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it |
+| `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
 | `r` | Read the workspace again |
