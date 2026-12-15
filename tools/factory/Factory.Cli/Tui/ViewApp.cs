@@ -518,6 +518,8 @@ public sealed class ViewApp
             : all.Select(ViewModel.LinkSpans).ToList());
         // Links take up to a third of the pane; the item's text gets the rest.
         links.Height = Math.Clamp(all.Count, 1, Math.Max(3, right.Viewport.Height / 3));
+        // A fresh source selects nothing; start on the first link so focus lands on a row and Enter follows it.
+        links.SelectedItem = all.Count > 0 ? 0 : null;
         right.Title = $"Links ({all.Count})";
         ShowText();
     }
