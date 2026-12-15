@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-15T18:05:14Z'
 id: decision-12
 title: >-
   The factory supports parallel work in worktrees and branches but does not
@@ -10,6 +11,11 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 TASK-31 researched git worktrees for running agent sessions in parallel on one repo (knowledge/research/parallel-sessions-worktrees.md). Worktrees isolate files cheaply, but Backlog.md's task list and view read only the local checkout, and status edits made on task branches conflict at merge. A first recommendation (worktree per task, board edits routed to the main checkout, factory next claiming tasks by worktree) was judged to impose a way of working.
+
+### Related
+
+- TASK-31: the research and the work it led to
+- knowledge/research/parallel-sessions-worktrees.md
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

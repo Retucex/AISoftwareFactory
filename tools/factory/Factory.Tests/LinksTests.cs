@@ -12,7 +12,11 @@ public class WorkGraphTests
         string[]? deps = null, string[]? refs = null) =>
         new(id, $"Task {id}", status, labels ?? [], parent, deps ?? [], refs ?? []);
 
-    static WorkGraph Graph(Func<WorkChange, IReadOnlyList<string>>? deltas = null) => new()
+    static WorkGraph Graph(Func<WorkChange, IReadOnlyList<string>>? deltas = null,
+        Func<WorkDecision, IReadOnlyList<RelatedEntry>>? related = null,
+        Func<WorkChange, IReadOnlyList<string>>? archived = null,
+        Func<string?, string, string>? elements = null,
+        WorkTask[]? more = null) => new()
     {
         Tasks =
         [
@@ -20,6 +24,7 @@ public class WorkGraphTests
             T("T-2", labels: ["add-imu"], deps: ["T-1"], refs: ["knowledge/research/imu.md", "https://example.com/issues/4", "src/imu.c"]),
             T("T-3", parent: "T-2", deps: ["T-9"]),
             T("T-10", "Done", ["old-one"]),
+            .. more ?? [],
         ],
         Decisions = [new("decision-1", "Use the BNO055", "accepted")],
         Changes =
@@ -36,6 +41,9 @@ public class WorkGraphTests
             new("repos/pilot", "repo", "Pilot", "active", [], "", []),
         ],
         DeltaSpecs = deltas ?? (c => c.Name == "add-imu" ? ["imu", "motor"] : []),
+        DecisionRelated = related ?? (_ => []),
+        ArchivedSpecs = archived ?? (_ => []),
+        ElementStatus = elements ?? ((_, _) => "not checked"),
     };
 
     static List<(string, string)> Links(WorkGraph g, string query) =>
@@ -132,6 +140,125 @@ public class WorkGraphTests
         Assert.Empty(g.Find("nothing"));
     }
 
+    [Fact]
+    public void A_decision_links_to_what_its_Related_list_names_and_they_link_back()
+    {
+        var asked = 0;
+        var g = Graph(related: d =>
+        {
+            asked++;
+            return [new("T-2"), new("change:add-imu"), new("IMU research", "knowledge/research/imu.md"), new("pilot"), new("NOPE-1")];
+        });
+        Assert.Equal([
+            ("change", "change add-imu"),
+            ("task", "task T-2"),
+            ("repo", "doc repos/pilot"),
+            ("doc", "doc research/imu"),
+            ("reference", "reference NOPE-1"),
+        ], Links(g, "decision-1"));
+        Assert.Contains(("decision", "decision decision-1"), Links(g, "T-2"));
+        Assert.Contains(("decision", "decision decision-1"), Links(g, "add-imu"));
+        Assert.Contains(("decision", "decision decision-1"), Links(g, "research/imu"));
+        Assert.DoesNotContain(("decision", "decision decision-1"), Links(g, "T-1"));
+        Assert.Equal(1, asked);
+    }
+
+    [Fact]
+    public void A_task_names_groma_elements_and_each_is_checked_once()
+    {
+        var checks = new List<string>();
+        var g = Graph(
+            more: [T("T-20", refs: ["groma:imu-driver", "groma:pilot/motor-loop", "groma:gone"])],
+            elements: (repo, id) => { checks.Add($"{repo}/{id}"); return id is "gone" or "never-named" ? "not found" : ""; });
+        var links = g.Links(g.Find("T-20").Single());
+        Assert.Equal(
+            ["element gone  not found", "element imu-driver  ", "element motor-loop pilot "],
+            links.Select(l => $"{l.Relation} {l.Item.Id} {l.Item.Repo} {l.Item.Status}"));
+        Assert.Equal("cd targets/pilot && groma view motor-loop --plain", links[2].Item.Open);
+        Assert.Equal("groma view imu-driver --plain", links[1].Item.Open);
+
+        Assert.Equal([("task", "task T-20"), ("repo", "doc repos/pilot")], Links(g, "groma:pilot/motor-loop"));
+        Assert.Equal(ItemKind.Element, g.Find("groma:gone").Single().Kind); // a task names it, so it is shown
+        Assert.Empty(g.Find("groma:never-named"));
+        Assert.Equal(4, checks.Count); // three from T-20, one for never-named
+    }
+
+    [Theory]
+    [InlineData("groma:imu", null, "imu")]
+    [InlineData("GROMA:pilot/imu", "pilot", "imu")]
+    [InlineData("groma:", null, null)]
+    [InlineData("groma:/imu", null, null)]
+    [InlineData("groma:a/b/c", null, null)]
+    [InlineData("knowledge/research/imu.md", null, null)]
+    public void Reads_a_groma_reference(string reference, string? repo, string? id)
+    {
+        var g = WorkGraph.GromaRef(reference);
+        Assert.Equal(id, g?.Id);
+        Assert.Equal(repo, g?.Repo);
+    }
+
+    [Fact]
+    public void An_archived_change_shows_the_specs_its_folder_names()
+    {
+        var g = Graph(archived: c => c.Name == "old-one" ? ["gone", "motor"] : []);
+        Assert.Equal([
+            ("spec", "spec gone"),
+            ("spec", "spec motor"),
+            ("task", "task T-10"),
+            ("repo", "doc repos/pilot"),
+        ], Links(g, "old-one"));
+        Assert.Equal("not found", g.Links(g.Find("old-one").Single()).First(l => l.Item.Id == "gone").Item.Status);
+        Assert.Equal([("change", "change add-imu"), ("change", "change old-one"), ("repo", "doc repos/pilot")], Links(g, "motor"));
+    }
+
+    [Fact]
+    public void Reads_a_decisions_Related_list()
+    {
+        const string content = """
+            ## Context
+
+            <!-- SECTION:CONTEXT:BEGIN -->
+            Why we chose it.
+
+            ### Related
+
+            - TASK-31: the research task
+            - `change:add-imu`, which carries it out
+            * [TASK-56](../tasks/task-56%20-%20links.md)
+            - [Worktrees](../../knowledge/research/parallel-sessions-worktrees.md) — the research
+            not a bullet
+            - groma:pilot/imu
+            <!-- SECTION:CONTEXT:END -->
+
+            ## Decision
+
+            - TASK-99 is outside the list
+            """;
+        Assert.Equal([
+            new RelatedEntry("TASK-31"),
+            new RelatedEntry("change:add-imu"),
+            new RelatedEntry("TASK-56", "tasks/task-56 - links.md"),
+            new RelatedEntry("Worktrees", "knowledge/research/parallel-sessions-worktrees.md"),
+            new RelatedEntry("groma:pilot/imu"),
+        ], WorkLoader.ParseRelated(content.Replace("\r\n", "\n")));
+        Assert.Empty(WorkLoader.ParseRelated("## Context\n\n- TASK-1\n"));
+    }
+
+    [Fact]
+    public void Reads_an_archived_changes_specs_folder()
+    {
+        var dir = Directory.CreateTempSubdirectory("factory-archive-").FullName;
+        try
+        {
+            var specs = Path.Combine(dir, "openspec", "changes", "archive", "2026-12-01-old", "specs");
+            Directory.CreateDirectory(Path.Combine(specs, "motor"));
+            Directory.CreateDirectory(Path.Combine(specs, "imu"));
+            Assert.Equal(["imu", "motor"], WorkLoader.ArchivedSpecs(dir, "2026-12-01-old"));
+            Assert.Empty(WorkLoader.ArchivedSpecs(dir, "2026-12-02-none"));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Theory]
     [InlineData("knowledge/research/imu.md", "research/imu")]
     [InlineData("./knowledge/research/imu", "research/imu")]
@@ -157,7 +284,7 @@ public class WorkGraphTests
 
         Assert.Equal([new WorkDecision("decision-1", "D", "accepted")],
             WorkLoader.ParseDecisions("""{"decisions":[{"id":"decision-1","title":"D","status":"accepted"}]}"""));
-        Assert.Equal([new WorkChange("old", "complete", true, "r")],
+        Assert.Equal([new WorkChange("old", "complete", true, "r", "2026-12-01-old")],
             WorkLoader.ParseChanges("""{"changes":[{"name":"2026-12-01-old","status":"complete","archived":true}]}""", "r"));
         Assert.Equal([new WorkSpec("motor", null)], WorkLoader.ParseSpecs("""{"specs":[{"id":"motor"}]}""", null));
         Assert.Equal(["imu", "motor"], WorkLoader.ParseDeltaSpecs("""{"deltas":[{"spec":"imu"},{"spec":"motor"},{"spec":"imu"}]}"""));
@@ -192,6 +319,7 @@ public class LinksCommandTests
                       {"id":"T-2","title":"Tune","status":"To Do","labels":[],"dependencies":["T-1"],"references":[]}]}
             """);
         f.Write("decisions.json", """{"decisions":[{"id":"decision-1","title":"Use the BNO055","status":"accepted"}]}""");
+        f.Write("decision-1.json", """{"decision":{"id":"decision-1","content":"## Context\n\nNo list yet."}}""");
         f.Write("targets/pilot/changes.json", """{"changes":[{"name":"add-imu","status":"in-progress"}]}""");
         f.Write("targets/pilot/specs.json", """{"specs":[{"id":"motor"}]}""");
         f.Write("targets/pilot/show.json", """{"deltas":[{"spec":"motor"}]}""");
@@ -201,6 +329,7 @@ public class LinksCommandTests
             case "$1 $2 $3" in
               "task list --json") cat tasks.json ;;
               "decision list --json") cat decisions.json ;;
+              "decision view decision-1") cat decision-1.json ;;
               *) exit 9 ;;
             esac
             """.Replace("\r\n", "\n"));
@@ -213,8 +342,13 @@ public class LinksCommandTests
               *) exit 9 ;;
             esac
             """.Replace("\r\n", "\n"));
+        f.Write("bin/groma", """
+            #!/bin/sh
+            [ "$1 $2 $3" = "view imu-driver --plain" ] && [ -d groma ] && echo "imu-driver  component  IMU driver" && exit 0
+            echo "unknown target: $2" >&2; exit 1
+            """.Replace("\r\n", "\n"));
         if (!OperatingSystem.IsWindows())
-            foreach (var tool in new[] { "backlog", "openspec" })
+            foreach (var tool in new[] { "backlog", "openspec", "groma" })
                 File.SetUnixFileMode(Path.Combine(f.Workspace, "bin", tool), (UnixFileMode)0b111_101_101);
         return f;
     }
@@ -270,13 +404,56 @@ public class LinksCommandTests
     }
 
     [Fact]
+    public void Follows_a_decisions_Related_list_groma_references_and_an_archived_changes_specs()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        f.Write("decision-1.json", """
+            {"decision":{"id":"decision-1","content":"## Context\n\n<!-- SECTION:CONTEXT:BEGIN -->\nWhy.\n\n### Related\n\n- T-1: the slice\n- change:add-imu\n<!-- SECTION:CONTEXT:END -->"}}
+            """);
+        File.WriteAllText(Path.Combine(f.Workspace, "tasks.json"), """
+            {"tasks":[{"id":"T-1","title":"Read the IMU","status":"To Do","labels":[],"dependencies":[],"references":["groma:pilot/imu-driver","groma:pilot/nope"]}]}
+            """);
+        File.WriteAllText(Path.Combine(f.Workspace, "targets/pilot/changes.json"),
+            """{"changes":[{"name":"add-imu","status":"in-progress"},{"name":"2026-12-01-old-one","status":"complete","archived":true}]}""");
+        f.Write("targets/pilot/groma/project.md", "---\ntype: Groma Project\n---\n");
+        f.Write("targets/pilot/openspec/changes/archive/2026-12-01-old-one/specs/motor/spec.md", "## ADDED Requirements\n");
+
+        var task = Links(f, "--json", "T-1");
+        Assert.Equal("", task.Stderr);
+        using (var doc = JsonDocument.Parse(task.Stdout))
+            Assert.Equal(
+                ["decision decision-1 accepted", "doc ideas/imu promoted", "element imu-driver ", "element nope not found"],
+                doc.RootElement.GetProperty("links").EnumerateArray()
+                    .Select(l => $"{l.GetProperty("relation").GetString()} {l.GetProperty("id").GetString()} {l.GetProperty("status").GetString()}"));
+
+        var decision = Links(f, "decision-1");
+        Assert.Equal(0, decision.ExitCode);
+        Assert.Contains("change\n  change add-imu (repo pilot) [in-progress]", decision.Stdout);
+        Assert.Contains("task\n  task T-1: Read the IMU [To Do]", decision.Stdout);
+
+        var element = Links(f, "groma:pilot/imu-driver");
+        Assert.Equal(0, element.ExitCode);
+        Assert.StartsWith("element imu-driver (repo pilot)\n  cd targets/pilot && groma view imu-driver --plain\n", element.Stdout);
+        Assert.Contains("task T-1: Read the IMU", element.Stdout);
+
+        var archived = Links(f, "--json", "old-one");
+        Assert.Equal("", archived.Stderr);
+        using (var doc = JsonDocument.Parse(archived.Stdout))
+            Assert.Equal(["spec motor", "repo repos/pilot"],
+                doc.RootElement.GetProperty("links").EnumerateArray()
+                    .Select(l => $"{l.GetProperty("relation").GetString()} {l.GetProperty("id").GetString()}"));
+        Assert.Contains("change old-one (repo pilot) [archived]", Links(f, "spec:motor").Stdout);
+    }
+
+    [Fact]
     public void An_unknown_or_ambiguous_name_fails()
     {
         if (OperatingSystem.IsWindows()) return;
         using var f = Workspace();
         var r = Links(f, "nothing");
         Assert.Equal(1, r.ExitCode);
-        Assert.Equal("factory: links: no task, decision, change, spec or knowledge doc is named nothing\n", r.Stderr);
+        Assert.Equal("factory: links: no task, decision, change, spec, knowledge doc or groma element is named nothing\n", r.Stderr);
 
         f.Write("knowledge/research/add-imu.md", FactoryRun.Doc("type: research", "title: x", "description: x.", "status: draft"));
         File.WriteAllText(Path.Combine(f.Workspace, "targets/pilot/specs.json"), """{"specs":[{"id":"motor"},{"id":"add-imu"}]}""");

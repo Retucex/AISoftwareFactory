@@ -5,9 +5,10 @@ namespace Factory.Cli.Commands;
 
 /// <summary>
 /// `factory links [--json] [--repo NAME] [--workspace DIR] &lt;id&gt;`: an item
-/// (task, decision, change, spec or knowledge doc) and the items linked to it,
-/// each with the owning tool's command that shows it. Read-only; reads
-/// Backlog.md and OpenSpec only through their JSON commands. The --json shape
+/// (task, decision, change, spec, knowledge doc or groma element) and the items
+/// linked to it, each with the owning tool's command that shows it. Read-only;
+/// reads Backlog.md and OpenSpec through their JSON commands and groma through
+/// `groma view`, save the exceptions in docs/conventions.md §5.2. The --json shape
 /// is documented in docs/user-guide.md and is what the work view reads.
 /// </summary>
 public static class LinksCommand
@@ -33,13 +34,13 @@ public static class LinksCommand
                     break;
             }
         }
-        if (query is null) throw new FactoryException("links: name an item: a task or decision ID, a change, a spec or a knowledge doc");
+        if (query is null) throw new FactoryException("links: name an item: a task or decision ID, a change, a spec, a knowledge doc or a groma:<id> element");
 
         var root = Workspace.Resolve("links", workspace, cwd);
         var graph = WorkLoader.Load(root, "links");
         var found = graph.Find(query, repo);
         if (found.Count == 0)
-            throw new FactoryException($"links: no task, decision, change, spec or knowledge doc is named {query}");
+            throw new FactoryException($"links: no task, decision, change, spec, knowledge doc or groma element is named {query}");
         if (found.Count > 1)
             throw new FactoryException($"links: {query} names {found.Count} items: "
                 + string.Join(", ", found.Select(Describe))

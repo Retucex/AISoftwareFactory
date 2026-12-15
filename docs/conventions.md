@@ -22,7 +22,7 @@ How work moves between them, and which skills do it, is in [workflow.md](workflo
 1. **One owner per artefact.** Each kind of document has exactly one home (§3). Never keep a second copy of a status, a requirement or a decision somewhere else; link to it.
 2. **One system of record per item.** Where a team's issue tracker exists for a repo (always at `none`, and at `specs` if the team keeps it), that tracker owns status. The Backlog.md task is a private working copy: it links the issue in `references` and holds private sub-steps.
 3. **Frontmatter first, body second.** Every factory doc has a one-line `description`. Agents triage from frontmatter, `knowledge/index.md` and tool CLIs, and open a body only when they need it.
-4. **Use the tools' CLIs, not their files.** Agents query and change Backlog.md, OpenSpec and groma through their commands (plain or JSON output), never by hand-editing their files.
+4. **Use the tools' CLIs, not their files.** Agents query and change Backlog.md, OpenSpec and groma through their commands (plain or JSON output), never by hand-editing their files. The few reads that no command can give are listed in §5.2; writes have no exception.
 5. **Flat, short frontmatter.** No nested maps in factory types, except OKF `sources`. Lowercase values, ISO dates.
 6. **Relative markdown links only.** No wiki-links, so links work in Obsidian, on Git hosts and for agents alike.
 7. **One subject per file.** If a body passes about 150 lines, split it and link the parts.
@@ -189,7 +189,43 @@ A note is cited by a decision or task whose text holds its path (`knowledge/rese
 
 ## 5. Boards
 
-The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts. It is only a view: Backlog.md and factory frontmatter stay the source of truth. It relies on tasks carrying `status` (`To Do`, `In Progress`, `Done`) and lowercase `priority`, verified on Backlog.md 1.57.4 (2026-12-10); recheck when that pin changes. Keep notes about the view here, not in the file: Obsidian drops comments when it saves a `.base` file.
+The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts. It is only a view: Backlog.md and factory frontmatter stay the source of truth. It relies on tasks carrying `status` (`To Do`, `In Progress`, `Done`) and lowercase `priority`, verified on Backlog.md 1.57.4 (2026-12-10); recheck when that pin changes. Keep notes about the view here, not in the file: Obsidian drops comments when it saves a `.base` file. Do not use `boards/work.base` to edit task properties: Obsidian would write Backlog.md's task files directly, which §1 rule 4 rules out. Change a task with `backlog task edit`.
+
+### 5.1 Links between items
+
+`factory links` and `factory view` join items through data their owning tools already hold (labels, dependencies, `references`, `tasks:`, `change:`, spec deltas). Three links need a fixed form, set here.
+
+**Decision to tasks, changes and docs.** A decision lists what it relates to in a Related list: a `### Related` heading at the end of its Context section, followed by bullets. Write it with `backlog decision edit <id> --context` (the whole Context, list included), since that command writes only Context, Decision, Consequences and Alternatives. Each bullet starts with one item as `factory links` takes it, and the rest of the line is a note:
+
+```markdown
+### Related
+
+- TASK-31: the research task
+- change:add-imu
+- knowledge/research/parallel-sessions-worktrees.md
+- [TASK-56](../tasks/task-56%20-%20links.md): a link works too; its text names the item
+```
+
+An item can be a task ID, a decision ID, `change:<name>`, `spec:<id>`, a knowledge doc path, a repo name or a `groma:` reference. `factory links` reads the list from `backlog decision view <id> --json`, shows the items under the decision, and shows the decision under each item. An entry that names nothing in the workspace is shown as a reference.
+
+> [!question] Guess
+> TASK-59 asked for a top-level `## Related` section. `backlog decision edit` cannot write one, so the list goes at the end of Context instead. The reader accepts a Related heading at any level anywhere in the body, so a top-level section keeps working if Backlog.md adds one.
+
+**Task to groma element.** A task names an element of a groma map in its `references`, as `groma:<element-id>` for the workspace's own map (`groma/` at its root) or `groma:<repo>/<element-id>` for the map in `targets/<repo>/groma/` (`backlog task edit <id> --add-ref groma:pilot/imu-driver`). `factory links` shows the element under the task and the task under the element (`factory links groma:pilot/imu-driver`), and checks each element with `groma view <element-id> --plain` in the map's folder: its status is `not found` when groma does not know it, `no map` when the folder has no map (as for a repo at `full`, whose map lives in the repo, until TASK-10), and `not checked` when groma is not installed. groma itself never learns about tasks.
+
+**Archived change to the specs it changed.** OpenSpec shows no archived change, so `factory links` reads the folder names under `openspec/changes/archive/<date>-<name>/specs/` (see §5.2). A spec named there that no longer exists has the status `not found`.
+
+### 5.2 Read-only exceptions to rule 4
+
+These reads go to a tool's files because no command gives the data, or none gives it fast enough. Each is read-only, and every write still goes through the tool's commands.
+
+| Reader | Reads | Why |
+|---|---|---|
+| `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml` | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
+| `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
+| `factory links`, `factory view` | Folder names under an archived change's `specs/` | `openspec show` does not find archived changes |
+
+Add a row here before adding a reader; an upstream command that gives the data retires the row.
 
 ## 6. Token-lean rules for agents
 

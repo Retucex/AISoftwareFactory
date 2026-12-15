@@ -2,13 +2,13 @@ using Factory.Cli.Backlog;
 
 namespace Factory.Cli.Work;
 
-/// <summary>What sort of thing an item is, and which tool owns it.</summary>
-public enum ItemKind { Task, Decision, Change, Spec, Doc, Reference }
+/// <summary>What sort of thing an item is, and which tool owns it. An element is a groma map element.</summary>
+public enum ItemKind { Task, Decision, Change, Spec, Doc, Element, Reference }
 
 /// <summary>
 /// One item of a workspace. <see cref="Repo"/> names the targets/&lt;repo&gt;/
-/// store a change or spec lives in; null for the workspace's own store and for
-/// everything else.
+/// store a change, spec or groma element lives in; null for the workspace's own
+/// store and for everything else.
 /// </summary>
 public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null)
 {
@@ -24,6 +24,7 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
         ItemKind.Change => $"openspec show {Id} --type change{Store}",
         ItemKind.Spec => $"openspec show {Id} --type spec{Store}",
         ItemKind.Doc => $"knowledge/{Id}.md",
+        ItemKind.Element => Repo is null ? $"groma view {Id} --plain" : $"cd targets/{Repo} && groma view {Id} --plain",
         _ => Id,
     };
 
@@ -40,8 +41,17 @@ public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyL
 
 public sealed record WorkDecision(string Id, string Title, string Status);
 
-/// <summary>An OpenSpec change; an archived one has its date prefix removed from <see cref="Name"/>.</summary>
-public sealed record WorkChange(string Name, string Status, bool Archived, string? Repo);
+/// <summary>
+/// One entry of a decision's Related list: <see cref="Name"/> as `factory links`
+/// takes it (a link's text, or the entry's first word), and a link's target if any.
+/// </summary>
+public sealed record RelatedEntry(string Name, string? Target = null);
+
+/// <summary>
+/// An OpenSpec change; an archived one has its date prefix removed from <see cref="Name"/>,
+/// and <see cref="Folder"/> keeps its archive folder name (`2026-12-01-name`).
+/// </summary>
+public sealed record WorkChange(string Name, string Status, bool Archived, string? Repo, string? Folder = null);
 
 public sealed record WorkSpec(string Id, string? Repo);
 
@@ -53,8 +63,9 @@ public sealed record WorkDoc(string Id, string Type, string Title, string Status
 /// A workspace's tasks, decisions, changes, specs and knowledge docs, and the
 /// links between them that today's data holds (knowledge/research/unified-work-view.md §3):
 /// change-name and repo labels, parents and dependencies, task references and
-/// doc `tasks:`, doc `change:` and `repos:`, and an active change's spec deltas.
-/// Read-only: it never changes an item.
+/// doc `tasks:`, doc `change:` and `repos:`, an active change's spec deltas, an
+/// archived change's specs/ folders, a decision's Related list, and a task's
+/// `groma:` references (docs/conventions.md §5.1). Read-only: it never changes an item.
 /// </summary>
 public sealed class WorkGraph
 {
@@ -62,7 +73,7 @@ public sealed class WorkGraph
 
     /// <summary>Relations in the order they are listed.</summary>
     public static readonly string[] Relations =
-        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "repo", "doc", "reference"];
+        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "decision", "repo", "doc", "element", "reference"];
 
     public required IReadOnlyList<WorkTask> Tasks { get; init; }
     public required IReadOnlyList<WorkDecision> Decisions { get; init; }
@@ -76,15 +87,69 @@ public sealed class WorkGraph
     /// <summary>The specs an active change has deltas for; asked only when needed, then kept.</summary>
     public required Func<WorkChange, IReadOnlyList<string>> DeltaSpecs { get; init; }
 
+    /// <summary>The specs an archived change changed: its archive folder's specs/ names (a read-only exception, docs/conventions.md §5.2).</summary>
+    public Func<WorkChange, IReadOnlyList<string>> ArchivedSpecs { get; init; } = _ => [];
+
+    /// <summary>The entries of a decision's Related list; asked only when needed, then kept.</summary>
+    public Func<WorkDecision, IReadOnlyList<RelatedEntry>> DecisionRelated { get; init; } = _ => [];
+
+    /// <summary>
+    /// Whether a groma element exists, given its store's repo (null for the
+    /// workspace's own map) and id: "" when it does, else why not
+    /// ("not found", "no map", "not checked").
+    /// </summary>
+    public Func<string?, string, string> ElementStatus { get; init; } = (_, _) => "not checked";
+
     readonly Dictionary<WorkChange, IReadOnlyList<string>> deltas = [];
+    readonly Dictionary<string, List<WorkItem>> related = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<(string?, string), string> elements = [];
 
     static readonly StringComparer Cmp = StringComparer.OrdinalIgnoreCase;
 
     IReadOnlyList<string> SpecsOf(WorkChange c)
     {
-        if (c.Archived) return [];
-        if (!deltas.TryGetValue(c, out var s)) deltas[c] = s = DeltaSpecs(c);
+        if (!deltas.TryGetValue(c, out var s)) deltas[c] = s = c.Archived ? ArchivedSpecs(c) : DeltaSpecs(c);
         return s;
+    }
+
+    /// <summary>The prefix a task reference names a groma element with: `groma:&lt;id&gt;` or `groma:&lt;repo&gt;/&lt;id&gt;`.</summary>
+    public const string GromaPrefix = "groma:";
+
+    /// <summary>The (repo, element id) a `groma:` reference names, or null.</summary>
+    public static (string? Repo, string Id)? GromaRef(string reference)
+    {
+        var r = reference.Trim();
+        if (!r.StartsWith(GromaPrefix, StringComparison.OrdinalIgnoreCase)) return null;
+        r = r[GromaPrefix.Length..];
+        var slash = r.IndexOf('/');
+        var (repo, id) = slash < 0 ? (null, r) : (r[..slash], r[(slash + 1)..]);
+        return id.Length == 0 || repo is { Length: 0 } || id.Contains('/') ? null : (repo, id);
+    }
+
+    WorkItem Element(string? repo, string id)
+    {
+        if (!elements.TryGetValue((repo, id), out var status)) elements[(repo, id)] = status = ElementStatus(repo, id);
+        return new(ItemKind.Element, id, id, status, repo);
+    }
+
+    /// <summary>Whether a task reference names the groma element <paramref name="e"/>.</summary>
+    static bool Names(string reference, WorkItem e) =>
+        GromaRef(reference) is { } g && Cmp.Equals(g.Repo, e.Repo) && Cmp.Equals(g.Id, e.Id);
+
+    static bool Same(WorkItem a, WorkItem b) => a.Kind == b.Kind && Cmp.Equals(a.Id, b.Id) && Cmp.Equals(a.Repo, b.Repo);
+
+    /// <summary>The items a decision's Related list names, each entry resolved as <see cref="Find"/> does; an entry naming nothing is a reference.</summary>
+    public List<WorkItem> Related(WorkDecision d)
+    {
+        if (related.TryGetValue(d.Id, out var items)) return items;
+        items = [];
+        foreach (var entry in DecisionRelated(d))
+        {
+            var found = Find(entry.Name);
+            if (found.Count == 0 && entry.Target is { } target && DocId(target) is { } doc) found = Find("doc:" + doc);
+            items.AddRange(found.Count > 0 ? found : [new(ItemKind.Reference, entry.Name, entry.Name, "")]);
+        }
+        return related[d.Id] = items;
     }
 
     public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status);
@@ -107,9 +172,14 @@ public sealed class WorkGraph
     public List<WorkItem> Find(string query, string? repo = null)
     {
         var q = query.Trim();
+        if (GromaRef(q) is { } g)
+        {
+            var e = Element(g.Repo, g.Id);
+            return e.Status.Length == 0 || Tasks.Any(t => t.References.Any(r => Names(r, e))) ? [e] : [];
+        }
         ItemKind? kind = null;
         var colon = q.IndexOf(':');
-        if (colon > 0 && Enum.TryParse<ItemKind>(q[..colon], ignoreCase: true, out var k) && k != ItemKind.Reference)
+        if (colon > 0 && Enum.TryParse<ItemKind>(q[..colon], ignoreCase: true, out var k) && k is not (ItemKind.Reference or ItemKind.Element))
         {
             kind = k;
             q = q[(colon + 1)..];
@@ -158,15 +228,26 @@ public sealed class WorkGraph
             ItemKind.Change => ChangeLinks(item),
             ItemKind.Spec => SpecLinks(item),
             ItemKind.Doc => DocLinks(item.Id),
+            ItemKind.Decision => DecisionLinks(item.Id),
+            ItemKind.Element => ElementLinks(item),
             _ => [],
         };
+        if (item.Kind != ItemKind.Reference)
+            links.AddRange(Decisions.Where(d => !Cmp.Equals(d.Id, item.Id) && Related(d).Any(r => Same(r, item)))
+                .Select(d => new Link("decision", Item(d))));
         return links.Distinct()
             .OrderBy(l => Array.IndexOf(Relations, l.Relation))
             .ThenBy(l => l.Item.Kind)
-            .ThenBy(l => l.Item.Id, Comparer<string>.Create(IdOrder.Compare))
+            .ThenBy(l => l.Item.Id, Comparer<string>.Create(CompareIds))
             .ThenBy(l => l.Item.Repo ?? "", StringComparer.Ordinal)
             .ToList();
     }
+
+    /// <summary>Numbered IDs (TASK-2 before TASK-10) by number, plain names (specs, elements) by name.</summary>
+    static int CompareIds(string a, string b) =>
+        Numbered(a) && Numbered(b) ? IdOrder.Compare(a, b) : Cmp.Compare(a, b);
+
+    static bool Numbered(string id) => id.LastIndexOf('-') is > 0 and var d && d < id.Length - 1 && id[(d + 1)..].All(c => char.IsAsciiDigit(c) || c == '.');
 
     List<Link> TaskLinks(string id)
     {
@@ -183,6 +264,11 @@ public sealed class WorkGraph
         }
         foreach (var r in t.References)
         {
+            if (GromaRef(r) is { } g)
+            {
+                links.Add(new("element", Element(g.Repo, g.Id)));
+                continue;
+            }
             var doc = DocId(r) is { } did ? Docs.FirstOrDefault(d => Cmp.Equals(d.Id, did)) : null;
             links.Add(doc is null ? new("reference", new(ItemKind.Reference, r, r, "")) : new("doc", Item(doc)));
         }
@@ -199,13 +285,29 @@ public sealed class WorkGraph
         foreach (var spec in SpecsOf(change))
         {
             var known = Specs.FirstOrDefault(s => Cmp.Equals(s.Id, spec) && s.Repo == item.Repo);
-            // A spec the change adds is not a living spec until the change is archived.
-            links.Add(new("spec", known is null ? new(ItemKind.Spec, spec, spec, "proposed", item.Repo) : Item(known)));
+            // A spec an active change adds is not a living spec until the change is archived;
+            // one an archived change named may since have been removed.
+            links.Add(new("spec", known is not null ? Item(known)
+                : new(ItemKind.Spec, spec, spec, change.Archived ? "not found" : "proposed", item.Repo)));
         }
         links.AddRange(Docs.Where(d => Cmp.Equals(d.Change, item.Id)).Select(d => new Link("doc", Item(d))));
         if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
         return links;
     }
+
+    List<Link> DecisionLinks(string id) =>
+        Related(Decisions.First(d => Cmp.Equals(d.Id, id))).Select(i => new Link(i.Kind switch
+        {
+            ItemKind.Doc when i.Id.StartsWith("repos/", StringComparison.Ordinal) => "repo",
+            ItemKind.Reference => "reference",
+            var k => k.ToString().ToLowerInvariant(),
+        }, i)).ToList();
+
+    List<Link> ElementLinks(WorkItem item) =>
+        Tasks.Where(t => t.References.Any(r => Names(r, item)))
+            .Select(t => new Link("task", Item(t)))
+            .Concat(item.Repo is null ? [] : RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))))
+            .ToList();
 
     List<Link> SpecLinks(WorkItem item)
     {

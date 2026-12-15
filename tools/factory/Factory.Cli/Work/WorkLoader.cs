@@ -7,8 +7,10 @@ namespace Factory.Cli.Work;
 
 /// <summary>
 /// Loads a <see cref="WorkGraph"/> for a workspace. Backlog.md and OpenSpec are
-/// read only through their JSON commands, never their files; knowledge docs
-/// are the factory's own and are read from disk.
+/// read only through their JSON commands, and groma through `groma view`, never
+/// their files, with one read-only exception: an archived change's specs/
+/// folder names (docs/conventions.md §5.2). Knowledge docs are the factory's
+/// own and are read from disk.
 /// </summary>
 public static partial class WorkLoader
 {
@@ -51,9 +53,75 @@ public static partial class WorkLoader
             Specs = specs,
             Docs = LoadDocs(ws),
             TaskStatuses = order,
-            DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, c.Repo is null ? ws : Path.Combine(ws, "targets", c.Repo),
+            DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, StoreOf(ws, c.Repo),
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
+            ArchivedSpecs = c => ArchivedSpecs(StoreOf(ws, c.Repo), c.Folder ?? c.Name),
+            DecisionRelated = d => ParseRelated(ParseDecisionContent(
+                LinkCheck.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"))),
+            ElementStatus = (repo, id) => ElementStatus(StoreOf(ws, repo), id),
         };
+    }
+
+    static string StoreOf(string ws, string? repo) => repo is null ? ws : Path.Combine(ws, "targets", repo);
+
+    /// <summary>
+    /// The spec names under an archived change's specs/ folder. OpenSpec's
+    /// commands do not show archived changes, so this one read goes to the files
+    /// (docs/conventions.md §5.2); nothing here writes.
+    /// </summary>
+    public static List<string> ArchivedSpecs(string store, string folder)
+    {
+        var dir = Path.Combine(store, "openspec", "changes", "archive", folder, "specs");
+        return Directory.Exists(dir)
+            ? Directory.EnumerateDirectories(dir).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal).ToList()
+            : [];
+    }
+
+    /// <summary>
+    /// Whether the groma map in <paramref name="store"/> (its groma/ or .groma/
+    /// folder) has element <paramref name="id"/>, checked with `groma view &lt;id&gt; --plain`:
+    /// "" when it does, else "not found", "no map" or "not checked" (groma is not installed).
+    /// </summary>
+    public static string ElementStatus(string store, string id)
+    {
+        if (!Directory.Exists(Path.Combine(store, "groma")) && !Directory.Exists(Path.Combine(store, ".groma"))) return "no map";
+        if (LinkCheck.Find("groma") is not { } groma) return "not checked";
+        return Machine.RunSplit(groma, store, ["view", id, "--plain"]).Code == 0 ? "" : "not found";
+    }
+
+    /// <summary>The body of `backlog decision view --json`.</summary>
+    public static string ParseDecisionContent(string json) => Parse(json, "backlog decision view --json", root =>
+        Str(root.GetProperty("decision"), "content"));
+
+    /// <summary>
+    /// The entries of a decision's Related list: the bullets under the first
+    /// heading named Related, at any level, up to the next heading or Backlog.md
+    /// section marker. An entry is a Markdown link (its text names the item) or
+    /// starts with the item as `factory links` takes it; the rest of the line is
+    /// a note.
+    /// </summary>
+    public static List<RelatedEntry> ParseRelated(string content)
+    {
+        var entries = new List<RelatedEntry>();
+        var inside = false;
+        foreach (var raw in content.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (RelatedHeading().IsMatch(line)) { if (inside) break; inside = true; continue; }
+            if (!inside) continue;
+            if (line.StartsWith('#') || line.StartsWith("<!-- SECTION:", StringComparison.Ordinal)) break;
+            if (!(line.StartsWith("- ") || line.StartsWith("* "))) continue;
+            var item = line[2..].Trim();
+            if (MarkdownLink().Match(item) is { Success: true } m)
+            {
+                var target = Uri.UnescapeDataString(m.Groups[2].Value.Trim().Trim('<', '>'));
+                while (target.StartsWith("../", StringComparison.Ordinal)) target = target[3..];
+                entries.Add(new(m.Groups[1].Value.Trim().Trim('`'), target));
+            }
+            else if (item.Split(' ', 2)[0].TrimEnd(',', ';', '.', ':').Trim('`') is { Length: > 0 } name)
+                entries.Add(new(name));
+        }
+        return entries;
     }
 
     /// <summary>The repo a store belongs to: its targets/&lt;repo&gt;/ folder name, or null for the workspace's own.</summary>
@@ -96,7 +164,8 @@ public static partial class WorkLoader
         {
             var archived = c.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True;
             var name = Str(c, "name");
-            return new WorkChange(archived ? DatePrefix().Replace(name, "") : name, Str(c, "status"), archived, repo);
+            return new WorkChange(archived ? DatePrefix().Replace(name, "") : name, Str(c, "status"), archived, repo,
+                archived ? name : null);
         }).ToList());
 
     public static List<WorkSpec> ParseSpecs(string json, string? repo) => Parse(json, "openspec list --specs --json", root =>
@@ -128,4 +197,6 @@ public static partial class WorkLoader
             : [];
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
+    [GeneratedRegex(@"^#{1,6}\s+Related\s*$", RegexOptions.IgnoreCase)] private static partial Regex RelatedHeading();
+    [GeneratedRegex(@"^\[([^\]]+)\]\(([^)]+)\)")] private static partial Regex MarkdownLink();
 }

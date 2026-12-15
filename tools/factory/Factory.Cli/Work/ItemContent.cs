@@ -8,7 +8,8 @@ namespace Factory.Cli.Work;
 /// <summary>
 /// An item's full text as Markdown, for the work view's content pane. Tasks and
 /// decisions come from `backlog ... view --json`, specs and active changes from
-/// `openspec show`, knowledge docs from their file (the factory's own).
+/// `openspec show`, groma elements from `groma view --plain`, knowledge docs
+/// from their file (the factory's own).
 /// Read-only.
 /// </summary>
 public static partial class ItemContent
@@ -30,6 +31,11 @@ public static partial class ItemContent
             case ItemKind.Doc:
                 var file = Path.Combine(ws, "knowledge", item.Id + ".md");
                 return File.Exists(file) ? DocMarkdown(File.ReadAllText(file)) : $"*No file at knowledge/{item.Id}.md.*";
+            case ItemKind.Element when item.Status.Length == 0:
+                return "```\n" + LinkCheck.Call(Tool("groma"), item.Repo is null ? ws : Path.Combine(ws, "targets", item.Repo),
+                    "view", item.Id, "--plain").TrimEnd() + "\n```\n";
+            case ItemKind.Element:
+                return $"*groma element {item.Id}: {item.Status}.*";
             default:
                 return "";
         }

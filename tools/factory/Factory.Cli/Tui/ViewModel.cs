@@ -180,6 +180,8 @@ public sealed class ViewModel
     {
         if (target.Kind == ItemKind.Reference)
             return $"{target.Id} is a reference, not an item";
+        if (target.Kind == ItemKind.Element)
+            return $"{target.Id} is a groma element, not listed here: {target.Open}";
         var found = graph.All().FirstOrDefault(i => Same(i, target));
         if (found is null)
             return $"{target.KindName} {target.Id} is not in this workspace" + (target.Status.Length > 0 ? $" ({target.Status})" : "");
