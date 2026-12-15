@@ -3,9 +3,10 @@
 <!--
 Factory template for the Matt Pocock skills' "Other" tracker doc. `factory register` copies it
 to `targets/<repo>/agents/issue-tracker.md` (footprint none) or `docs/agents/issue-tracker.md`
-(full) and fills in the two placeholders:
+(full) and fills in the placeholders:
   <workspace>  absolute path of the folder holding `backlog/` (the product repo itself at full)
   <repo>       the repo's `repos/` doc name, used as its label
+  <PREFIX>, <prefix>  that board's task prefix (`task_prefix` in backlog/config.yml), upper and lower case
 Checked against backlog.md 1.57.4 (see factory.lock.yml). Delete this comment when filled in.
 -->
 
@@ -16,7 +17,7 @@ Tasks for `<repo>` live in Backlog.md in `<workspace>`, labelled `<repo>`. Use t
 
 ## Conventions
 
-- **Create a task**: `backlog task create "<title>" -l <repo> -d "<body>" --plain`. Multi-line bodies need real newlines (`-d "$(cat <<'EOF' ... EOF)"`), not `\n`. Add `--ac "<criterion>"` once per acceptance criterion, and `--ref <url>` for a linked issue or doc. The new ID (`TASK-<n>`) is in the first line of output.
+- **Create a task**: `backlog task create "<title>" -l <repo> -d "<body>" --plain`. Multi-line bodies need real newlines (`-d "$(cat <<'EOF' ... EOF)"`), not `\n`. Add `--ac "<criterion>"` once per acceptance criterion, and `--ref <url>` for a linked issue or doc. The new ID (`<PREFIX>-<n>`) is in the first line of output.
 - **Read a task**: `backlog task view <id> --plain` (description, acceptance criteria, notes, comments, dependencies).
 - **List tasks**: `backlog task list -l <repo> --plain`, narrowed with `-s "<status>"`, `-l <label>` (repeatable; every label must match), `--parent <id>`, `--ready`, `--unassigned`, or `--search "<text>"`. Full-text search across tasks and decisions: `backlog search "<text>" --plain`.
 - **Make a task a child of a parent**: create it with `-p <parent-id>`; the child gets ID `<parent-id>.<n>`. A parent cannot be added later.
@@ -45,7 +46,7 @@ Write it to the task it is deferred to before closing the reviewed one: `backlog
 
 ## When a skill says "fetch the relevant ticket"
 
-`backlog task view <id> --plain`. Accept `TASK-7`, `task-7` or `7`.
+`backlog task view <id> --plain`. Accept `<PREFIX>-7`, `<prefix>-7` or `7`.
 
 ## Wayfinding operations
 

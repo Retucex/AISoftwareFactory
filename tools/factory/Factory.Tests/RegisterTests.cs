@@ -26,13 +26,16 @@ public sealed class RegisterTests : IDisposable
 
         var bin = Path.Combine(factoryHome, Toolkit.Load(FactoryRun.ToolkitDir).Version, "bin");
         Directory.CreateDirectory(bin);
-        // openspec store setup <id> --path <p>: make the store folders; openspec init: make openspec/.
+        // openspec store setup <id> --path <p>: make the store folders; openspec init: make openspec/;
+        // the list commands answer an empty board, for the index's link check.
         Stub(Path.Combine(bin, "openspec"), """
             echo "openspec $*" >> "$CALLS"
+            if [ "$1" = list ]; then echo '{"changes":[]}'; exit 0; fi
             if [ "$1" = store ]; then mkdir -p "$5/openspec" "$5/.openspec-store"; else mkdir -p openspec; fi
             """);
         Stub(Path.Combine(bin, "backlog"), """
             echo "backlog $*" >> "$CALLS"
+            if [ "$1 $2" = "task list" ]; then echo '{"tasks":[]}'; exit 0; fi
             mkdir -p backlog
             """);
     }
@@ -185,6 +188,40 @@ public sealed class RegisterTests : IDisposable
         var tracker = Read(repo, "docs/agents/issue-tracker.md");
         Assert.Contains("live in Backlog.md in this repo", tracker);
         Assert.DoesNotContain(run.Workspace, tracker);
+    }
+
+    [Fact]
+    public void The_tracker_doc_uses_the_workspace_task_prefix()
+    {
+        if (Skip) return;
+        Directory.CreateDirectory(Path.Combine(run.Workspace, "backlog"));
+        File.WriteAllText(Path.Combine(run.Workspace, "backlog", "config.yml"), "project_name: \"pf\"\ntask_prefix: \"pf\"\n");
+
+        var r = Register(null, "--workspace", run.Workspace, repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        var tracker = Read(run.Workspace, "targets/teensypilot/agents/issue-tracker.md");
+        Assert.Contains("The new ID (`PF-<n>`)", tracker);
+        Assert.Contains("Accept `PF-7`, `pf-7` or `7`.", tracker);
+        Assert.DoesNotContain("TASK-", tracker);
+        Assert.DoesNotContain("<PREFIX>", tracker);
+        Assert.DoesNotContain("<prefix>", tracker);
+    }
+
+    [Fact]
+    public void Full_uses_the_repo_board_prefix_or_the_default()
+    {
+        if (Skip) return;
+        // The workspace's prefix must not leak into a repo with its own board.
+        Directory.CreateDirectory(Path.Combine(run.Workspace, "backlog"));
+        File.WriteAllText(Path.Combine(run.Workspace, "backlog", "config.yml"), "task_prefix: \"pf\"\n");
+
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", "full", repo);
+
+        Assert.Equal(0, r.ExitCode);
+        var tracker = Read(repo, "docs/agents/issue-tracker.md");
+        Assert.Contains("Accept `TASK-7`, `task-7` or `7`.", tracker);
+        Assert.DoesNotContain("PF-", tracker);
     }
 
     [Fact]

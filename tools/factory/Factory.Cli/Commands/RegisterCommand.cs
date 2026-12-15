@@ -97,7 +97,7 @@ public static partial class RegisterCommand
             output.Ok($"factory.yml lists store {id}");
             WriteNew(Path.Combine(target, "GLOSSARY.md"), Render(templates, "repo-glossary.md", fill), output, $"targets/{id}/GLOSSARY.md");
             var agents = Path.Combine(target, "agents");
-            WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, ws), output, $"targets/{id}/agents/issue-tracker.md");
+            WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, ws, ws), output, $"targets/{id}/agents/issue-tracker.md");
             WriteAgents(templates, agents, "domain-none.md", fill, output, $"targets/{id}/agents/");
             if (AddExclude(repo, ".groma")) output.Ok("product repo: .groma added to .git/info/exclude");
             else output.Ok("product repo: .groma already in .git/info/exclude");
@@ -123,7 +123,7 @@ public static partial class RegisterCommand
                     if (code != 0) throw new FactoryException($"register: backlog init failed\n{outText}");
                     output.Ok("product repo: backlog/ (backlog init)");
                 }
-                WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, null), output, "product repo: docs/agents/issue-tracker.md");
+                WriteNew(Path.Combine(agents, "issue-tracker.md"), Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
             }
             WriteAgents(templates, agents, "domain-repo.md", fill, output, "product repo: docs/agents/");
         }
@@ -192,9 +192,13 @@ public static partial class RegisterCommand
         return text;
     }
 
-    /// <summary>The Backlog.md tracker doc, filled in; <paramref name="ws"/> null means the repo's own board.</summary>
-    static string Tracker(string templates, string id, string? ws)
+    /// <summary>
+    /// The Backlog.md tracker doc, filled in; <paramref name="ws"/> null means the repo's own board.
+    /// <paramref name="board"/> is the folder holding that board's backlog/, whose task prefix the IDs use.
+    /// </summary>
+    static string Tracker(string templates, string id, string? ws, string board)
     {
+        var prefix = TaskPrefix(board);
         var text = Render(templates, Path.Combine("agents", "issue-tracker-backlog.md"), []);
         var start = text.IndexOf("<!--", StringComparison.Ordinal);
         var end = text.IndexOf("-->", StringComparison.Ordinal);
@@ -202,7 +206,17 @@ public static partial class RegisterCommand
         text = ws is null
             ? text.Replace("in `<workspace>`", "in this repo").Replace("that folder: `cd <workspace>` first", "the repo root")
             : text.Replace("<workspace>", ws);
-        return text.Replace("<repo>", id);
+        return text.Replace("<repo>", id)
+            .Replace("<PREFIX>", prefix.ToUpperInvariant())
+            .Replace("<prefix>", prefix.ToLowerInvariant());
+    }
+
+    /// <summary>The board's task prefix (backlog/config.yml task_prefix); Backlog.md's default is task.</summary>
+    static string TaskPrefix(string board)
+    {
+        var config = Path.Combine(board, "backlog", "config.yml");
+        var prefix = File.Exists(config) ? FlatYaml.GetScalar(File.ReadAllText(config), "task_prefix") : null;
+        return string.IsNullOrWhiteSpace(prefix) ? "task" : prefix.Trim();
     }
 
     static void WriteAgents(string templates, string agents, string domain, Dictionary<string, string> fill, Output output, string label)
