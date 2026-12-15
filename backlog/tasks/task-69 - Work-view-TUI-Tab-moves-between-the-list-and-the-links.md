@@ -1,10 +1,10 @@
 ---
 id: TASK-69
-title: 'Work view TUI: Tab alternates between the list and the text'
+title: 'Work view TUI: Tab moves between the list and the links'
 status: Done
 assignee: []
 created_date: '2026-12-15T20:54:58Z'
-updated_date: '2026-12-15T20:56:58Z'
+updated_date: '2026-12-15T21:02:54Z'
 labels:
   - build
   - cli
@@ -32,4 +32,6 @@ In factory view, Tab cycles list → links → text, so a full cycle takes 3 pre
 
 <!-- SECTION:NOTES:BEGIN -->
 OnKey: Tab/Shift+Tab focus the text from the list, the list from anywhere else. Legend: 'Tab list/text'. Checked in tmux.
+
+2026-12-15 owner: Tab cycles list → links, and the text only when it has a scroll bar; links skipped when there are none.
 <!-- SECTION:NOTES:END -->

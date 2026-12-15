@@ -179,7 +179,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list (it stops at the ends), or scroll the text (`Space` pages too) |
 | `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
 | `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
-| `Tab`, `Shift+Tab` | Alternate between the list and the text (`Enter` on an item reaches its links) |
+| `Tab`, `Shift+Tab` | Move between the list and the links, and the text when it is longer than its pane |
 | `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |

@@ -18,7 +18,7 @@ public sealed class ViewApp
 {
     static readonly (string Key, string Does)[] Keys =
     [
-        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "list/text"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
+        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
@@ -136,10 +136,14 @@ public sealed class ViewApp
             }
             return false;
         }
-        // Tab alternates between the list and the text; from the links it goes back to the list.
+        // Tab moves between the list and the links; the text joins only when it scrolls.
         if (key == Key.Tab || key == Key.Tab.WithShift)
         {
-            (list.HasFocus ? (View)text : list).SetFocus();
+            var panes = new List<View> { list };
+            if (model.Links.Count > 0) panes.Add(links);
+            if (text.LineCount > text.Viewport.Height) panes.Add(text);
+            var at = Math.Max(0, panes.FindIndex(p => p.HasFocus));
+            panes[(at + (key.IsShift ? panes.Count - 1 : 1)) % panes.Count].SetFocus();
             return true;
         }
         if (key == Key.Esc)
