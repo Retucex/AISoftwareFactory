@@ -1,7 +1,7 @@
 ---
 type: research
 title: Holistic gap review, 2026-12-15
-description: Where the toolkit falls short of its README promise; lifecycle coverage, missing skills, CI, adoption scale, and the order to close the gaps in.
+description: Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps.
 status: draft
 stage: research
 tags: [review, roadmap, lifecycle, adoption]
