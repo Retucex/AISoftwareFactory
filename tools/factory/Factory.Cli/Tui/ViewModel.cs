@@ -72,7 +72,9 @@ public sealed class ViewModel
     {
         if (contents.TryGetValue(Key(i), out var text)) return text;
         var gen = Volatile.Read(ref generation);
-        try { text = content(i); }
+        try { text = TaskOf(i) is { OnlyIn: { } place } && graph.ElsewhereText.TryGetValue(i.Id, out var raw)
+                ? $"*Not on this board: read from {place}.*\n\n" + ItemContent.DocMarkdown(raw)
+                : content(i); }
         catch (FactoryException e) { text = $"*Could not read it:* {e.Message}"; }
         if (gen == Volatile.Read(ref generation)) contents[Key(i)] = text;
         return text;
@@ -204,12 +206,15 @@ public sealed class ViewModel
 
     /// <summary>
     /// The updates the view offers for <paramref name="item"/>: a task's, an
-    /// active change's, or a groma element's (from the links); none for others.
+    /// active change's, or a groma element's (from the links); none for others,
+    /// nor for a task that is only in another worktree or branch (its board is not this one).
     /// </summary>
     public List<Update> UpdatesFor(WorkItem item)
     {
         switch (item.Kind)
         {
+            case ItemKind.Task when TaskOf(item) is { OnlyIn: not null }:
+                return [];
             case ItemKind.Task when TaskOf(item) is { } t:
                 var dependents = graph.Links(item).Where(l => l.Relation == "needed-by" && !Finished(l.Item.Status)).Select(l => l.Item.Id).ToList();
                 return Updates.ForTask(t, graph.TaskStatuses.Count > 0 ? graph.TaskStatuses : StatusChoices(), dependents);
@@ -297,6 +302,7 @@ public sealed class ViewModel
         var id = i.Id + (i.Repo is null ? "" : $" ({i.Repo})");
         spans.Add(new(Fit(id, c.Id) + "  ", Tone.Id));
         if (c.Status > 0) spans.Add(new(i.Status.PadRight(c.Status) + "  ", StatusTone(i.Status)));
+        if (c.Badges > 0) spans.AddRange(FitSpans(BadgeSpans(i), c.Badges));
         if (c.Priority > 0)
         {
             var p = TaskOf(i)?.Priority ?? "";
@@ -306,6 +312,47 @@ public sealed class ViewModel
         return spans;
     }
 
+    /// <summary>
+    /// The badges after a task's status: its state in each other worktree or
+    /// branch that differs from here (`wa: Done`), or just the place's name when
+    /// the name holds the task's ID. A task only elsewhere starts with `only`.
+    /// </summary>
+    public List<Span> BadgeSpans(WorkItem i)
+    {
+        if (i.Kind != ItemKind.Task) return [];
+        var spans = new List<Span>();
+        if (TaskOf(i) is { OnlyIn: not null }) spans.Add(new("only ", Tone.Medium));
+        var first = true;
+        foreach (var e in graph.ElsewhereOf(i.Id))
+        {
+            if (!first) spans.Add(new("  ", Tone.Text));
+            first = false;
+            spans.Add(new(e.Place.Name, Tone.Label));
+            if (e.Status.Length > 0) spans.Add(new($": {e.Status}", StatusTone(e.Status)));
+        }
+        return spans;
+    }
+
+    static int Length(IEnumerable<Span> spans) => spans.Sum(s => s.Text.Length);
+
+    /// <summary>Spans cut or padded to <paramref name="width"/>, as <see cref="Fit"/> does for text, then two spaces.</summary>
+    static List<Span> FitSpans(List<Span> spans, int width)
+    {
+        var fitted = new List<Span>();
+        var left = Length(spans) <= width ? width : width - 1;
+        foreach (var s in spans)
+        {
+            if (left <= 0) break;
+            fitted.Add(s.Text.Length <= left ? s : s with { Text = s.Text[..left] });
+            left -= Math.Min(left, s.Text.Length);
+        }
+        var used = Length(fitted);
+        if (Length(spans) > width) fitted.Add(new("…", Tone.Muted));
+        else if (used < width) fitted.Add(new(new string(' ', width - used), Tone.Text));
+        fitted.Add(new("  ", Tone.Text));
+        return fitted;
+    }
+
     /// <summary>Pads <paramref name="text"/> to <paramref name="width"/>, or cuts it to fit with an ellipsis; the detail pane keeps the whole text.</summary>
     static string Fit(string text, int width) =>
         text.Length <= width ? text.PadRight(width) : width <= 1 ? text[..width] : text[..(width - 1)] + "…";
@@ -313,13 +360,17 @@ public sealed class ViewModel
     /// <summary>One list row as plain text.</summary>
     public string RowText(WorkItem i, Columns c) => string.Concat(RowSpans(i, c).Select(s => s.Text)).TrimEnd();
 
-    /// <summary>Column widths for the rows shown. The ID column is at most 24 wide; a longer ID is cut to fit (<see cref="RowSpans"/>).</summary>
-    public readonly record struct Columns(int Id, int Status, int Priority);
+    /// <summary>
+    /// Column widths for the rows shown. The ID column is at most 24 wide and the
+    /// badges column 32; longer text is cut to fit (<see cref="RowSpans"/>).
+    /// </summary>
+    public readonly record struct Columns(int Id, int Status, int Priority, int Badges = 0);
 
     public Columns RowColumns() => new(
         Math.Min(24, Rows.Select(i => i.Id.Length + (i.Repo is null ? 0 : i.Repo.Length + 3)).DefaultIfEmpty(0).Max()),
         Rows.Select(i => i.Status.Length).DefaultIfEmpty(0).Max(),
-        Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0);
+        Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0,
+        Math.Min(32, Rows.Select(i => Length(BadgeSpans(i))).DefaultIfEmpty(0).Max()));
 
     public static List<Span> LinkSpans(Link l)
     {
@@ -347,6 +398,14 @@ public sealed class ViewModel
         var lines = new List<List<Span>> { first };
         if (i.Title != i.Id && i.Title.Length > 0) lines.Add([new(i.Title, Tone.Title)]);
         if (LabelsOf(i) is { Count: > 0 } labels) lines.Add([new("labels ", Tone.Muted), new(string.Join(", ", labels), Tone.Label)]);
+        if (TaskOf(i) is { OnlyIn: { } only }) lines.Add([new($"not on this board; read from {only}", Tone.Medium)]);
+        if (i.Kind == ItemKind.Task)
+            foreach (var e in graph.ElsewhereOf(i.Id))
+            {
+                var line = new List<Span> { new("in ", Tone.Muted), new(e.Place.Detail, Tone.Subtle) };
+                line.Add(e.Status.Length > 0 ? new($"  {e.Status}", StatusTone(e.Status)) : new("  (named after it)", Tone.Muted));
+                lines.Add(line);
+            }
         lines.Add([new("open ", Tone.Muted), new(i.Open, Tone.Subtle)]);
         return lines;
     }

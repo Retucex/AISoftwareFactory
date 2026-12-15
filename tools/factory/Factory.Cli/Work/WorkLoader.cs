@@ -15,7 +15,8 @@ namespace Factory.Cli.Work;
 public static partial class WorkLoader
 {
     /// <param name="statuses">Also read the board's status order (the work view sorts and filters by it).</param>
-    public static WorkGraph Load(string ws, string command, bool statuses = false)
+    /// <param name="elsewhere">Also read tasks from other worktrees and branches (<see cref="Elsewhere"/>; the work view only).</param>
+    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false)
     {
         List<WorkTask> tasks = [];
         List<WorkDecision> decisions = [];
@@ -28,6 +29,8 @@ public static partial class WorkLoader
             decisions = ParseDecisions(LinkCheck.Call(backlog, ws, "decision", "list", "--json"));
             if (statuses) order = LinkCheck.SplitList(LinkCheck.Call(backlog, ws, "config", "get", "statuses"));
         }
+
+        var found = elsewhere && File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? Elsewhere.Load(ws, tasks) : null;
 
         List<WorkChange> changes = [];
         List<WorkSpec> specs = [];
@@ -47,7 +50,9 @@ public static partial class WorkLoader
 
         return new WorkGraph
         {
-            Tasks = tasks,
+            Tasks = found is null ? tasks : [.. tasks, .. found.Only],
+            Elsewhere = found?.States ?? [],
+            ElsewhereText = found?.Texts ?? new Dictionary<string, string>(),
             Decisions = decisions,
             Changes = changes,
             Specs = specs,

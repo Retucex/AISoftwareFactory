@@ -87,6 +87,14 @@ public sealed partial class Board
             LatestNote(Section(text, "<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->")));
     }
 
+    /// <summary>A frontmatter field of a task file: its scalar value and its list items (block or inline); "" and [] when absent.</summary>
+    public static (string Scalar, List<string> List) Field(string text, string key)
+    {
+        var (scalars, lists) = ReadFrontmatter(text.Replace("\r\n", "\n"));
+        var scalar = scalars.GetValueOrDefault(key, "");
+        return (scalar, lists.TryGetValue(key, out var l) ? l : ParseInlineList(scalar));
+    }
+
     /// <summary>
     /// The note to resume from: the last paragraph that names a next step, else
     /// the last paragraph. Notes are dated paragraphs, newest last.

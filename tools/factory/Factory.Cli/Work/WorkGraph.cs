@@ -34,10 +34,29 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
 /// <summary>A neighbour of an item and how it relates, from the item's side.</summary>
 public sealed record Link(string Relation, WorkItem Item);
 
-/// <summary>A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.</summary>
+/// <summary>
+/// A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.
+/// <see cref="OnlyIn"/> names the place (<see cref="Place"/>) a task not on this
+/// checkout's board was read from; null for a task on the board.
+/// </summary>
 public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyList<string> Labels,
     string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References,
-    string Priority = "", string Updated = "", IReadOnlyList<string>? Assignees = null);
+    string Priority = "", string Updated = "", IReadOnlyList<string>? Assignees = null, string? OnlyIn = null);
+
+/// <summary>
+/// Somewhere other than this checkout that holds work: another worktree, or a
+/// local or fetched branch, of the board's repo or (by name only) of a target
+/// repo. <see cref="Name"/> is short (a worktree's folder, a branch name);
+/// <see cref="Detail"/> says what it is in full.
+/// </summary>
+public sealed record Place(string Name, string Detail);
+
+/// <summary>
+/// A task's state in another <see cref="Place"/>: <see cref="Status"/> is its
+/// status there when that differs from this board's, or "" when the place only
+/// holds the task's ID in its name.
+/// </summary>
+public sealed record TaskElsewhere(string TaskId, Place Place, string Status);
 
 public sealed record WorkDecision(string Id, string Title, string Status);
 
@@ -83,6 +102,15 @@ public sealed class WorkGraph
 
     /// <summary>The board's task statuses in their configured order (`backlog config get statuses`).</summary>
     public IReadOnlyList<string> TaskStatuses { get; init; } = [];
+
+    /// <summary>Tasks' states in other worktrees and branches (decision-12); empty unless asked for.</summary>
+    public IReadOnlyList<TaskElsewhere> Elsewhere { get; init; } = [];
+
+    /// <summary>The file text of each task that is only elsewhere (<see cref="WorkTask.OnlyIn"/>), by ID.</summary>
+    public IReadOnlyDictionary<string, string> ElsewhereText { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The other places that hold task <paramref name="id"/>, in the order they were read.</summary>
+    public List<TaskElsewhere> ElsewhereOf(string id) => Elsewhere.Where(e => Cmp.Equals(e.TaskId, id)).ToList();
 
     /// <summary>The specs an active change has deltas for; asked only when needed, then kept.</summary>
     public required Func<WorkChange, IReadOnlyList<string>> DeltaSpecs { get; init; }

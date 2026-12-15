@@ -8,6 +8,7 @@ namespace Factory.Cli.Commands;
 /// `factory view [--workspace DIR]`: the work view TUI (decision-11).
 /// Lists the workspace's tasks, decisions, changes, specs and knowledge docs
 /// and shows the selected item's links from the same join as `factory links`.
+/// Tasks' states in other worktrees and branches show as badges (decision-12).
 /// Updates run through the owning tool's command, never by editing its files.
 /// </summary>
 public static class ViewCommand
@@ -32,9 +33,10 @@ public static class ViewCommand
             throw new FactoryException("view: needs an interactive terminal; scripts and agents use factory links --json");
 
         var root = Workspace.Resolve("view", workspace, cwd);
-        var model = new ViewModel(WorkLoader.Load(root, "view", statuses: true), item => ItemContent.Load(root, item));
-        new ViewApp(model, () => WorkLoader.Load(root, "view", statuses: true), call => Exec(root, call), Path.GetFileName(root),
-            BoardWatch.Folders(root)).Run();
+        WorkGraph Load() => WorkLoader.Load(root, "view", statuses: true, elsewhere: true);
+        var model = new ViewModel(Load(), item => ItemContent.Load(root, item));
+        new ViewApp(model, Load, call => Exec(root, call), Path.GetFileName(root),
+            [.. BoardWatch.Folders(root), .. Elsewhere.WatchFolders(root)]).Run();
         return 0;
     }
 
