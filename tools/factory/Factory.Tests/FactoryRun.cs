@@ -65,6 +65,10 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunDispatcher(params string[] args) =>
         Exec("/bin/sh", [Dispatcher, .. args], null, ("FACTORY_BIN", Binary));
 
+    /// <summary>Runs a copy of the shell dispatcher at <paramref name="dispatcher"/> with extra environment.</summary>
+    public RunResult RunDispatcherAt(string dispatcher, (string Key, string Value)[] env, params string[] args) =>
+        Exec("/bin/sh", [dispatcher, .. args], null, null, env);
+
     /// <summary>Runs the binary in <paramref name="cwd"/> with extra environment and <paramref name="stdin"/> as input.</summary>
     public RunResult RunWith(string cwd, string? stdin, (string Key, string Value)[] env, params string[] args) =>
         Exec(Binary, args, cwd, stdin, env);

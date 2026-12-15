@@ -46,6 +46,8 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # Commands in `ported` run in the factory binary; the rest run in this script.
 # The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
 # local `dotnet publish` in a checkout, or the copy install made in a release.
+# A checkout with no build (a fresh worktree) borrows the installed release's
+# binary: $FACTORY_RELEASE, else the release named by the lockfile.
 
 ported=" adapter hook index links next refresh register tasks-md usage version view --version "
 case $ported in
@@ -53,15 +55,38 @@ case $ported in
     here=$(dirname "$self")
     bin=${FACTORY_BIN:-$here/.build/factory}
     build="dotnet publish $here/Factory.Cli"
+    checkout=
+    [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] && checkout=1
+    if [ ! -x "$bin" ] && [ -n "$checkout" ]; then
+      rel=${FACTORY_RELEASE:-}
+      if [ -z "$rel" ]; then
+        ver=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' \
+          "$TOOLKIT_DIR/factory.lock.yml" 2>/dev/null)
+        [ -n "$ver" ] && rel=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$ver
+      fi
+      if [ -n "$rel" ] && [ -x "$rel/toolkit/tools/factory/.build/factory" ]; then
+        # An older release's binary may not have this command yet.
+        case $(sed -n 's/^ported="\(.*\)"$/\1/p' "$rel/toolkit/tools/factory/factory" 2>/dev/null) in
+          *" $1 "*) ;;
+          *)
+            printf 'factory: the CLI is not built, and the installed release in %s predates %s; run: %s\n' "$rel" "$1" "$build" >&2
+            exit 1
+            ;;
+        esac
+        bin=$rel/toolkit/tools/factory/.build/factory
+        checkout=
+        printf 'factory: no local build; using the installed release in %s (to build: %s)\n' "$rel" "$build" >&2
+      fi
+    fi
     if [ ! -x "$bin" ]; then
-      if [ -f "$here/Factory.Cli/Factory.Cli.csproj" ]; then
-        printf 'factory: the CLI is not built; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
+      if [ -n "$checkout" ]; then
+        printf 'factory: the CLI is not built and no installed release has a binary; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
       else
         printf 'factory: binary missing: %s; reinstall this release with bootstrap.sh\n' "$bin" >&2
       fi
       exit 1
     fi
-    if [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] &&
+    if [ -n "$checkout" ] &&
       [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
         -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
       printf 'factory: the CLI build is older than its sources; run: %s\n' "$build" >&2
