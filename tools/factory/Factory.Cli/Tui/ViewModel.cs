@@ -9,7 +9,8 @@ namespace Factory.Cli.Tui;
 /// pass the filter, sorted, the selected item, its links, and the jumps taken
 /// so far. Each kind keeps its own filter text, quick filters and sort.
 /// The screen code in <see cref="ViewApp"/> only draws this and passes keys on.
-/// Read-only: it never changes an item.
+/// It never changes an item: <see cref="UpdatesFor"/> names the owning tools'
+/// commands, and the screen runs them.
 /// </summary>
 public sealed class ViewModel
 {
@@ -199,6 +200,26 @@ public sealed class ViewModel
         Refresh(item);
         if (Selected is null || !Same(Selected, item)) Show(item);
         return true;
+    }
+
+    /// <summary>
+    /// The updates the view offers for <paramref name="item"/>: a task's, an
+    /// active change's, or a groma element's (from the links); none for others.
+    /// </summary>
+    public List<Update> UpdatesFor(WorkItem item)
+    {
+        switch (item.Kind)
+        {
+            case ItemKind.Task when TaskOf(item) is { } t:
+                var dependents = graph.Links(item).Where(l => l.Relation == "needed-by" && !Finished(l.Item.Status)).Select(l => l.Item.Id).ToList();
+                return Updates.ForTask(t, graph.TaskStatuses.Count > 0 ? graph.TaskStatuses : StatusChoices(), dependents);
+            case ItemKind.Change:
+                return Updates.ForChange(item);
+            case ItemKind.Element:
+                return Updates.ForElement(item);
+            default:
+                return [];
+        }
     }
 
     State Now => new(Kind, Filter, StatusFilter, LabelFilter, Sort, Reversed);

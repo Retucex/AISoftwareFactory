@@ -37,7 +37,7 @@ public sealed record Link(string Relation, WorkItem Item);
 /// <summary>A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.</summary>
 public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyList<string> Labels,
     string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References,
-    string Priority = "", string Updated = "");
+    string Priority = "", string Updated = "", IReadOnlyList<string>? Assignees = null);
 
 public sealed record WorkDecision(string Id, string Title, string Status);
 

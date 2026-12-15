@@ -62,7 +62,8 @@ public static partial class WorkLoader
         };
     }
 
-    static string StoreOf(string ws, string? repo) => repo is null ? ws : Path.Combine(ws, "targets", repo);
+    /// <summary>The folder a repo's stores live in: targets/&lt;repo&gt;/, or the workspace root when null.</summary>
+    public static string StoreOf(string ws, string? repo) => repo is null ? ws : Path.Combine(ws, "targets", repo);
 
     /// <summary>
     /// The spec names under an archived change's specs/ folder. OpenSpec's
@@ -151,7 +152,7 @@ public static partial class WorkLoader
             .Where(t => !(t.TryGetProperty("archived", out var a) && a.ValueKind == JsonValueKind.True))
             .Select(t => new WorkTask(Str(t, "id"), Str(t, "title"), Str(t, "status"), Strs(t, "labels"),
                 Str(t, "parentTaskId") is { Length: > 0 } p ? p : null, Strs(t, "dependencies"), Strs(t, "references"),
-                Str(t, "priority"), Str(t, "updatedAt")))
+                Str(t, "priority"), Str(t, "updatedAt"), Strs(t, "assignees")))
             .ToList());
 
     public static List<WorkDecision> ParseDecisions(string json) => Parse(json, "backlog decision list --json", root =>

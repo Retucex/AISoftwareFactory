@@ -9,7 +9,8 @@ namespace Factory.Cli.Tui;
 /// <summary>
 /// The Terminal.Gui screen of `factory view` (decision-11): a filter line, the
 /// list of items on the left, and the selected item with its links on the
-/// right. All state lives in <see cref="ViewModel"/>; this only draws it.
+/// right. All state lives in <see cref="ViewModel"/>; this only draws it, and
+/// runs the updates the model names through the owning tools' commands.
 /// Terminal.Gui code stays in this folder so the view can move to its own
 /// binary later (knowledge/research/unified-work-view.md §6).
 /// </summary>
@@ -18,11 +19,12 @@ public sealed class ViewApp
     static readonly (string Key, string Does)[] Keys =
     [
         ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
-        ("o/O", "sort/reverse"), ("c", "clear"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q", "quit"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q", "quit"),
     ];
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
+    readonly Func<ToolCall, (int Code, string Stdout, string Stderr)> exec;
     readonly string name;
 
     IApplication app = null!;
@@ -33,13 +35,17 @@ public sealed class ViewApp
     Markdown text = null!;
     FrameView left = null!, right = null!;
     bool drawing;
+    // A dialog is open: keys go to it, not to OnKey. An update is running: no second one.
+    bool modal, busy;
     // Bumped on every selection; a text read or draw for an older one is dropped.
     int textRequest;
 
-    public ViewApp(ViewModel model, Func<WorkGraph> load, string name)
+    /// <param name="exec">Runs one owning tool's command and returns its exit code and output.</param>
+    public ViewApp(ViewModel model, Func<WorkGraph> load, Func<ToolCall, (int Code, string Stdout, string Stderr)> exec, string name)
     {
         this.model = model;
         this.load = load;
+        this.exec = exec;
         this.name = name;
     }
 
@@ -104,6 +110,7 @@ public sealed class ViewApp
     /// <summary>Global keys. The filter line keeps its typing keys; Enter keeps the filter, Esc clears it, both return to the list.</summary>
     bool OnKey(Key key)
     {
+        if (modal) return false;
         if (filter.HasFocus)
         {
             if (key == Key.Esc) filter.Text = "";
@@ -144,6 +151,9 @@ public sealed class ViewApp
                 return true;
             case '/':
                 filter.SetFocus();
+                return true;
+            case 'e':
+                Update();
                 return true;
             case 'r':
                 model.Reload(load());
@@ -210,6 +220,149 @@ public sealed class ViewApp
         Say("");
         DrawAll();
         list.SetFocus();
+    }
+
+    /// <summary>
+    /// Offers the updates for the selected item, or for the groma element
+    /// selected in the links, asks for what the update needs, and runs it.
+    /// </summary>
+    void Update()
+    {
+        if (busy)
+        {
+            Say("An update is still running.");
+            return;
+        }
+        var at = links.SelectedItem ?? -1;
+        var target = links.HasFocus && at >= 0 && at < model.Links.Count && model.Links[at].Item.Kind == ItemKind.Element
+            ? model.Links[at].Item
+            : model.Selected;
+        if (target is null) return;
+        var updates = model.UpdatesFor(target);
+        if (updates.Count == 0)
+        {
+            Say($"The view has no updates for {(target.Kind == ItemKind.Change ? "an archived change" : $"a {target.KindName}")}; open it with {target.Open}");
+            return;
+        }
+        if (Pick($"Update {target.KindName} {target.Id}", updates.Select(u => u.Name).ToList()) is not { } n) return;
+        var u = updates[n];
+        if (u.Shown is { } shown)
+        {
+            Modal(() => MessageBox.Query(app, u.Name, shown, "OK"));
+            return;
+        }
+        if (u.Ask == Ask.Choice && u.Choices.Count == 0)
+        {
+            Say($"{u.Name}: nothing to choose from.");
+            return;
+        }
+        var answer = u.Ask switch
+        {
+            Ask.Choice => Pick($"{u.Name}: {target.Id}", u.Choices) is { } c ? u.Choices[c] : null,
+            Ask.Text => Prompt($"{u.Name}: {target.Id}", u.Initial),
+            Ask.Confirm => Modal(() => MessageBox.Query(app, u.Name, u.Question, "Cancel", "Archive")) == 1 ? "" : null,
+            _ => "",
+        };
+        if (answer is null) return;
+        if (Updates.Check(u, answer) is { } why)
+        {
+            Say(why);
+            return;
+        }
+        Execute(u, u.Steps(answer));
+    }
+
+    /// <summary>Runs the steps off the UI thread, then reloads the list if they wrote; a failure is shown and reloads nothing.</summary>
+    void Execute(Update u, IReadOnlyList<Step> steps)
+    {
+        busy = true;
+        Say($"Running {steps[0].Do.Text}");
+        Task.Run(() =>
+        {
+            var outcome = Updates.Run(steps, exec);
+            WorkGraph? fresh = null;
+            string? reloadError = null;
+            if (outcome.Ok && u.Writes)
+            {
+                try { fresh = load(); }
+                catch (FactoryException e) { reloadError = e.Message; }
+            }
+            app.Invoke(() =>
+            {
+                busy = false;
+                if (!outcome.Ok)
+                {
+                    Say($"{u.Name} failed.");
+                    Modal(() => MessageBox.ErrorQuery(app, $"{u.Name} failed", outcome.Message, "OK"));
+                    return;
+                }
+                if (fresh is not null)
+                {
+                    model.Reload(fresh);
+                    DrawAll();
+                }
+                var said = outcome.Message.Split('\n')[^1];
+                Say(reloadError is not null ? $"Done, but reloading failed: {reloadError}" : said.Length > 0 ? $"Done: {said}" : "Done.");
+            });
+        });
+    }
+
+    /// <summary>A list to pick from; returns the index picked, or null on Esc or Cancel.</summary>
+    int? Pick(string title, IReadOnlyList<string> choices)
+    {
+        using var dialog = new Dialog { Title = title };
+        dialog.SetScheme(Palette.Scheme);
+        var width = Math.Clamp(Math.Max(title.Length, choices.Max(c => c.Length)) + 2, 24, 70);
+        var pick = new ListView
+        {
+            Width = width, Height = Math.Min(choices.Count, 12),
+            Source = new SpanListSource(choices.Select(c => new List<Span> { new(c, Tone.Text) }).ToList()),
+        };
+        int? chosen = null;
+        pick.Accepting += (_, e) =>
+        {
+            e.Handled = true;
+            chosen = pick.SelectedItem;
+            app.RequestStop(dialog);
+        };
+        dialog.Add(pick);
+        dialog.AddButton(new Button { Text = "Cancel" });
+        dialog.AddButton(new Button { Text = "OK", IsDefault = true });
+        pick.SelectedItem = 0;
+        pick.SetFocus();
+        Modal(() => app.Run(dialog));
+        if (chosen is null && dialog.Result == 1) chosen = pick.SelectedItem;
+        return chosen is >= 0 && chosen < choices.Count ? chosen : null;
+    }
+
+    /// <summary>A line of text to enter; returns it, or null on Esc or Cancel.</summary>
+    string? Prompt(string title, string initial)
+    {
+        using var dialog = new Dialog { Title = title };
+        dialog.SetScheme(Palette.Scheme);
+        var field = new TextField { Width = Math.Clamp(title.Length + 10, 40, 70), Text = initial };
+        string? entered = null;
+        field.Accepting += (_, e) =>
+        {
+            e.Handled = true;
+            entered = field.Text;
+            app.RequestStop(dialog);
+        };
+        dialog.Add(field);
+        dialog.AddButton(new Button { Text = "Cancel" });
+        dialog.AddButton(new Button { Text = "OK", IsDefault = true });
+        field.SetFocus();
+        Modal(() => app.Run(dialog));
+        return entered ?? (dialog.Result == 1 ? field.Text : null);
+    }
+
+    void Modal(Action show) => Modal(() => { show(); return 0; });
+
+    T Modal<T>(Func<T> show)
+    {
+        modal = true;
+        try { return show(); }
+        finally { modal = false; }
     }
 
     /// <summary>Shows a message in the bottom line, or the key hints when it is empty.</summary>

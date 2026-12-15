@@ -172,7 +172,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal, read-only: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs. OpenSpec cannot show an archived change, so the view says so. Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
@@ -186,12 +186,25 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `c` | Clear the filter and both quick filters, and put the sort back to board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
+| `e` | Update the selected item, or the groma element selected in the links (see below) |
 | `r` | Read the workspace again |
 | `q` | Quit |
 
 The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
 
-Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed. To change an item, use its tool: the detail pane shows the command that opens it (`open:`). Updates from the view are TASK-61.
+Links to references (URLs, files) and to tasks that are not on the board are shown but cannot be followed.
+
+`e` opens the updates for the selected item. Each one runs the owning tool's command, and the list is read again after; the view never edits a tool's files.
+
+| Item | Updates | Runs |
+|---|---|---|
+| Task | Set status, add a label, remove a label, assign, set priority, comment | `backlog task edit <id>` with `-s`, `--add-label`, `--remove-label`, `-a`, `--priority` or `--comment` |
+| Task | Archive as wontfix, after a confirmation that names the open tasks it still blocks | `backlog task edit <id> --add-label wontfix`, then `backlog task archive <id>` |
+| Active change | Validate (read-only) | `openspec validate <name> --type change`, in the change's store |
+| Active change | Archive: shown, not run, because `factory tasks-md` comes first (workflow §2.6) | Shows `factory tasks-md <name>` and `openspec archive <name>` to run yourself |
+| groma element (in the links; `Tab` there first) | Add a tag | `groma edit <id> --add-tags <tag>`, in the element's store |
+
+Assign takes names separated by commas or spaces, adds the `@` Backlog.md expects, and clears the assignees when left empty. If a command fails, the view shows its error and changes nothing else: when archiving fails, the `wontfix` label it just added is removed again. Decisions, specs, docs, title, description and dependencies are not updated from the view: use their tool or an editor; the detail pane shows the command that opens the item (`open:`).
 
 ## 7. Keep research current
 
@@ -229,6 +242,6 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
-| See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (read-only TUI) | Updates from the view (TASK-61) |
+| See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

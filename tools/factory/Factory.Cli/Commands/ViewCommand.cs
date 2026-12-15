@@ -1,12 +1,14 @@
+using Factory.Cli.Backlog;
 using Factory.Cli.Tui;
 using Factory.Cli.Work;
 
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory view [--workspace DIR]`: the work view TUI (decision-11), read-only.
+/// `factory view [--workspace DIR]`: the work view TUI (decision-11).
 /// Lists the workspace's tasks, decisions, changes, specs and knowledge docs
 /// and shows the selected item's links from the same join as `factory links`.
+/// Updates run through the owning tool's command, never by editing its files.
 /// </summary>
 public static class ViewCommand
 {
@@ -31,8 +33,17 @@ public static class ViewCommand
 
         var root = Workspace.Resolve("view", workspace, cwd);
         var model = new ViewModel(WorkLoader.Load(root, "view", statuses: true), item => ItemContent.Load(root, item));
-        new ViewApp(model, () => WorkLoader.Load(root, "view", statuses: true), Path.GetFileName(root)).Run();
+        new ViewApp(model, () => WorkLoader.Load(root, "view", statuses: true), call => Exec(root, call), Path.GetFileName(root)).Run();
         return 0;
+    }
+
+    /// <summary>Runs an owning tool's command in the store it belongs to.</summary>
+    static (int Code, string Stdout, string Stderr) Exec(string root, ToolCall call)
+    {
+        if (LinkCheck.Find(call.Tool) is not { } tool)
+            return (127, "", $"{call.Tool} is not on PATH (run eval \"$(factory env)\")");
+        try { return Machine.RunSplit(tool, WorkLoader.StoreOf(root, call.Repo), [.. call.Args]); }
+        catch (FactoryException e) { return (126, "", e.Message); }
     }
 
     static bool HasSize()
