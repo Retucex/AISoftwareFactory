@@ -81,6 +81,7 @@ public class ElsewhereTests
         Assert.Contains("not on this board; read from wa", m.Heading());
         Assert.Contains("in worktree /x/wa on task-2-wa  In Progress", m.Heading());
         Assert.Empty(m.UpdatesFor(m.Selected!));
+        Assert.DoesNotContain(m.Heading(), l => l.StartsWith("open ", StringComparison.Ordinal));
         Assert.StartsWith("*Not on this board: read from wa.*", m.Content);
         Assert.Contains("Body of TASK-9", m.Content);
 

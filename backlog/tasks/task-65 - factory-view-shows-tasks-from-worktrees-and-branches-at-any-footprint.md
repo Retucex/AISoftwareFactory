@@ -4,7 +4,7 @@ title: factory view shows tasks from worktrees and branches at any footprint
 status: Done
 assignee: []
 created_date: '2026-12-15T03:00:05Z'
-updated_date: '2026-12-15T21:21:00Z'
+updated_date: '2026-12-15T21:25:28Z'
 labels:
   - build
 dependencies: []
@@ -32,4 +32,6 @@ Per decision-12. Besides the main checkout, the view reads the board from each w
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-15: Work/Elsewhere.cs reads the board repo with git: other worktrees (files on disk, uncommitted and untracked included) and local or fetched branches not merged into HEAD. Only task files a place changed since its merge base are read, so stale branches show nothing. A differing status is a badge after the status column; a task only elsewhere is listed with an 'only' badge, no updates, and its file text as content. Branch/worktree names holding a task ID (board repo and targets/<repo>) badge that task. WorkLoader reads this only for the view (elsewhere: true); factory next and links are unchanged. The view also watches other worktrees' backlog/ and the refs folder. Tests: ElsewhereTests (join, ID matching, view rows) and ElsewhereGitTests (real repo, workspace at the root and in a subfolder). Not checked by eye in a live terminal.
+
+2026-12-15: Checked in a live terminal (tmux) on a scratch clone: branch badge, worktree badge, worktree-only task with its file text, refresh on its own after a worktree edit, and footprint none (board in the workspace repo, a target repo branch named after a task). Fixed: a worktree-only task no longer offers 'open backlog task view', which cannot show it.
 <!-- SECTION:NOTES:END -->

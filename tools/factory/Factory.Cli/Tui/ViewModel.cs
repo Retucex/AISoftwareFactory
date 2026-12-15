@@ -406,7 +406,8 @@ public sealed class ViewModel
                 line.Add(e.Status.Length > 0 ? new($"  {e.Status}", StatusTone(e.Status)) : new("  (named after it)", Tone.Muted));
                 lines.Add(line);
             }
-        lines.Add([new("open ", Tone.Muted), new(i.Open, Tone.Subtle)]);
+        // A task only elsewhere is not on this board, so `backlog task view` cannot show it.
+        if (TaskOf(i) is not { OnlyIn: not null }) lines.Add([new("open ", Tone.Muted), new(i.Open, Tone.Subtle)]);
         return lines;
     }
 
