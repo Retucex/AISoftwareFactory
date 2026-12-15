@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "The factory's pinned npm tools. Versions match factory.lock.yml (a test checks); regenerate package-lock.json with: npm install --package-lock-only --prefix tools/factory/npm",
+  "dependencies": {
+    "backlog.md": "1.57.4",
+    "@fission-ai/openspec": "2.3.0"
+  },
+  "optionalDependencies": {
+    "groma.md": "0.8.0"
+  }
+}

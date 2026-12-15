@@ -46,19 +46,27 @@ public sealed class MachineCommandTests : IDisposable
         Stub(binary, "echo stub factory");
         WriteLock(binarySha: "0000");
 
-        // npm installs a package by writing its package.json and a .bin link to a stub tool.
+        // npm ci installs package.json's dependencies (optional ones unless --omit=optional) by writing
+        // each one's package.json and a .bin link to a stub tool; a package named broken fails.
         Directory.CreateDirectory(fakeBin);
         Stub(Path.Combine(fakeBin, "npm"), """
             [ "$1" = -v ] && { echo 10.0.0; exit 0; }
             echo "npm $*" >> "$CALLS"
-            prefix=; spec=
-            while [ $# -gt 0 ]; do case $1 in --prefix) prefix=$2; shift ;; -*) ;; *@*) spec=$1 ;; esac; shift; done
-            name=${spec%@*}; version=${spec##*@}
-            [ "$name" = broken ] && exit 1
-            mkdir -p "$prefix/node_modules/$name" "$prefix/node_modules/.bin"
-            printf '{ "name": "%s", "version": "%s" }\n' "$name" "$version" > "$prefix/node_modules/$name/package.json"
-            printf '#!/bin/sh\nexec "$STUBS/%s" "$@"\n' "$name" > "$prefix/node_modules/.bin/$name"
-            chmod +x "$prefix/node_modules/.bin/$name"
+            [ "$1" = ci ] || exit 1
+            prefix=; omit=
+            while [ $# -gt 0 ]; do case $1 in --prefix) prefix=$2; shift ;; --omit=optional) omit=1 ;; esac; shift; done
+            rm -rf "$prefix/node_modules"
+            exec node -e '
+              const fs = require("fs"), [prefix, omit] = process.argv.slice(1);
+              const pkg = JSON.parse(fs.readFileSync(prefix + "/package.json", "utf8"));
+              const deps = [[pkg.dependencies || {}, false], [omit ? {} : pkg.optionalDependencies || {}, true]];
+              fs.mkdirSync(prefix + "/node_modules/.bin", { recursive: true });
+              for (const [list, optional] of deps) for (const [name, version] of Object.entries(list)) {
+                if (name === "broken") { if (optional) continue; process.exit(1); }
+                fs.mkdirSync(prefix + "/node_modules/" + name, { recursive: true });
+                fs.writeFileSync(prefix + "/node_modules/" + name + "/package.json", JSON.stringify({ name, version }));
+                fs.writeFileSync(prefix + "/node_modules/.bin/" + name, "#!/bin/sh\nexec \"$STUBS/" + name + "\" \"$@\"\n", { mode: 0o755 });
+              }' "$prefix" "$omit"
             """);
         // backlog init writes a config with the task prefix; openspec keeps registered stores in a file.
         var stubs = Path.Combine(run.Root, "stubs");
@@ -92,6 +100,14 @@ public sealed class MachineCommandTests : IDisposable
 
     void WriteLock(string binarySha, string packages = "")
     {
+        // The npm package.json and lock install reads: backlog and openspec, plus any optional extra.
+        var npm = Path.Combine(toolkit, "tools", "factory", "npm");
+        Directory.CreateDirectory(npm);
+        var optional = packages.Contains("broken") ? "\"broken\": \"1.0.0\"" : "";
+        File.WriteAllText(Path.Combine(npm, "package.json"),
+            $"{{ \"dependencies\": {{ \"backlog\": \"1.2.3\", \"openspec\": \"2.0.0\" }}, \"optionalDependencies\": {{ {optional} }} }}\n");
+        File.WriteAllText(Path.Combine(npm, "package-lock.json"), $"{{ \"lockfileVersion\": 3, \"optional\": \"{optional.Replace("\"", "")}\" }}\n");
+
         File.WriteAllText(Path.Combine(toolkit, Toolkit.LockFile), $"""
             # test lockfile
             toolkit: {Version}
@@ -154,7 +170,8 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  ok    backlog 1.2.3 already installed", r.Stdout);
         Assert.Contains($"  ok    test-skills {skillsSha[..7]} already checked out", r.Stdout);
-        Assert.Single(File.ReadAllLines(calls), l => l.Contains("backlog@1.2.3"));
+        Assert.Single(File.ReadAllLines(calls), l => l.StartsWith("npm ci", StringComparison.Ordinal));
+        Assert.True(File.Exists(Path.Combine(rel, "toolkit", "tools", "factory", "npm", "package-lock.json")));
     }
 
     [Fact]
@@ -168,11 +185,14 @@ public sealed class MachineCommandTests : IDisposable
                 bin: broken
                 required: false
             """);
-        var r = Factory("install");
+        var r = Factory("install", "--skip-optional");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  skip  broken (optional)", r.Stdout);
+        Assert.StartsWith("npm ci --prefix", File.ReadAllLines(calls).Last());
+        Assert.EndsWith("--omit=optional", File.ReadAllLines(calls).Last());
+        r = Factory("install");
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  warn  broken 1.0.0 (optional): npm install failed", r.Stdout);
-        r = Factory("install", "--skip-optional");
-        Assert.Contains("  skip  broken (optional)", r.Stdout);
         Assert.Equal(1, Factory("install", "--bogus").ExitCode);
     }
 
@@ -432,5 +452,30 @@ public sealed class MachineCommandTests : IDisposable
         var stdout = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
         return stdout;
+    }
+}
+
+/// <summary>The npm package.json the toolkit ships pins exactly what factory.lock.yml does.</summary>
+public class NpmLockTests
+{
+    [Fact]
+    public void Npm_package_json_and_lock_match_the_lockfile()
+    {
+        var lk = Lockfile.Load(Path.Combine(FactoryRun.ToolkitDir, Toolkit.LockFile));
+        var npm = Path.Combine(FactoryRun.ToolkitDir, "tools", "factory", "npm");
+        using var pkg = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(npm, "package.json")));
+        using var lockJson = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(npm, "package-lock.json")));
+        var locked = lockJson.RootElement.GetProperty("packages");
+        var expected = new List<string>();
+        foreach (var p in lk.Packages)
+        {
+            var section = pkg.RootElement.GetProperty(p.Required ? "dependencies" : "optionalDependencies");
+            Assert.True(section.TryGetProperty(p.Npm, out var v) && v.GetString() == p.Version, $"{p.Npm} {p.Version} in package.json");
+            Assert.Equal(p.Version, locked.GetProperty("node_modules/" + p.Npm).GetProperty("version").GetString());
+            expected.Add(p.Npm);
+        }
+        var listed = new[] { "dependencies", "optionalDependencies" }
+            .SelectMany(k => pkg.RootElement.TryGetProperty(k, out var d) ? d.EnumerateObject().Select(o => o.Name) : []);
+        Assert.Equal(expected.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
     }
 }

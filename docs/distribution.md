@@ -86,8 +86,7 @@ The binaries are built from the commit just before the release commit. The relea
 
 - Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv); `factory env --shell pwsh` prints them for PowerShell.
 
-> [!question] Guess
-> npm packages are pinned exactly, but their own dependencies are not locked. Shipping an npm lockfile per release would make installs fully reproducible; not done yet.
+The npm tools' own dependencies are locked too: the toolkit ships [`tools/factory/npm/`](../tools/factory/npm/) (`package.json` with the lockfile's pins, optional tools as `optionalDependencies`, and its `package-lock.json`), and `install` runs `npm ci` from it (`--omit=optional` with `--skip-optional`). A test checks that `package.json` and `package-lock.json` pin what `factory.lock.yml` does. To bump an npm pin, change it in `factory.lock.yml` and `tools/factory/npm/package.json`, then run `npm install --package-lock-only --prefix tools/factory/npm`.
 
 ## 3. `doctor`
 

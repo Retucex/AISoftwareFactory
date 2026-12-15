@@ -10,6 +10,7 @@ on:
     paths:
       - tools/factory/bootstrap.sh
       - tools/factory/factory
+      - tools/factory/npm/**
       - factory.lock.yml
       - .github/workflows/bootstrap.yml
 

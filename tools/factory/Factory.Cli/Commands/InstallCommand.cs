@@ -34,23 +34,7 @@ public static class InstallCommand
         if (Paths.Real(toolkit.Dir) != (Directory.Exists(rel.ToolkitCopy) ? Paths.Real(rel.ToolkitCopy) : rel.ToolkitCopy))
             CopyToolkit(toolkit, lk, rel, output);
 
-        var npmPackage = Path.Combine(rel.Dir, "npm", "package.json");
-        if (!File.Exists(npmPackage))
-            File.WriteAllText(npmPackage, $"{{ \"private\": true, \"description\": \"factory {toolkit.Version} pinned tools\" }}\n");
-
-        var ok = true;
-        var npm = Paths.Which("npm") ?? "npm";
-        foreach (var p in lk.Packages)
-        {
-            if (!p.Required && skipOptional) { output.Say($"  skip  {p.Name} (optional)"); continue; }
-            if (rel.InstalledVersion(p.Npm) == p.Version) output.Ok($"{p.Name} {p.Version} already installed");
-            else if (Machine.Run(npm, rel.Dir, "install", "--prefix", Path.Combine(rel.Dir, "npm"), "--no-fund", "--no-audit",
-                         "--save-exact", "--loglevel=error", $"{p.Npm}@{p.Version}").Code == 0)
-                output.Ok($"{p.Name} {p.Version}");
-            else if (p.Required) { output.Bad($"{p.Name} {p.Version}: npm install failed"); ok = false; continue; }
-            else { output.Warn($"{p.Name} {p.Version} (optional): npm install failed"); continue; }
-            rel.Link(p.Bin, Path.Combine(rel.Dir, "npm", "node_modules", ".bin", p.Bin));
-        }
+        var ok = InstallPackages(toolkit, lk, rel, skipOptional, output);
 
         foreach (var s in lk.Skills)
         {
@@ -94,6 +78,46 @@ public static class InstallCommand
     }
 
     /// <summary>
+    /// The npm tools, from the toolkit's npm package.json and package-lock.json (tools/factory/npm),
+    /// with `npm ci`, so their dependencies are locked too. Optional tools are optionalDependencies:
+    /// --skip-optional leaves them out. Skipped when every tool is at its pin and the lock is the same.
+    /// </summary>
+    static bool InstallPackages(Toolkit toolkit, Lockfile lk, Release rel, bool skipOptional, Output output)
+    {
+        var src = Path.Combine(toolkit.Dir, "tools", "factory", "npm");
+        var dest = Path.Combine(rel.Dir, "npm");
+        var wanted = lk.Packages.Where(p => p.Required || !skipOptional).ToList();
+        foreach (var p in lk.Packages.Except(wanted)) output.Say($"  skip  {p.Name} (optional)");
+        var lockFile = "package-lock.json";
+        if (!File.Exists(Path.Combine(src, lockFile)))
+            throw new FactoryException($"install: {Path.Combine(src, lockFile)} is missing; this toolkit copy is incomplete");
+
+        var current = File.Exists(Path.Combine(dest, lockFile)) &&
+            File.ReadAllText(Path.Combine(dest, lockFile)) == File.ReadAllText(Path.Combine(src, lockFile)) &&
+            wanted.All(p => rel.InstalledVersion(p.Npm) == p.Version);
+        var ran = false;
+        if (!current)
+        {
+            Directory.CreateDirectory(dest);
+            foreach (var f in new[] { "package.json", lockFile }) File.Copy(Path.Combine(src, f), Path.Combine(dest, f), overwrite: true);
+            string[] args = ["ci", "--prefix", dest, "--no-fund", "--no-audit", "--loglevel=error", .. skipOptional ? new[] { "--omit=optional" } : []];
+            var (code, outText) = Machine.Run(Paths.Which("npm") ?? "npm", dest, args);
+            if (code != 0) output.Say(string.Join('\n', outText.Split('\n').Where(l => l.Length > 0).TakeLast(3).Select(l => "        " + l)));
+            ran = true;
+        }
+
+        var ok = true;
+        foreach (var p in wanted)
+        {
+            if (rel.InstalledVersion(p.Npm) == p.Version) output.Ok(ran ? $"{p.Name} {p.Version}" : $"{p.Name} {p.Version} already installed");
+            else if (p.Required) { output.Bad($"{p.Name} {p.Version}: npm install failed"); ok = false; continue; }
+            else { output.Warn($"{p.Name} {p.Version} (optional): npm install failed"); continue; }
+            rel.Link(p.Bin, Path.Combine(dest, "node_modules", ".bin", p.Bin));
+        }
+        return ok;
+    }
+
+    /// <summary>
     /// A self-contained copy of the toolkit's own files, so the release keeps working when the
     /// checkout moves to another version. A binary that is not the lockfile's is marked.
     /// </summary>
@@ -115,6 +139,7 @@ public static class InstallCommand
             File.Copy(srcBin, Path.Combine(tools, ".build", Release.BinaryName));
             CopyDir(Path.Combine(toolkit.Dir, "docs"), Path.Combine(next, "docs"));
             CopyDir(Path.Combine(toolkit.Dir, "templates"), Path.Combine(next, "templates"));
+            CopyDir(Path.Combine(here, "npm"), Path.Combine(tools, "npm"));
             File.Copy(Path.Combine(toolkit.Dir, "GLOSSARY.md"), Path.Combine(next, "GLOSSARY.md"));
             Delete(rel.ToolkitCopy);
             Directory.Move(next, rel.ToolkitCopy);
