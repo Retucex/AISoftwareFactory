@@ -39,6 +39,9 @@ public sealed class ViewApp
     bool modal, busy;
     // Bumped on every selection; a text read or draw for an older one is dropped.
     int textRequest;
+    readonly StatusLine said = new();
+    // How long a one-off note stays before the key legend comes back.
+    static readonly TimeSpan NoteFor = TimeSpan.FromSeconds(4);
 
     /// <param name="exec">Runs one owning tool's command and returns its exit code and output.</param>
     public ViewApp(ViewModel model, Func<WorkGraph> load, Func<ToolCall, (int Code, string Stdout, string Stderr)> exec, string name)
@@ -111,6 +114,8 @@ public sealed class ViewApp
     bool OnKey(Key key)
     {
         if (modal) return false;
+        // Any key clears a message that lasts until one; the key's own handling may show another.
+        if (said.KeyPressed()) DrawStatus();
         if (filter.HasFocus)
         {
             if (key == Key.Esc) filter.Text = "";
@@ -139,7 +144,7 @@ public sealed class ViewApp
         }
         if (key == Key.Backspace)
         {
-            Say(model.Back() ? "" : "No earlier item.");
+            Note(model.Back() ? "" : "No earlier item.");
             DrawAll();
             return true;
         }
@@ -157,7 +162,7 @@ public sealed class ViewApp
                 return true;
             case 'r':
                 model.Reload(load());
-                Say("Reloaded.");
+                Note("Reloaded.");
                 DrawAll();
                 return true;
             case 's' or 'S':
@@ -165,7 +170,7 @@ public sealed class ViewApp
                 DrawAll();
                 return true;
             case 'l' or 'L':
-                if (model.LabelChoices().Count == 0) Say("Only tasks have labels.");
+                if (model.LabelChoices().Count == 0) Note("Only tasks have labels.");
                 model.CycleLabel(key.AsRune.Value == 'l' ? 1 : -1);
                 DrawAll();
                 return true;
@@ -230,7 +235,7 @@ public sealed class ViewApp
     {
         if (busy)
         {
-            Say("An update is still running.");
+            Note("An update is still running.");
             return;
         }
         var at = links.SelectedItem ?? -1;
@@ -253,7 +258,7 @@ public sealed class ViewApp
         }
         if (u.Ask == Ask.Choice && u.Choices.Count == 0)
         {
-            Say($"{u.Name}: nothing to choose from.");
+            Note($"{u.Name}: nothing to choose from.");
             return;
         }
         var answer = u.Ask switch
@@ -276,7 +281,7 @@ public sealed class ViewApp
     void Execute(Update u, IReadOnlyList<Step> steps)
     {
         busy = true;
-        Say($"Running {steps[0].Do.Text}");
+        Show($"Running {steps[0].Do.Text}", StatusLine.Lasts.Replaced);
         Task.Run(() =>
         {
             var outcome = Updates.Run(steps, exec);
@@ -301,8 +306,9 @@ public sealed class ViewApp
                     model.Reload(fresh);
                     DrawAll();
                 }
-                var said = outcome.Message.Split('\n')[^1];
-                Say(reloadError is not null ? $"Done, but reloading failed: {reloadError}" : said.Length > 0 ? $"Done: {said}" : "Done.");
+                var last = outcome.Message.Split('\n')[^1];
+                if (reloadError is not null) Say($"Done, but reloading failed: {reloadError}");
+                else Note(last.Length > 0 ? $"Done: {last}" : "Done.");
             });
         });
     }
@@ -365,9 +371,30 @@ public sealed class ViewApp
         finally { modal = false; }
     }
 
-    /// <summary>Shows a message in the bottom line, or the key hints when it is empty.</summary>
-    void Say(string message) => status.Lines = message.Length > 0
-        ? [[new(message, Tone.Text)]]
+    /// <summary>Shows a message the user must read until the next key press, or the key legend when it is empty.</summary>
+    void Say(string message) => Show(message, StatusLine.Lasts.Key);
+
+    /// <summary>Shows a one-off note until the next key press or <see cref="NoteFor"/>, then the key legend.</summary>
+    void Note(string message)
+    {
+        var number = Show(message, StatusLine.Lasts.KeyOrTimeout);
+        if (message.Length == 0) return;
+        app.AddTimeout(NoteFor, () =>
+        {
+            if (said.TimedOut(number)) DrawStatus();
+            return false;
+        });
+    }
+
+    int Show(string message, StatusLine.Lasts lasts)
+    {
+        var number = said.Show(message, lasts);
+        DrawStatus();
+        return number;
+    }
+
+    void DrawStatus() => status.Lines = said.Message.Length > 0
+        ? [[new(said.Message, Tone.Text)]]
         : [Keys.SelectMany(k => new Span[] { new(k.Key, Tone.Key), new($" {k.Does}   ", Tone.Muted) }).ToList()];
 
     void DrawAll()

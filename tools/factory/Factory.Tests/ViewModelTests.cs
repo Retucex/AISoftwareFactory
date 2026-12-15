@@ -10,7 +10,7 @@ public class ViewModelTests
         string priority = "", string updated = "") =>
         new(id, $"Task {id}", status, labels ?? [], null, deps ?? [], refs ?? [], priority, updated);
 
-    static WorkGraph Graph() => new()
+    static WorkGraph Graph(params WorkDoc[] docs) => new()
     {
         Tasks =
         [
@@ -22,7 +22,7 @@ public class ViewModelTests
         Decisions = [new("decision-1", "Use the BNO055", "accepted")],
         Changes = [new("add-imu", "in-progress", false, null)],
         Specs = [new("imu", null)],
-        Docs = [new("research/imu", "research", "IMU choice", "draft", ["T-3"], "", [])],
+        Docs = [new("research/imu", "research", "IMU choice", "draft", ["T-3"], "", []), .. docs],
         DeltaSpecs = _ => ["imu"],
     };
 
@@ -219,6 +219,23 @@ public class ViewModelTests
         m.Select(1);
         m.Reload(Graph());
         Assert.Equal(("label:cli", "T-2"), (m.Filter, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void Long_ids_are_cut_so_every_row_lines_up()
+    {
+        var m = new ViewModel(Graph(new WorkDoc("research/brownfield-slice-teensypilot", "research", "Brownfield slice", "draft", [], "", [])));
+        m.SetKind(null);
+        var c = m.RowColumns();
+        Assert.Equal(24, c.Id);
+        var rows = m.Rows.Select(i => m.RowSpans(i, c)).ToList();
+        // Kind, ID: every status starts at the same column.
+        Assert.All(rows, r => Assert.Equal(9 + 24 + 2, r[0].Text.Length + r[1].Text.Length));
+        var doc = m.Rows.ToList().FindIndex(i => i.Id == "research/brownfield-slice-teensypilot");
+        Assert.Equal("research/brownfield-sli…  ", rows[doc][1].Text);
+        Assert.Equal("T-1".PadRight(24) + "  ", rows[0][1].Text);
+        m.Select(doc);
+        Assert.Equal("doc research/brownfield-slice-teensypilot  draft", m.Heading()[0]);
     }
 
     [Fact]

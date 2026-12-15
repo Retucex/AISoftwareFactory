@@ -290,7 +290,7 @@ public sealed class ViewModel
         var spans = new List<Span>();
         if (Kind is null) spans.Add(new(i.KindName.PadRight(9), Tone.Kind));
         var id = i.Id + (i.Repo is null ? "" : $" ({i.Repo})");
-        spans.Add(new(id.PadRight(c.Id) + "  ", Tone.Id));
+        spans.Add(new(Fit(id, c.Id) + "  ", Tone.Id));
         if (c.Status > 0) spans.Add(new(i.Status.PadRight(c.Status) + "  ", StatusTone(i.Status)));
         if (c.Priority > 0)
         {
@@ -301,10 +301,14 @@ public sealed class ViewModel
         return spans;
     }
 
+    /// <summary>Pads <paramref name="text"/> to <paramref name="width"/>, or cuts it to fit with an ellipsis; the detail pane keeps the whole text.</summary>
+    static string Fit(string text, int width) =>
+        text.Length <= width ? text.PadRight(width) : width <= 1 ? text[..width] : text[..(width - 1)] + "…";
+
     /// <summary>One list row as plain text.</summary>
     public string RowText(WorkItem i, Columns c) => string.Concat(RowSpans(i, c).Select(s => s.Text)).TrimEnd();
 
-    /// <summary>Column widths for the rows shown. A few long IDs do not widen the ID column past 24.</summary>
+    /// <summary>Column widths for the rows shown. The ID column is at most 24 wide; a longer ID is cut to fit (<see cref="RowSpans"/>).</summary>
     public readonly record struct Columns(int Id, int Status, int Priority);
 
     public Columns RowColumns() => new(
