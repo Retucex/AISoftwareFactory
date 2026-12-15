@@ -4,6 +4,7 @@ title: 'Trial a team tracker: GitLab Issues'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:24:15Z'
+updated_date: '2026-12-15T22:25:06Z'
 labels:
   - build
   - ready-for-human
@@ -25,4 +26,6 @@ Repeat the GitHub Issues trial (TASK-74) for GitLab Issues, reusing its bridge c
 - [ ] #2 The skills' tracker doc for GitLab Issues drives create, list, label, comment and close
 - [ ] #3 One slice on the sandbox goes from an issue to a merged change, with the issue's state owned by GitLab Issues throughout
 - [ ] #4 Findings recorded, including anything the bridge contract or register had to change for GitLab Issues
+- [ ] #5 The bridge also reads a merge request URL: title, state, approvals and the issues it closes
+- [ ] #6 The slice's merge request closes its issue with a closing keyword (Closes #n) on merge
 <!-- AC:END -->

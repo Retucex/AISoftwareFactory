@@ -4,6 +4,7 @@ title: 'Trial a team tracker: GitHub Issues'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:24:13Z'
+updated_date: '2026-12-15T22:25:06Z'
 labels:
   - build
 dependencies: []
@@ -23,4 +24,6 @@ First tracker trial, and the one the others reuse. Register a sandbox repo whose
 - [ ] #2 factory register can set GitHub Issues as a repo's tracker, and the skills' tracker doc for it drives create, list, label, comment and close through gh
 - [ ] #3 One slice on the sandbox repo goes from an issue to a merged PR, with the issue's state owned by GitHub throughout
 - [ ] #4 Findings recorded: what changed in the bridge contract, register and docs, and what ADO and Jira trials should reuse
+- [ ] #5 The bridge also reads a PR URL: title, state (open, merged, closed), review state and the issues it links
+- [ ] #6 The slice's PR links its issue with a closing keyword (Fixes #n), so merging closes the issue in GitHub, not the factory
 <!-- AC:END -->

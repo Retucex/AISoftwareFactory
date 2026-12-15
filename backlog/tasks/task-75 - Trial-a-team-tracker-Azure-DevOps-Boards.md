@@ -4,6 +4,7 @@ title: 'Trial a team tracker: Azure DevOps Boards'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:24:14Z'
+updated_date: '2026-12-15T22:25:06Z'
 labels:
   - build
   - ready-for-human
@@ -25,4 +26,6 @@ Repeat the GitHub Issues trial (TASK-74) for Azure DevOps Boards, reusing its br
 - [ ] #2 The skills' tracker doc for Azure DevOps Boards drives create, list, label, comment and close
 - [ ] #3 One slice on the sandbox goes from an issue to a merged change, with the issue's state owned by Azure DevOps Boards throughout
 - [ ] #4 Findings recorded, including anything the bridge contract or register had to change for Azure DevOps Boards
+- [ ] #5 The bridge also reads an Azure Repos PR URL: title, state, reviewer votes and linked work items
+- [ ] #6 The slice's PR links its work item (AB#n or the PR's work-item link), and completing it moves the item to the process's done state
 <!-- AC:END -->

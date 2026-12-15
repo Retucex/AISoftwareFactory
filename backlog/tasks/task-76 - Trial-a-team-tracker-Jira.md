@@ -4,6 +4,7 @@ title: 'Trial a team tracker: Jira'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:24:14Z'
+updated_date: '2026-12-15T22:25:06Z'
 labels:
   - build
   - ready-for-human
@@ -26,3 +27,9 @@ Repeat the GitHub Issues trial (TASK-74) for Jira, reusing its bridge contract a
 - [ ] #3 One slice on the sandbox goes from an issue to a merged change, with the issue's state owned by Jira throughout
 - [ ] #4 Findings recorded, including anything the bridge contract or register had to change for Jira
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PRs: Jira hosts no code. It shows PRs from a linked code host (GitHub, Bitbucket, GitLab) in an issue's development panel, matched by the issue key in the branch, commit or PR title. The trial should check that the slice's branch and PR carry the key, and read PR state through the code host's bridge (TASK-74 for GitHub), not Jira.
+<!-- SECTION:NOTES:END -->
