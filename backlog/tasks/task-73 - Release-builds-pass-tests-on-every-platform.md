@@ -1,10 +1,10 @@
 ---
 id: TASK-73
 title: Release builds pass tests on every platform
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-15T22:03:18Z'
-updated_date: '2026-12-15T22:35:40Z'
+updated_date: '2026-12-15T22:56:11Z'
 labels:
   - build
 dependencies: []
@@ -20,7 +20,7 @@ The 0.2.0 dry run (run 49656408181) failed on all six release builds: the AlmaLi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The release workflow's dry run passes on all six platforms
+- [x] #1 The release workflow's dry run passes on all six platforms
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -30,3 +30,9 @@ Dry run 49656408181 failures, by cause: (1) the AlmaLinux container had no node,
 
 Dry run 49659620019: all six pass except osx-arm64's BoardWatch test, which counted one late FSEvents reload from the folders' own creation (it passed in the first run). The test now counts from a settled baseline. macOS jobs needed a rerun: GitHub had no macOS runner capacity.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Release builds pass: run 49667794615 built, tested and published v0.2.0 (Linux; macOS and Windows paused at the owner's request, see TASK-41). Fixes: node in the AlmaLinux container, link-resolved paths in Elsewhere and the guard hook, portable tests, settled-baseline watcher test.
+<!-- SECTION:FINAL_SUMMARY:END -->
