@@ -38,19 +38,24 @@ public static class HookCommand
     static int SessionStart(string dir, Output output)
     {
         if (Repos.Origin(dir) is not { } origin || Repos.Find(origin.Url) is not { } reg) return 0;
-        var instructions = Path.Combine(reg.Workspace, "CLAUDE.md");
+        var path = Path.Combine(reg.Workspace, "CLAUDE.md");
+        var instructions = File.Exists(path) ? File.ReadAllText(path) : null;
         output.Say($"This repo is registered in the factory workspace {reg.Workspace} as {reg.Doc} (footprint: {reg.Footprint}).");
         if (reg.Footprint == "none")
         {
             output.Say("At footprint none, write no factory files (specs, tasks, glossary, ADRs, skill config) in this repo: they go in the workspace. Only .git/info/exclude may change.");
             // domain-modeling hard-codes GLOSSARY.md and docs/adr/ at the repo root (decision-9).
-            var name = Path.GetFileNameWithoutExtension(reg.Doc);
-            output.Say($"domain-modeling's glossary is {Path.Combine(reg.Workspace, "targets", name, "GLOSSARY.md")}, and each ADR it would write is a Backlog.md decision in the workspace (backlog decision create), never a docs/adr/ file.");
+            // The workspace CLAUDE.md template says so too (rule 1); one copy per session is enough.
+            if (instructions?.Contains("domain-modeling", StringComparison.Ordinal) != true)
+            {
+                var name = Path.GetFileNameWithoutExtension(reg.Doc);
+                output.Say($"domain-modeling's glossary is {Path.Combine(reg.Workspace, "targets", name, "GLOSSARY.md")}, and each ADR it would write is a Backlog.md decision in the workspace (backlog decision create), never a docs/adr/ file.");
+            }
         }
-        if (!File.Exists(instructions)) return 0;
+        if (instructions is null) return 0;
         output.Say($"The workspace instructions follow; resolve their relative paths against {reg.Workspace}.");
         output.Say("");
-        output.Writer.Write(File.ReadAllText(instructions));
+        output.Writer.Write(instructions);
         return 0;
     }
 

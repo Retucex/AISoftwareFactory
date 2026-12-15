@@ -179,6 +179,25 @@ public sealed class AdapterTests : IDisposable
     }
 
     [Fact]
+    public void Session_start_gives_the_domain_modeling_redirect_once()
+    {
+        if (Skip) return;
+        int Count(string text, string word) => text.Split(word).Length - 1;
+
+        // The workspace CLAUDE.md from the template carries the redirect (rule 1), so the hook leaves its own line out.
+        run.Write("CLAUDE.md", File.ReadAllText(Path.Combine(FactoryRun.ToolkitDir, "templates", "workspace", "CLAUDE.md")));
+        var r = Factory(Event(repo), "hook", "session-start");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal(1, Count(r.Stdout, "domain-modeling"));
+
+        // No workspace CLAUDE.md: the hook's line is the only copy (decision-9).
+        File.Delete(Path.Combine(run.Workspace, "CLAUDE.md"));
+        r = Factory(Event(repo), "hook", "session-start");
+        Assert.Equal(1, Count(r.Stdout, "domain-modeling"));
+        Assert.Contains($"domain-modeling's glossary is {Path.Combine(run.Workspace, "targets", "teensypilot", "GLOSSARY.md")}", r.Stdout);
+    }
+
+    [Fact]
     public void Guard_refuses_new_factory_files_at_footprint_none()
     {
         if (Skip) return;
