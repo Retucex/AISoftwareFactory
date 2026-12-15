@@ -1,0 +1,206 @@
+using System.Text.Json;
+
+namespace Factory.Cli.Commands;
+
+/// <summary>
+/// `factory doctor [--yes|--check] [--workspace DIR]`: checks this machine against a workspace:
+/// prerequisites, factory.yml, the release's binary and pinned tools, and its OpenSpec stores.
+/// Offers each fix; --yes takes them, --check (or no terminal) only reports.
+/// </summary>
+public static class DoctorCommand
+{
+    enum Mode { Ask, Yes, Check }
+
+    public static int Run(string[] args, string cwd, Output output, TextReader input)
+    {
+        var mode = Mode.Ask;
+        string? workspace = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--yes": mode = Mode.Yes; break;
+                case "--check": mode = Mode.Check; break;
+                case "--workspace": workspace = i + 1 < args.Length ? args[++i] : ""; break;
+                default: throw new FactoryException($"doctor: unknown option {args[i]}");
+            }
+        }
+
+        bool Confirm(string question)
+        {
+            if (mode == Mode.Yes) return true;
+            if (mode == Mode.Check || Console.IsInputRedirected) return false;
+            output.Writer.Write($"        {question} [y/N] ");
+            return input.ReadLine()?.Trim() is "y" or "Y" or "yes";
+        }
+
+        var toolkit = Toolkit.Locate();
+        var lk = toolkit.Lock();
+        var rel = toolkit.Release;
+        var problems = false;
+
+        output.Say("Prerequisites");
+        if (!Release.CheckPrereqs(lk.NodeMin, output)) problems = true;
+
+        output.Say("Workspace");
+        if (!string.IsNullOrEmpty(workspace))
+        {
+            var dir = Path.GetFullPath(workspace, cwd);
+            if (!File.Exists(Path.Combine(dir, Workspace.ConfigFile))) throw new FactoryException($"doctor: no factory.yml in {workspace}");
+            workspace = Paths.Real(dir);
+        }
+        else
+            workspace = Toolkit.FindUp(Paths.Real(cwd), Workspace.ConfigFile);
+        Yaml? config = null;
+        if (workspace is null)
+            output.Warn("no factory.yml here or above; checking tools only");
+        else
+        {
+            output.Ok(Path.Combine(workspace, Workspace.ConfigFile));
+            config = Yaml.Load(Path.Combine(workspace, Workspace.ConfigFile));
+            var kind = config.Scalar("kind") ?? "";
+            if (kind is "personal" or "team" or "org") output.Ok($"kind: {kind}");
+            else { output.Bad($"kind must be personal, team or org (found '{kind}')"); problems = true; }
+            var wanted = config.Scalar("toolkit");
+            if (wanted is null) { output.Bad("factory.yml has no toolkit version"); problems = true; }
+            else if (wanted != toolkit.Version)
+            {
+                output.Bad($"workspace wants toolkit {wanted}; this factory is {toolkit.Version}");
+                var other = Path.Combine(Machine.ReleaseDir(wanted), "bin", "factory");
+                output.Say(Paths.IsExecutable(other)
+                    ? $"        run: {other} doctor"
+                    : $"        install toolkit {wanted}, or change 'toolkit:' in factory.yml to upgrade");
+                return 1;
+            }
+            else output.Ok($"toolkit {toolkit.Version}");
+        }
+
+        output.Say($"Pinned tools ({rel.Dir})");
+        if (!CheckBinary(lk, rel, output)) problems = true;
+        var missing = false;
+        foreach (var p in lk.Packages)
+        {
+            var got = rel.InstalledVersion(p.Npm);
+            var found = got is null ? "missing" : $"found {got}";
+            if (got == p.Version && rel.HasTool(p.Bin)) output.Ok($"{p.Name} {p.Version}");
+            else if (!p.Required) output.Warn($"{p.Name} {p.Version} (optional) {found}");
+            else { output.Bad($"{p.Name} {p.Version} {found}"); missing = true; }
+        }
+        foreach (var s in lk.Skills)
+        {
+            var got = rel.SkillSha(s.Name);
+            if (got == s.Sha) output.Ok($"{s.Name} {s.Short}");
+            else if (!s.Required) output.Warn($"{s.Name} {s.Short} (optional) missing");
+            else { output.Bad($"{s.Name} {s.Short} {(got is null ? "missing" : $"found {got[..Math.Min(7, got.Length)]}")}"); missing = true; }
+        }
+        if (missing)
+        {
+            if (Confirm($"Install the missing tools into {rel.Dir}? (nothing global)"))
+            {
+                if (!InstallCommand.Install(toolkit, skipOptional: false, output)) problems = true;
+            }
+            else
+            {
+                output.Say($"        fix: {Path.Combine(toolkit.Dir, "tools", "factory", "factory")} install");
+                problems = true;
+            }
+        }
+
+        if (workspace is not null && config!.Items("stores") is { Count: > 0 } stores)
+        {
+            output.Say("OpenSpec stores");
+            if (!CheckStores(stores, workspace, toolkit, output, Confirm)) problems = true;
+        }
+
+        output.Say("");
+        output.Say(problems ? "Problems found." : "All good.");
+        return problems ? 1 : 0;
+    }
+
+    /// <summary>The release's factory binary must be the one the lockfile hashes.</summary>
+    static bool CheckBinary(Lockfile lk, Release rel, Output output)
+    {
+        var platform = Release.Platform();
+        var want = lk.BinarySha(platform);
+        if (!File.Exists(rel.Binary))
+        {
+            if (!Directory.Exists(rel.ToolkitCopy)) return true; // nothing installed yet; the tools below say so
+            output.Bad($"factory binary missing: {rel.Binary}");
+        }
+        else if (want is null) { output.Warn($"factory binary: the lockfile lists none for {platform}; sha256 not checked"); return true; }
+        else if (Release.Sha256(rel.Binary) == want) { output.Ok($"factory binary {platform} (sha256 matches)"); return true; }
+        else if (File.Exists(rel.LocalBuildMarker)) { output.Warn("factory binary is a local build; sha256 not checked"); return true; }
+        else output.Bad($"factory binary sha256 does not match the lockfile: {rel.Binary}");
+        output.Say("        fix: sh <toolkit checkout>/tools/factory/bootstrap.sh");
+        return false;
+    }
+
+    /// <summary>Registers each listed store on this machine, or says how.</summary>
+    static bool CheckStores(IReadOnlyList<IReadOnlyDictionary<string, string>> stores, string workspace, Toolkit toolkit,
+        Output output, Func<string, bool> confirm)
+    {
+        if (Machine.Tool(toolkit, "openspec") is not { } openspec)
+        {
+            output.Bad("openspec not installed; cannot check stores");
+            return false;
+        }
+        var registered = Registered(openspec, workspace);
+        var ok = true;
+        foreach (var store in stores)
+        {
+            if (!store.TryGetValue("id", out var id) || id.Length == 0) continue;
+            if (!store.TryGetValue("path", out var path) || path.Length == 0) { output.Bad($"store {id} has no path"); ok = false; continue; }
+            path = Path.GetFullPath(path, workspace);
+            if (!Directory.Exists(path)) { output.Bad($"store {id}: folder not found: {path}"); ok = false; continue; }
+            path = Paths.Real(path);
+            if (registered.TryGetValue(id, out var root))
+            {
+                if (Directory.Exists(root) && Paths.Real(root) == path) output.Ok($"{id} registered");
+                else
+                {
+                    output.Bad($"{id} is registered at {root}, not {path}");
+                    output.Say($"        fix: openspec store unregister {id}, then run doctor again");
+                    ok = false;
+                }
+            }
+            else if (confirm($"Register OpenSpec store {id} at {path} on this machine?"))
+            {
+                var (code, outText) = Machine.Run(openspec, workspace, "store", "register", path, "--id", id, "--yes");
+                if (code == 0) output.Ok($"{id} registered");
+                else
+                {
+                    output.Bad($"{id}: openspec store register failed");
+                    foreach (var line in outText.Split('\n'))
+                        if (line.StartsWith("Error:", StringComparison.Ordinal) || line.StartsWith("Fix:", StringComparison.Ordinal))
+                            output.Say("        " + line.TrimEnd('\r'));
+                    ok = false;
+                }
+            }
+            else
+            {
+                output.Bad($"{id} not registered");
+                output.Say($"        fix: openspec store register {path} --id {id}");
+                ok = false;
+            }
+        }
+        return ok;
+    }
+
+    /// <summary>The stores openspec has registered on this machine: id to root folder.</summary>
+    static Dictionary<string, string> Registered(string openspec, string cwd)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var (_, stdout, _) = Machine.RunSplit(openspec, cwd, "store", "list", "--json");
+        try
+        {
+            using var doc = JsonDocument.Parse(stdout);
+            if (doc.RootElement.TryGetProperty("stores", out var list) && list.ValueKind == JsonValueKind.Array)
+                foreach (var s in list.EnumerateArray())
+                    if (s.TryGetProperty("id", out var id) && id.GetString() is { } i &&
+                        s.TryGetProperty("root", out var root) && root.GetString() is { } r)
+                        map.TryAdd(i, r);
+        }
+        catch (JsonException) { }
+        return map;
+    }
+}

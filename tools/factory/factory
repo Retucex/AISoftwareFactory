@@ -25,7 +25,7 @@
 #   factory usage [SESSION] [--rows] [--from-rows FILE]
 #                                       token usage of an agent session (docs/usage-report.md)
 #   factory view [--workspace DIR]      browse items and their links in the terminal (read-only)
-#   factory env                         print shell lines that put the tools on PATH
+#   factory env [--shell sh|pwsh]       print shell lines that put the tools on PATH
 #   factory version                     print the toolkit version
 set -u
 
@@ -48,578 +48,80 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # local `dotnet publish` in a checkout, or the copy install made in a release.
 # A checkout with no build (a fresh worktree) borrows the installed release's
 # binary: $FACTORY_RELEASE, else the release named by the lockfile.
+# env and version also run here when no binary can, so `eval "$(factory env)"`
+# keeps working with a stale or missing build.
 
-ported=" adapter hook index links next refresh register tasks-md usage version view --version "
+ported=" adapter doctor env hook index init install links next refresh register tasks-md usage version view --version "
+
+# pick_binary COMMAND: set $bin to the binary to run, or print why there is none and fail.
+pick_binary() {
+  here=$(dirname "$self")
+  bin=${FACTORY_BIN:-$here/.build/factory}
+  build="dotnet publish $here/Factory.Cli"
+  checkout=
+  [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] && checkout=1
+  if [ ! -x "$bin" ] && [ -n "$checkout" ]; then
+    rel=${FACTORY_RELEASE:-}
+    if [ -z "$rel" ]; then
+      ver=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' \
+        "$TOOLKIT_DIR/factory.lock.yml" 2>/dev/null)
+      [ -n "$ver" ] && rel=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$ver
+    fi
+    if [ -n "$rel" ] && [ -x "$rel/toolkit/tools/factory/.build/factory" ]; then
+      # An older release's binary may not have this command yet.
+      case $(sed -n 's/^ported="\(.*\)"$/\1/p' "$rel/toolkit/tools/factory/factory" 2>/dev/null) in
+        *" $1 "*) ;;
+        *)
+          printf 'factory: the CLI is not built, and the installed release in %s predates %s; run: %s\n' "$rel" "$1" "$build" >&2
+          return 1
+          ;;
+      esac
+      bin=$rel/toolkit/tools/factory/.build/factory
+      checkout=
+      printf 'factory: no local build; using the installed release in %s (to build: %s)\n' "$rel" "$build" >&2
+    fi
+  fi
+  if [ ! -x "$bin" ]; then
+    if [ -n "$checkout" ]; then
+      printf 'factory: the CLI is not built and no installed release has a binary; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
+    else
+      printf 'factory: binary missing: %s; reinstall this release with bootstrap.sh\n' "$bin" >&2
+    fi
+    return 1
+  fi
+  if [ -n "$checkout" ] &&
+    [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
+      -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
+    printf 'factory: the CLI build is older than its sources; run: %s\n' "$build" >&2
+    return 1
+  fi
+}
+
 case $ported in
   *" ${1:-help} "*)
-    here=$(dirname "$self")
-    bin=${FACTORY_BIN:-$here/.build/factory}
-    build="dotnet publish $here/Factory.Cli"
-    checkout=
-    [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] && checkout=1
-    if [ ! -x "$bin" ] && [ -n "$checkout" ]; then
-      rel=${FACTORY_RELEASE:-}
-      if [ -z "$rel" ]; then
-        ver=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' \
-          "$TOOLKIT_DIR/factory.lock.yml" 2>/dev/null)
-        [ -n "$ver" ] && rel=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$ver
-      fi
-      if [ -n "$rel" ] && [ -x "$rel/toolkit/tools/factory/.build/factory" ]; then
-        # An older release's binary may not have this command yet.
-        case $(sed -n 's/^ported="\(.*\)"$/\1/p' "$rel/toolkit/tools/factory/factory" 2>/dev/null) in
-          *" $1 "*) ;;
-          *)
-            printf 'factory: the CLI is not built, and the installed release in %s predates %s; run: %s\n' "$rel" "$1" "$build" >&2
-            exit 1
-            ;;
-        esac
-        bin=$rel/toolkit/tools/factory/.build/factory
-        checkout=
-        printf 'factory: no local build; using the installed release in %s (to build: %s)\n' "$rel" "$build" >&2
-      fi
-    fi
-    if [ ! -x "$bin" ]; then
-      if [ -n "$checkout" ]; then
-        printf 'factory: the CLI is not built and no installed release has a binary; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
-      else
-        printf 'factory: binary missing: %s; reinstall this release with bootstrap.sh\n' "$bin" >&2
-      fi
-      exit 1
-    fi
-    if [ -n "$checkout" ] &&
-      [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
-        -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
-      printf 'factory: the CLI build is older than its sources; run: %s\n' "$build" >&2
-      exit 1
-    fi
-    FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@"
+    case $1 in
+      env | version | --version) pick_binary "$1" 2>/dev/null && FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@" ;;
+      *) pick_binary "$1" || exit 1; FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@" ;;
+    esac
     ;;
 esac
-LOCK="$TOOLKIT_DIR/factory.lock.yml"
-FACTORY_HOME=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}
 
-# ---------------------------------------------------------------- output
+# ---------------------------------------------------------------- shell fallback
+# What still runs here: help, the planned commands, and env and version when no
+# binary can run them. TASK-40 retires the rest of this script.
 
-say() { printf '%s\n' "$*"; }
-ok() { printf '  ok    %s\n' "$*"; }
-warn() { printf '  warn  %s\n' "$*"; }
-bad() { printf '  FAIL  %s\n' "$*"; }
 die() { printf 'factory: %s\n' "$*" >&2; exit 1; }
 
-# ---------------------------------------------------------------- YAML subset
-# The lockfile and factory.yml use a flat subset: top-level `key: value`, and
-# lists whose items start with `- <first key>: value` followed by indented
-# `key: value` lines. Comments and quotes are stripped.
-
-# yml_get FILE KEY: print a top-level scalar.
-yml_get() {
-  awk -v want="$2" '
-    { sub(/[ \t]+#.*$/, ""); sub(/^#.*$/, "") }
-    /^[A-Za-z_][A-Za-z0-9_]*:/ {
-      k = $0; sub(/:.*/, "", k)
-      v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^["\047]|["\047]$/, "", v)
-      if (k == want) { print v; exit }
-    }' "$1"
-}
-
-# yml_items FILE SECTION FIELD...: one tab-separated line per list item,
-# fields in the order asked, "-" for a missing field.
-yml_items() {
-  file=$1 section=$2
-  shift 2
-  awk -v section="$section" -v fields="$*" '
-    BEGIN { n = split(fields, f, " ") }
-    function flush(   i, line) {
-      if (!have) return
-      line = ""
-      for (i = 1; i <= n; i++) line = line (i > 1 ? "\t" : "") ((f[i] in item) ? item[f[i]] : "-")
-      print line
-      have = 0; split("", item)
-    }
-    { sub(/[ \t]+#.*$/, ""); sub(/^[ \t]*#.*$/, "") }
-    /^[^ \t-]/ { flush(); cur = $0; sub(/:.*/, "", cur); next }
-    cur != section { next }
-    /^[ \t]*- / { flush(); have = 1; sub(/^[ \t]*- /, "") }
-    have && /^[ \t]*[A-Za-z_][A-Za-z0-9_]*:/ {
-      k = $0; sub(/^[ \t]*/, "", k); sub(/:.*/, "", k)
-      v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^["\047]|["\047]$/, "", v)
-      item[k] = v
-    }
-    END { flush() }' "$file"
-}
-
-# ---------------------------------------------------------------- helpers
-
+LOCK="$TOOLKIT_DIR/factory.lock.yml"
 [ -f "$LOCK" ] || die "lockfile not found: $LOCK"
-TOOLKIT_VERSION=$(yml_get "$LOCK" toolkit)
-NODE_MIN=$(yml_get "$LOCK" node)
+TOOLKIT_VERSION=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' "$LOCK")
 [ -n "$TOOLKIT_VERSION" ] || die "lockfile has no toolkit version: $LOCK"
-
-release_dir() { printf '%s/%s' "$FACTORY_HOME" "${1:-$TOOLKIT_VERSION}"; }
-REL=$(release_dir)
-
-have() { command -v "$1" >/dev/null 2>&1; }
-
-# sha256_of FILE: the file's sha256, in hex.
-sha256_of() {
-  if have sha256sum; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
-}
-
-# This machine's platform, spelled as in the lockfile's binaries section.
-platform() {
-  case $(uname -s) in Linux) o=linux ;; Darwin) o=osx ;; MINGW* | MSYS* | CYGWIN*) o=win ;; *) o=unknown ;; esac
-  case $(uname -m) in x86_64 | amd64) a=x64 ;; aarch64 | arm64) a=arm64 ;; *) a=unknown ;; esac
-  printf '%s-%s' "$o" "$a"
-}
-
-# lock_binary_sha: the lockfile's sha256 for this platform's binary, or empty.
-lock_binary_sha() {
-  yml_items "$LOCK" binaries platform sha256 | awk -v p="$(platform)" -F '\t' '$1 == p { print $2; exit }'
-}
-
-# The release's copy of the binary, and the marker install leaves beside a local build.
-release_binary() { printf '%s/toolkit/tools/factory/.build/factory' "$REL"; }
-
-# version_ge A B: true when version A >= B (numeric dotted).
-version_ge() {
-  awk -v a="$1" -v b="$2" 'BEGIN {
-    na = split(a, x, "."); nb = split(b, y, ".")
-    for (i = 1; i <= (na > nb ? na : nb); i++) {
-      if ((x[i] + 0) > (y[i] + 0)) exit 0
-      if ((x[i] + 0) < (y[i] + 0)) exit 1
-    }
-    exit 0 }'
-}
-
-# installed_version NPM_NAME: version in this release's npm folder, or empty.
-installed_version() {
-  pkg="$REL/npm/node_modules/$1/package.json"
-  [ -f "$pkg" ] || return 0
-  node -e 'process.stdout.write(require(process.argv[1]).version || "")' "$pkg" 2>/dev/null
-}
-
-# skill_sha NAME: commit checked out for a skills repo, or empty.
-skill_sha() {
-  [ -d "$REL/skills/$1/.git" ] || return 0
-  git -C "$REL/skills/$1" rev-parse HEAD 2>/dev/null
-}
-
-check_prereqs() {
-  fails=0
-  if have node; then
-    nv=$(node -p process.versions.node)
-    if version_ge "$nv" "$NODE_MIN"; then ok "node $nv"
-    else bad "node $nv is older than $NODE_MIN"; fails=1; fi
-  else bad "node not found (need $NODE_MIN or newer)"; fails=1; fi
-  if have npm; then ok "npm $(npm -v)"; else bad "npm not found"; fails=1; fi
-  if have git; then ok "git found"; else bad "git not found"; fails=1; fi
-  return $fails
-}
-
-# ---------------------------------------------------------------- install
-
-cmd_install() {
-  skip_optional=0
-  for a in "$@"; do
-    case $a in
-      --skip-optional) skip_optional=1 ;;
-      *) die "install: unknown option $a" ;;
-    esac
-  done
-
-  say "Installing toolkit $TOOLKIT_VERSION into $REL"
-  check_prereqs || die "install: missing prerequisites"
-  mkdir -p "$REL/npm" "$REL/skills" "$REL/bin" || die "cannot create $REL"
-
-  # A self-contained copy of the toolkit's own files, so this release keeps
-  # working when the toolkit checkout moves to another version.
-  if [ "$TOOLKIT_DIR" != "$REL/toolkit" ]; then
-    src_bin=${FACTORY_BIN:-$TOOLKIT_DIR/tools/factory/.build/factory}
-    [ -x "$src_bin" ] ||
-      die "install: no factory binary; run: sh $TOOLKIT_DIR/tools/factory/bootstrap.sh (or, with the .NET SDK: dotnet publish $TOOLKIT_DIR/tools/factory/Factory.Cli)"
-    rm -rf "$REL/toolkit.new"
-    mkdir -p "$REL/toolkit.new/tools"
-    cp "$LOCK" "$REL/toolkit.new/" &&
-      mkdir -p "$REL/toolkit.new/tools/factory/.build" &&
-      cp "$TOOLKIT_DIR/tools/factory/factory" "$REL/toolkit.new/tools/factory/" &&
-      cp "$src_bin" "$REL/toolkit.new/tools/factory/.build/factory" &&
-      cp -R "$TOOLKIT_DIR/docs" "$TOOLKIT_DIR/templates" "$REL/toolkit.new/" &&
-      cp "$TOOLKIT_DIR/GLOSSARY.md" "$REL/toolkit.new/" || die "cannot copy toolkit files"
-    rm -rf "$REL/toolkit" && mv "$REL/toolkit.new" "$REL/toolkit"
-    # A binary that is not the release's (a local build) is marked, so doctor
-    # warns about it instead of reporting a bad hash.
-    if [ "$(sha256_of "$src_bin")" = "$(lock_binary_sha)" ]; then
-      ok "factory binary $(platform), sha256 matches the lockfile"
-    else
-      : >"$(release_binary).local-build"
-      warn "factory binary is a local build (its sha256 is not the lockfile's)"
-    fi
-  fi
-
-  [ -f "$REL/npm/package.json" ] ||
-    printf '{ "private": true, "description": "factory %s pinned tools" }\n' "$TOOLKIT_VERSION" >"$REL/npm/package.json"
-
-  fails=0
-  tab=$(printf '\t')
-  items=$(yml_items "$LOCK" packages name npm version bin required)
-  while IFS=$tab read -r name npm version bin required; do
-    [ -n "$name" ] || continue
-    if [ "$required" != true ] && [ $skip_optional = 1 ]; then
-      say "  skip  $name (optional)"; continue
-    fi
-    if [ "$(installed_version "$npm")" = "$version" ]; then
-      ok "$name $version already installed"
-    elif npm install --prefix "$REL/npm" --no-fund --no-audit --save-exact --loglevel=error "$npm@$version" >/dev/null; then
-      ok "$name $version"
-    elif [ "$required" = true ]; then
-      bad "$name $version: npm install failed"; fails=1; continue
-    else
-      warn "$name $version (optional): npm install failed"; continue
-    fi
-    ln -sf "$REL/npm/node_modules/.bin/$bin" "$REL/bin/$bin"
-  done <<EOF
-$items
-EOF
-
-  items=$(yml_items "$LOCK" skills name git sha required)
-  while IFS=$tab read -r name url sha required; do
-    [ -n "$name" ] || continue
-    if [ "$(skill_sha "$name")" = "$sha" ]; then
-      ok "$name ${sha%"${sha#???????}"} already checked out"; continue
-    fi
-    tmp="$REL/skills/.$name.tmp"
-    rm -rf "$tmp"
-    if git init -q "$tmp" &&
-      git -C "$tmp" fetch -q --depth 1 "$url" "$sha" &&
-      git -C "$tmp" -c advice.detachedHead=false checkout -q FETCH_HEAD &&
-      [ "$(git -C "$tmp" rev-parse HEAD)" = "$sha" ]; then
-      rm -rf "${REL:?}/skills/$name" && mv "$tmp" "$REL/skills/$name"
-      ok "$name ${sha%"${sha#???????}"}"
-    else
-      rm -rf "$tmp"
-      if [ "$required" = true ]; then bad "$name: cannot fetch $sha from $url"; fails=1
-      else warn "$name (optional): cannot fetch $sha from $url"; fi
-    fi
-  done <<EOF
-$items
-EOF
-
-  ln -sf "$REL/toolkit/tools/factory/factory" "$REL/bin/factory"
-
-  if [ $fails = 0 ]; then
-    say ""
-    say "Done. Put the tools on PATH in this shell with:"
-    say "  eval \"\$($REL/bin/factory env)\""
-    say "Then run: factory doctor"
-  fi
-  return $fails
-}
-
-# ---------------------------------------------------------------- doctor
-
-# find_workspace DIR: nearest folder at or above DIR holding factory.yml.
-find_workspace() {
-  d=$(cd "$1" && pwd -P) || return 1
-  while :; do
-    [ -f "$d/factory.yml" ] && { printf '%s' "$d"; return 0; }
-    [ "$d" = / ] && return 1
-    d=$(dirname "$d")
-  done
-}
-
-# confirm QUESTION: ask before a fix. --yes says yes, --check and no terminal say no.
-confirm() {
-  case $mode in
-    yes) return 0 ;;
-    check) return 1 ;;
-  esac
-  [ -t 0 ] || return 1
-  printf '        %s [y/N] ' "$1"
-  read -r answer || return 1
-  case $answer in y | Y | yes) return 0 ;; *) return 1 ;; esac
-}
-
-cmd_doctor() {
-  mode=ask workspace=
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --yes) mode=yes ;;
-      --check) mode=check ;;
-      --workspace) shift; workspace=${1:-} ;;
-      *) die "doctor: unknown option $1" ;;
-    esac
-    shift
-  done
-
-  problems=0
-  tab=$(printf '\t')
-
-  say "Prerequisites"
-  check_prereqs || problems=1
-
-  say "Workspace"
-  if [ -n "$workspace" ]; then
-    [ -f "$workspace/factory.yml" ] || die "doctor: no factory.yml in $workspace"
-    workspace=$(cd "$workspace" && pwd -P)
-  else
-    workspace=$(find_workspace .) || workspace=
-  fi
-  if [ -z "$workspace" ]; then
-    warn "no factory.yml here or above; checking tools only"
-  else
-    ok "$workspace/factory.yml"
-    kind=$(yml_get "$workspace/factory.yml" kind)
-    case $kind in
-      personal | team | org) ok "kind: $kind" ;;
-      *) bad "kind must be personal, team or org (found '${kind}')"; problems=1 ;;
-    esac
-    wanted=$(yml_get "$workspace/factory.yml" toolkit)
-    if [ -z "$wanted" ]; then
-      bad "factory.yml has no toolkit version"; problems=1
-    elif [ "$wanted" != "$TOOLKIT_VERSION" ]; then
-      bad "workspace wants toolkit $wanted; this factory is $TOOLKIT_VERSION"
-      if [ -x "$(release_dir "$wanted")/bin/factory" ]; then
-        say "        run: $(release_dir "$wanted")/bin/factory doctor"
-      else
-        say "        install toolkit $wanted, or change 'toolkit:' in factory.yml to upgrade"
-      fi
-      return 1
-    else
-      ok "toolkit $TOOLKIT_VERSION"
-    fi
-  fi
-
-  say "Pinned tools ($REL)"
-  doctor_binary || problems=1
-  missing=0
-  items=$(yml_items "$LOCK" packages name npm version bin required)
-  while IFS=$tab read -r name npm version bin required; do
-    [ -n "$name" ] || continue
-    got=$(installed_version "$npm")
-    if [ "$got" = "$version" ] && [ -x "$REL/bin/$bin" ]; then ok "$name $version"
-    elif [ "$required" != true ]; then warn "$name $version (optional) ${got:+found $got}${got:-missing}"
-    else bad "$name $version ${got:+found $got}${got:-missing}"; missing=1; fi
-  done <<EOF
-$items
-EOF
-  items=$(yml_items "$LOCK" skills name sha required)
-  while IFS=$tab read -r name sha required; do
-    [ -n "$name" ] || continue
-    got=$(skill_sha "$name")
-    short=${sha%"${sha#???????}"}
-    if [ "$got" = "$sha" ]; then ok "$name $short"
-    elif [ "$required" != true ]; then warn "$name $short (optional) missing"
-    else bad "$name $short ${got:+found ${got%"${got#???????}"}}${got:-missing}"; missing=1; fi
-  done <<EOF
-$items
-EOF
-  if [ $missing = 1 ]; then
-    if confirm "Install the missing tools into $REL? (nothing global)"; then
-      cmd_install || problems=1
-    else
-      say "        fix: $TOOLKIT_DIR/tools/factory/factory install"; problems=1
-    fi
-  fi
-
-  if [ -n "$workspace" ]; then
-    stores=$(yml_items "$workspace/factory.yml" stores id path)
-    if [ -n "$stores" ]; then
-      say "OpenSpec stores"
-      doctor_stores "$stores" || problems=1
-    fi
-  fi
-
-  say ""
-  if [ $problems = 0 ]; then say "All good."; else say "Problems found."; fi
-  return $problems
-}
-
-# doctor_binary: the release's factory binary must be the one the lockfile hashes.
-doctor_binary() {
-  b=$(release_binary)
-  want=$(lock_binary_sha)
-  if [ ! -f "$b" ]; then
-    [ -d "$REL/toolkit" ] || return 0   # nothing installed yet; the tools below say so
-    bad "factory binary missing: $b"
-  elif [ -z "$want" ]; then
-    warn "factory binary: the lockfile lists none for $(platform); sha256 not checked"; return 0
-  elif [ "$(sha256_of "$b")" = "$want" ]; then
-    ok "factory binary $(platform) (sha256 matches)"; return 0
-  elif [ -f "$b.local-build" ]; then
-    warn "factory binary is a local build; sha256 not checked"; return 0
-  else
-    bad "factory binary sha256 does not match the lockfile: $b"
-  fi
-  say "        fix: sh <toolkit checkout>/tools/factory/bootstrap.sh"
-  return 1
-}
-
-# doctor_stores ITEMS: register each listed store on this machine.
-doctor_stores() {
-  openspec="$REL/bin/openspec"
-  if [ ! -x "$openspec" ]; then
-    bad "openspec not installed; cannot check stores"; return 1
-  fi
-  registered=$("$openspec" store list --json 2>/dev/null | node -e '
-    let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
-      try { for (const x of JSON.parse(s).stores || []) console.log(x.id + "\t" + x.root) } catch {}
-    })')
-  fails=0
-  while IFS=$tab read -r id path; do
-    [ -n "$id" ] || continue
-    case $path in -) bad "store $id has no path"; fails=1; continue ;; /*) ;; *) path=$workspace/$path ;; esac
-    if [ ! -d "$path" ]; then bad "store $id: folder not found: $path"; fails=1; continue; fi
-    path=$(cd "$path" && pwd -P)
-    root=$(printf '%s\n' "$registered" | awk -F '\t' -v id="$id" '$1 == id { print $2; exit }')
-    if [ -n "$root" ] && [ "$(cd "$root" 2>/dev/null && pwd -P)" = "$path" ]; then
-      ok "$id registered"
-    elif [ -n "$root" ]; then
-      bad "$id is registered at $root, not $path"
-      say "        fix: openspec store unregister $id, then run doctor again"; fails=1
-    elif confirm "Register OpenSpec store $id at $path on this machine?"; then
-      if out=$("$openspec" store register "$path" --id "$id" --yes 2>&1); then ok "$id registered"
-      else
-        bad "$id: openspec store register failed"
-        printf '%s\n' "$out" | grep -E '^(Error|Fix):' | sed 's/^/        /'
-        fails=1
-      fi
-    else
-      bad "$id not registered"
-      say "        fix: openspec store register $path --id $id"; fails=1
-    fi
-  done <<EOF
-$1
-EOF
-  return $fails
-}
-
-# ---------------------------------------------------------------- init
-
-WORKSPACES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/factory/workspaces
-
-# machine_list_add DIR: append DIR to this machine's list of workspaces unless
-# it is there already. The first entry is the default workspace.
-machine_list_add() {
-  mkdir -p "$(dirname "$WORKSPACES_FILE")" || die "init: cannot create $(dirname "$WORKSPACES_FILE")"
-  if [ -f "$WORKSPACES_FILE" ] && grep -Fxq -- "$1" "$WORKSPACES_FILE"; then
-    ok "already in $WORKSPACES_FILE"
-  else
-    printf '%s\n' "$1" >>"$WORKSPACES_FILE" || die "init: cannot write $WORKSPACES_FILE"
-    ok "added to $WORKSPACES_FILE"
-  fi
-  first=$(head -n 1 "$WORKSPACES_FILE")
-  if [ "$first" = "$1" ]; then say "        this is the default workspace on this machine"
-  else say "        default workspace stays $first"; fi
-}
-
-# default_prefix NAME: Backlog.md task prefix from a workspace name: the
-# initials of a multi-word name (personal-factory -> pf), else the word.
-default_prefix() {
-  printf '%s' "$1" | tr 'A-Z' 'a-z' | awk '{
-    n = split($0, w, /[^a-z]+/); p = ""; c = 0
-    for (i = 1; i <= n; i++) if (w[i] != "") { c++; p = p substr(w[i], 1, 1); one = w[i] }
-    print (c > 1 ? p : one) }'
-}
-
-# render TEMPLATE OUT: copy a workspace template, filling {{key}} placeholders.
-render() {
-  sed -e "s|{{name}}|$name|g" -e "s|{{kind}}|$kind|g" -e "s|{{toolkit}}|$TOOLKIT_VERSION|g" \
-    -e "s|{{toolkit_dir}}|$REL/toolkit|g" -e "s|{{release}}|$REL|g" \
-    "$TOOLKIT_DIR/templates/workspace/$1" >"$2" || die "init: cannot write $2"
-}
-
-cmd_init() {
-  dir= kind=personal name= prefix=
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --kind) shift; kind=${1:-} ;;
-      --name) shift; name=${1:-} ;;
-      --prefix) shift; prefix=${1:-} ;;
-      -*) die "init: unknown option $1" ;;
-      *) [ -z "$dir" ] || die "init: one folder only"; dir=$1 ;;
-    esac
-    shift
-  done
-  [ -n "$dir" ] || die "init: usage: factory init [--kind personal|team|org] [--name NAME] [--prefix LETTERS] <folder>"
-
-  # An existing workspace (a clone, or one made by hand) is only listed.
-  if [ -f "$dir/factory.yml" ]; then
-    dir=$(cd "$dir" && pwd -P) || die "init: cannot enter $dir"
-    say "Workspace $dir exists; nothing in it changes"
-    machine_list_add "$dir"
-    return 0
-  fi
-
-  case $kind in personal | team | org) ;; *) die "init: --kind must be personal, team or org" ;; esac
-  if [ -d "$dir" ] && [ -n "$(ls -A "$dir" | grep -vx '\.git')" ]; then
-    die "init: $dir is not empty and has no factory.yml; give a new or empty folder"
-  fi
-  backlog="$REL/bin/backlog"
-  [ -x "$backlog" ] || die "init: backlog is not installed; run: $TOOLKIT_DIR/tools/factory/factory install"
-  # The workspace CLAUDE.md points at the release copy, which outlives the checkout.
-  [ -d "$REL/toolkit/docs" ] && [ -d "$TOOLKIT_DIR/templates/workspace" ] ||
-    die "init: this release has no docs or templates; run: $TOOLKIT_DIR/tools/factory/factory install"
-
-  mkdir -p "$dir" || die "init: cannot create $dir"
-  dir=$(cd "$dir" && pwd -P) || die "init: cannot enter $dir"
-  [ -n "$name" ] || name=$(basename "$dir")
-  [ -n "$prefix" ] || prefix=$(default_prefix "$name")
-  case $prefix in
-    '' | *[!A-Za-z]*) die "init: task prefix must be letters only (found '$prefix'); pass --prefix" ;;
-    draft | doc | decision) die "init: task prefix '$prefix' is reserved by Backlog.md; pass --prefix" ;;
-  esac
-
-  say "Creating $kind workspace $name in $dir"
-  if [ -d "$dir/.git" ]; then ok "git repository already there"
-  else git init -q -b main "$dir" || die "init: git init failed"; ok "git init (branch main)"; fi
-
-  # Team and org workspaces are an OpenSpec store themselves: openspec/ holds
-  # shared requirements that repos reference. OpenSpec sets a store up only in
-  # a git-only folder, so this comes before anything else is written.
-  store=
-  if [ "$kind" != personal ]; then
-    store=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | sed -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//')
-    out=$("$REL/bin/openspec" store setup "$store" --path "$dir" --no-init-git 2>&1) ||
-      { printf '%s\n' "$out" >&2; die "init: openspec store setup failed"; }
-    ok "OpenSpec store $store in openspec/"
-  fi
-
-  if out=$(cd "$dir" && "$backlog" init "$name" --defaults --integration-mode none \
-    --auto-open-browser false --include-remote false --task-prefix "$prefix" 2>&1); then
-    ok "backlog init (task IDs $(printf '%s' "$prefix" | tr 'a-z' 'A-Z')-1, -2, ...)"
-  else
-    printf '%s\n' "$out" >&2; die "init: backlog init failed"
-  fi
-
-  render factory.yml "$dir/factory.yml"
-  if [ -n "$store" ]; then # listed, so doctor registers it on each machine
-    sed -e "s|^stores: \[\]\(.*\)|stores:\1\\
-  - id: $store\\
-    path: .                       # this workspace's own store|" "$dir/factory.yml" >"$dir/factory.yml.new" &&
-      mv "$dir/factory.yml.new" "$dir/factory.yml" || die "init: cannot write factory.yml"
-  fi
-  ok "factory.yml (kind $kind, toolkit $TOOLKIT_VERSION)"
-  render GLOSSARY.md "$dir/GLOSSARY.md" && ok "GLOSSARY.md"
-  render CLAUDE.md "$dir/CLAUDE.md" && ok "CLAUDE.md"
-  # The render's blob is the base `factory refresh` merges local edits against.
-  mkdir -p "$dir/.factory" && blob=$(git -C "$dir" hash-object -w --no-filters -- CLAUDE.md) &&
-    printf '%s CLAUDE.md\n' "$blob" >"$dir/.factory/rendered" || die "init: cannot write .factory/rendered"
-  for d in knowledge/ideas knowledge/research knowledge/questions knowledge/repos targets; do
-    mkdir -p "$dir/$d" && : >"$dir/$d/.gitkeep" || die "init: cannot create $dir/$d"
-  done
-  [ -z "$store" ] || { mkdir -p "$dir/architecture" && : >"$dir/architecture/.gitkeep"; }
-  ok "knowledge/ and targets/ folders"
-  "$TOOLKIT_DIR/tools/factory/factory" index --workspace "$dir" || die "init: factory index failed"
-
-  machine_list_add "$dir"
-  say ""
-  say "Done. Review and commit it:  git -C $dir add -A && git -C $dir commit -m 'Create workspace'"
-  say "Then check it:               factory doctor --workspace $dir"
-}
+REL=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$TOOLKIT_VERSION
 
 # ---------------------------------------------------------------- env, main
 
 cmd_env() {
+  [ $# = 0 ] || die "env: run with no options when the CLI is not built"
   printf 'export FACTORY_RELEASE="%s"\n' "$REL"
   printf 'export PATH="%s/bin:$PATH"\n' "$REL"
 }
@@ -631,11 +133,8 @@ usage() {
 cmd=${1:-help}
 [ $# -gt 0 ] && shift
 case $cmd in
-  install) cmd_install "$@" ;;
-  doctor) cmd_doctor "$@" ;;
-  init) cmd_init "$@" ;;
-  env) cmd_env ;;
-  version | --version) say "$TOOLKIT_VERSION" ;;
+  env) cmd_env "$@" ;;
+  version | --version) printf '%s\n' "$TOOLKIT_VERSION" ;;
   help | -h | --help) usage ;;
   upgrade | footprint)
     die "$cmd is planned but not built yet (see docs/distribution.md §6)" ;;

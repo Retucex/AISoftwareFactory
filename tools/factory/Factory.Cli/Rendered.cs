@@ -73,7 +73,7 @@ public static class Rendered
     public static List<(string Rel, string Text)> All(Toolkit toolkit, string ws, Output output)
     {
         var templates = Path.Combine(toolkit.Dir, "templates");
-        var kind = FlatYaml.GetScalar(File.ReadAllText(Path.Combine(ws, Workspace.ConfigFile)), "kind") ?? "personal";
+        var kind = Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Scalar("kind") ?? "personal";
         var release = Machine.ReleaseDir(toolkit.Version);
         var files = new List<(string Rel, string Text)>
         {

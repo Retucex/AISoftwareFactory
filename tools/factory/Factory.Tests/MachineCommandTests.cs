@@ -1,0 +1,436 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using Factory.Cli;
+using Factory.Cli.Commands;
+
+namespace Factory.Tests;
+
+/// <summary>
+/// install, doctor, init and env end to end, offline: a toolkit copy with its own lockfile,
+/// a stub npm on PATH that "installs" stub backlog and openspec, and a local git repo as
+/// the pinned skills. The real network install is <see cref="NetworkInstallTests"/>.
+/// </summary>
+public sealed class MachineCommandTests : IDisposable
+{
+    const string Version = "9.9.9";
+    readonly FactoryRun run = new();
+    readonly string toolkit, fakeBin, factoryHome, calls, skills, binary, rel;
+    string skillsSha = "";
+
+    public MachineCommandTests()
+    {
+        toolkit = Path.Combine(run.Root, "toolkit");
+        fakeBin = Path.Combine(run.Root, "path");
+        factoryHome = Path.Combine(run.Root, "fh");
+        calls = Path.Combine(run.Root, "calls.log");
+        skills = Path.Combine(run.Root, "skills-src");
+        binary = Path.Combine(run.Root, "factory-bin");
+        rel = Path.Combine(factoryHome, Version);
+        if (Skip) return;
+
+        // The toolkit: real docs and templates, a lockfile of its own.
+        foreach (var d in new[] { "docs", "templates" }) CopyDir(Path.Combine(FactoryRun.ToolkitDir, d), Path.Combine(toolkit, d));
+        File.Copy(Path.Combine(FactoryRun.ToolkitDir, "GLOSSARY.md"), Path.Combine(toolkit, "GLOSSARY.md"));
+        Directory.CreateDirectory(Path.Combine(toolkit, "tools", "factory"));
+        File.Copy(FactoryRun.Dispatcher, Path.Combine(toolkit, "tools", "factory", "factory"));
+
+        // The pinned skills: a local repo with one commit.
+        Directory.CreateDirectory(skills);
+        Git(skills, "init", "-q");
+        File.WriteAllText(Path.Combine(skills, "README.md"), "skills\n");
+        Git(skills, "add", ".");
+        Git(skills, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "skills");
+        skillsSha = Git(skills, "rev-parse", "HEAD").Trim();
+
+        // The binary install copies; its sha256 goes in the lockfile only where a test says so.
+        Stub(binary, "echo stub factory");
+        WriteLock(binarySha: "0000");
+
+        // npm installs a package by writing its package.json and a .bin link to a stub tool.
+        Directory.CreateDirectory(fakeBin);
+        Stub(Path.Combine(fakeBin, "npm"), """
+            [ "$1" = -v ] && { echo 10.0.0; exit 0; }
+            echo "npm $*" >> "$CALLS"
+            prefix=; spec=
+            while [ $# -gt 0 ]; do case $1 in --prefix) prefix=$2; shift ;; -*) ;; *@*) spec=$1 ;; esac; shift; done
+            name=${spec%@*}; version=${spec##*@}
+            [ "$name" = broken ] && exit 1
+            mkdir -p "$prefix/node_modules/$name" "$prefix/node_modules/.bin"
+            printf '{ "name": "%s", "version": "%s" }\n' "$name" "$version" > "$prefix/node_modules/$name/package.json"
+            printf '#!/bin/sh\nexec "$STUBS/%s" "$@"\n' "$name" > "$prefix/node_modules/.bin/$name"
+            chmod +x "$prefix/node_modules/.bin/$name"
+            """);
+        // backlog init writes a config with the task prefix; openspec keeps registered stores in a file.
+        var stubs = Path.Combine(run.Root, "stubs");
+        Directory.CreateDirectory(stubs);
+        Stub(Path.Combine(stubs, "backlog"), """
+            echo "backlog $*" >> "$CALLS"
+            case $1 in
+              init) p=; while [ $# -gt 0 ]; do [ "$1" = --task-prefix ] && p=$2; shift; done
+                    mkdir -p backlog && printf 'task_prefix: "%s"\n' "$p" > backlog/config.yml ;;
+              task) echo '{"tasks":[]}' ;;
+            esac
+            """);
+        Stub(Path.Combine(stubs, "openspec"), """
+            echo "openspec $*" >> "$CALLS"
+            reg="$STUBS/registered"
+            case "$1 $2" in
+              "store setup") mkdir -p "$5/openspec/specs" "$5/.openspec-store" && : > "$5/.openspec-store/store.yaml" ;;
+              "store list") printf '{"stores":['; sep=
+                  [ -f "$reg" ] && while IFS='	' read -r id root; do printf '%s{"id":"%s","root":"%s"}' "$sep" "$id" "$root"; sep=,; done < "$reg"
+                  printf ']}\n' ;;
+              "store register") printf '%s\t%s\n' "$5" "$3" >> "$reg" ;;
+              "list --json"|"list "*) echo '{"changes":[]}' ;;
+            esac
+            """);
+    }
+
+    public void Dispose() => run.Dispose();
+
+    // The stubs are shell scripts, so these tests skip on Windows.
+    static bool Skip => OperatingSystem.IsWindows();
+
+    void WriteLock(string binarySha, string packages = "")
+    {
+        File.WriteAllText(Path.Combine(toolkit, Toolkit.LockFile), $"""
+            # test lockfile
+            toolkit: {Version}
+            node: 18.0.0
+            packages:
+              - name: backlog
+                npm: backlog
+                version: 1.2.3
+                bin: backlog
+                required: true
+              - name: openspec
+                npm: "openspec"
+                version: 2.0.0
+                bin: openspec
+                required: true
+            {packages}
+            skills:
+              - name: test-skills
+                git: {skills}
+                sha: {skillsSha}
+                required: true
+            binaries:
+              - platform: {Release.Platform()}
+                url: https://example.com/factory
+                sha256: {binarySha}
+
+            """);
+    }
+
+    RunResult Factory(params string[] args) => FactoryIn(run.Root, args);
+
+    RunResult FactoryIn(string cwd, params string[] args) => run.RunWith(cwd, null,
+    [
+        ("FACTORY_TOOLKIT_DIR", toolkit), ("FACTORY_HOME", factoryHome), ("FACTORY_BIN", binary),
+        ("CALLS", calls), ("STUBS", Path.Combine(run.Root, "stubs")),
+        ("PATH", fakeBin + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH")),
+    ], args);
+
+    string WorkspacesList => Path.Combine(run.Home, ".config", "factory", "workspaces");
+
+    void Install() => Assert.Equal(0, Factory("install").ExitCode);
+
+    [Fact]
+    public void Install_puts_every_tool_in_the_release_and_again_is_a_no_op()
+    {
+        if (Skip) return;
+        var r = Factory("install");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"Installing toolkit {Version} into {rel}", r.Stdout);
+        Assert.Contains("  ok    backlog 1.2.3\n", r.Stdout);
+        Assert.Contains($"  ok    test-skills {skillsSha[..7]}\n", r.Stdout);
+        Assert.Contains("  warn  factory binary is a local build", r.Stdout);
+        Assert.Contains($"eval \"$({rel}/bin/factory env)\"", r.Stdout);
+        foreach (var f in new[] { "bin/backlog", "bin/openspec", "bin/factory", "toolkit/docs/conventions.md", "toolkit/templates/workspace/CLAUDE.md",
+                     "toolkit/tools/factory/.build/factory", "toolkit/tools/factory/.build/factory.local-build", "skills/test-skills/README.md" })
+            Assert.True(File.Exists(Path.Combine(rel, f)), f);
+        Assert.Equal(Path.Combine(rel, "toolkit", "tools", "factory", "factory"), new FileInfo(Path.Combine(rel, "bin", "factory")).LinkTarget);
+
+        r = Factory("install");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  ok    backlog 1.2.3 already installed", r.Stdout);
+        Assert.Contains($"  ok    test-skills {skillsSha[..7]} already checked out", r.Stdout);
+        Assert.Single(File.ReadAllLines(calls), l => l.Contains("backlog@1.2.3"));
+    }
+
+    [Fact]
+    public void Install_reports_a_failed_package_and_skips_optional_ones_when_asked()
+    {
+        if (Skip) return;
+        WriteLock("0000", """
+              - name: broken
+                npm: broken
+                version: 1.0.0
+                bin: broken
+                required: false
+            """);
+        var r = Factory("install");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  warn  broken 1.0.0 (optional): npm install failed", r.Stdout);
+        r = Factory("install", "--skip-optional");
+        Assert.Contains("  skip  broken (optional)", r.Stdout);
+        Assert.Equal(1, Factory("install", "--bogus").ExitCode);
+    }
+
+    [Fact]
+    public void Install_without_a_binary_says_how_to_get_one()
+    {
+        if (Skip) return;
+        File.Delete(binary);
+        var r = Factory("install");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("install: no factory binary; run: sh", r.Stderr);
+    }
+
+    [Fact]
+    public void Env_prints_sh_and_pwsh_lines()
+    {
+        if (Skip) return;
+        var r = Factory("env");
+        Assert.Equal((0, $"export FACTORY_RELEASE=\"{rel}\"\nexport PATH=\"{rel}/bin:$PATH\"\n"), (r.ExitCode, r.Stdout));
+        r = Factory("env", "--shell", "pwsh");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"$env:FACTORY_RELEASE = '{rel}'", r.Stdout);
+        Assert.Contains($"$env:PATH = '{rel}/bin' + [IO.Path]::PathSeparator + $env:PATH", r.Stdout);
+        Assert.Equal(1, Factory("env", "--shell", "fish").ExitCode);
+    }
+
+    [Fact]
+    public void Doctor_before_install_fails_and_names_the_fix()
+    {
+        if (Skip) return;
+        var r = Factory("doctor", "--check");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  warn  no factory.yml here or above; checking tools only", r.Stdout);
+        Assert.Contains("  FAIL  backlog 1.2.3 missing", r.Stdout);
+        Assert.Contains("tools/factory/factory install", r.Stdout);
+        Assert.EndsWith("Problems found.\n", r.Stdout);
+    }
+
+    [Fact]
+    public void Doctor_yes_installs_what_is_missing()
+    {
+        if (Skip) return;
+        var r = Factory("doctor", "--yes");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  ok    backlog 1.2.3\n", r.Stdout);
+        Assert.Equal(0, Factory("doctor", "--check").ExitCode);
+    }
+
+    [Fact]
+    public void Doctor_checks_the_binary_against_the_lockfile()
+    {
+        if (Skip) return;
+        Install();
+        var r = Factory("doctor", "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  warn  factory binary is a local build; sha256 not checked", r.Stdout);
+
+        // The release's own binary: its sha256 is the lockfile's.
+        File.Delete(Path.Combine(rel, "toolkit", "tools", "factory", ".build", "factory.local-build"));
+        WriteLock(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(binary))));
+        r = Factory("doctor", "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  ok    factory binary {Release.Platform()} (sha256 matches)", r.Stdout);
+        Assert.EndsWith("All good.\n", r.Stdout);
+
+        File.AppendAllText(Path.Combine(rel, "toolkit", "tools", "factory", ".build", "factory"), "x");
+        r = Factory("doctor", "--check");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  factory binary sha256 does not match the lockfile", r.Stdout);
+    }
+
+    [Fact]
+    public void Doctor_reports_a_bad_kind_and_a_toolkit_mismatch()
+    {
+        if (Skip) return;
+        Install();
+        var ws = Path.Combine(run.Root, "w");
+        Directory.CreateDirectory(ws);
+        File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: solo\ntoolkit: {Version}\n");
+        var r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  kind must be personal, team or org (found 'solo')", r.Stdout);
+
+        File.WriteAllText(Path.Combine(ws, "factory.yml"), "kind: team\ntoolkit: 0.0.0-other\n");
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains($"  FAIL  workspace wants toolkit 0.0.0-other; this factory is {Version}", r.Stdout);
+        Assert.Contains("install toolkit 0.0.0-other, or change 'toolkit:' in factory.yml to upgrade", r.Stdout);
+
+        Assert.Equal(1, Factory("doctor", "--check", "--workspace", run.Root).ExitCode);
+    }
+
+    [Fact]
+    public void Doctor_finds_the_workspace_from_a_subfolder_and_registers_its_store()
+    {
+        if (Skip) return;
+        Install();
+        var ws = Path.Combine(run.Root, "w");
+        Directory.CreateDirectory(Path.Combine(ws, "sub"));
+        Directory.CreateDirectory(Path.Combine(ws, "targets", "app-a"));
+        File.WriteAllText(Path.Combine(ws, "factory.yml"),
+            $"kind: team\ntoolkit: {Version}\nstores:\n  - id: app-a\n    path: targets/app-a   # a store\n  - id: gone\n    path: targets/gone\n");
+
+        var r = FactoryIn(Path.Combine(ws, "sub"), "doctor", "--check");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains($"  ok    {Paths.Real(ws)}/factory.yml", r.Stdout);
+        Assert.Contains("  FAIL  app-a not registered", r.Stdout);
+        Assert.Contains($"        fix: openspec store register {Paths.Real(ws)}/targets/app-a --id app-a", r.Stdout);
+        Assert.Contains("  FAIL  store gone: folder not found:", r.Stdout);
+
+        File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: team\ntoolkit: {Version}\nstores:\n  - id: app-a\n    path: targets/app-a\n");
+        r = Factory("doctor", "--yes", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  ok    app-a registered", r.Stdout);
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.EndsWith("All good.\n", r.Stdout);
+    }
+
+    [Fact]
+    public void Init_before_install_fails()
+    {
+        if (Skip) return;
+        var r = Factory("init", Path.Combine(run.Root, "early"));
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("backlog is not installed", r.Stderr);
+    }
+
+    [Fact]
+    public void Init_creates_a_workspace_that_passes_doctor_index_and_refresh()
+    {
+        if (Skip) return;
+        Install();
+        var n = Path.Combine(run.Root, "new-ws");
+        var r = Factory("init", n);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("this is the default workspace on this machine", r.Stdout);
+        Assert.Contains("  ok    backlog init (task IDs NW-1, -2, ...)", r.Stdout);
+        Assert.Contains("task_prefix: \"nw\"", File.ReadAllText(Path.Combine(n, "backlog", "config.yml")));
+        var claude = File.ReadAllText(Path.Combine(n, "CLAUDE.md"));
+        Assert.Contains($"{rel}/toolkit/docs/", claude);
+        Assert.Contains("outward-facing actions** (pushing", claude);
+        Assert.DoesNotContain("straight to `main`", claude);
+        Assert.DoesNotContain("{{", claude);
+        foreach (var f in new[] { "knowledge/repos/.gitkeep", "targets/.gitkeep", "GLOSSARY.md", "knowledge/index.md", ".factory/rendered" })
+            Assert.True(File.Exists(Path.Combine(n, f)), f);
+        Assert.StartsWith($"# Workspace settings.", File.ReadAllText(Path.Combine(n, "factory.yml")));
+        Assert.Contains("kind: personal", File.ReadAllText(Path.Combine(n, "factory.yml")));
+        Assert.Equal([n], File.ReadAllLines(WorkspacesList));
+
+        Assert.Contains("Every rendered file is current", Factory("refresh", "--check", "--workspace", n).Stdout);
+        Assert.EndsWith("All good.\n", Factory("doctor", "--check", "--workspace", n).Stdout);
+        Assert.Contains("up to date", Factory("index", "--check", "--workspace", n).Stdout);
+    }
+
+    [Fact]
+    public void Init_on_a_workspace_only_lists_it()
+    {
+        if (Skip) return;
+        Install();
+        var n = Path.Combine(run.Root, "new-ws");
+        Assert.Equal(0, Factory("init", n).ExitCode);
+        var before = Snapshot(n);
+        var r = Factory("init", n);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("nothing in it changes", r.Stdout);
+        Assert.Contains("already in", r.Stdout);
+        Assert.Equal(before, Snapshot(n));
+        Assert.Equal([n], File.ReadAllLines(WorkspacesList));
+
+        r = Factory("init", "--kind", "team", "--prefix", "tw", Path.Combine(run.Root, "team-ws"));
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"default workspace stays {n}", r.Stdout);
+    }
+
+    [Fact]
+    public void Init_makes_a_team_workspace_its_own_store()
+    {
+        if (Skip) return;
+        Install();
+        var t = Path.Combine(run.Root, "Team WS");
+        var r = Factory("init", "--kind", "team", "--prefix", "tw", t);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  ok    OpenSpec store team-ws in openspec/", r.Stdout);
+        Assert.True(Directory.Exists(Path.Combine(t, "architecture")));
+        Assert.Contains("stores:              # OpenSpec stores to register on each machine\n  - id: team-ws\n    path: .", File.ReadAllText(Path.Combine(t, "factory.yml")));
+        r = Factory("doctor", "--yes", "--workspace", t);
+        Assert.Contains("  ok    team-ws registered", r.Stdout);
+    }
+
+    [Fact]
+    public void Init_writes_names_with_sed_metacharacters_as_given()
+    {
+        if (Skip) return;
+        Install();
+        var r = Factory("init", "--name", "R&D", "--prefix", "rd", Path.Combine(run.Root, "rd"));
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("# R&D", File.ReadAllText(Path.Combine(run.Root, "rd", "GLOSSARY.md")));
+        r = Factory("init", "--name", "a|b", Path.Combine(run.Root, "ab"));
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("# a|b", File.ReadAllText(Path.Combine(run.Root, "ab", "GLOSSARY.md")));
+        Assert.Contains("task IDs AB-1", r.Stdout);
+    }
+
+    [Fact]
+    public void Init_refuses_a_busy_folder_and_bad_prefixes()
+    {
+        if (Skip) return;
+        Install();
+        var busy = Path.Combine(run.Root, "busy");
+        Directory.CreateDirectory(busy);
+        File.WriteAllText(Path.Combine(busy, "file"), "");
+        Assert.Contains("not empty", Factory("init", busy).Stderr);
+        Assert.Contains("reserved", Factory("init", "--prefix", "doc", Path.Combine(run.Root, "x")).Stderr);
+        Assert.Contains("letters only", Factory("init", "--prefix", "a1", Path.Combine(run.Root, "y")).Stderr);
+        Assert.Contains("--kind must be", Factory("init", "--kind", "solo", Path.Combine(run.Root, "z")).Stderr);
+        Assert.Contains("usage", Factory("init").Stderr);
+    }
+
+    [Theory]
+    [InlineData("personal-factory", "pf")]
+    [InlineData("Acme", "acme")]
+    [InlineData("R&D lab", "rdl")]
+    [InlineData("ws2", "ws")]
+    public void Default_prefix_is_the_initials_of_a_multi_word_name(string name, string prefix) =>
+        Assert.Equal(prefix, InitCommand.DefaultPrefix(name));
+
+    [Theory]
+    [InlineData("Team WS", "team-ws")]
+    [InlineData("-Acme  Org-", "acme-org")]
+    [InlineData("R&D 2", "r-d-2")]
+    public void Store_id_is_the_name_in_kebab_case(string name, string id) =>
+        Assert.Equal(id, InitCommand.StoreId(name));
+
+    static string Snapshot(string dir) => string.Join('\n', Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+        .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}"))
+        .Order(StringComparer.Ordinal).Select(f => f + " " + File.ReadAllText(f).GetHashCode()));
+
+    static void Stub(string path, string body)
+    {
+        File.WriteAllText(path, "#!/bin/sh\n" + body + "\n");
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.EnumerateFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var d in Directory.EnumerateDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+    }
+
+    static string Git(string dir, params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var stdout = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return stdout;
+    }
+}

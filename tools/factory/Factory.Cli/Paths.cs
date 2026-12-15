@@ -1,0 +1,41 @@
+namespace Factory.Cli;
+
+/// <summary>File-system lookups the shell did with `pwd -P` and `command -v`.</summary>
+public static class Paths
+{
+    /// <summary><paramref name="path"/> made absolute with every symbolic link resolved, as `pwd -P` does.</summary>
+    public static string Real(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full) ?? "/";
+        var current = root;
+        foreach (var part in full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var next = Path.Combine(current, part);
+            var info = new FileInfo(next);
+            current = info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target
+                ? Real(target.FullName)
+                : next;
+        }
+        return current;
+    }
+
+    /// <summary>The program <paramref name="name"/> found on PATH, or null.</summary>
+    public static string? Which(string name)
+    {
+        var exts = OperatingSystem.IsWindows()
+            ? (Environment.GetEnvironmentVariable("PATHEXT") ?? ".EXE;.CMD;.BAT").Split(';').Prepend("")
+            : [""];
+        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var ext in exts)
+            {
+                var file = Path.Combine(dir, name + ext);
+                if (File.Exists(file) && (OperatingSystem.IsWindows() || IsExecutable(file))) return file;
+            }
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="file"/> exists and its owner may run it (always true for an existing file on Windows).</summary>
+    public static bool IsExecutable(string file) =>
+        File.Exists(file) && (OperatingSystem.IsWindows() || (File.GetUnixFileMode(file) & UnixFileMode.UserExecute) != 0);
+}

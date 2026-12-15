@@ -1,7 +1,6 @@
 # Factory lockfile: every pinned dependency of this toolkit release.
-# Read by tools/factory (POSIX shell), so keep to this flat shape:
-# top-level `key: value` lines, and list items that start with `- <key>:`
-# followed by indented `key: value` lines. No nesting deeper than that.
+# The factory CLI reads it as YAML. bootstrap.sh and release/write-lock.sh read
+# `toolkit` and `binaries` with awk, so keep those two in their present shape.
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 

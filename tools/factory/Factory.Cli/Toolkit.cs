@@ -21,10 +21,16 @@ public sealed record Toolkit(string Dir, string LockPath, string Version)
     {
         var lockPath = Path.Combine(dir, LockFile);
         if (!File.Exists(lockPath)) throw new FactoryException($"lockfile not found: {lockPath}");
-        var version = FlatYaml.GetScalar(File.ReadAllText(lockPath), "toolkit");
+        var version = Yaml.Load(lockPath).Scalar("toolkit");
         if (string.IsNullOrEmpty(version)) throw new FactoryException($"lockfile has no toolkit version: {lockPath}");
         return new Toolkit(dir, lockPath, version);
     }
+
+    /// <summary>The whole lockfile.</summary>
+    public Lockfile Lock() => Lockfile.Load(LockPath);
+
+    /// <summary>The release folder this toolkit installs into (FACTORY_HOME/&lt;version&gt;).</summary>
+    public Release Release => new(Machine.ReleaseDir(Version));
 
     /// <summary>Nearest folder at or above <paramref name="start"/> that holds <paramref name="file"/>.</summary>
     public static string? FindUp(string start, string file)

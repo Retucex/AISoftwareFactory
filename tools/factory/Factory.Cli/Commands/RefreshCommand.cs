@@ -38,7 +38,7 @@ public static class RefreshCommand
 
         var ws = Workspace.Resolve("refresh", workspace, cwd);
         var toolkit = Toolkit.Locate();
-        var wants = FlatYaml.GetScalar(File.ReadAllText(Path.Combine(ws, Workspace.ConfigFile)), "toolkit");
+        var wants = Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Scalar("toolkit");
         if (wants != toolkit.Version)
             throw new FactoryException($"refresh: {ws} uses toolkit {wants}, this factory is {toolkit.Version}; "
                 + "bump toolkit: in its factory.yml and run factory doctor first, or run that release's factory");

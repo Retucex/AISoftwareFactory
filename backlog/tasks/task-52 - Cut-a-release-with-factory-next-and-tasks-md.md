@@ -4,6 +4,7 @@ title: Cut a release with factory next and tasks-md
 status: To Do
 assignee: []
 created_date: '2026-12-14T19:35:03Z'
+updated_date: '2026-12-15T21:43:17Z'
 labels:
   - build
   - ready-for-human
@@ -23,3 +24,9 @@ Installed releases 0.1.0 and 0.1.1 predate factory next, tasks-md, index's label
 - [ ] #1 A release containing next and tasks-md is published and installed
 - [ ] #2 personal-factory uses it, with no pointer to the checkout
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15: since TASK-39, install runs in the binary, so bootstrap on main (which downloads the lockfile's v0.1.1 binary) fails with 'install is not a ported command' until this release is cut; the bootstrap workflow is red on main until then.
+<!-- SECTION:NOTES:END -->

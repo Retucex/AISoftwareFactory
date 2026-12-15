@@ -21,6 +21,8 @@
   <ItemGroup>
     <PackageReference Include="Terminal.Gui" Version="[2.6.0]" />
     <PackageReference Include="Onigwrap" Version="1.0.11" ExcludeAssets="native;runtime" />
+    <!-- factory.yml and the lockfile (TASK-39). Only its node model is used, never the reflection serializer. -->
+    <PackageReference Include="YamlDotNet" Version="[18.1.1]" />
   </ItemGroup>
 
   <ItemGroup>

@@ -19,6 +19,11 @@ public static class Program
             return cmd switch
             {
                 "version" or "--version" => Version(output),
+                "env" => EnvCommand.Run(rest, output),
+                "install" => InstallCommand.Run(rest, output),
+                "doctor" => DoctorCommand.Run(rest, Directory.GetCurrentDirectory(), output,
+                    new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
+                "init" => InitCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "links" => LinksCommand.Run(rest, Directory.GetCurrentDirectory(), output),

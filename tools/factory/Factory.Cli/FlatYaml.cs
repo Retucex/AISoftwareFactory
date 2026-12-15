@@ -1,9 +1,8 @@
 namespace Factory.Cli;
 
 /// <summary>
-/// The flat YAML subset the lockfile and factory.yml use: top-level
-/// `key: value` lines, comments and surrounding quotes stripped. Matches the
-/// shell's yml_get until a full parser replaces both.
+/// Top-level `key: value` lines of a flat YAML block (frontmatter, backlog/config.yml),
+/// comments and surrounding quotes stripped. factory.yml and the lockfile use <see cref="Yaml"/>.
 /// </summary>
 public static class FlatYaml
 {

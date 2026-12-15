@@ -12,7 +12,7 @@ The factory is a distribution, much like a Linux distribution: it ships its own 
 
 ## 1. What it pins
 
-The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, holds the toolkit version, the minimum Node version, and every dependency at an exact version. It uses a flat YAML subset so a POSIX shell script can read it without a YAML library.
+The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, holds the toolkit version, the minimum Node version, and every dependency at an exact version. The factory CLI reads it as YAML. The bootstrap script and the release workflow read its `toolkit` line and `binaries` section with awk, so those two keep their present shape.
 
 | Dependency | Pinned by | Required |
 |---|---|---|
@@ -56,9 +56,9 @@ The binaries are built from the commit just before the release commit. The relea
 
 ## 2. Install
 
-- One install command per adapter. The shared part is a small POSIX shell script that reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
+- One install command per adapter. The shared part is the factory CLI, which reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
-- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs ported commands in a native binary and the rest in shell ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)).
+- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs every command but `help` in a native binary; `env` and `version` also run in shell when no binary can, so a checkout with a stale build still gets its PATH ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)).
 - Install has two stages. [`tools/factory/bootstrap.sh`](../tools/factory/bootstrap.sh) picks the machine's platform, downloads the binary the lockfile's `binaries` section names (with curl, wget, or else Node), and refuses it unless its sha256 matches. It then runs `factory install` with that binary, which copies it into the release. Run it from a checkout of the toolkit at a release tag:
 
   ```sh
@@ -84,7 +84,7 @@ The binaries are built from the commit just before the release commit. The relea
                 checkout moves on; workspace CLAUDE.md files point here
   ```
 
-- Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv).
+- Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv); `factory env --shell pwsh` prints them for PowerShell.
 
 > [!question] Guess
 > npm packages are pinned exactly, but their own dependencies are not locked. Shipping an npm lockfile per release would make installs fully reproducible; not done yet.
