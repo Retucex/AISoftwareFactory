@@ -2,7 +2,7 @@
 type: research
 title: Brownfield slice on TeensyPilot
 description: What broke taking TeensyPilot at footprint none from install to all twelve built slices (TASK-6.1 to 6.7).
-status: draft
+status: stable
 stage: test
 tags: [brownfield, footprint, workspace, openspec, backlog-md, groma, skills]
 repos: []
