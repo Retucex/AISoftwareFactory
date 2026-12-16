@@ -131,7 +131,9 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 7. **Open the PR** in the product repo as normal. Code, comments, commits and the PR describe the behaviour, never workspace task IDs or the factory.
 8. **Release:** `openspec archive <change>` merges the change into the living specs.
 
-A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change.
+A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change. The agent applies this test before building a task: if the task changes a requirement and names no change, it asks you (a `Q:` comment and `needs-info`) instead of building it.
+
+`factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived.
 
 ## 6. See how things link
 
