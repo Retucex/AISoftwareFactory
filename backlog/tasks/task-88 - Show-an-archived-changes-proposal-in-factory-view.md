@@ -1,10 +1,10 @@
 ---
 id: TASK-88
 title: Show an archived change's proposal in factory view
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-16T16:52:48Z'
-updated_date: '2026-12-16T16:55:06Z'
+updated_date: '2026-12-16T16:57:41Z'
 labels:
   - build
   - cli
@@ -30,8 +30,14 @@ Open for promotion: whether factory links --json gains the proposal's path for a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An OpenSpec change for the view spec is promoted, sliced and archived
-- [ ] #2 conventions §5.2 has the new row, naming the reader, the files and why
-- [ ] #3 Selecting an archived change in factory view shows its proposal.md, then its delta specs, rendered as markdown; nothing is written
-- [ ] #4 An archived change with no proposal.md shows a short note instead of failing
+- [x] #1 An OpenSpec change for the view spec is promoted, sliced and archived
+- [x] #2 conventions §5.2 has the new row, naming the reader, the files and why
+- [x] #3 Selecting an archived change in factory view shows its proposal.md, then its delta specs, rendered as markdown; nothing is written
+- [x] #4 An archived change with no proposal.md shows a short note instead of failing
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Through the archived-change-text change (promoted, two slices, archived): conventions §5.2 has the read-only row; factory view shows an archived change's proposal, design and delta specs; factory links gives its proposal.md path as open, settling the open question in favour of agents (schemaVersion unchanged).
+<!-- SECTION:FINAL_SUMMARY:END -->
