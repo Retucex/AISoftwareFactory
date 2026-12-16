@@ -1,9 +1,10 @@
 ---
 id: TASK-88
 title: Show an archived change's proposal in factory view
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-16T16:52:48Z'
+updated_date: '2026-12-16T16:55:06Z'
 labels:
   - build
   - cli
