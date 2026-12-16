@@ -17,6 +17,6 @@
 | [Parallel sessions in git worktrees](research/parallel-sessions-worktrees.md) | stable | Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try. |
 | [Session handoffs](research/session-handoffs.md) | stable | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |
 | [Session start folder](research/session-start-folder.md) | stable | Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on. |
-| [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | draft | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
+| [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | stable | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
 | [A unified view over Backlog.md, OpenSpec, groma and trackers](research/unified-work-view.md) | stable | Should the factory build one TUI or local page over tasks, decisions, specs, maps and issues? Options, links, updates. |
 | [Writing for agents across the factory](research/writing-for-agents.md) | stable | What writing-for-agents prescribes, each agent-facing factory file checked against it, and what to change. |
