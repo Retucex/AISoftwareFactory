@@ -71,6 +71,46 @@ public class LinkCheckTests
         Assert.Equal([new ChangeRow("live-one", false), new ChangeRow("old-one", true)], changes);
         Assert.Throws<Factory.Cli.FactoryException>(() => ParseChanges("not json"));
     }
+
+    [Fact]
+    public void Reports_an_active_change_whose_slices_are_all_done()
+    {
+        var messages = Finished(
+            [T("T-1", "Done", "ready"), T("T-2", "done", "ready"), T("T-3", "Done", "open-one"), T("T-4", "In Progress", "open-one"),
+             T("T-5", "Done", "old-one")],
+            "Done",
+            [new("ready", false), new("open-one", false), new("no-slices", false), new("old-one", true)]);
+        Assert.Equal(["change ready has all 2 slice(s) Done: release it with factory tasks-md ready, then openspec archive ready"], messages);
+    }
+
+    [Fact]
+    public void Parses_validation_keeping_only_rejected_items_and_their_errors()
+    {
+        var items = ParseValidation("""
+            {"items":[
+              {"id":"motor","type":"spec","valid":false,"issues":[
+                {"level":"WARNING","message":"Purpose section is too brief"},
+                {"level":"ERROR","message":"Requirement must have at least one scenario"},
+                {"level":"ERROR","message":"Second error"}]},
+              {"id":"good","type":"change","valid":true,"issues":[]}],
+             "summary":{}}
+            """);
+        Assert.Equal("motor", Assert.Single(items).Id);
+        Assert.Equal(["Requirement must have at least one scenario", "Second error"], items[0].Errors);
+        Assert.Throws<Factory.Cli.FactoryException>(() => ParseValidation("{}"));
+    }
+
+    [Fact]
+    public void Names_each_rejected_item_with_its_store_and_first_error()
+    {
+        var messages = Invalid("targets/pilot", [
+            new InvalidItem("spec", "motor", ["No scenario", "Other"]),
+            new InvalidItem("change", "add-imu", ["Missing proposal"])]).ToList();
+        Assert.Equal([
+            "change add-imu in targets/pilot does not validate: Missing proposal",
+            "spec motor in targets/pilot does not validate: No scenario (and 1 more error(s); run openspec validate motor --type spec there)",
+        ], messages);
+    }
 }
 
 // End to end: factory index with stand-in backlog and openspec on PATH.
@@ -95,7 +135,15 @@ public class IndexLinksTests
               *) exit 9 ;;
             esac
             """.Replace("\r\n", "\n"));
-        f.Write("bin/openspec", "#!/bin/sh\ncat changes.json\n");
+        // validate exits 1 with JSON on stdout when an item fails, as the real one does.
+        f.Write("bin/openspec", """
+            #!/bin/sh
+            case "$1" in
+              list) cat changes.json ;;
+              validate) if [ -f validate.json ]; then cat validate.json; exit 1; else echo '{"items":[]}'; fi ;;
+              *) exit 9 ;;
+            esac
+            """.Replace("\r\n", "\n"));
         if (!OperatingSystem.IsWindows())
             foreach (var tool in new[] { "backlog", "openspec" })
                 File.SetUnixFileMode(Path.Combine(f.Workspace, "bin", tool), (UnixFileMode)0b111_101_101);
@@ -134,6 +182,26 @@ public class IndexLinksTests
         var r = Index(f, "--check");
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  ok    links: 2 task(s) and 2 change(s) agree\n", r.Stdout);
+        Assert.Contains("  ok    openspec: 1 store(s) validate\n", r.Stdout);
+        // add-imu's only slice is Done: reported, and --check still passes.
+        Assert.Contains("  warn  openspec: change add-imu has all 1 slice(s) Done: release it with factory tasks-md add-imu, then openspec archive add-imu\n", r.Stdout);
+    }
+
+    [Fact]
+    public void Reports_a_store_that_does_not_validate_and_fails_check()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace("""{"tasks":[{"id":"T-1","status":"Done","labels":["add-imu"]}]}""");
+        f.Write("targets/pilot/validate.json",
+            """{"items":[{"id":"motor","type":"spec","valid":false,"issues":[{"level":"ERROR","message":"Requirement must have at least one scenario"}]}]}""");
+
+        var r = Index(f);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  warn  openspec: spec motor in targets/pilot does not validate: Requirement must have at least one scenario\n", r.Stdout);
+
+        var check = Index(f, "--check");
+        Assert.Equal(1, check.ExitCode);
+        Assert.Contains("  FAIL  openspec: spec motor in targets/pilot", check.Stdout);
     }
 
     [Fact]

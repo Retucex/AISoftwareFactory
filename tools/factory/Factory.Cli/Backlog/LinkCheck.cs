@@ -9,7 +9,8 @@ namespace Factory.Cli.Backlog;
 /// both tools through their CLIs and changing nothing:
 /// (1) a task label that names no change, active or archived, and is no other
 /// known label (a typo or a renamed change); (2) an archived change with slice
-/// tasks still open. Run by `factory index`.
+/// tasks still open. It also reports (3) a spec or change that `openspec validate`
+/// rejects, in any store. Run by `factory index`.
 /// </summary>
 public static partial class LinkCheck
 {
@@ -22,6 +23,9 @@ public static partial class LinkCheck
 
     /// <summary>One change as `openspec list --all --json` gives it, its date prefix removed when archived.</summary>
     public sealed record ChangeRow(string Name, bool Archived);
+
+    /// <summary>One item `openspec validate --all --json` rejects: its type, id and ERROR messages.</summary>
+    public sealed record InvalidItem(string Type, string Id, IReadOnlyList<string> Errors);
 
     /// <summary>
     /// Checks the workspace's board against its stores and prints what drifted.
@@ -56,7 +60,72 @@ public static partial class LinkCheck
             if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
         if (problems.Count == 0)
             output.Ok($"links: {tasks.Count} task(s) and {changes.Count} change(s) agree");
-        return problems.Count;
+
+        var invalid = stores.SelectMany(s => Invalid(StoreName(ws, s), ParseValidation(Validate(openspec!, s)))).ToList();
+        foreach (var p in invalid)
+            if (strict) output.Bad("openspec: " + p); else output.Warn("openspec: " + p);
+        if (stores.Count > 0 && invalid.Count == 0)
+            output.Ok($"openspec: {stores.Count} store(s) validate");
+
+        // A change may wait for its release on purpose, so this never fails --check.
+        foreach (var p in Finished(tasks, done, changes)) output.Warn("openspec: " + p);
+        return problems.Count + invalid.Count;
+    }
+
+    /// <summary>
+    /// Active changes with at least one slice task, every one of them done: ready
+    /// for release (workflow.md §2.6). One message each, by name.
+    /// </summary>
+    public static List<string> Finished(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<ChangeRow> changes)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        return changes.Where(c => !c.Archived).Select(c => c.Name).Distinct(cmp).Order(StringComparer.Ordinal)
+            .Select(c => (Name: c, Slices: tasks.Where(t => t.Labels.Contains(c, cmp)).ToList()))
+            .Where(c => c.Slices.Count > 0 && c.Slices.All(t => string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)))
+            .Select(c => $"change {c.Name} has all {c.Slices.Count} slice(s) {done}: release it with factory tasks-md {c.Name}, then openspec archive {c.Name}")
+            .ToList();
+    }
+
+    /// <summary>One message per rejected item: `spec motor in targets/pilot does not validate: &lt;first error&gt;`.</summary>
+    public static IEnumerable<string> Invalid(string store, IReadOnlyList<InvalidItem> items) =>
+        items.OrderBy(i => i.Type, StringComparer.Ordinal).ThenBy(i => i.Id, StringComparer.Ordinal).Select(i =>
+            $"{i.Type} {i.Id} in {store} does not validate: {(i.Errors.Count > 0 ? i.Errors[0] : "no error given")}"
+            + (i.Errors.Count > 1 ? $" (and {i.Errors.Count - 1} more error(s); run openspec validate {i.Id} --type {i.Type} there)" : ""));
+
+    /// <summary>`targets/pilot`, or `the workspace store` for the workspace's own.</summary>
+    static string StoreName(string ws, string store) =>
+        Path.GetFullPath(store) == Path.GetFullPath(ws) ? "the workspace store" : Path.GetRelativePath(ws, store).Replace('\\', '/');
+
+    /// <summary>openspec validate exits 1 when an item fails, so its JSON is read whatever the exit code.</summary>
+    static string Validate(string openspec, string store)
+    {
+        var (code, stdout, stderr) = Machine.RunSplit(openspec, store, "validate", "--all", "--json", "--no-interactive");
+        if (code is 0 or 1 && stdout.TrimStart().StartsWith('{')) return stdout;
+        throw new FactoryException($"openspec: openspec validate --all failed in {store}: {(stdout + stderr).Trim()}");
+    }
+
+    public static List<InvalidItem> ParseValidation(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.GetProperty("items").EnumerateArray()
+                .Where(i => !(i.TryGetProperty("valid", out var v) && v.ValueKind == JsonValueKind.True))
+                .Select(i => new InvalidItem(
+                    i.TryGetProperty("type", out var t) ? t.GetString() ?? "item" : "item",
+                    i.GetProperty("id").GetString() ?? "",
+                    i.TryGetProperty("issues", out var issues) && issues.ValueKind == JsonValueKind.Array
+                        ? issues.EnumerateArray()
+                            .Where(x => x.TryGetProperty("level", out var l) && l.GetString() == "ERROR")
+                            .Select(x => x.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "")
+                            .Where(m => m.Length > 0).ToList()
+                        : []))
+                .ToList();
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new FactoryException("openspec: openspec validate --all --json gave output this toolkit cannot read");
+        }
     }
 
     /// <summary>The drifts, as messages, in a stable order.</summary>

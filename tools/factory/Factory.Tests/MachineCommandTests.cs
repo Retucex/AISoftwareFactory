@@ -89,6 +89,7 @@ public sealed class MachineCommandTests : IDisposable
                   printf ']}\n' ;;
               "store register") printf '%s\t%s\n' "$5" "$3" >> "$reg" ;;
               "list --json"|"list "*) echo '{"changes":[]}' ;;
+              "validate --all") echo '{"items":[]}' ;;
             esac
             """);
     }

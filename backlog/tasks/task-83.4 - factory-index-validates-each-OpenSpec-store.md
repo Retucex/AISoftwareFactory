@@ -1,9 +1,10 @@
 ---
 id: TASK-83.4
 title: factory index validates each OpenSpec store
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:32:29Z'
+updated_date: '2026-12-16T16:35:01Z'
 labels:
   - build
   - cli
@@ -25,7 +26,13 @@ Spec: index, requirement 'Stores validated'. Run openspec validate --all --json 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An invalid spec or change in any store is reported with its store and first error
-- [ ] #2 factory index --check exits non-zero on it; a valid store prints nothing new
-- [ ] #3 Unit test on the parse and check; end-to-end test on a fixture store
+- [x] #1 An invalid spec or change in any store is reported with its store and first error
+- [x] #2 factory index --check exits non-zero on it; a valid store prints nothing new
+- [x] #3 Unit test on the parse and check; end-to-end test on a fixture store
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+LinkCheck runs openspec validate --all --json --no-interactive in each store and reports each rejected item with its store and first error: warning, FAIL under --check. Unit tests on ParseValidation and Invalid; end-to-end test in IndexLinksTests. Register and init test stubs answer validate.
+<!-- SECTION:FINAL_SUMMARY:END -->

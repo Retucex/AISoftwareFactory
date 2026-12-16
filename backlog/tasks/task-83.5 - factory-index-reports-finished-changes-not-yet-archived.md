@@ -1,9 +1,10 @@
 ---
 id: TASK-83.5
 title: factory index reports finished changes not yet archived
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:32:29Z'
+updated_date: '2026-12-16T16:35:01Z'
 labels:
   - build
   - cli
@@ -25,7 +26,13 @@ Spec: index, requirement 'Finished changes reported'. An active change with at l
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A change whose slices are all Done is reported with both commands
-- [ ] #2 A change with an open slice, or with no slice, is not reported
-- [ ] #3 --check still passes on it
+- [x] #1 A change whose slices are all Done is reported with both commands
+- [x] #2 A change with an open slice, or with no slice, is not reported
+- [x] #3 --check still passes on it
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+LinkCheck.Finished warns on an active change whose slice tasks are all Done, naming factory tasks-md and openspec archive; never fails --check. Unit test plus the end-to-end clean-board test.
+<!-- SECTION:FINAL_SUMMARY:END -->

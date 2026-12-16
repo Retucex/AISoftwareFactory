@@ -27,10 +27,11 @@ public sealed class RegisterTests : IDisposable
         var bin = Path.Combine(factoryHome, Toolkit.Load(FactoryRun.ToolkitDir).Version, "bin");
         Directory.CreateDirectory(bin);
         // openspec store setup <id> --path <p>: make the store folders; openspec init: make openspec/;
-        // the list commands answer an empty board, for the index's link check.
+        // the list and validate commands answer an empty board, for the index's link check.
         Stub(Path.Combine(bin, "openspec"), """
             echo "openspec $*" >> "$CALLS"
             if [ "$1" = list ]; then echo '{"changes":[]}'; exit 0; fi
+            if [ "$1" = validate ]; then echo '{"items":[]}'; exit 0; fi
             if [ "$1" = store ]; then mkdir -p "$5/openspec" "$5/.openspec-store"; else mkdir -p openspec; fi
             """);
         Stub(Path.Combine(bin, "backlog"), """
