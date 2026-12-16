@@ -1,0 +1,49 @@
+# Run the tests on macOS and Windows: weekly, and on pushes that change the
+# factory CLI. Their runners cost more minutes than Linux, and the CLI is what
+# differs by OS (paths, links, file watching); ci.yml covers Linux on every push.
+# TASK-78; see docs/distribution.md §1.2.
+name: ci-other-os
+
+on:
+  push:
+    paths:
+      - "tools/factory/**"
+      - ".github/workflows/ci-other-os.yml"
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-other-os-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  test:
+    name: test ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: dotnet test
+        run: dotnet test --nologo -v q --logger "console;verbosity=normal"
+      - name: node --test tools/bench
+        run: node --test tools/bench

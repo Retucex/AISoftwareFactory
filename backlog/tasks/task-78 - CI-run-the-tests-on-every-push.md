@@ -1,9 +1,10 @@
 ---
 id: TASK-78
 title: 'CI: run the tests on every push'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-15T22:51:00Z'
+updated_date: '2026-12-16T16:09:53Z'
 labels:
   - build
 dependencies: []

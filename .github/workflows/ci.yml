@@ -1,0 +1,41 @@
+# Run the tests on every push, on Linux: the factory CLI's xUnit tests (also
+# against its native AOT build, which catches trim warnings) and the benchmark
+# harness's unit tests. macOS and Windows run in ci-other-os.yml. TASK-78; see
+# docs/distribution.md §1.2.
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  test:
+    name: test linux-x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: dotnet test
+        run: dotnet test --nologo -v q --logger "console;verbosity=normal"
+      - name: Publish the AOT binary and test against it
+        run: |
+          dotnet publish tools/factory/Factory.Cli -nologo
+          FACTORY_BIN="$PWD/tools/factory/.build/factory" dotnet test --nologo -v q --logger "console;verbosity=normal"
+      - name: node --test tools/bench
+        run: node --test tools/bench

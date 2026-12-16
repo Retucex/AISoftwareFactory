@@ -55,6 +55,17 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 > [!note] Linux only for now
 > Releases build Linux x64 and arm64 only. macOS and Windows builds are paused (their CI runners were often unavailable, and the bootstrap is Linux only until TASK-41); the four matrix lines are commented out in the workflow, ready to restore.
 
+**Which workflow tests what:**
+
+| Workflow | When | Runs |
+|---|---|---|
+| `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test tools/bench` |
+| `ci-other-os` | pushes that change `tools/factory/`, and weekly (Mondays) | macOS and Windows: `dotnet test` and `node --test tools/bench` |
+| `bootstrap` | pushes to `main` that change the bootstrap, dispatcher, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
+| `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor |
+
+A failure shows as a red check on the commit. None of them runs agent sessions (benchmarks cost money; [benchmarks.md](benchmarks.md)).
+
 The binaries are built from the commit just before the release commit. The release commit changes only the lockfile, which the binary reads at run time rather than building in, so the two match.
 
 ## 2. Install
