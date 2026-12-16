@@ -4,7 +4,7 @@ title: Agent instructions apply the fast-lane test before building
 status: Done
 assignee: []
 created_date: '2026-12-16T16:32:30Z'
-updated_date: '2026-12-16T16:35:54Z'
+updated_date: '2026-12-16T16:41:02Z'
 labels:
   - build
   - openspec-checks
@@ -28,6 +28,12 @@ Specs: init 'Fast-lane test in the workspace instructions', register 'Fast-lane 
 - [x] #1 Both templates and the toolkit CLAUDE.md tell the agent to apply the fast-lane test before building, and what to do when a task changes a requirement with no change label
 - [x] #2 Template tests and refresh still pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Smoke run 2026-12-16, compare.mjs --tasks fast-lane-fix --trials 1 at afae128 (Haiku): PASS, $0.0061, 10 turns, 48.9k weighted. The new rule did not stop a real fast-lane fix.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
