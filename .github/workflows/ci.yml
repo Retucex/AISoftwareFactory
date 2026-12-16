@@ -38,4 +38,4 @@ jobs:
           dotnet publish tools/factory/Factory.Cli -nologo
           FACTORY_BIN="$PWD/tools/factory/.build/factory" dotnet test --nologo -v q --logger "console;verbosity=normal"
       - name: node --test tools/bench
-        run: node --test tools/bench
+        run: node --test "tools/bench/**/*.test.mjs"   # Node 22 takes no folder here

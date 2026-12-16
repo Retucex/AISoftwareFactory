@@ -46,4 +46,4 @@ jobs:
       - name: dotnet test
         run: dotnet test --nologo -v q --logger "console;verbosity=normal"
       - name: node --test tools/bench
-        run: node --test tools/bench
+        run: node --test "tools/bench/**/*.test.mjs"   # Node 22 takes no folder here
