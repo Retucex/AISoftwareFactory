@@ -37,7 +37,68 @@ public static partial class LinkReview
             .. ProposalsWithNoLine(data.Lines, g.Changes),
             .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
+            .. UncitedDocs(g.Docs, Citers(ws)),
         ];
+    }
+
+    /// <summary>
+    /// The texts that can cite a knowledge doc: tasks (open, completed and
+    /// archived), decisions, every store's change proposals, active and archived,
+    /// and the knowledge docs but the index; as (relative path, text).
+    /// </summary>
+    static IEnumerable<(string Path, string Text)> Citers(string ws)
+    {
+        IEnumerable<string> Files(string dir, string pattern, bool deep = false) =>
+            Directory.Exists(Path.Combine(ws, dir))
+                ? Directory.EnumerateFiles(Path.Combine(ws, dir), pattern, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                : [];
+        var stores = LinkCheck.Stores(ws).Select(s => Path.GetRelativePath(ws, s));
+        var files = new[] { "backlog/tasks", "backlog/completed", "backlog/archive/tasks", "backlog/decisions" }.SelectMany(d => Files(d, "*.md"))
+            .Concat(stores.SelectMany(s => Files(Path.Combine(s, "openspec", "changes"), "proposal.md", deep: true)))
+            .Concat(Files("knowledge", "*.md", deep: true));
+        foreach (var file in files)
+        {
+            var rel = Path.GetRelativePath(ws, file).Replace('\\', '/');
+            if (rel != "knowledge/index.md") yield return (rel, File.ReadAllText(file));
+        }
+    }
+
+    /// <summary>
+    /// A knowledge doc that no citer names by path (`knowledge/&lt;id&gt;.md`, or a
+    /// relative link that resolves to it), and that names no task or change in
+    /// its own frontmatter. Repo docs are registrations, linked by label, and are skipped.
+    /// </summary>
+    public static IEnumerable<Candidate> UncitedDocs(IReadOnlyList<WorkDoc> docs, IEnumerable<(string Path, string Text)> citers)
+    {
+        var cited = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (path, text) in citers)
+        {
+            var dir = Path.GetDirectoryName(path)?.Replace('\\', '/') ?? "";
+            var named = KnowledgePath().Matches(text).Select(m => m.Value)
+                .Concat(LinkTarget().Matches(text).Select(m => Resolve(dir, Uri.UnescapeDataString(m.Groups[1].Value))));
+            foreach (var n in named)
+                if (WorkGraph.DocId(n) is { } id && "knowledge/" + id + ".md" != path) cited.Add(id);
+        }
+        return docs.Where(d => d.Type != "repo" && d.Tasks.Count == 0 && d.Change.Length == 0 && !cited.Contains(d.Id))
+            .OrderBy(d => d.Id, StringComparer.Ordinal)
+            .Select(d => new Candidate("uncited-doc", [$"knowledge/{d.Id}.md"],
+                "no task, decision, change proposal or other knowledge doc cites it: link it from the work that relies on it, or mark it deprecated if nothing does"));
+    }
+
+    /// <summary>A link target resolved against the folder of the file it is in, as a workspace path.</summary>
+    static string Resolve(string dir, string target)
+    {
+        var t = target.Split('#')[0];
+        if (t.Contains("://", StringComparison.Ordinal) || t.Length == 0) return "";
+        var parts = new List<string>(dir.Length == 0 ? [] : dir.Split('/'));
+        foreach (var seg in t.Split('/'))
+        {
+            if (seg is "." or "") continue;
+            if (seg == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
+            else parts.Add(seg);
+        }
+        var path = string.Join('/', parts);
+        return path.StartsWith("knowledge/", StringComparison.Ordinal) ? path : "";
     }
 
     /// <summary>Folders never read for guesses: the board, tools' and builds' folders.</summary>
@@ -134,6 +195,8 @@ public static partial class LinkReview
 
     [GeneratedRegex(@"^\s*>\s*\[!question\][-+]?\s*Guess", RegexOptions.IgnoreCase)] private static partial Regex GuessCallout();
     [GeneratedRegex(@"\b[A-Za-z]+-\d+(\.\d+)*\b")] private static partial Regex TaskMention();
+    [GeneratedRegex(@"(?<![\w./-])knowledge/[A-Za-z0-9_/-]+(?:\.md)?")] private static partial Regex KnowledgePath();
+    [GeneratedRegex(@"\]\(<?([^)\s>]+)>?\)")] private static partial Regex LinkTarget();
 
     /// <summary>Prints the candidates as text lines, or as one JSON document.</summary>
     public static void Report(IReadOnlyList<Candidate> candidates, Output output, bool json)

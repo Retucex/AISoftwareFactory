@@ -177,3 +177,25 @@ public class LinkReviewGuessTests
         Assert.Equal(["factory links TASK-10"], found[0].Look);
     }
 }
+
+public class LinkReviewDocTests
+{
+    static WorkDoc D(string id, string type = "research", string change = "", params string[] tasks) => new(id, type, id, "draft", tasks, change, []);
+
+    [Fact]
+    public void Lists_a_doc_cited_nowhere()
+    {
+        var found = UncitedDocs(
+            [D("research/old-note"), D("research/by-task"), D("research/by-link"), D("research/by-self"), D("ideas/promoted", "idea", "add-imu"),
+             D("ideas/tasked", "idea", "", "T-1"), D("repos/pilot", "repo"), D("research/by-proposal")],
+            [
+                ("backlog/tasks/t-1.md", "references:\n  - knowledge/research/by-task.md\n"),
+                ("knowledge/ideas/x.md", "See [the note](../research/by-link.md#findings)."),
+                ("knowledge/research/by-self.md", "This note is knowledge/research/by-self.md."),
+                ("openspec/changes/add-imu/proposal.md", "Research: knowledge/research/by-proposal."),
+            ]).ToList();
+        Assert.Equal(["knowledge/research/by-self.md", "knowledge/research/old-note.md"], found.SelectMany(c => c.Items));
+        Assert.Equal("uncited-doc", found[0].Kind);
+        Assert.Equal(["factory links knowledge/research/by-self.md"], found[0].Look);
+    }
+}

@@ -141,6 +141,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 - a Done task labelled `decision` that no decision's Related list names: record the decision, or name the task in the decision it led to.
 - a change, active or archived, whose proposal has no `Decisions:` line.
 - a `> [!question] Guess` callout, in any `.md` file outside `backlog/`, that names a task now Done: check the guess, then drop the callout or say what is still unchecked.
+- a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path, and that names no task or change itself (repo docs are skipped).
 
 ## 6. See how things link
 

@@ -1,9 +1,10 @@
 ---
 id: TASK-101
 title: Review lists knowledge docs nothing cites
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:39Z'
+updated_date: '2026-12-16T19:46:48Z'
 labels:
   - build
   - cli
@@ -24,5 +25,11 @@ Slice 4 of change link-review. Candidate: a knowledge doc no task, decision, cha
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Scenario has a unit test
+- [x] #1 Scenario has a unit test
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Adds the uncited-doc candidate: a knowledge doc (not a repo doc) that no task (open, completed, archived), decision, change proposal (any store, active or archived) or other knowledge doc names by path or by a relative link, and with no tasks: or change: of its own. None on this repo; a probe doc was listed as expected.
+<!-- SECTION:FINAL_SUMMARY:END -->
