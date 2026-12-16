@@ -11,6 +11,8 @@
 #                                       create a workspace, or list an existing one
 #   factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
 #                                       add a product repo to a workspace
+#   factory map [--workspace DIR] [<repo>]
+#                                       set up, pin and rescan a registered repo's groma map (name or checkout path)
 #   factory refresh [--yes|--check] [--workspace DIR]
 #                                       bring a workspace's CLAUDE.md and agents/ docs up to the templates
 #   factory adapter claude-code [--remove]
@@ -51,7 +53,7 @@ TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
 # env and version also run here when no binary can, so `eval "$(factory env)"`
 # keeps working with a stale or missing build.
 
-ported=" adapter doctor env hook index init install links next refresh register tasks-md usage version view --version "
+ported=" adapter doctor env hook index init install links map next refresh register tasks-md usage version view --version "
 
 # pick_binary COMMAND: set $bin to the binary to run, or print why there is none and fail.
 pick_binary() {

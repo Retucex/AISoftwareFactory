@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Map set up, pinned and rescanned
-`factory map <repo>` SHALL set up a registered repo's map where register would, when it has none; SHALL set each scanner the map lists to the lockfile's version; SHALL rescan the map; and SHALL then set back any scanner the scan moved off the lockfile's version, saying so. With no repo it SHALL do this for every registered repo whose checkout it can find, and name the ones it skipped.
+`factory map <repo>` SHALL set up a registered repo's map where register would, when it has none; SHALL set each scanner the map lists to the lockfile's version; SHALL rescan the map; and SHALL then set back any scanner the scan moved off the lockfile's version, saying so.
 
 #### Scenario: Refresh after a slice
 - **WHEN** a slice that adds a project to a registered repo has merged and a person runs `factory map <repo>`
@@ -15,10 +15,17 @@
 - **WHEN** `groma scan` rewrites a scanner in the map to a version other than the lockfile's
 - **THEN** `factory map` sets it back to the lockfile's version and names it in its output
 
-#### Scenario: Repo not checked out
-- **WHEN** a registered repo's checkout is not on this machine
-- **THEN** `factory map` with no repo skips it, names it, and exits zero
-
 #### Scenario: groma missing
 - **WHEN** groma is not installed
 - **THEN** `factory map` says so and exits non-zero
+
+### Requirement: Repo found by name or checkout
+`factory map` SHALL take a repo's id or the path of its checkout. A path SHALL find the workspace that registered the repo by its origin and record the checkout on this machine. With no repo it SHALL map every registered repo whose checkout this machine has recorded (register records it too), and name the ones it skipped.
+
+#### Scenario: Checkout given by path
+- **WHEN** a person runs `factory map .` inside a registered repo's checkout that this machine has not recorded
+- **THEN** the map is refreshed, and later `factory map <repo>` finds the checkout
+
+#### Scenario: Repo not checked out
+- **WHEN** a registered repo's checkout is not on this machine
+- **THEN** `factory map` with no repo skips it, names it, and exits zero

@@ -129,6 +129,7 @@ public static partial class RegisterCommand
             }
             WriteAgents(templates, agents, fill, output);
         }
+        Machine.RecordCheckout(ws, id, repo);
         SetUpMap(toolkit, ws, id, title, footprint, repo, output);
 
         WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description), output, docRel);
@@ -263,7 +264,7 @@ public static partial class RegisterCommand
     }
 
     /// <summary>Adds a line to the repo's .git/info/exclude; false when it is there already.</summary>
-    static bool AddExclude(string repo, string entry)
+    internal static bool AddExclude(string repo, string entry)
     {
         var (code, rel) = Machine.Run("git", repo, "rev-parse", "--git-path", "info/exclude");
         if (code != 0) throw new FactoryException("register: cannot find .git/info/exclude");

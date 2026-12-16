@@ -22,6 +22,32 @@ public static class Machine
             ? File.ReadAllLines(WorkspacesFile).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList()
             : [];
 
+    /// <summary>
+    /// Where registered repos are checked out on this machine: one line per repo,
+    /// workspace, repo id and checkout path, tab separated. Paths differ per
+    /// machine, so they live here and never in a workspace.
+    /// </summary>
+    public static string CheckoutsFile =>
+        Path.Combine(Env("XDG_CONFIG_HOME") ?? Path.Combine(Home, ".config"), "factory", "checkouts");
+
+    /// <summary>The recorded checkout of repo <paramref name="id"/> of workspace <paramref name="ws"/>, or null.</summary>
+    public static string? Checkout(string ws, string id) =>
+        Checkouts().FirstOrDefault(c => c.Workspace == ws && c.Id == id).Path;
+
+    static IEnumerable<(string Workspace, string Id, string Path)> Checkouts() =>
+        File.Exists(CheckoutsFile)
+            ? File.ReadAllLines(CheckoutsFile).Select(l => l.Split('\t')).Where(f => f.Length == 3).Select(f => (f[0], f[1], f[2]))
+            : [];
+
+    /// <summary>Records (or moves) the checkout of repo <paramref name="id"/> of workspace <paramref name="ws"/>.</summary>
+    public static void RecordCheckout(string ws, string id, string path)
+    {
+        var lines = Checkouts().Where(c => !(c.Workspace == ws && c.Id == id))
+            .Append((ws, id, path)).Select(c => $"{c.Item1}\t{c.Item2}\t{c.Item3}");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CheckoutsFile)!);
+        File.WriteAllLines(CheckoutsFile, lines);
+    }
+
     /// <summary>The factory's data folder: FACTORY_HOME, else XDG_DATA_HOME/factory, else ~/.local/share/factory.</summary>
     public static string DataDir =>
         Env("FACTORY_HOME") ?? Path.Combine(Env("XDG_DATA_HOME") ?? Path.Combine(Home, ".local", "share"), "factory");
