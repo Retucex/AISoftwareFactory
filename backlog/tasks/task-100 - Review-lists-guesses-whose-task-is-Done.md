@@ -1,9 +1,10 @@
 ---
 id: TASK-100
 title: Review lists guesses whose task is Done
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:39Z'
+updated_date: '2026-12-16T19:45:11Z'
 labels:
   - build
   - cli
@@ -24,6 +25,12 @@ Slice 3 of change link-review. Candidate: a > [!question] Guess callout in any .
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Scenario has a unit test; callouts spanning several lines are read whole
-- [ ] #2 Run on this repo: each listed guess settled or left with a reason
+- [x] #1 Scenario has a unit test; callouts spanning several lines are read whole
+- [x] #2 Run on this repo: each listed guess settled or left with a reason
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Adds the settled-guess candidate: a Guess callout (all its > lines) in any .md outside backlog/ and dot-folders that names a Done task, listed at file:line. On this repo: the conventions §5.1 TASK-59 callout is checked (the reader accepts any heading level) and became a note; the user-guide refresh guess and the worktree cache guess were reworded to drop the closed task and say what is still open.
+<!-- SECTION:FINAL_SUMMARY:END -->

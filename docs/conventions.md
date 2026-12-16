@@ -208,7 +208,7 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 
 An item can be a task ID, a decision ID, `change:<name>`, `spec:<id>`, a knowledge doc path, a repo name or a `groma:` reference. `factory links` reads the list from `backlog decision view <id> --json`, shows the items under the decision, and shows the decision under each item. An entry that names nothing in the workspace is shown as a reference.
 
-> [!question] Guess
+> [!note]
 > TASK-59 asked for a top-level `## Related` section. `backlog decision edit` cannot write one, so the list goes at the end of Context instead. The reader accepts a Related heading at any level anywhere in the body, so a top-level section keeps working if Backlog.md adds one.
 
 **Change to the decisions it builds.** A decision and the change that builds it name each other. The decision's Related list has `change:<name>`. The change's `proposal.md` opens its What Changes section with a `Decisions:` line naming the decisions it builds, or `none`:

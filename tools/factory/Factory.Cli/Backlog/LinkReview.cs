@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Factory.Cli.Work;
 
 namespace Factory.Cli.Backlog;
@@ -11,7 +12,7 @@ namespace Factory.Cli.Backlog;
 /// `no change:`, settles the guess, or leaves it. Each kind is a pure function,
 /// rows in, candidates out. Changes nothing.
 /// </summary>
-public static class LinkReview
+public static partial class LinkReview
 {
     public const int SchemaVersion = 1;
 
@@ -34,7 +35,60 @@ public static class LinkReview
             .. DecisionsWithNoChange(g.Decisions, data.Related),
             .. DecisionTasksWithNoDecision(g.Tasks, done, data.Related),
             .. ProposalsWithNoLine(data.Lines, g.Changes),
+            .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
+                && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
         ];
+    }
+
+    /// <summary>Folders never read for guesses: the board, tools' and builds' folders.</summary>
+    static readonly string[] Skipped = ["node_modules", "bin", "obj"];
+
+    /// <summary>Every .md file of the workspace outside backlog/ and dot-folders, as (relative path, text).</summary>
+    static IEnumerable<(string Path, string Text)> MarkdownFiles(string ws)
+    {
+        var options = new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint };
+        var dirs = new Stack<string>([ws]);
+        while (dirs.Count > 0)
+        {
+            var dir = dirs.Pop();
+            foreach (var sub in Directory.EnumerateDirectories(dir, "*", options))
+            {
+                var name = Path.GetFileName(sub);
+                if (name.StartsWith('.') || Skipped.Contains(name) || (dir == ws && name == "backlog")) continue;
+                dirs.Push(sub);
+            }
+            foreach (var file in Directory.EnumerateFiles(dir, "*.md", options))
+                yield return (Path.GetRelativePath(ws, file).Replace('\\', '/'), File.ReadAllText(file));
+        }
+    }
+
+    /// <summary>
+    /// A `> [!question] Guess` callout whose text, all its lines, names a task in
+    /// <paramref name="done"/>; one candidate per callout, at its first line.
+    /// </summary>
+    public static IEnumerable<Candidate> SettledGuesses(IEnumerable<(string Path, string Text)> files, IReadOnlyCollection<string> done)
+    {
+        var isDone = done.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var found = new List<Candidate>();
+        foreach (var (path, text) in files)
+        {
+            var lines = text.Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (!GuessCallout().IsMatch(lines[i])) continue;
+                var start = i;
+                var body = new List<string> { lines[i] };
+                while (i + 1 < lines.Length && lines[i + 1].TrimStart().StartsWith('>') && !GuessCallout().IsMatch(lines[i + 1]))
+                    body.Add(lines[++i]);
+                var tasks = TaskMention().Matches(string.Join('\n', body)).Select(m => m.Value)
+                    .Where(isDone.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (tasks.Count > 0)
+                    found.Add(new Candidate("settled-guess", tasks,
+                        $"a Guess callout names {string.Join(", ", tasks)}, now done: check the guess, then drop the callout or say what is still unchecked",
+                        $"{path}:{start + 1}"));
+            }
+        }
+        return found.OrderBy(c => c.Where, StringComparer.Ordinal);
     }
 
     /// <summary>A Done task labelled `decision` that no decision's Related list names.</summary>
@@ -77,6 +131,9 @@ public static class LinkReview
             .OrderBy(d => d.Id, Comparer<string>.Create(IdOrder.Compare))
             .Select(d => new Candidate("decision-with-no-change", [d.Id],
                 $"accepted, and its Related list names no change: add change:<name> for the change that builds it, or a `no change: <why>` bullet"));
+
+    [GeneratedRegex(@"^\s*>\s*\[!question\][-+]?\s*Guess", RegexOptions.IgnoreCase)] private static partial Regex GuessCallout();
+    [GeneratedRegex(@"\b[A-Za-z]+-\d+(\.\d+)*\b")] private static partial Regex TaskMention();
 
     /// <summary>Prints the candidates as text lines, or as one JSON document.</summary>
     public static void Report(IReadOnlyList<Candidate> candidates, Output output, bool json)

@@ -140,6 +140,7 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 - an accepted decision whose Related list names no `change:` and has no `- no change: <why>` bullet. Add the change that builds it, or the bullet saying why none does.
 - a Done task labelled `decision` that no decision's Related list names: record the decision, or name the task in the decision it led to.
 - a change, active or archived, whose proposal has no `Decisions:` line.
+- a `> [!question] Guess` callout, in any `.md` file outside `backlog/`, that names a task now Done: check the guess, then drop the callout or say what is still unchecked.
 
 ## 6. See how things link
 
@@ -244,7 +245,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 `--yes` applies only what is safe (new files, files you never edited, clean merges) and leaves the rest for you. `--check` changes nothing and exits non-zero while a file is behind, for CI. Glossaries and `factory.yml` are yours and never refreshed, and neither are the factory files in a product repo at footprint `specs` or `full`: those go through the team's review.
 
 > [!question] Guess
-> The workspace `CLAUDE.md` and the agents/ docs hold absolute paths (the release, the workspace) from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. This is the open question in TASK-10.
+> The workspace `CLAUDE.md` and the agents/ docs hold absolute paths (the release, the workspace) from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. decision-14 settled only where referenced stores live; these paths are still open.
 
 ## What works today
 

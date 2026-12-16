@@ -160,3 +160,20 @@ public class LinkReviewDecisionTaskTests
         Assert.Equal("openspec/changes/archive/2026-12-01-old-one/proposal.md", found[1].Where);
     }
 }
+
+public class LinkReviewGuessTests
+{
+    [Fact]
+    public void Lists_a_guess_that_outlived_its_task_reading_the_whole_callout()
+    {
+        var found = SettledGuesses([
+            ("docs/distribution.md", "# D\n\n> [!question] Guess\n> The stores folder may move;\n> TASK-10 decides it.\n\nTASK-11 is not in a callout.\n"),
+            ("knowledge/a.md", "> [!question] Guess\n> Open until TASK-12.\n> [!question] Guess\n> And TASK-10 again.\n"),
+            ("notes.md", "> [!note]\n> TASK-10\n"),
+        ], ["TASK-10", "TASK-11"]).ToList();
+        Assert.Equal(["docs/distribution.md:3", "knowledge/a.md:3"], found.Select(c => c.Where));
+        Assert.Equal(["TASK-10"], found[0].Items);
+        Assert.Equal("settled-guess", found[0].Kind);
+        Assert.Equal(["factory links TASK-10"], found[0].Look);
+    }
+}

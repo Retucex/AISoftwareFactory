@@ -105,7 +105,7 @@ Other tools:
 - **Tokens:** each session has its own context, so the cost grows with the number of sessions.
 
 > [!question] Guess
-> Parallel sessions on one repo start with the same prompt prefix (system prompt, `CLAUDE.md`), so they may share prompt-cache hits within the cache window. Each session's own history is still its own cost. This was not measured; TASK-28's benchmarks could.
+> Parallel sessions on one repo start with the same prompt prefix (system prompt, `CLAUDE.md`), so they may share prompt-cache hits within the cache window. Each session's own history is still its own cost. This was not measured; the reference-task bench ([benchmarks.md](../../docs/benchmarks.md)) could, by running trials side by side.
 
 ### Lifecycle
 
