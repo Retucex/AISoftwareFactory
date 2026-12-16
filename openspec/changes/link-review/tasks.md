@@ -6,6 +6,6 @@
 - [x] TASK-99 Review lists decision tasks with no decision and proposals with no Decisions line
 - [x] TASK-100 Review lists guesses whose task is Done
 - [x] TASK-101 Review lists knowledge docs nothing cites
-- [ ] TASK-102 Workspace instructions say how to work through a link review
+- [x] TASK-102 Workspace instructions say how to work through a link review
 - [ ] TASK-103 Review lists fast-lane tasks whose commits touch a capability's code
 - [ ] TASK-104 Review lists decisions and changes that look related but are not linked

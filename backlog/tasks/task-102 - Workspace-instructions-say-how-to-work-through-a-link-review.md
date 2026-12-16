@@ -1,9 +1,10 @@
 ---
 id: TASK-102
 title: Workspace instructions say how to work through a link review
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:39Z'
+updated_date: '2026-12-16T19:47:05Z'
 labels:
   - build
   - docs
@@ -24,6 +25,6 @@ Slice 5 of change link-review. templates/workspace/CLAUDE.md and the toolkit CLA
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Both CLAUDE.md files carry it, written to conventions §7
-- [ ] #2 Template tests updated where they quote it
+- [x] #1 Both CLAUDE.md files carry it, written to conventions §7
+- [x] #2 Template tests updated where they quote it
 <!-- AC:END -->
