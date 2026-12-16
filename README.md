@@ -2,7 +2,7 @@
 title: AISoftwareFactory
 type: readme
 status: draft
-updated: 2026-12-10
+updated: 2026-12-16
 tags: [meta, overview]
 ---
 
@@ -52,29 +52,29 @@ Adoption is gradual: one engineer on personal work, then at work while teammates
 
 ## Repository layout
 
-Toolkit content is in flat folders by kind; each file's `stage` frontmatter says which stage it serves. Folders are created when their first file lands.
+Toolkit content is in flat folders by kind; each file's `stage` frontmatter says which stage it serves. Folders are created when their first file lands; planned ones name the task that adds them.
 
 ```text
-README.md        This file: goal and principles
-CLAUDE.md        Instructions for AI agents working in this repo
-GLOSSARY.md      Canonical terms
-LICENSE          Apache-2.0
-docs/            Conventions, workflow, distribution, user guide
-skills/          The factory's own agent skills
-agents/          Subagent definitions
-prompts/         Reusable prompts
-templates/       OKF templates for ideas, research, questions and repos
-tools/           Scripts (index rebuild, frontmatter validation, install, doctor)
-adapters/        One folder per AI tool or stack (adapters/<tool>/)
-bridges/         One folder per team issue tracker or wiki (bridges/<tool>/)
-boards/          Obsidian views over the board
+README.md         This file: goal and principles
+CLAUDE.md         Instructions for AI agents working in this repo
+GLOSSARY.md       Canonical terms
+LICENSE           Apache-2.0
+factory.lock.yml  Pinned versions and hashes of the factory binary and upstream tools
+factory.yml       This repo's own workspace config
+docs/             Conventions, workflow, distribution, user guide, benchmarks, usage report
+templates/        OKF templates (idea, research, question, repo), workspace files, agent docs (templates/agents/)
+tools/            The factory CLI (tools/factory/) and the benchmark harness (tools/bench/)
+adapters/         One folder per AI tool (adapters/<tool>/); claude-code so far
+boards/           Obsidian views over the board
+skills/           Planned: the factory's own skills (TASK-53, TASK-43, TASK-54, TASK-81, TASK-82)
+bridges/          Planned: one folder per team issue tracker or wiki (TASK-74 first)
 ```
 
 This repo is also its own workspace (`footprint: full`): its ideas and research are in `knowledge/`, its tasks and decisions in `backlog/`, its specs in `openspec/`. It never holds other projects' work.
 
 ## Status
 
-Early bootstrap: the design is settled (see [the design review](knowledge/research/design-review-2026-12-10.md)); work is tracked in `backlog/`.
+Version 0.2.1, Linux only. Working today: the pinned install and `factory doctor`, workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. The flow itself runs on the upstream skills with promotion by hand: the factory's own skills (`/factory` and the rest), team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
 
 To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 
