@@ -232,6 +232,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
+| `g` | Open groma's own terminal map of the selected groma element's repo (or the selected item's repo, or the workspace's own map); quit it with Ctrl+C to come back to the same item and link, read again. It opens on the whole map: find the element there. With no map or no groma, the status line says so |
 | `r` | Read the workspace again (the view also does this on its own, see below) |
 | `q` | Quit |
 | `Esc` | Ask before quitting: `Enter`, `Esc` or `y` quits, any other key stays |
@@ -290,7 +291,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
-| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map | `g` in the view (TASK-110) |
+| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |

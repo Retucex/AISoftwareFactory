@@ -19,7 +19,7 @@ public sealed class ViewApp
     static readonly (string Key, string Does)[] Keys =
     [
         ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
-        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
     readonly ViewModel model;
@@ -27,6 +27,15 @@ public sealed class ViewApp
     readonly Func<ToolCall, (int Code, string Stdout, string Stderr)> exec;
     readonly string name;
     readonly IReadOnlyList<string> watched;
+    readonly Func<WorkItem?, WorkItem?, GromaHandOff.Result>? handOff;
+    // Where `g` asked to run groma's map; Run returns it once the view has stopped.
+    HandOffRequest? leaving;
+
+    /// <summary>A request from `g`: run groma's map in <see cref="Cwd"/>, then come back with link <see cref="Link"/> selected.</summary>
+    public sealed record HandOffRequest(string Cwd, int? Link);
+
+    /// <summary>The link to select, and focus, when the view comes back from groma.</summary>
+    public int? ResumeLink { get; init; }
 
     IApplication app = null!;
     Window win = null!;
@@ -57,8 +66,9 @@ public sealed class ViewApp
     /// <param name="exec">Runs one owning tool's command and returns its exit code and output.</param>
     /// <param name="watched">The folders whose changes read the workspace again (<see cref="BoardWatch.Folders"/>).</param>
     public ViewApp(ViewModel model, Func<WorkGraph> load, Func<ToolCall, (int Code, string Stdout, string Stderr)> exec, string name,
-        IReadOnlyList<string>? watched = null)
+        IReadOnlyList<string>? watched = null, Func<WorkItem?, WorkItem?, GromaHandOff.Result>? handOff = null)
     {
+        this.handOff = handOff;
         this.watched = watched ?? [];
         this.model = model;
         this.load = load;
@@ -66,7 +76,8 @@ public sealed class ViewApp
         this.name = name;
     }
 
-    public void Run()
+    /// <summary>Runs the view until it quits (null) or `g` hands off to groma's map.</summary>
+    public HandOffRequest? Run()
     {
         using var application = Application.Create().Init();
         app = application;
@@ -122,8 +133,29 @@ public sealed class ViewApp
 
         DrawAll();
         list.SetFocus();
+        if (ResumeLink is int at && at < model.Links.Count)
+        {
+            links.SelectedItem = at;
+            links.SetFocus();
+        }
         using var watch = new BoardWatch(watched, Settle, () => app.Invoke(Changed));
         app.Run(win);
+        return leaving;
+    }
+
+    /// <summary>`g`: stop the view so groma's own map can have the terminal, or say why it cannot.</summary>
+    void HandOff()
+    {
+        if (handOff is null || busy) return;
+        int? at = links.HasFocus && links.SelectedItem is int i && i < model.Links.Count ? i : null;
+        var result = handOff(model.Selected, at is int a ? model.Links[a].Item : peeked);
+        if (result.Cwd is null)
+        {
+            Say(result.Message ?? "");
+            return;
+        }
+        leaving = new(result.Cwd, at);
+        app.RequestStop(win);
     }
 
     /// <summary>Global keys. The filter line keeps its typing keys; Enter keeps the filter, Esc clears it, both return to the list.</summary>
@@ -195,6 +227,9 @@ public sealed class ViewApp
                 return true;
             case 'e':
                 Update();
+                return true;
+            case 'g':
+                HandOff();
                 return true;
             case 'r':
                 pending = false;

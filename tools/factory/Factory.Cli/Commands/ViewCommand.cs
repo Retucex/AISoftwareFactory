@@ -35,9 +35,19 @@ public static class ViewCommand
         var root = Workspace.Resolve("view", workspace, cwd);
         WorkGraph Load() => WorkLoader.Load(root, "view", statuses: true, elsewhere: true);
         var model = new ViewModel(Load(), item => ItemContent.Load(root, item));
-        new ViewApp(model, Load, call => Exec(root, call), Path.GetFileName(root),
-            [.. BoardWatch.Folders(root), .. Elsewhere.WatchFolders(root)]).Run();
-        return 0;
+        int? link = null;
+        while (true)
+        {
+            var app = new ViewApp(model, Load, call => Exec(root, call), Path.GetFileName(root),
+                [.. BoardWatch.Folders(root), .. Elsewhere.WatchFolders(root)],
+                (selected, l) => GromaHandOff.For(selected, l, LinkCheck.Find("groma") is not null, repo => GromaHandOff.MapFolder(root, repo)))
+            { ResumeLink = link };
+            if (app.Run() is not { } handOff) return 0;
+            // groma's map has the terminal until it quits; then the view comes back on the same item, read afresh.
+            Machine.RunAttached(LinkCheck.Find("groma")!, handOff.Cwd, "view");
+            link = handOff.Link;
+            model.Reload(Load());
+        }
     }
 
     /// <summary>Runs an owning tool's command in the store it belongs to.</summary>

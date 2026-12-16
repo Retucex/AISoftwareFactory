@@ -67,6 +67,20 @@ public static class Machine
         return null;
     }
 
+    /// <summary>Runs a program on this terminal (its input and output not redirected) and returns its exit code.</summary>
+    public static int RunAttached(string file, string cwd, params string[] args)
+    {
+        var psi = new ProcessStartInfo(file) { WorkingDirectory = cwd, UseShellExecute = false };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        try
+        {
+            using var p = Process.Start(psi) ?? throw new FactoryException($"cannot start {file}");
+            p.WaitForExit();
+            return p.ExitCode;
+        }
+        catch (System.ComponentModel.Win32Exception) { throw new FactoryException($"cannot start {file}"); }
+    }
+
     /// <summary>Runs a program and returns its exit code and combined output.</summary>
     public static (int Code, string Output) Run(string file, string cwd, params string[] args)
     {
