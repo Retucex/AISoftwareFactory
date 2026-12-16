@@ -4,7 +4,7 @@ groma.md is pinned, installed and read by `factory links` and `factory view`, bu
 
 ## What Changes
 
-Decisions: none.
+Decisions: decision-15.
 
 - **Register sets up the map.** At every footprint, when groma is installed, `factory register` creates the repo's map, adds the scanners `groma scanner discover` recommends at exactly the lockfile's versions (`groma plugin add <npm>@<version>`), and runs the first `groma scan`, passing on any scanner's error. At `none` the map lives in `targets/<repo>/groma/`, reached through a `.groma` symlink in the repo that `.git/info/exclude` lists; register removes the `AGENTS.md` that `groma init` writes, so the repo still shows no change. At `specs` and `full` the map is `groma/` in the repo. When groma is not installed, register says so and skips the map; a later `factory map` sets it up.
 - **`factory map [<repo>]`** sets up a registered repo's map when it has none, keeps its scanners at the lockfile's versions (before the scan and again after it, as groma can move them), and rescans it. The repo is named by its id or by its checkout's path. A repo doc holds no local path (paths differ per machine), so register records each checkout in a machine-local list beside the machine's workspaces list, and a path given to `factory map` records it too. With no repo it does this for every registered repo whose checkout is recorded.
@@ -15,7 +15,7 @@ Decisions: none.
 > [!note] Settled by the trial (TASK-105, [hands-on checks](../../../knowledge/research/tool-hands-on-checks.md))
 > - **A map records no scan point.** No committed file holds the commit or date of the last scan, so the staleness warning is dropped from index; `factory map` after a structural slice (the agent instructions) is the refresh.
 > - **`groma view <id> --plain` writes nothing**, so `factory links` and `factory view` stay read-only. Full-screen `groma view` does scan, so `g` in the view rescans the map it opens.
-> - **Scanner versions drift.** `groma plugin add` or `groma scan` sometimes moved `@groma/scanner-csharp` from the pinned 0.2.3 to 0.2.4. Register and `factory map` check the versions after scanning and set any drifted one back.
+> - **Scanner versions drift.** After each scan, a detached `groma scanner refresh` moved `@groma/scanner-csharp` from the pinned 0.2.3 to 0.2.4. Register and `factory map` set groma's `automaticUpdates` to `false` in the map's `config.json`, the one write to a tool's file (decision-15), and still set any drifted scanner back.
 > - **A scanner can fail on one file and produce nothing**, while `groma scan` exits 0. Register and `factory map` pass the scanner's message on.
 
 > [!question] Guess

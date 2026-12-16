@@ -65,6 +65,9 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Equal($"csharp {CSharpPin}\n", Read(map, "plugins"));
         Assert.Contains($"ok    map: scanner {CSharpPin}", r.Stdout);
         Assert.Contains("ok    map: scanned (created 2, refreshed 0, matched 0)", r.Stdout);
+        // groma's background updates would move the scanner off the pin (decision-15).
+        Assert.Contains("\"automaticUpdates\": false", Read(map, "config.json"));
+        Assert.Contains("\"webHost\": \"127.0.0.1\"", Read(map, "config.json"));
         // groma's AGENTS.md is gone and the link is excluded: the repo shows no change.
         Assert.False(File.Exists(Path.Combine(repo, "AGENTS.md")));
         Assert.Equal("", Git(repo, "status", "--porcelain"));
@@ -153,7 +156,7 @@ public sealed class RegisterTests : RepoTestBase
 
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("map: groma/ in the repo already there, kept; factory map teensypilot rescans it", r.Stdout);
-        Assert.Empty(GromaCalls());
+        Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma init") || c.StartsWith("groma scan"));
     }
 
     [Theory]

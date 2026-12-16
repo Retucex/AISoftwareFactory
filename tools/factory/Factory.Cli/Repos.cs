@@ -53,4 +53,29 @@ public static class Repos
         }
         return null;
     }
+
+    /// <summary>A repo doc of a workspace's knowledge/repos/: its id (the file name), title, footprint and URL.</summary>
+    public sealed record RepoDoc(string Id, string Title, string Footprint, string Url);
+
+    /// <summary>The repos registered in workspace <paramref name="ws"/>, by id.</summary>
+    public static List<RepoDoc> Registered(string ws)
+    {
+        var dir = Path.Combine(ws, "knowledge", "repos");
+        if (!Directory.Exists(dir)) return [];
+        return Directory.EnumerateFiles(dir, "*.md").Order(StringComparer.Ordinal).Select(f =>
+        {
+            var text = File.ReadAllText(f);
+            var id = Path.GetFileNameWithoutExtension(f);
+            return new RepoDoc(id, FlatYaml.GetScalar(text, "title") ?? id, FlatYaml.GetScalar(text, "footprint") ?? "none",
+                FlatYaml.GetScalar(text, "resource") ?? "");
+        }).ToList();
+    }
+
+    /// <summary>The checkout of <paramref name="doc"/> this machine recorded, when it is still a git checkout of the same origin; else null.</summary>
+    public static string? Checkout(string ws, RepoDoc doc)
+    {
+        if (Machine.Checkout(ws, doc.Id) is not { } top || !Directory.Exists(top)) return null;
+        if (doc.Url.Length == 0) return top;
+        return Origin(top) is { } o && NormalizeUrl(o.Url) == NormalizeUrl(doc.Url) ? top : null;
+    }
 }

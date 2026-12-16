@@ -35,7 +35,7 @@ public static class MapCommand
         var ws = workspace is null && path is not null && Repos.Origin(path) is { } o && Repos.Find(o.Url) is { } reg
             ? reg.Workspace
             : Workspace.Resolve("map", workspace, cwd);
-        var docs = Registered(ws);
+        var docs = Repos.Registered(ws);
         var pins = toolkit.Lock().Scanners;
 
         if (path is not null)
@@ -64,31 +64,9 @@ public static class MapCommand
         return ok ? 0 : 1;
     }
 
-    /// <summary>A repo doc of knowledge/repos/: its id (the file name), title, footprint and URL.</summary>
-    sealed record RepoDoc(string Id, string Title, string Footprint, string Url);
+    static string? Found(string ws, Repos.RepoDoc doc) => Repos.Checkout(ws, doc);
 
-    static List<RepoDoc> Registered(string ws)
-    {
-        var dir = Path.Combine(ws, "knowledge", "repos");
-        if (!Directory.Exists(dir)) return [];
-        return Directory.EnumerateFiles(dir, "*.md").Order(StringComparer.Ordinal).Select(f =>
-        {
-            var text = File.ReadAllText(f);
-            var id = Path.GetFileNameWithoutExtension(f);
-            return new RepoDoc(id, FlatYaml.GetScalar(text, "title") ?? id, FlatYaml.GetScalar(text, "footprint") ?? "none",
-                FlatYaml.GetScalar(text, "resource") ?? "");
-        }).ToList();
-    }
-
-    /// <summary>The recorded checkout of <paramref name="doc"/>, when it is still a git checkout of the same origin.</summary>
-    static string? Found(string ws, RepoDoc doc)
-    {
-        if (Machine.Checkout(ws, doc.Id) is not { } top || !Directory.Exists(top)) return null;
-        if (doc.Url.Length == 0) return top;
-        return Repos.Origin(top) is { } o && Repos.NormalizeUrl(o.Url) == Repos.NormalizeUrl(doc.Url) ? top : null;
-    }
-
-    static bool Map(string groma, string ws, RepoDoc doc, string top, IReadOnlyList<LockScanner> pins, Output output)
+    static bool Map(string groma, string ws, Repos.RepoDoc doc, string top, IReadOnlyList<LockScanner> pins, Output output)
     {
         output.Say($"{doc.Id} ({top}, footprint {doc.Footprint})");
         var none = doc.Footprint == "none";

@@ -113,6 +113,87 @@ public sealed class MapTests : RepoTestBase
     }
 
     [Fact]
+    public void Turns_groma_automatic_updates_back_off()
+    {
+        if (Skip) return;
+        Registered();
+        File.WriteAllText(Path.Combine(MapDir, "config.json"), "{\"scanners\": [], \"automaticUpdates\": true}");
+
+        var r = Map("teensypilot");
+
+        Assert.Contains("ok    map: groma's automatic scanner updates turned off", r.Stdout);
+        Assert.Contains("\"automaticUpdates\": false", Read(MapDir, "config.json"));
+        Assert.DoesNotContain("automatic scanner updates", Map("teensypilot").Stdout);
+    }
+
+    [Theory]
+    [InlineData("{\"scanners\": []}", true)]
+    [InlineData("{\"automaticUpdates\": true}", true)]
+    [InlineData("{\"automaticUpdates\": false}", false)]
+    [InlineData("not json", false)]
+    [InlineData("[]", false)]
+    public void SetAutomaticUpdatesOff_writes_only_when_needed(string json, bool writes)
+    {
+        var text = GromaMap.SetAutomaticUpdatesOff(json);
+
+        Assert.Equal(writes, text is not null);
+        if (text is not null) Assert.Contains("\"automaticUpdates\": false", text);
+    }
+
+    RunResult Index(params string[] args) => Factory([], null, ["index", "--workspace", run.Workspace, .. args]);
+
+    [Fact]
+    public void Index_says_nothing_about_a_healthy_map()
+    {
+        if (Skip) return;
+        Registered();
+
+        var r = Index("--check");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.DoesNotContain("map:", r.Stdout);
+    }
+
+    [Fact]
+    public void Index_warns_about_a_repo_with_no_map()
+    {
+        if (Skip) return;
+        Assert.Equal(0, Register(null, "--workspace", run.Workspace, repo).ExitCode);
+        StubGroma();
+
+        var r = Index("--check");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("warn  map: teensypilot: no groma map; run: factory map teensypilot", r.Stdout);
+    }
+
+    [Fact]
+    public void Index_warns_about_a_scanner_off_the_pin_and_check_still_passes()
+    {
+        if (Skip) return;
+        Registered();
+        File.WriteAllText(Path.Combine(MapDir, "plugins"), "csharp @groma/scanner-csharp@9.9.9\n");
+
+        var r = Index("--check");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"warn  map: teensypilot: map scanner csharp is @groma/scanner-csharp@9.9.9, not the lockfile's {CSharpPin}; run: factory map teensypilot", r.Stdout);
+    }
+
+    [Fact]
+    public void Index_skips_a_map_in_a_repo_not_checked_out_here()
+    {
+        if (Skip) return;
+        Assert.Equal(0, Register(null, "--workspace", run.Workspace, "--footprint", "specs", repo).ExitCode);
+        File.Delete(CheckoutsFile);
+
+        var r = Index();
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.DoesNotContain("map:", r.Stdout);
+    }
+
+    [Fact]
     public void Without_groma_it_fails_and_says_so()
     {
         if (Skip) return;

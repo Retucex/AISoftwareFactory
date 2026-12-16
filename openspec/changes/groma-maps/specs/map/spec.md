@@ -11,6 +11,10 @@
 - **WHEN** a map lists a scanner at a version other than the lockfile's
 - **THEN** `factory map` sets it to the lockfile's version before scanning
 
+#### Scenario: Automatic updates turned back on
+- **WHEN** a map's `config.json` has `automaticUpdates` true or unset
+- **THEN** `factory map` sets it to `false` before scanning (decision-15) and says so
+
 #### Scenario: Scanner moved by the scan
 - **WHEN** `groma scan` rewrites a scanner in the map to a version other than the lockfile's
 - **THEN** `factory map` sets it back to the lockfile's version and names it in its output

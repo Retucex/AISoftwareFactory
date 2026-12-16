@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Factory.Cli;
 
@@ -56,6 +58,7 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
             return false;
         }
         output.Ok($"map: groma init ({Label})");
+        HoldVersions();
         AddScanners();
         return Refresh();
     }
@@ -63,10 +66,40 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
     /// <summary>Sets the scanners to the lockfile's versions, scans, and sets back any the scan moved. False when the scan failed.</summary>
     public bool Refresh()
     {
+        HoldVersions();
         Pin();
         if (!Scan()) return false;
         Pin(afterScan: true);
         return true;
+    }
+
+    /// <summary>
+    /// Turns off groma's automatic scanner updates, which move a scanner off the
+    /// lockfile's version after each scan (decision-15). No groma command sets
+    /// it, so this writes the one key in config.json: the one listed write
+    /// exception to conventions rule 4 (§5.2).
+    /// </summary>
+    void HoldVersions()
+    {
+        var path = Path.Combine(dir, "config.json");
+        if (!File.Exists(path)) return;
+        if (SetAutomaticUpdatesOff(File.ReadAllText(path)) is not { } text) return;
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+        output.Ok("map: groma's automatic scanner updates turned off (automaticUpdates: false), so scanners stay at the lockfile's versions");
+    }
+
+    /// <summary>config.json with automaticUpdates false, the rest kept; null when it is false already or the file is not a JSON object.</summary>
+    internal static string? SetAutomaticUpdatesOff(string json)
+    {
+        JsonNode? node;
+        try { node = JsonNode.Parse(json); }
+        catch (JsonException) { return null; }
+        if (node is not JsonObject config) return null;
+        if (config["automaticUpdates"] is JsonValue v && v.TryGetValue<bool>(out var on) && !on) return null;
+        config["automaticUpdates"] = false;
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true })) config.WriteTo(writer);
+        return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
 
     string Label => zeroFootprint ? $"{dir}, through the repo's excluded {Link}" : "groma/ in the repo";
@@ -113,10 +146,15 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
     }
 
     /// <summary>The scanners the map lists, id to source (<c>&lt;npm&gt;@&lt;version&gt;</c>), from `groma plugin list`.</summary>
-    public Dictionary<string, string> Listed()
+    public Dictionary<string, string> Listed() => Listed(groma, repo);
+
+    /// <summary>The scanners of the map groma finds in <paramref name="cwd"/> (its groma/ or .groma/), id to source; null when groma cannot read it.</summary>
+    public static Dictionary<string, string> Listed(string groma, string cwd) => TryListed(groma, cwd) ?? [];
+
+    public static Dictionary<string, string>? TryListed(string groma, string cwd)
     {
-        var (code, stdout, _) = Machine.RunSplit(groma, repo, "plugin", "list", "--max-count", "1000");
-        return code == 0 ? ParseList(stdout) : [];
+        var (code, stdout, _) = Machine.RunSplit(groma, cwd, "plugin", "list", "--max-count", "1000");
+        return code == 0 ? ParseList(stdout) : null;
     }
 
     /// <summary>`groma plugin list` lines: kind, id, state, source, tab separated. Keeps the scanners.</summary>

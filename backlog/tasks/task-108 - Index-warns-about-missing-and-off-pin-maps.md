@@ -1,10 +1,10 @@
 ---
 id: TASK-108
 title: Index warns about missing and off-pin maps
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T21:29:43Z'
-updated_date: '2026-12-16T21:36:27Z'
+updated_date: '2026-12-16T21:45:26Z'
 labels:
   - build
   - cli
@@ -26,7 +26,13 @@ Slice 3 of change groma-maps. For each registered repo whose map it can read, fa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each index scenario has a test on fixture maps
-- [ ] #2 index --check passes with only map warnings
-- [ ] #3 user-guide.md lists the map warnings
+- [x] #1 Each index scenario has a test on fixture maps
+- [x] #2 index --check passes with only map warnings
+- [x] #3 user-guide.md lists the map warnings
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+New MapHealth (Factory.Cli/MapHealth.cs), run by factory index after the research warnings: for each registered repo whose map it can read (at none in targets/<id>/, skipped when that folder is missing; at specs/full only with a recorded checkout) it warns 'no groma map' and 'map scanner <id> is <source>, not the lockfile's <pin>', each naming factory map <repo>; never a --check failure. Scanners are read with groma plugin list run in the map's folder (no checkout needed at none); without groma only the missing-map check runs. Staleness dropped per TASK-105. Repo docs and checkout lookup moved to Repos (shared with map). 4 tests in MapTests on fixture maps (healthy, no map, off pin with --check, specs repo not checked out); 386 pass. user-guide.md lists the warnings.
+<!-- SECTION:FINAL_SUMMARY:END -->

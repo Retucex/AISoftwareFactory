@@ -4,6 +4,6 @@
 
 - [x] TASK-106 Register sets up and scans the repo's groma map
 - [x] TASK-107 factory map sets up, pins and rescans a repo's map
-- [ ] TASK-108 Index warns about missing and off-pin maps
+- [x] TASK-108 Index warns about missing and off-pin maps
 - [ ] TASK-109 Workspace instructions say how agents use and refresh maps
 - [ ] TASK-110 factory view: g hands off to groma view and returns

@@ -2,7 +2,7 @@
 type: research
 title: Hands-on checks of Backlog.md, OpenSpec stores and groma
 description: What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps.
-status: draft
+status: stable
 stage: research
 tags: [backlog-md, openspec, groma, footprint, verification]
 repos: []
@@ -67,10 +67,8 @@ TASK-105 reran the trial on TeensyPilot (C#, C++ and Arduino `.ino`), map in `pe
 - **`groma view <id> --plain` writes nothing.** Checksums and mtimes of every map file were the same before and after `groma view --plain` and `groma view main --plain`. So `factory links` and `factory view` can call it safely.
 - **Full-screen `groma view` (no `--plain`) does scan.** It bumped `.groma-state/write-revision` like `groma scan` does.
 - **The map records no scan point.** No committed file holds a commit or date of the last scan. `.groma-state/write-revision` is a counter bumped by every scan and full-screen view, in a folder its own `.gitignore` (`*`) keeps out of git. A rescan with nothing new rewrites no Markdown file, so file mtimes do not tell either.
-- **Scanner versions drift off the pin.** In four of nine add-or-scan rounds, `groma plugin add` or `groma scan` rewrote `@groma/scanner-csharp@0.2.3` to `0.2.4` in `config.json` without being asked; the other runs left it. `plugin update csharp @groma/scanner-csharp@0.2.3` set it back each time. What triggers it is not known (perhaps a periodic update check).
-
-> [!question] Guess
-> That the drift is groma moving a scanner to its newest compatible patch release. Only seen for `csharp`, whose newer release exists; the cpp scanner (0.1.1, no newer release checked) never moved.
+- **Scanner versions drift off the pin, after the command exits.** `groma scan` (and the full-screen `groma view`, which scans) starts a detached `groma scanner refresh`. About five seconds after the scan returns, it rewrites `@groma/scanner-csharp@0.2.3` to `0.2.4` in `config.json`, the newest compatible release; the cpp scanner (0.1.1) has no newer one and stayed. `plugin update`, `plugin list` and `view --plain` start no refresh. Early runs looked intermittent because the config was read before the refresh finished.
+- **`"automaticUpdates": false` in `config.json` stops it.** groma documents the setting (default `true`; "`false` disables background updates and their follow-up scan"), but only its interactive Plugins screen changes it (web checkbox or `t` in the terminal). With it set, two scans eight seconds apart left 0.2.3 in place. The factory sets it ([decision-15](../../backlog/decisions/decision-15%20-%20The-factory-turns-off-gromas-automatic-scanner-updates-in-each-map-it-sets-up-the-one-write-to-a-tools-file.md)).
 
 ## Recommendation
 

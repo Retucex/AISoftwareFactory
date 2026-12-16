@@ -24,6 +24,13 @@ When groma is installed, register SHALL set up the repo's map (`targets/<name>/g
 - **WHEN** a scanner reports an error during the first scan (as the cpp scanner does on an X-macro it cannot parse)
 - **THEN** register prints the scanner's message, says the file can be added to that scanner's `exclude` in the map's `config.json`, and still succeeds
 
+### Requirement: Scanner versions held
+Register SHALL set `automaticUpdates` to `false` in the map's `config.json`, changing nothing else in the file, so groma's background updates do not move a scanner off the lockfile's version (decision-15).
+
+#### Scenario: Map set up
+- **WHEN** register sets up a map
+- **THEN** the map's `config.json` has `automaticUpdates: false`, and its other settings as groma wrote them
+
 ### Requirement: groma's AGENTS.md undone at footprint none
 At `none`, register SHALL remove the `AGENTS.md` that `groma init` writes into the repo, or restore a tracked `AGENTS.md` to its committed content.
 

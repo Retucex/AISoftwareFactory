@@ -22,7 +22,7 @@ How work moves between them, and which skills do it, is in [workflow.md](workflo
 1. **One owner per artefact.** Each kind of document has exactly one home (§3). Never keep a second copy of a status, a requirement or a decision somewhere else; link to it.
 2. **One system of record per item.** Where a team's issue tracker exists for a repo (always at `none`, and at `specs` if the team keeps it), that tracker owns status. The Backlog.md task is a private working copy: it links the issue in `references` and holds private sub-steps.
 3. **Frontmatter first, body second.** Every factory doc has a one-line `description`. Agents triage from frontmatter, `knowledge/index.md` and tool CLIs, and open a body only when they need it.
-4. **Use the tools' CLIs, not their files.** Agents query and change Backlog.md, OpenSpec and groma through their commands (plain or JSON output), never by hand-editing their files. The few reads that no command can give are listed in §5.2; writes have no exception.
+4. **Use the tools' CLIs, not their files.** Agents query and change Backlog.md, OpenSpec and groma through their commands (plain or JSON output), never by hand-editing their files. The few reads that no command can give are listed in §5.2, with the one write no command can make.
 5. **Flat, short frontmatter.** No nested maps in factory types, except OKF `sources`. Lowercase values, ISO dates.
 6. **Relative markdown links only.** No wiki-links, so links work in Obsidian, on Git hosts and for agents alike.
 7. **One subject per file.** If a body passes about 150 lines, split it and link the parts.
@@ -225,9 +225,9 @@ A decision mentioned anywhere else in the proposal is background. A decision tha
 
 **Archived change to the specs it changed.** OpenSpec shows no archived change, so `factory links` reads the folder names under `openspec/changes/archive/<date>-<name>/specs/` (see §5.2). A spec named there that no longer exists has the status `not found`.
 
-### 5.2 Read-only exceptions to rule 4
+### 5.2 Exceptions to rule 4
 
-These reads go to a tool's files because no command gives the data, or none gives it fast enough. Each is read-only, and every write still goes through the tool's commands.
+These reads go to a tool's files because no command gives the data, or none gives it fast enough. Each is read-only. Every write goes through the tool's commands, but for the one write after the table.
 
 | Reader | Reads | Why |
 |---|---|---|
@@ -238,6 +238,8 @@ These reads go to a tool's files because no command gives the data, or none give
 | `factory view` | An archived change's `proposal.md`, `design.md` and `specs/*/spec.md`, for its text | `openspec show` does not find archived changes. They are author-written markdown, frozen once archived; retire the row when OpenSpec shows archived changes |
 
 Add a row here before adding a reader; an upstream command that gives the data retires the row.
+
+**The one write.** `factory register` and `factory map` set `automaticUpdates` to `false` in a groma map's `config.json`, and change nothing else in it. groma's background scanner updates otherwise move a map's scanners off the lockfile's versions after each scan, and only groma's interactive Plugins screen sets the key ([decision-15](../backlog/decisions/decision-15%20-%20The-factory-turns-off-gromas-automatic-scanner-updates-in-each-map-it-sets-up-the-one-write-to-a-tools-file.md)). A groma command for the setting retires it (TASK-112).
 
 ## 6. Token-lean rules for agents
 

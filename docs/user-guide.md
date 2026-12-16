@@ -108,7 +108,7 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 > [!question] Guess
 > At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
 
-**The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma sometimes moves a scanner to a newer version on its own; register sets it back. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
+**The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma would move a scanner to a newer release in the background after each scan, so register turns that off (`automaticUpdates: false` in the map's `config.json`) and sets back any scanner already moved. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
@@ -124,7 +124,16 @@ factory map .                # the repo you are in, by its checkout
 factory map                  # every registered repo checked out on this machine
 ```
 
-It sets up the map if the repo has none (as register would), sets each scanner to the version `factory.lock.yml` pins, scans, and sets back any scanner the scan moved. Scanner errors are passed on, as in register. groma runs in the repo's checkout, and a repo doc holds no local path, so the factory records where each repo is checked out on this machine in `~/.config/factory/checkouts`: register records it, and so does `factory map <path>`. On a machine where a repo was registered elsewhere, run `factory map <path to its checkout>` once. With no repo, it names each repo it skipped for want of a checkout. It needs groma (`factory install`).
+It sets up the map if the repo has none (as register would), turns off groma's automatic scanner updates, sets each scanner to the version `factory.lock.yml` pins, scans, and sets back any scanner the scan moved. Scanner errors are passed on, as in register. groma runs in the repo's checkout, and a repo doc holds no local path, so the factory records where each repo is checked out on this machine in `~/.config/factory/checkouts`: register records it, and so does `factory map <path>`. On a machine where a repo was registered elsewhere, run `factory map <path to its checkout>` once. With no repo, it names each repo it skipped for want of a checkout. It needs groma (`factory install`).
+
+`factory index` checks every registered repo's map it can read (at `none` always, since the map is in the workspace; at `specs` and `full` only where this machine has the repo checked out) and warns:
+
+```text
+  warn  map: teensypilot: no groma map; run: factory map teensypilot
+  warn  map: teensypilot: map scanner csharp is @groma/scanner-csharp@0.2.4, not the lockfile's @groma/scanner-csharp@0.2.3; run: factory map teensypilot
+```
+
+These are warnings: `factory index --check` still passes. A map does not record when it was last scanned, so index cannot tell a stale map; refresh it with `factory map` when the repo's structure changes.
 
 ## 4. Start a session
 
@@ -281,7 +290,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
-| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map | Map warnings in `factory index` (TASK-108), `g` in the view (TASK-110) |
+| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map | `g` in the view (TASK-110) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
 | Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |

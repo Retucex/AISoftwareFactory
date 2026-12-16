@@ -8,7 +8,8 @@ namespace Factory.Cli.Commands;
 /// Then check that the board's change-name labels and the OpenSpec changes
 /// agree (<see cref="Backlog.LinkCheck"/>), and that decisions and changes
 /// name each other (<see cref="Backlog.DecisionLinks"/>): warnings, failures with --check.
-/// Research status warnings (<see cref="ResearchStatus"/>) never fail it.
+/// Research status warnings (<see cref="ResearchStatus"/>) and map warnings
+/// (<see cref="MapHealth"/>) never fail it.
 /// --review then lists candidates for a person or agent to check
 /// (<see cref="Backlog.LinkReview"/>); they never change the exit code.
 /// </summary>
@@ -45,6 +46,7 @@ public static class IndexCommand
         {
             throw new FactoryException("index: reading research notes or backlog/ failed");
         }
+        MapHealth.Run(root, output);
         var drift = Backlog.LinkCheck.Run(root, output, check);
         if (Backlog.DecisionLinks.Load(root) is { } data)
         {

@@ -109,7 +109,7 @@ public abstract class RepoTestBase : IDisposable
         echo "groma $*" >> "$CALLS"
         if [ -e .groma ]; then d=.groma; else d=groma; fi
         case "$1" in
-          init) mkdir -p "$4"; echo '---' > "$4/project.md"; : > "$4/plugins"
+          init) mkdir -p "$4"; echo '---' > "$4/project.md"; : > "$4/plugins"; echo '{"scanners": [], "webHost": "127.0.0.1"}' > "$4/config.json"
                 printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> AGENTS.md ;;
           scanner) echo '{{Discover}}' ;;
           plugin) case "$2" in
