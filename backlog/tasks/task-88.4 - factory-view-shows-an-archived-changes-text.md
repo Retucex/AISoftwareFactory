@@ -4,7 +4,7 @@ title: factory view shows an archived change's text
 status: Done
 assignee: []
 created_date: '2026-12-16T16:55:51Z'
-updated_date: '2026-12-16T16:57:29Z'
+updated_date: '2026-12-16T17:02:22Z'
 labels:
   - build
   - cli
@@ -30,6 +30,12 @@ Spec: view, 'Archived change text'. Add the conventions §5.2 row first, then It
 - [x] #2 The text pane shows proposal, design, then each delta under its spec's name; an empty folder gives a note
 - [x] #3 Unit tests on a fixture archive folder
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16: the owner checked factory view in a live terminal; archived changes show their text as expected.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
