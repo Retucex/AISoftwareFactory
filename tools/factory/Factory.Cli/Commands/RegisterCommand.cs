@@ -11,8 +11,8 @@ namespace Factory.Cli.Commands;
 ///
 /// footprint none (the default) writes only in the workspace: the OpenSpec
 /// store targets/&lt;id&gt;/, its entry in factory.yml, knowledge/repos/&lt;id&gt;.md,
-/// targets/&lt;id&gt;/GLOSSARY.md and agents/ docs; in the product repo only
-/// .git/info/exclude changes. specs and full write the repo doc in the
+/// targets/&lt;id&gt;/GLOSSARY.md, agents/ docs and groma map; in the product repo
+/// only .git/info/exclude and the .groma symlink it lists change. specs and full write the repo doc in the
 /// workspace and the factory files in the repo, uncommitted, for the team's PR.
 /// </summary>
 public static partial class RegisterCommand
@@ -129,6 +129,7 @@ public static partial class RegisterCommand
             }
             WriteAgents(templates, agents, fill, output);
         }
+        SetUpMap(toolkit, ws, id, title, footprint, repo, output);
 
         WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description), output, docRel);
         if (url.Length == 0) output.Warn($"no origin remote: set resource: in {docRel} once the repo has one (sessions find the workspace by it)");
@@ -139,6 +140,24 @@ public static partial class RegisterCommand
         if (footprint != "none")
             output.Say($"The product repo's new files are not committed: send them through the team's normal review.");
         return 0;
+    }
+
+    /// <summary>The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.</summary>
+    static void SetUpMap(Toolkit toolkit, string ws, string id, string title, string footprint, string repo, Output output)
+    {
+        var dir = GromaMap.DirFor(ws, id, footprint, repo);
+        if (Machine.Tool(toolkit, "groma") is not { } groma)
+        {
+            output.Warn($"map: groma is not installed, so the repo has no map; once it is (factory install), run: factory map {id}");
+            return;
+        }
+        if (GromaMap.Exists(dir))
+        {
+            output.Ok($"map: {(footprint == "none" ? dir : "groma/ in the repo")} already there, kept; factory map {id} rescans it");
+            return;
+        }
+        if (!new GromaMap(groma, repo, dir, footprint == "none", toolkit.Lock().Scanners, output).SetUp(title))
+            output.Warn($"map: not set up; fix the above, then run: factory map {id}");
     }
 
     /// <summary>Lists the machine's workspaces and asks which one; the default is the first.</summary>

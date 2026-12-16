@@ -101,12 +101,14 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 
 | Footprint | What `register` writes |
 |---|---|
-| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), and `knowledge/repos/<name>.md`. In the product repo, only `.groma` in `.git/info/exclude`, which is never committed. |
-| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md` and `docs/agents/` (triage labels, domain, standards). Tasks stay in your workspace or the team's tracker, so the tracker doc is the team's choice. |
+| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed. |
+| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). Tasks stay in your workspace or the team's tracker, so the tracker doc is the team's choice. |
 | `full` | As `specs`, plus the repo's own `backlog/` and a tracker doc for it. |
 
 > [!question] Guess
 > At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
+
+**The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma sometimes moves a scanner to a newer version on its own; register sets it back. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 

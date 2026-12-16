@@ -9,6 +9,13 @@ public sealed record LockSkills(string Name, string Git, string Sha, bool Requir
     public string Short => Sha.Length > 7 ? Sha[..7] : Sha;
 }
 
+/// <summary>A groma scanner plugin a map may use, at exactly this version (docs/distribution.md §1).</summary>
+public sealed record LockScanner(string Id, string Npm, string Version)
+{
+    /// <summary>The source groma records for it: <c>&lt;npm&gt;@&lt;version&gt;</c>.</summary>
+    public string Source => $"{Npm}@{Version}";
+}
+
 /// <summary>The factory binary for one platform.</summary>
 public sealed record LockBinary(string Platform, string Url, string Sha256);
 
@@ -18,7 +25,8 @@ public sealed record Lockfile(
     string NodeMin,
     IReadOnlyList<LockPackage> Packages,
     IReadOnlyList<LockSkills> Skills,
-    IReadOnlyList<LockBinary> Binaries)
+    IReadOnlyList<LockBinary> Binaries,
+    IReadOnlyList<LockScanner> Scanners)
 {
     public static Lockfile Load(string path)
     {
@@ -33,7 +41,9 @@ public sealed record Lockfile(
             y.Items("skills").Select(i => new LockSkills(F(i, "name"), F(i, "git"), F(i, "sha"), Req(i)))
                 .Where(s => s.Name.Length > 0).ToList(),
             y.Items("binaries").Select(i => new LockBinary(F(i, "platform"), F(i, "url"), F(i, "sha256")))
-                .Where(b => b.Platform.Length > 0).ToList());
+                .Where(b => b.Platform.Length > 0).ToList(),
+            y.Items("scanners").Select(i => new LockScanner(F(i, "id"), F(i, "npm"), F(i, "version")))
+                .Where(s => s.Npm.Length > 0 && s.Version.Length > 0).ToList());
     }
 
     /// <summary>The lockfile's sha256 for <paramref name="platform"/>'s binary, or null.</summary>

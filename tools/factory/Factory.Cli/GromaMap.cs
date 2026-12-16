@@ -1,0 +1,181 @@
+using System.Text.Json;
+
+namespace Factory.Cli;
+
+/// <summary>
+/// A registered repo's groma map (change groma-maps): set it up, keep its
+/// scanners at the lockfile's versions, scan it. Register and `factory map`
+/// share it. groma always runs in the repo; at footprint none the map lives in
+/// the workspace (targets/&lt;id&gt;/groma), reached through the repo's excluded
+/// .groma symlink, because groma accepts no folder outside the repo.
+/// Everything goes through groma's commands, never its files (conventions §4).
+/// </summary>
+public sealed class GromaMap(string groma, string repo, string dir, bool zeroFootprint, IReadOnlyList<LockScanner> pins, Output output)
+{
+    /// <summary>The symlink in the repo that leads to a footprint-none map.</summary>
+    public const string Link = ".groma";
+
+    /// <summary>The map folder: targets/&lt;id&gt;/groma in the workspace at footprint none, groma/ in the repo otherwise.</summary>
+    public static string DirFor(string ws, string id, string footprint, string repo) =>
+        footprint == "none" ? Path.Combine(ws, "targets", id, "groma") : Path.Combine(repo, "groma");
+
+    /// <summary>Whether <paramref name="dir"/> holds a map (groma init has run there).</summary>
+    public static bool Exists(string dir) => File.Exists(Path.Combine(dir, "project.md"));
+
+    /// <summary>
+    /// Sets up a new map: the .groma link at footprint none, groma init (undoing
+    /// what it writes to AGENTS.md at none), the scanners groma recommends that
+    /// the lockfile pins, and a first scan. False when a step failed (said in the output).
+    /// </summary>
+    public bool SetUp(string title)
+    {
+        var where = zeroFootprint ? Link : "groma";
+        if (zeroFootprint)
+        {
+            Directory.CreateDirectory(dir);
+            var link = Path.Combine(repo, Link);
+            if (!Path.Exists(link)) File.CreateSymbolicLink(link, dir);
+            else if (new FileInfo(link).LinkTarget is not { } target || Path.GetFullPath(target, repo) != Path.GetFullPath(dir))
+            {
+                output.Warn($"map: {link} exists and does not lead to {dir}; remove it, then run factory map");
+                return false;
+            }
+        }
+        // groma init writes or appends a block to the repo's AGENTS.md; at none the repo must show no change.
+        var agents = Path.Combine(repo, "AGENTS.md");
+        var before = zeroFootprint && File.Exists(agents) ? File.ReadAllBytes(agents) : null;
+        var (code, text) = Machine.Run(groma, repo, "init", title, "--directory", where);
+        if (zeroFootprint)
+        {
+            if (before is null) File.Delete(agents);
+            else File.WriteAllBytes(agents, before);
+        }
+        if (code != 0)
+        {
+            output.Warn($"map: groma init failed\n{text}");
+            return false;
+        }
+        output.Ok($"map: groma init ({Label})");
+        AddScanners();
+        return Refresh();
+    }
+
+    /// <summary>Sets the scanners to the lockfile's versions, scans, and sets back any the scan moved. False when the scan failed.</summary>
+    public bool Refresh()
+    {
+        Pin();
+        if (!Scan()) return false;
+        Pin(afterScan: true);
+        return true;
+    }
+
+    string Label => zeroFootprint ? $"{dir}, through the repo's excluded {Link}" : "groma/ in the repo";
+
+    /// <summary>Adds each scanner `groma scanner discover` recommends, at the lockfile's version; names the ones the lockfile does not pin.</summary>
+    void AddScanners()
+    {
+        var (code, stdout, stderr) = Machine.RunSplit(groma, repo, "scanner", "discover", "--json");
+        if (code != 0)
+        {
+            output.Warn($"map: groma scanner discover failed\n{(stdout + stderr).Trim()}");
+            return;
+        }
+        var listed = Listed();
+        var any = false;
+        foreach (var package in Recommended(stdout))
+        {
+            any = true;
+            if (pins.FirstOrDefault(p => p.Npm == package) is not { } pin)
+            {
+                output.Warn($"map: groma recommends {package}, which the lockfile does not pin: not added");
+                continue;
+            }
+            if (listed.ContainsKey(pin.Id)) continue;
+            var (c, t) = Machine.Run(groma, repo, "plugin", "add", pin.Source);
+            if (c == 0) output.Ok($"map: scanner {pin.Source}");
+            else output.Warn($"map: groma plugin add {pin.Source} failed\n{t}");
+        }
+        if (!any) output.Warn("map: groma recommends no scanner for this repo, so the scan finds nothing");
+    }
+
+    /// <summary>The npm packages of discover's recommendations.</summary>
+    internal static IReadOnlyList<string> Recommended(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("recommendations", out var recs) || recs.ValueKind != JsonValueKind.Array) return [];
+            return recs.EnumerateArray()
+                .Select(r => r.TryGetProperty("package", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null)
+                .OfType<string>().Where(p => p.Length > 0).Distinct().ToList();
+        }
+        catch (JsonException) { throw new FactoryException("map: groma scanner discover --json gave no JSON"); }
+    }
+
+    /// <summary>The scanners the map lists, id to source (<c>&lt;npm&gt;@&lt;version&gt;</c>), from `groma plugin list`.</summary>
+    public Dictionary<string, string> Listed()
+    {
+        var (code, stdout, _) = Machine.RunSplit(groma, repo, "plugin", "list", "--max-count", "1000");
+        return code == 0 ? ParseList(stdout) : [];
+    }
+
+    /// <summary>`groma plugin list` lines: kind, id, state, source, tab separated. Keeps the scanners.</summary>
+    internal static Dictionary<string, string> ParseList(string text)
+    {
+        var scanners = new Dictionary<string, string>();
+        foreach (var line in text.Split('\n'))
+        {
+            var f = line.TrimEnd('\r').Split('\t');
+            if (f.Length >= 4 && f[0] == "scanner") scanners[f[1]] = f[3];
+        }
+        return scanners;
+    }
+
+    /// <summary>Sets each listed scanner the lockfile pins to the lockfile's version.</summary>
+    void Pin(bool afterScan = false)
+    {
+        foreach (var (id, source) in Listed())
+        {
+            if (pins.FirstOrDefault(p => p.Id == id) is not { } pin || source == pin.Source) continue;
+            var (c, t) = Machine.Run(groma, repo, "plugin", "update", id, pin.Source);
+            if (c != 0) output.Warn($"map: scanner {id} is at {source}, and groma plugin update {id} {pin.Source} failed\n{t}");
+            else if (afterScan) output.Warn($"map: the scan moved scanner {id} to {source}; set back to {pin.Source}, the lockfile's version");
+            else output.Ok($"map: scanner {id} set from {source} to {pin.Source}, the lockfile's version");
+        }
+    }
+
+    /// <summary>Runs groma scan and passes on its counts, scanner errors and warnings. False when groma failed.</summary>
+    bool Scan()
+    {
+        var (code, stdout, stderr) = Machine.RunSplit(groma, repo, "scan");
+        if (code != 0)
+        {
+            output.Warn($"map: groma scan failed\n{(stdout + stderr).Trim()}");
+            return false;
+        }
+        var failed = new List<string>();
+        foreach (var raw in (stdout + "\n" + stderr).Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.StartsWith("created ", StringComparison.Ordinal)) output.Ok($"map: scanned ({line})");
+            else if (line.Contains(" · warning · ", StringComparison.Ordinal)) output.Warn($"map: {line}");
+            else if (ScannerError(line) is { } id)
+            {
+                output.Warn($"map: {line}");
+                if (!failed.Contains(id)) failed.Add(id);
+            }
+        }
+        foreach (var id in failed)
+            output.Warn($"map: scanner {id} failed, so it added nothing; to skip a file it cannot read, add it to that scanner's exclude list in {Path.Combine(dir, "config.json")}, then run factory map");
+        return true;
+    }
+
+    /// <summary>The scanner id of a scan error line (<c>&lt;id&gt;: ...</c>), or null.</summary>
+    internal static string? ScannerError(string line)
+    {
+        var colon = line.IndexOf(": ", StringComparison.Ordinal);
+        if (colon <= 0) return null;
+        var id = line[..colon];
+        return id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-') ? id : null;
+    }
+}

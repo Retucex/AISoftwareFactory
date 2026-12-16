@@ -11,7 +11,7 @@ namespace Factory.Tests;
 public sealed class RegisterTests : IDisposable
 {
     readonly FactoryRun run = new();
-    readonly string ws2, repo, factoryHome, calls;
+    readonly string ws2, repo, factoryHome, calls, bin;
 
     public RegisterTests()
     {
@@ -24,7 +24,7 @@ public sealed class RegisterTests : IDisposable
         Git(repo, "init", "-q");
         Git(repo, "remote", "add", "origin", "https://example.com/acme/TeensyPilot.git");
 
-        var bin = Path.Combine(factoryHome, Toolkit.Load(FactoryRun.ToolkitDir).Version, "bin");
+        bin = Path.Combine(factoryHome, Toolkit.Load(FactoryRun.ToolkitDir).Version, "bin");
         Directory.CreateDirectory(bin);
         // openspec store setup <id> --path <p>: make the store folders; openspec init: make openspec/;
         // the list and validate commands answer an empty board, for the index's link check.
@@ -78,8 +78,43 @@ public sealed class RegisterTests : IDisposable
     // The stub tools are shell scripts, so the end-to-end tests skip on Windows.
     static bool Skip => OperatingSystem.IsWindows();
 
-    RunResult Register(string? stdin, params string[] args) =>
-        run.RunWith(run.Root, stdin, [("FACTORY_HOME", factoryHome), ("CALLS", calls)], ["register", .. args]);
+    RunResult Register(string? stdin, params string[] args) => RegisterWith([], stdin, args);
+
+    RunResult RegisterWith((string, string)[] env, string? stdin, params string[] args) =>
+        run.RunWith(run.Root, stdin, [("FACTORY_HOME", factoryHome), ("CALLS", calls), .. env], ["register", .. args]);
+
+    /// <summary>The discover answer the stub groma gives: C# pinned by the lockfile, a made-up one not.</summary>
+    const string Discover = """{"recommendations":[{"id":"csharp","package":"@groma/scanner-csharp","status":"installable"},{"id":"plankalkul","package":"@groma/scanner-plankalkul","status":"installable"}]}""";
+
+    static string CSharpPin => Toolkit.Load(FactoryRun.ToolkitDir).Lock().Scanners.Single(s => s.Id == "csharp").Source;
+
+    /// <summary>
+    /// A stub groma in the release: records its calls, and keeps a map's
+    /// scanners in a `plugins` file in the map folder (.groma, else groma).
+    /// GROMA_SCAN_ERROR adds a scanner error to the scan's output;
+    /// GROMA_DRIFT (`&lt;id&gt; &lt;source&gt;`) moves a scanner during the scan, as real groma sometimes does.
+    /// </summary>
+    void StubGroma() => Stub(Path.Combine(bin, "groma"), $$"""
+        echo "groma $*" >> "$CALLS"
+        if [ -e .groma ]; then d=.groma; else d=groma; fi
+        case "$1" in
+          init) mkdir -p "$4"; echo '---' > "$4/project.md"; : > "$4/plugins"
+                printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> AGENTS.md ;;
+          scanner) echo '{{Discover}}' ;;
+          plugin) case "$2" in
+              add) id=$(echo "$3" | sed 's|^@groma/scanner-||; s|@.*||'); echo "$id $3" >> "$d/plugins" ;;
+              update) grep -v "^$3 " "$d/plugins" > "$d/next"; echo "$3 $4" >> "$d/next"; mv "$d/next" "$d/plugins" ;;
+              list) while read id src; do printf 'scanner\t%s\tfound\t%s\n' "$id" "$src"; done < "$d/plugins" ;;
+            esac ;;
+          scan) echo ok; echo 'created 2, refreshed 0, matched 0'
+                if [ -n "$GROMA_SCAN_ERROR" ]; then echo "$GROMA_SCAN_ERROR"; fi
+                if [ -n "$GROMA_DRIFT" ]; then set -- $GROMA_DRIFT; grep -v "^$1 " "$d/plugins" > "$d/next"; echo "$1 $2" >> "$d/next"; mv "$d/next" "$d/plugins"; fi ;;
+        esac
+        """);
+
+    string[] GromaCalls() => File.Exists(calls) ? File.ReadAllLines(calls).Where(l => l.StartsWith("groma ")).ToArray() : [];
+
+    static void Commit(string dir) => Git(dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c");
 
     string Read(string root, string rel) => File.ReadAllText(Path.Combine(root, rel));
 
@@ -117,6 +152,117 @@ public sealed class RegisterTests : IDisposable
         Assert.Equal("", Git(repo, "status", "--porcelain", "--ignored"));
         Assert.Contains(".groma\n", Read(repo, ".git/info/exclude"));
         Assert.False(File.Exists(Path.Combine(run.Workspace, "knowledge", "repos", "teensypilot.md")));
+        // No groma in the release: no map, and the way to make one later.
+        Assert.Contains("groma is not installed, so the repo has no map; once it is (factory install), run: factory map teensypilot", r.Stdout);
+        Assert.False(Directory.Exists(Path.Combine(ws2, "targets", "teensypilot", "groma")));
+    }
+
+    [Fact]
+    public void None_sets_up_and_scans_the_map_in_the_workspace()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = Register(null, "--workspace", run.Workspace, repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        var map = Path.Combine(run.Workspace, "targets", "teensypilot", "groma");
+        Assert.Equal(map, new FileInfo(Path.Combine(repo, ".groma")).LinkTarget);
+        Assert.Equal(
+            ["groma init TeensyPilot --directory .groma", "groma scanner discover --json", "groma plugin add " + CSharpPin, "groma scan"],
+            GromaCalls().Where(c => !c.StartsWith("groma plugin list")));
+        Assert.Equal($"csharp {CSharpPin}\n", Read(map, "plugins"));
+        Assert.Contains($"ok    map: scanner {CSharpPin}", r.Stdout);
+        Assert.Contains("ok    map: scanned (created 2, refreshed 0, matched 0)", r.Stdout);
+        // groma's AGENTS.md is gone and the link is excluded: the repo shows no change.
+        Assert.False(File.Exists(Path.Combine(repo, "AGENTS.md")));
+        Assert.Equal("", Git(repo, "status", "--porcelain"));
+    }
+
+    [Fact]
+    public void A_scanner_the_lockfile_does_not_pin_is_named_and_not_added()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = Register(null, "--workspace", run.Workspace, repo);
+
+        Assert.Contains("warn  map: groma recommends @groma/scanner-plankalkul, which the lockfile does not pin: not added", r.Stdout);
+        Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma plugin add") && c.Contains("plankalkul"));
+    }
+
+    [Fact]
+    public void None_restores_a_tracked_AGENTS_md()
+    {
+        if (Skip) return;
+        StubGroma();
+        File.WriteAllText(Path.Combine(repo, "AGENTS.md"), "# Ours\n");
+        Git(repo, "add", "AGENTS.md");
+        Commit(repo);
+
+        var r = Register(null, "--workspace", run.Workspace, repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Equal("# Ours\n", Read(repo, "AGENTS.md"));
+        Assert.Equal("", Git(repo, "status", "--porcelain"));
+    }
+
+    [Fact]
+    public void A_scanner_error_is_passed_on_and_register_succeeds()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = RegisterWith([("GROMA_SCAN_ERROR", "cpp: cpp: shared/frame.h:45:39: unsupported or invalid C++ syntax. (saved scanner data kept)")],
+            null, "--workspace", run.Workspace, repo);
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("warn  map: cpp: cpp: shared/frame.h:45:39: unsupported", r.Stdout);
+        Assert.Contains("scanner cpp failed, so it added nothing; to skip a file it cannot read, add it to that scanner's exclude list in", r.Stdout);
+    }
+
+    [Fact]
+    public void A_scanner_the_scan_moves_is_set_back_to_the_pin()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = RegisterWith([("GROMA_DRIFT", "csharp @groma/scanner-csharp@9.9.9")], null, "--workspace", run.Workspace, repo);
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"warn  map: the scan moved scanner csharp to @groma/scanner-csharp@9.9.9; set back to {CSharpPin}", r.Stdout);
+        Assert.Contains("groma plugin update csharp " + CSharpPin, GromaCalls());
+        Assert.Equal($"csharp {CSharpPin}\n", Read(Path.Combine(run.Workspace, "targets", "teensypilot", "groma"), "plugins"));
+    }
+
+    [Fact]
+    public void Specs_sets_up_the_map_in_the_repo_and_keeps_AGENTS_md()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", "specs", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("groma init TeensyPilot --directory groma", GromaCalls());
+        Assert.True(File.Exists(Path.Combine(repo, "groma", "project.md")));
+        Assert.False(Path.Exists(Path.Combine(repo, ".groma")));
+        Assert.Contains("groma:start", Read(repo, "AGENTS.md"));
+    }
+
+    [Fact]
+    public void An_existing_map_in_the_repo_is_kept()
+    {
+        if (Skip) return;
+        StubGroma();
+        Directory.CreateDirectory(Path.Combine(repo, "groma"));
+        File.WriteAllText(Path.Combine(repo, "groma", "project.md"), "---\n");
+
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", "full", repo);
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("map: groma/ in the repo already there, kept; factory map teensypilot rescans it", r.Stdout);
+        Assert.Empty(GromaCalls());
     }
 
     [Theory]
