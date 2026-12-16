@@ -3,10 +3,10 @@ id: TASK-47
 title: >-
   Workspace template: sharpen its pointers and keep one source for the
   domain-modeling line
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T03:30:17Z'
-updated_date: '2026-12-15T21:32:08Z'
+updated_date: '2026-12-16T15:57:28Z'
 labels:
   - docs
 dependencies: []
@@ -31,5 +31,5 @@ Gaps found in TASK-26 (knowledge/research/writing-for-agents.md §2) in template
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Done: Toolkit pointer names when to read workflow.md (moving work between stages) and conventions.md (adding a doc, frontmatter key or label). Rule 5 positive target landed with TASK-51. Hook leaves its domain-modeling line out when the workspace CLAUDE.md mentions domain-modeling (rule 1), so a session sees it once; with no CLAUDE.md the hook still says it (decision-9). AdapterTests: Session_start_gives_the_domain_modeling_redirect_once. Checked against the real personal-factory/TeensyPilot pair: one copy. Missing: the reference-task smoke run; on this machine claude refuses to start (sandbox needs socat: install socat, then node tools/bench/compare.mjs --trials 1).
+Done: Toolkit pointer names when to read workflow.md (moving work between stages) and conventions.md (adding a doc, frontmatter key or label). Rule 5 positive target landed with TASK-51. Hook leaves its domain-modeling line out when the workspace CLAUDE.md mentions domain-modeling (rule 1), so a session sees it once; with no CLAUDE.md the hook still says it (decision-9). AdapterTests: Session_start_gives_the_domain_modeling_redirect_once. Checked against the real personal-factory/TeensyPilot pair: one copy. Smoke run 2026-12-16 at 192a7b8 (compare.mjs --trials 1, haiku): fast-lane-fix, research and vertical-slice all PASS, $0.024 in all.
 <!-- SECTION:NOTES:END -->
