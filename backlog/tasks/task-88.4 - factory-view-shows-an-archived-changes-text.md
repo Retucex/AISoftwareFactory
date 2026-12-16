@@ -1,9 +1,10 @@
 ---
 id: TASK-88.4
 title: factory view shows an archived change's text
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:55:51Z'
+updated_date: '2026-12-16T16:57:29Z'
 labels:
   - build
   - cli
@@ -25,7 +26,13 @@ Spec: view, 'Archived change text'. Add the conventions §5.2 row first, then It
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 conventions §5.2 has the row: reader, files, why, when it retires
-- [ ] #2 The text pane shows proposal, design, then each delta under its spec's name; an empty folder gives a note
-- [ ] #3 Unit tests on a fixture archive folder
+- [x] #1 conventions §5.2 has the row: reader, files, why, when it retires
+- [x] #2 The text pane shows proposal, design, then each delta under its spec's name; an empty folder gives a note
+- [x] #3 Unit tests on a fixture archive folder
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+conventions §5.2 row added. ItemContent.ArchivedChangeMarkdown shows proposal, design, then each delta under 'Delta: <spec>' (tasks.md left out: it is generated); an empty folder gives a note. Tested on a fixture folder, also through Load. Not checked in a live terminal: the TUI needs one.
+<!-- SECTION:FINAL_SUMMARY:END -->

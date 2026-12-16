@@ -333,6 +333,53 @@ public class ViewContentTests
     }
 
     [Fact]
+    public void An_archived_change_shows_its_proposal_design_and_deltas()
+    {
+        var ws = Directory.CreateTempSubdirectory("factory-archive-").FullName;
+        try
+        {
+            var rel = "openspec/changes/archive/2026-12-01-old";
+            var dir = Path.Combine(ws, rel);
+            Directory.CreateDirectory(Path.Combine(dir, "specs", "motor"));
+            Directory.CreateDirectory(Path.Combine(dir, "specs", "imu"));
+            File.WriteAllText(Path.Combine(dir, "proposal.md"), "## Why\r\n\r\nRun `factory tasks-md <change>`, for <name>.\r\n");
+            File.WriteAllText(Path.Combine(dir, "specs", "motor", "spec.md"), "## ADDED Requirements\n");
+            File.WriteAllText(Path.Combine(dir, "specs", "imu", "spec.md"), "## REMOVED Requirements\n");
+            File.WriteAllText(Path.Combine(dir, "tasks.md"), "- [x] not shown\n");
+            Assert.Equal("""
+                # Proposal
+
+                ## Why
+
+                Run `factory tasks-md <change>`, for \<name>.
+
+                # Delta: imu
+
+                ## REMOVED Requirements
+
+                # Delta: motor
+
+                ## ADDED Requirements
+
+                """.Replace("\r\n", "\n"), ItemContent.ArchivedChangeMarkdown(dir, rel));
+
+            File.WriteAllText(Path.Combine(dir, "design.md"), "Design text\n");
+            Assert.Contains("# Proposal\n\n## Why", ItemContent.ArchivedChangeMarkdown(dir, rel));
+            Assert.Contains("\n# Design\n\nDesign text\n\n# Delta: imu", ItemContent.ArchivedChangeMarkdown(dir, rel));
+
+            // Through Load, as the view calls it, from the item's folder.
+            var item = new WorkItem(ItemKind.Change, "old", "old", WorkGraph.Archived, null, "2026-12-01-old");
+            Assert.StartsWith("# Proposal", ItemContent.Load(ws, item));
+
+            var empty = Path.Combine(ws, "openspec/changes/archive/2026-12-02-empty");
+            Directory.CreateDirectory(empty);
+            Assert.Equal("*No proposal, design or delta spec in openspec/changes/archive/2026-12-02-empty.*\n",
+                ItemContent.ArchivedChangeMarkdown(empty, "openspec/changes/archive/2026-12-02-empty"));
+        }
+        finally { Directory.Delete(ws, true); }
+    }
+
+    [Fact]
     public void A_reference_shows_its_file_or_a_note()
     {
         var ws = Directory.CreateTempSubdirectory("factory-ref-").FullName;

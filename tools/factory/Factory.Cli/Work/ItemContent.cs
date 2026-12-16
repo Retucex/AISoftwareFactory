@@ -10,7 +10,8 @@ namespace Factory.Cli.Work;
 /// decisions come from `backlog ... view --json`, specs and active changes from
 /// `openspec show`, groma elements from `groma view --plain`, knowledge docs
 /// from their file (the factory's own), and a reference from the file it
-/// names in the workspace. Read-only.
+/// names in the workspace. An archived change comes from its archive folder,
+/// since `openspec show` does not find it (conventions §5.2). Read-only.
 /// </summary>
 public static partial class ItemContent
 {
@@ -22,6 +23,8 @@ public static partial class ItemContent
                 return TaskMarkdown(LinkCheck.Call(Tool("backlog"), ws, "task", "view", item.Id, "--json"));
             case ItemKind.Decision:
                 return DecisionMarkdown(LinkCheck.Call(Tool("backlog"), ws, "decision", "view", item.Id, "--json"));
+            case ItemKind.Change when item.Status == WorkGraph.Archived && item.Folder is not null:
+                return ArchivedChangeMarkdown(Path.Combine(ws, item.ArchiveDir), item.ArchiveDir);
             case ItemKind.Change when item.Status == WorkGraph.Archived:
                 return "*OpenSpec does not show an archived change.* Its files are under `openspec/changes/archive/`.";
             case ItemKind.Change or ItemKind.Spec when item.Status != "proposed":
@@ -41,6 +44,35 @@ public static partial class ItemContent
             default:
                 return "";
         }
+    }
+
+    /// <summary>
+    /// An archived change's text from its folder: the proposal, the design if
+    /// any, then each delta spec under its spec's name. <paramref name="shown"/>
+    /// is the folder as the note names it when there is nothing to show.
+    /// </summary>
+    public static string ArchivedChangeMarkdown(string dir, string shown)
+    {
+        var md = new StringBuilder();
+        void Part(string heading, string file)
+        {
+            if (!File.Exists(file)) return;
+            md.Append($"# {heading}\n\n").Append(File.ReadAllText(file).Replace("\r\n", "\n").Trim()).Append("\n\n");
+        }
+        try
+        {
+            Part("Proposal", Path.Combine(dir, "proposal.md"));
+            Part("Design", Path.Combine(dir, "design.md"));
+            var specs = Path.Combine(dir, "specs");
+            if (Directory.Exists(specs))
+                foreach (var spec in Directory.EnumerateDirectories(specs).Select(d => Path.GetFileName(d)!).Order(StringComparer.Ordinal))
+                    Part($"Delta: {spec}", Path.Combine(specs, spec, "spec.md"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"*Cannot read {shown}.*\n";
+        }
+        return md.Length > 0 ? EscapeTags(md.ToString().TrimEnd() + "\n") : $"*No proposal, design or delta spec in {shown}.*\n";
     }
 
     /// <summary>The largest file a reference shows; past it, only a note.</summary>
