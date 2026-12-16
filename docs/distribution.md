@@ -127,8 +127,8 @@ stores:                 # OpenSpec stores to register on each machine
     path: targets/billing-api     # relative to the workspace, or absolute
 ```
 
-> [!question] Guess
-> A store from another workspace (a team or org store referenced as read-only context) has no fixed path: each teammate clones it somewhere. For now it is listed with an absolute path, which only works on one machine. A per-machine override, or `doctor` cloning referenced workspaces to a known place, is still open.
+> [!note] Referenced stores
+> A store from another workspace (a team or org store referenced as read-only context) has no fixed path: each teammate clones it somewhere. Until the `referenced-stores` change is built (TASK-92 to TASK-94), list it with an absolute path, which only works on one machine. The decision ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)): the store gives `git:` and an optional `ref:` instead of `path:`; OpenSpec's registration is its local path, and `doctor` clones it into `stores/<id>` under the factory data folder when it is not registered, and reports, never pulls, a clone that is behind.
 
 `factory index` checks a workspace's knowledge docs and rebuilds `knowledge/index.md`; the rules it applies are in [conventions.md](conventions.md) §4.
 
