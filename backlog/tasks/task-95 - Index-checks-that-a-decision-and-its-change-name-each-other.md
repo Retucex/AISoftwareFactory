@@ -1,9 +1,10 @@
 ---
 id: TASK-95
 title: Index checks that a decision and its change name each other
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:21Z'
+updated_date: '2026-12-16T19:37:05Z'
 labels:
   - build
   - cli
@@ -23,8 +24,8 @@ Slice 1 of change decision-change-links. Read the Decisions: line that opens eac
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each scenario of both requirements has a unit test on the pure check
-- [ ] #2 End-to-end factory index test on a fixture with a one-sided link fails under --check
-- [ ] #3 conventions.md §5.1 defines the Decisions: line; workflow.md §2 step 3 says promotion writes it; user-guide.md lists the check
-- [ ] #4 This repo's proposals get their Decisions: line (referenced-stores: decision-14; decision-change-links and link-review: none) and factory index --check passes
+- [x] #1 Each scenario of both requirements has a unit test on the pure check
+- [x] #2 End-to-end factory index test on a fixture with a one-sided link fails under --check
+- [x] #3 conventions.md §5.1 defines the Decisions: line; workflow.md §2 step 3 says promotion writes it; user-guide.md lists the check
+- [x] #4 This repo's proposals get their Decisions: line (referenced-stores: decision-14; decision-change-links and link-review: none) and factory index --check passes
 <!-- AC:END -->

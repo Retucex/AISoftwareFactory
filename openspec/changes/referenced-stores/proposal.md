@@ -4,7 +4,7 @@
 
 ## What Changes
 
-The approach is in decision-14.
+Decisions: decision-14.
 
 - A store in `factory.yml` can give `git:` (a clone URL) instead of `path:`, and an optional `ref:` (a branch or tag; the remote's default branch when left out). Own stores (`path: .`) and `targets/<repo>` stores are unchanged.
 - For a `git:` store, `factory doctor` takes OpenSpec's registration as the local path: if the id is registered and its folder exists, the store is fine. If the clone's `origin` is not the `git:` URL, doctor warns (TASK-90 decides whether that becomes an error).

@@ -131,6 +131,7 @@ public class IndexLinksTests
             #!/bin/sh
             case "$1 $2" in
               "task list") cat tasks.json ;;
+              "decision list") echo '{"decisions":[]}' ;;
               "config get") [ "$3" = statuses ] && echo "To Do, In Progress, Done" || echo "" ;;
               *) exit 9 ;;
             esac
@@ -139,7 +140,7 @@ public class IndexLinksTests
         f.Write("bin/openspec", """
             #!/bin/sh
             case "$1" in
-              list) cat changes.json ;;
+              list) [ "$2" = --specs ] && echo '{"specs":[]}' || cat changes.json ;;
               validate) if [ -f validate.json ]; then cat validate.json; exit 1; else echo '{"items":[]}'; fi ;;
               *) exit 9 ;;
             esac

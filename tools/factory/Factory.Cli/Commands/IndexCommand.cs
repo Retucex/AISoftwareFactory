@@ -6,7 +6,8 @@ namespace Factory.Cli.Commands;
 /// `factory index [--check] [--workspace DIR]`: check every OKF doc under
 /// knowledge/ and architecture/, and rebuild knowledge/index.md when all pass.
 /// Then check that the board's change-name labels and the OpenSpec changes
-/// agree (<see cref="Backlog.LinkCheck"/>): warnings, failures with --check.
+/// agree (<see cref="Backlog.LinkCheck"/>), and that decisions and changes
+/// name each other (<see cref="Backlog.DecisionLinks"/>): warnings, failures with --check.
 /// Research status warnings (<see cref="ResearchStatus"/>) never fail it.
 /// </summary>
 public static class IndexCommand
@@ -34,6 +35,7 @@ public static class IndexCommand
             throw new FactoryException("index: reading research notes or backlog/ failed");
         }
         var drift = Backlog.LinkCheck.Run(root, output, check);
+        drift += Backlog.DecisionLinks.Run(root, output, check);
         return check && drift > 0 ? 1 : code;
     }
 

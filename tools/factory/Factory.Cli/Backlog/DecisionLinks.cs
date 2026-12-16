@@ -1,0 +1,148 @@
+using System.Text.RegularExpressions;
+using Factory.Cli.Work;
+
+namespace Factory.Cli.Backlog;
+
+/// <summary>
+/// A decision and the change that builds it name each other (docs/conventions.md §5.1):
+/// the decision's Related list holds `change:&lt;name&gt;`, and the proposal opens
+/// What Changes with a `Decisions:` line. This reports (1) either side missing,
+/// (2) a `Decisions:` line naming no decision, and (3) a Related entry shaped
+/// like an ID that names nothing. Run by `factory index`; changes nothing.
+/// </summary>
+public static partial class DecisionLinks
+{
+    /// <summary>
+    /// One change and the decisions its `Decisions:` line names; <see cref="Decisions"/>
+    /// is null when the proposal has no such line. <see cref="Repo"/> names its
+    /// targets/&lt;repo&gt;/ store, null for the workspace's own.
+    /// </summary>
+    public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions);
+
+    /// <summary>Checks the workspace and prints what it finds. Returns the number of problems; 0 with no board.</summary>
+    public static int Run(string ws, Output output, bool strict)
+    {
+        if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
+        if (LinkCheck.Find("backlog") is null) return 0; // LinkCheck has said so
+        if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return 0;
+
+        var graph = WorkLoader.Load(ws, "index");
+        var related = graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
+        var lines = graph.Changes.Select(c => new ChangeLine(c.Name, c.Repo, ReadLine(ws, c))).ToList();
+
+        var backlog = LinkCheck.Find("backlog")!;
+        bool Exists(string query) => graph.Find(query).Count > 0
+            // Archived tasks are not listed, but their IDs are still taken.
+            || (TaskId().IsMatch(query) && Machine.RunSplit(backlog, ws, ["task", "view", query, "--plain"]).Code == 0);
+
+        var problems = Check(related, lines).Concat(Dangling(related, Exists)).ToList();
+        foreach (var p in problems)
+            if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
+        if (problems.Count == 0 && graph.Decisions.Count > 0)
+            output.Ok($"links: {graph.Decisions.Count} decision(s) and their changes name each other");
+        return problems.Count;
+    }
+
+    /// <summary>
+    /// The decisions a change's proposal names on its `Decisions:` line, or null.
+    /// No command shows an archived change or a proposal's text, so this reads
+    /// proposal.md (docs/conventions.md §5.2).
+    /// </summary>
+    static IReadOnlyList<string>? ReadLine(string ws, WorkChange c)
+    {
+        var store = WorkLoader.StoreOf(ws, c.Repo);
+        var file = c.Archived && c.Folder is not null
+            ? Path.Combine(store, "openspec", "changes", "archive", c.Folder, "proposal.md")
+            : Path.Combine(store, "openspec", "changes", c.Name, "proposal.md");
+        return File.Exists(file) ? ParseDecisionsLine(File.ReadAllText(file)) : null;
+    }
+
+    /// <summary>
+    /// The decision IDs on the `Decisions:` line that opens a proposal's What
+    /// Changes section; empty for `Decisions: none`, null when the line is missing.
+    /// </summary>
+    public static List<string>? ParseDecisionsLine(string proposal)
+    {
+        var inside = false;
+        foreach (var raw in proposal.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (WhatChanges().IsMatch(line)) { inside = true; continue; }
+            if (!inside || line.Length == 0) continue;
+            if (DecisionsLine().Match(line) is not { Success: true } m) return null;
+            // The line may go on with a sentence: `Decisions: none. This change ...`.
+            var ids = SentenceEnd().Split(m.Groups[1].Value, 2)[0].Split(',')
+                .Select(x => MarkdownLink().Replace(x.Trim(), "$1").Trim().TrimEnd('.').Trim('`', '*', ' '))
+                .Where(x => x.Length > 0).ToList();
+            return ids is [var only] && only.Equals("none", StringComparison.OrdinalIgnoreCase) ? [] : ids;
+        }
+        return null;
+    }
+
+    /// <summary>Either side of a decision-change link missing, and decisions that do not exist, as messages in a stable order.</summary>
+    public static List<string> Check(IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related, IReadOnlyList<ChangeLine> changes)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var problems = new List<string>();
+        var withLine = changes.Where(c => c.Decisions is not null)
+            .DistinctBy(c => (c.Name.ToLowerInvariant(), c.Repo?.ToLowerInvariant(), string.Join(',', c.Decisions!).ToLowerInvariant()))
+            .OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Repo, StringComparer.Ordinal).ToList();
+
+        foreach (var c in withLine)
+            foreach (var id in c.Decisions!)
+            {
+                var decision = related.Keys.FirstOrDefault(k => cmp.Equals(k, id));
+                if (decision is null)
+                    problems.Add($"{Change(c)}'s Decisions: line names {id}, which does not exist");
+                else if (!related[decision].Any(e => cmp.Equals(ChangeName(e), c.Name)))
+                    problems.Add($"{Change(c)} builds {decision} (its Decisions: line) but {decision}'s Related list does not name change:{c.Name}");
+            }
+
+        foreach (var (decision, entries) in related.OrderBy(kv => kv.Key, Comparer<string>.Create(IdOrder.Compare)))
+            foreach (var name in entries.Select(ChangeName).OfType<string>().Distinct(cmp))
+            {
+                var lines = withLine.Where(c => cmp.Equals(c.Name, name)).ToList();
+                if (lines.Count > 0 && !lines.Any(c => c.Decisions!.Contains(decision, cmp)))
+                    problems.Add($"{decision}'s Related list names change:{name} but {Change(lines[0])}'s Decisions: line does not name {decision}");
+            }
+        return problems;
+    }
+
+    /// <summary>Related entries shaped like an ID that <paramref name="exists"/> finds nothing for, as messages.</summary>
+    public static List<string> Dangling(IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related, Func<string, bool> exists) =>
+        related.OrderBy(kv => kv.Key, Comparer<string>.Create(IdOrder.Compare))
+            .SelectMany(kv => kv.Value.Select(e => (Decision: kv.Key, Entry: e, Query: Checkable(e))))
+            .Where(x => x.Query is not null && !exists(x.Query))
+            .Select(x => $"{x.Decision}'s Related list has {x.Entry.Name}, which names nothing in the workspace")
+            .ToList();
+
+    /// <summary>
+    /// What to look up for an entry shaped like an ID (a task or decision ID,
+    /// `change:`, `spec:` or a knowledge/ path, as its text or a link's target),
+    /// or null for anything else: free text, URLs, repo names, `groma:` references.
+    /// </summary>
+    public static string? Checkable(RelatedEntry e)
+    {
+        var name = e.Name.Trim();
+        if (TaskId().IsMatch(name) || DecisionId().IsMatch(name)) return name;
+        if (Prefixed().IsMatch(name)) return name;
+        if (name.StartsWith("knowledge/", StringComparison.Ordinal) && WorkGraph.DocId(name) is { } id) return "doc:" + id;
+        if (e.Target is { } t && t.Replace('\\', '/').TrimStart('.', '/').StartsWith("knowledge/", StringComparison.Ordinal)
+            && WorkGraph.DocId(t.TrimStart('.', '/')) is { } tid) return "doc:" + tid;
+        return null;
+    }
+
+    /// <summary>The change a Related entry names with `change:&lt;name&gt;`, or null.</summary>
+    static string? ChangeName(RelatedEntry e) =>
+        e.Name.StartsWith("change:", StringComparison.OrdinalIgnoreCase) && e.Name.Length > 7 ? e.Name[7..] : null;
+
+    static string Change(ChangeLine c) => c.Repo is null ? $"change {c.Name}" : $"change {c.Name} (targets/{c.Repo})";
+
+    [GeneratedRegex(@"^#{1,6}\s+What Changes\s*$", RegexOptions.IgnoreCase)] private static partial Regex WhatChanges();
+    [GeneratedRegex(@"^\**Decisions:\**\s*(.*)$", RegexOptions.IgnoreCase)] private static partial Regex DecisionsLine();
+    [GeneratedRegex(@"\[([^\]]+)\]\([^)]*\)")] private static partial Regex MarkdownLink();
+    [GeneratedRegex(@"\.(\s|$)")] private static partial Regex SentenceEnd();
+    [GeneratedRegex(@"^[A-Za-z]+-\d+(\.\d+)*$")] private static partial Regex TaskId();
+    [GeneratedRegex(@"^decision-\d+$", RegexOptions.IgnoreCase)] private static partial Regex DecisionId();
+    [GeneratedRegex(@"^(change|spec):\S+$", RegexOptions.IgnoreCase)] private static partial Regex Prefixed();
+}

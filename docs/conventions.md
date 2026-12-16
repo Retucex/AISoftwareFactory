@@ -193,7 +193,7 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 
 ### 5.1 Links between items
 
-`factory links` and `factory view` join items through data their owning tools already hold (labels, dependencies, `references`, `tasks:`, `change:`, spec deltas). Three links need a fixed form, set here.
+`factory links` and `factory view` join items through data their owning tools already hold (labels, dependencies, `references`, `tasks:`, `change:`, spec deltas). Four links need a fixed form, set here.
 
 **Decision to tasks, changes and docs.** A decision lists what it relates to in a Related list: a `### Related` heading at the end of its Context section, followed by bullets. Write it with `backlog decision edit <id> --context` (the whole Context, list included), since that command writes only Context, Decision, Consequences and Alternatives. Each bullet starts with one item as `factory links` takes it, and the rest of the line is a note:
 
@@ -211,6 +211,16 @@ An item can be a task ID, a decision ID, `change:<name>`, `spec:<id>`, a knowled
 > [!question] Guess
 > TASK-59 asked for a top-level `## Related` section. `backlog decision edit` cannot write one, so the list goes at the end of Context instead. The reader accepts a Related heading at any level anywhere in the body, so a top-level section keeps working if Backlog.md adds one.
 
+**Change to the decisions it builds.** A decision and the change that builds it name each other. The decision's Related list has `change:<name>`. The change's `proposal.md` opens its What Changes section with a `Decisions:` line naming the decisions it builds, or `none`:
+
+```markdown
+## What Changes
+
+Decisions: decision-14, decision-15.
+```
+
+A decision mentioned anywhere else in the proposal is background. `factory index` reads this line in every active and archived change of every store, and warns (failing under `--check`) when one side names the other and the other side does not, or when the line names a decision that does not exist. A proposal with no `Decisions:` line is not checked. Index also warns when a Related entry shaped like an ID (a task or decision ID, `change:<name>`, `spec:<id>` or a `knowledge/` path) names nothing in the workspace; free text, URLs, repo names and `groma:` references are not checked.
+
 **Task to groma element.** A task names an element of a groma map in its `references`, as `groma:<element-id>` for the workspace's own map (`groma/` at its root) or `groma:<repo>/<element-id>` for the map in `targets/<repo>/groma/` (`backlog task edit <id> --add-ref groma:pilot/imu-driver`). `factory links` shows the element under the task and the task under the element (`factory links groma:pilot/imu-driver`), and checks each element with `groma view <element-id> --plain` in the map's folder: its status is `not found` when groma does not know it, `no map` when the folder has no map (as for a repo at `full`, whose map lives in the repo, until TASK-10), and `not checked` when groma is not installed. groma itself never learns about tasks.
 
 **Archived change to the specs it changed.** OpenSpec shows no archived change, so `factory links` reads the folder names under `openspec/changes/archive/<date>-<name>/specs/` (see §5.2). A spec named there that no longer exists has the status `not found`.
@@ -224,6 +234,7 @@ These reads go to a tool's files because no command gives the data, or none give
 | `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml` | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
 | `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
 | `factory links`, `factory view` | Folder names under an archived change's `specs/` | `openspec show` does not find archived changes |
+| `factory index` | Each active and archived change's `proposal.md`, for its `Decisions:` line (§5.1) | No command shows a proposal's text, and `openspec show` does not find archived changes |
 | `factory view` | An archived change's `proposal.md`, `design.md` and `specs/*/spec.md`, for its text | `openspec show` does not find archived changes. They are author-written markdown, frozen once archived; retire the row when OpenSpec shows archived changes |
 
 Add a row here before adding a reader; an upstream command that gives the data retires the row.

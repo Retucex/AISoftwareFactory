@@ -30,6 +30,7 @@ public sealed class RegisterTests : IDisposable
         // the list and validate commands answer an empty board, for the index's link check.
         Stub(Path.Combine(bin, "openspec"), """
             echo "openspec $*" >> "$CALLS"
+            if [ "$1 $2" = "list --specs" ]; then echo '{"specs":[]}'; exit 0; fi
             if [ "$1" = list ]; then echo '{"changes":[]}'; exit 0; fi
             if [ "$1" = validate ]; then echo '{"items":[]}'; exit 0; fi
             if [ "$1" = store ]; then mkdir -p "$5/openspec" "$5/.openspec-store"; else mkdir -p openspec; fi
@@ -37,6 +38,7 @@ public sealed class RegisterTests : IDisposable
         Stub(Path.Combine(bin, "backlog"), """
             echo "backlog $*" >> "$CALLS"
             if [ "$1 $2" = "task list" ]; then echo '{"tasks":[]}'; exit 0; fi
+            if [ "$1 $2" = "decision list" ]; then echo '{"decisions":[]}'; exit 0; fi
             mkdir -p backlog
             """);
     }

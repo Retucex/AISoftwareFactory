@@ -133,7 +133,7 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
 A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change. The agent applies this test before building a task: if the task changes a requirement and names no change, it asks you (a `Q:` comment and `needs-info`) instead of building it.
 
-`factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived.
+`factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived. It also checks that each decision and the change that builds it name each other: the proposal's `Decisions:` line (the first line of What Changes) and the decision's Related list (`change:<name>`). A one-sided link, a `Decisions:` line naming a decision that does not exist, and a Related entry shaped like an ID (`TASK-7`, `decision-3`, `change:x`, `spec:x`, a `knowledge/` path) that names nothing are warnings, failures under `--check`.
 
 ## 6. See how things link
 

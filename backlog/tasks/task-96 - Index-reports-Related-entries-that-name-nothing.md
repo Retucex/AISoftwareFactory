@@ -1,9 +1,10 @@
 ---
 id: TASK-96
 title: Index reports Related entries that name nothing
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:22Z'
+updated_date: '2026-12-16T19:37:05Z'
 labels:
   - build
   - cli
@@ -23,7 +24,7 @@ Slice 2 of change decision-change-links. A bullet in a decision's Related list w
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Typo in a change name and free text scenarios have unit tests
-- [ ] #2 End-to-end test: a dangling change: entry fails factory index --check
-- [ ] #3 user-guide.md lists the check
+- [x] #1 Typo in a change name and free text scenarios have unit tests
+- [x] #2 End-to-end test: a dangling change: entry fails factory index --check
+- [x] #3 user-guide.md lists the check
 <!-- AC:END -->

@@ -77,6 +77,7 @@ public sealed class MachineCommandTests : IDisposable
               init) p=; while [ $# -gt 0 ]; do [ "$1" = --task-prefix ] && p=$2; shift; done
                     mkdir -p backlog && printf 'task_prefix: "%s"\n' "$p" > backlog/config.yml ;;
               task) echo '{"tasks":[]}' ;;
+              decision) echo '{"decisions":[]}' ;;
             esac
             """);
         Stub(Path.Combine(stubs, "openspec"), """
@@ -88,6 +89,7 @@ public sealed class MachineCommandTests : IDisposable
                   [ -f "$reg" ] && while IFS='	' read -r id root; do printf '%s{"id":"%s","root":"%s"}' "$sep" "$id" "$root"; sep=,; done < "$reg"
                   printf ']}\n' ;;
               "store register") printf '%s\t%s\n' "$5" "$3" >> "$reg" ;;
+              "list --specs") echo '{"specs":[]}' ;;
               "list --json"|"list "*) echo '{"changes":[]}' ;;
               "validate --all") echo '{"items":[]}' ;;
             esac
