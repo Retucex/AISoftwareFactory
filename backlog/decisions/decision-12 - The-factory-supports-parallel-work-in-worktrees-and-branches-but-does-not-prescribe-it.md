@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-15T18:05:14Z'
+updated_date: '2026-12-16T19:42:17Z'
 id: decision-12
 title: >-
   The factory supports parallel work in worktrees and branches but does not
@@ -16,6 +16,7 @@ TASK-31 researched git worktrees for running agent sessions in parallel on one r
 
 - TASK-31: the research and the work it led to
 - knowledge/research/parallel-sessions-worktrees.md
+- no change: a stance on parallel work; factory view's reading of other worktrees was built before this repo used OpenSpec changes
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

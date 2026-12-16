@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-7
 title: OpenSpec proposals use OpenSpec's sections with to-spec's content folded in
 date: '2026-12-14T00:55:14Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 workflow.md §2 said proposal.md uses to-spec's sections (problem, solution, user stories, implementation decisions, testing decisions, out of scope). OpenSpec's spec-driven schema, its instructions command and its skills write and read Why, What Changes, Capabilities and Impact. In the TeensyPilot slice the proposal ended up with both (brownfield finding 3, TASK-15). Checked 2026-12-13: openspec validate --strict accepts any proposal headings and checks only the spec deltas, so this is a format choice, not a validation one.
+
+### Related
+
+- no change: sets the form of a proposal, carried by workflow.md
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

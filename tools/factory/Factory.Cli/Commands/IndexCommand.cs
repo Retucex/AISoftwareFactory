@@ -3,12 +3,14 @@ using Factory.Cli.Okf;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory index [--check] [--workspace DIR]`: check every OKF doc under
+/// `factory index [--check | --review [--json]] [--workspace DIR]`: check every OKF doc under
 /// knowledge/ and architecture/, and rebuild knowledge/index.md when all pass.
 /// Then check that the board's change-name labels and the OpenSpec changes
 /// agree (<see cref="Backlog.LinkCheck"/>), and that decisions and changes
 /// name each other (<see cref="Backlog.DecisionLinks"/>): warnings, failures with --check.
 /// Research status warnings (<see cref="ResearchStatus"/>) never fail it.
+/// --review then lists candidates for a person or agent to check
+/// (<see cref="Backlog.LinkReview"/>); they never change the exit code.
 /// </summary>
 public static class IndexCommand
 {
@@ -17,17 +19,26 @@ public static class IndexCommand
     public static int Run(string[] args, string cwd, Output output)
     {
         var check = false;
+        var review = false;
+        var json = false;
         string? workspace = null;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
                 case "--check": check = true; break;
+                case "--review": review = true; break;
+                case "--json": json = true; break;
                 case "--workspace": workspace = i + 1 < args.Length ? args[++i] : ""; break;
                 default: throw new FactoryException($"index: unknown option {args[i]}");
             }
         }
+        if (json && !review) throw new FactoryException("index: --json needs --review");
+        if (check && review) throw new FactoryException("index: --check lists no candidates; use --review or --check, not both");
         var root = Workspace.Resolve("index", workspace, cwd);
+        var report = output;
+        // With --json, stdout carries only the candidates; the usual lines go to stderr.
+        if (json) output = new Output(Console.Error);
         var code = Docs(root, check, output);
         try { ResearchStatus.Run(root, output); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -35,7 +46,12 @@ public static class IndexCommand
             throw new FactoryException("index: reading research notes or backlog/ failed");
         }
         var drift = Backlog.LinkCheck.Run(root, output, check);
-        drift += Backlog.DecisionLinks.Run(root, output, check);
+        if (Backlog.DecisionLinks.Load(root) is { } data)
+        {
+            drift += Backlog.DecisionLinks.Run(root, data, output, check);
+            if (review) Backlog.LinkReview.Report(Backlog.LinkReview.Candidates(root, data), report, json);
+        }
+        else if (review && json) Backlog.LinkReview.Report([], report, json);
         return check && drift > 0 ? 1 : code;
     }
 

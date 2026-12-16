@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:15Z'
 id: decision-2
 title: The factory is a distribution that pins and installs its dependencies
 date: '2026-12-11T01:36:20Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 The Matt Pocock skills, Backlog.md and OpenSpec already cover most stages well. The factory still has to work out of the box, so users should not assemble the pieces themselves.
+
+### Related
+
+- no change: the distribution's design, built before this repo used OpenSpec changes for its own work
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

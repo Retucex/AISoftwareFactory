@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:15Z'
 id: decision-4
 title: Create a phase's tasks before doing its work
 date: '2026-12-11T14:50:14Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 Work started straight from a plan in chat leaves no record of scope, dependencies or progress, and hides gaps until mid-work. Backlog.md and OpenSpec both expect the plan as tasks first (OpenSpec writes tasks.md before apply).
+
+### Related
+
+- no change: a working rule for agents, carried by the instructions
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

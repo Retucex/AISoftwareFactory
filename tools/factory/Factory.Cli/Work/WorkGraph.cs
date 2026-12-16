@@ -71,8 +71,9 @@ public sealed record WorkDecision(string Id, string Title, string Status);
 /// <summary>
 /// One entry of a decision's Related list: <see cref="Name"/> as `factory links`
 /// takes it (a link's text, or the entry's first word), and a link's target if any.
+/// <see cref="NoChange"/> marks a `- no change: &lt;why&gt;` bullet, which names no item.
 /// </summary>
-public sealed record RelatedEntry(string Name, string? Target = null);
+public sealed record RelatedEntry(string Name, string? Target = null, bool NoChange = false);
 
 /// <summary>
 /// An OpenSpec change; an archived one has its date prefix removed from <see cref="Name"/>,
@@ -179,7 +180,7 @@ public sealed class WorkGraph
     {
         if (related.TryGetValue(d.Id, out var items)) return items;
         items = [];
-        foreach (var entry in DecisionRelated(d))
+        foreach (var entry in DecisionRelated(d).Where(e => !e.NoChange))
         {
             var found = Find(entry.Name);
             if (found.Count == 0 && entry.Target is { } target && DocId(target) is { } doc) found = Find("doc:" + doc);

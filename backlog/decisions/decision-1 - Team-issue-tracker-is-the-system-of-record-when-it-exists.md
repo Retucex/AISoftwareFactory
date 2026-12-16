@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:15Z'
 id: decision-1
 title: Team issue tracker is the system of record when it exists
 date: '2026-12-11T01:36:19Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 Adopters work in repos whose teams keep their own issue tracker. Two copies of status drift, and teammates must never be forced to adopt Backlog.md.
+
+### Related
+
+- no change: a principle for how the factory treats a team's tracker; tasks and docs carry it, not one change
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

@@ -104,7 +104,7 @@ public static partial class WorkLoader
     /// heading named Related, at any level, up to the next heading or Backlog.md
     /// section marker. An entry is a Markdown link (its text names the item) or
     /// starts with the item as `factory links` takes it; the rest of the line is
-    /// a note.
+    /// a note. A `no change: &lt;why&gt;` bullet says no change builds the decision.
     /// </summary>
     public static List<RelatedEntry> ParseRelated(string content)
     {
@@ -118,7 +118,8 @@ public static partial class WorkLoader
             if (line.StartsWith('#') || line.StartsWith("<!-- SECTION:", StringComparison.Ordinal)) break;
             if (!(line.StartsWith("- ") || line.StartsWith("* "))) continue;
             var item = line[2..].Trim();
-            if (MarkdownLink().Match(item) is { Success: true } m)
+            if (NoChange().IsMatch(item)) entries.Add(new("no change", null, NoChange: true));
+            else if (MarkdownLink().Match(item) is { Success: true } m)
             {
                 var target = Uri.UnescapeDataString(m.Groups[2].Value.Trim().Trim('<', '>'));
                 while (target.StartsWith("../", StringComparison.Ordinal)) target = target[3..];
@@ -205,4 +206,5 @@ public static partial class WorkLoader
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
     [GeneratedRegex(@"^#{1,6}\s+Related\s*$", RegexOptions.IgnoreCase)] private static partial Regex RelatedHeading();
     [GeneratedRegex(@"^\[([^\]]+)\]\(([^)]+)\)")] private static partial Regex MarkdownLink();
+    [GeneratedRegex(@"^no change:", RegexOptions.IgnoreCase)] private static partial Regex NoChange();
 }

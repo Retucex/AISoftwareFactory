@@ -1,0 +1,128 @@
+using System.Text.Json;
+using Factory.Cli.Backlog;
+using Factory.Cli.Work;
+using static Factory.Cli.Backlog.LinkReview;
+
+namespace Factory.Tests;
+
+public class LinkReviewTests
+{
+    static Dictionary<string, IReadOnlyList<RelatedEntry>> Related(params (string Id, RelatedEntry[] Entries)[] decisions) =>
+        decisions.ToDictionary(d => d.Id, d => (IReadOnlyList<RelatedEntry>)d.Entries, StringComparer.OrdinalIgnoreCase);
+
+    [Fact]
+    public void Lists_an_accepted_decision_that_names_only_tasks()
+    {
+        var found = DecisionsWithNoChange(
+            [new("decision-10", "Agent text", "accepted"), new("decision-2", "Pins", "accepted"), new("decision-14", "Stores", "accepted"),
+             new("decision-3", "Draft", "proposed")],
+            Related(
+                ("decision-10", [new("no change", null, NoChange: true), new("TASK-1")]),
+                ("decision-2", [new("TASK-4"), new("TASK-5")]),
+                ("decision-14", [new("change:referenced-stores")]),
+                ("decision-3", [new("TASK-6")]))).ToList();
+        var c = Assert.Single(found);
+        Assert.Equal("decision-with-no-change", c.Kind);
+        Assert.Equal(["decision-2"], c.Items);
+        Assert.Equal(["factory links decision-2"], c.Look);
+    }
+
+    [Fact]
+    public void Reads_a_no_change_bullet()
+    {
+        var entries = WorkLoader.ParseRelated("### Related\n\n- No change: sets how agent text is written\n- TASK-1: the task\n");
+        Assert.Equal([new RelatedEntry("no change", null, true), new RelatedEntry("TASK-1")], entries);
+    }
+
+    [Fact]
+    public void A_no_change_bullet_links_to_nothing()
+    {
+        var g = new WorkGraph
+        {
+            Tasks = [], Changes = [], Specs = [], Docs = [],
+            Decisions = [new("decision-1", "D", "accepted")],
+            DeltaSpecs = _ => [],
+            DecisionRelated = _ => [new("no change", null, true)],
+        };
+        Assert.Empty(g.Related(g.Decisions[0]));
+    }
+}
+
+// End to end: factory index --review with stand-in backlog and openspec on PATH.
+public class IndexReviewTests
+{
+    static FactoryRun Workspace()
+    {
+        var f = new FactoryRun();
+        f.Write("factory.yml", "kind: personal\n");
+        f.Write("backlog/config.yml", "statuses: [\"To Do\", \"In Progress\", \"Done\"]\n");
+        f.Write("tasks.json", """{"tasks":[{"id":"T-1","status":"To Do","labels":[]}]}""");
+        f.Write("decisions.json", """{"decisions":[{"id":"decision-1","title":"Use the BNO055","status":"accepted"},{"id":"decision-2","title":"House rule","status":"accepted"}]}""");
+        f.Write("decision-1.json", "{\"decision\":{\"id\":\"decision-1\",\"content\":\"## Context\\n\\n### Related\\n\\n- T-1\\n\"}}");
+        f.Write("decision-2.json", "{\"decision\":{\"id\":\"decision-2\",\"content\":\"## Context\\n\\n### Related\\n\\n- no change: a house rule\\n\"}}");
+        f.Write("bin/backlog", """
+            #!/bin/sh
+            case "$1 $2" in
+              "task list") cat tasks.json ;;
+              "decision list") cat decisions.json ;;
+              "decision view") cat "$3.json" ;;
+              "config get") [ "$3" = statuses ] && echo "To Do, In Progress, Done" || echo "" ;;
+              *) exit 9 ;;
+            esac
+            """.Replace("\r\n", "\n"));
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(Path.Combine(f.Workspace, "bin", "backlog"), (UnixFileMode)0b111_101_101);
+        return f;
+    }
+
+    static RunResult Index(FactoryRun f, params string[] args) =>
+        f.RunWith(f.Workspace, null, [("PATH", Path.Combine(f.Workspace, "bin") + ":/usr/bin:/bin")], ["index", .. args]);
+
+    [Fact]
+    public void Lists_candidates_and_exits_zero_while_check_stays_quiet()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        Assert.Equal(0, Index(f).ExitCode); // writes the index
+
+        var r = Index(f, "--review");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("Review: 1 candidate(s) to check by hand (they never fail index)\n  ?     decision-with-no-change: decision-1\n", r.Stdout);
+        Assert.Contains("          factory links decision-1\n", r.Stdout);
+        Assert.DoesNotContain("decision-2", r.Stdout);
+
+        var check = Index(f, "--check");
+        Assert.Equal(0, check.ExitCode);
+        Assert.DoesNotContain("Review", check.Stdout);
+        Assert.DoesNotContain("decision-with-no-change", check.Stdout);
+    }
+
+    [Fact]
+    public void Prints_json_with_kind_items_reason_and_look()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        var r = Index(f, "--review", "--json");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("knowledge/index.md", r.Stderr); // the usual lines go to stderr
+        using var doc = JsonDocument.Parse(r.Stdout);
+        Assert.Equal("link-review", doc.RootElement.GetProperty("kind").GetString());
+        var c = Assert.Single(doc.RootElement.GetProperty("candidates").EnumerateArray().ToList());
+        Assert.Equal("decision-with-no-change", c.GetProperty("kind").GetString());
+        Assert.Equal(["decision-1"], c.GetProperty("items").EnumerateArray().Select(x => x.GetString()));
+        Assert.Contains("no change: <why>", c.GetProperty("reason").GetString());
+        Assert.Equal(["factory links decision-1"], c.GetProperty("look").EnumerateArray().Select(x => x.GetString()));
+    }
+
+    [Theory]
+    [InlineData(new[] { "--json" }, "index: --json needs --review")]
+    [InlineData(new[] { "--check", "--review" }, "index: --check lists no candidates; use --review or --check, not both")]
+    public void Usage_errors(string[] args, string message)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        var r = Index(f, args);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Equal($"factory: {message}\n", r.Stderr);
+    }
+}

@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-5
 title: Claude Code sessions get the workspace context from a user-level hook
 date: '2026-12-12T02:31:07Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 People start sessions in the product repo by habit. With the old approach (start in the workspace, --add-dir the product repo) the workspace CLAUDE.md never loaded there, and at footprint none skills wrote factory files into TeensyPilot. TASK-13 tried five leads hands-on: knowledge/research/session-start-folder.md.
+
+### Related
+
+- no change: built (TASK-8) before this repo used OpenSpec changes for its own work
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

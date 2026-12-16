@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:15Z'
 id: decision-3
 title: Zero footprint in repos whose team has not opted in
 date: '2026-12-11T01:36:20Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 Adoption is one person at a time; a lone adopter works in shared repos where teammates have not agreed to any factory files.
+
+### Related
+
+- no change: a principle for repos whose team has not opted in; tasks and docs carry it, not one change
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

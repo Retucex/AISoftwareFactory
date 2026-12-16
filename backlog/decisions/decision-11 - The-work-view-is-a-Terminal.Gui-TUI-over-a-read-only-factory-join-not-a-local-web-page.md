@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-14T20:32:53Z'
+updated_date: '2026-12-16T19:42:17Z'
 id: decision-11
 title: >-
   The work view is a Terminal.Gui TUI over a read-only factory join, not a local
@@ -11,6 +11,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 TASK-55 looked at one view over Backlog.md tasks and decisions, OpenSpec specs and changes, groma maps and team trackers (knowledge/research/unified-work-view.md). Each tool has its own view; none joins them. The owner wants the view early so it gets tested on real work.
+
+### Related
+
+- no change: built (factory view) before this repo used OpenSpec changes for its own work
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

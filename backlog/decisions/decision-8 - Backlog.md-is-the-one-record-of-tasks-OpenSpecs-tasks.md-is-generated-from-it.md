@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-8
 title: >-
   Backlog.md is the one record of tasks; OpenSpec's tasks.md is generated from
@@ -10,6 +11,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 OpenSpec's spec-driven schema wants a tasks.md with checkboxes; the factory keeps tasks in Backlog.md, where to-tickets publishes, implement takes its frontier, wayfinder claims, and factory next reads. In the TeensyPilot slice tasks.md mirrored the Backlog.md IDs by hand and every close needed two edits (brownfield findings 3 and 8, TASK-16). Checked 2026-12-13: openspec validate does not need tasks.md, but openspec list shows its tick count, status counts it as an artifact, and archive asks for confirmation when boxes are unticked.
+
+### Related
+
+- no change: built (factory tasks-md) before this repo used OpenSpec changes for its own work
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

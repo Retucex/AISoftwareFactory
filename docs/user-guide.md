@@ -135,6 +135,10 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 
 `factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived. It also checks that each decision and the change that builds it name each other: the proposal's `Decisions:` line (the first line of What Changes) and the decision's Related list (`change:<name>`). A one-sided link, a `Decisions:` line naming a decision that does not exist, and a Related entry shaped like an ID (`TASK-7`, `decision-3`, `change:x`, `spec:x`, a `knowledge/` path) that names nothing are warnings, failures under `--check`.
 
+`factory index --review` runs the same checks, then lists **candidates**: items that may be missing a link or be out of date, for you or an agent to check by hand. Candidates never change the exit code, and `--check` never lists them. Each comes with the `factory links` commands that look closer. With `--json` it prints them as one JSON document (`kind`, `items`, `reason`, `look`) and sends the usual lines to stderr. It lists:
+
+- an accepted decision whose Related list names no `change:` and has no `- no change: <why>` bullet. Add the change that builds it, or the bullet saying why none does.
+
 ## 6. See how things link
 
 `factory links <id>` shows one item and everything linked to it, each with the command that opens it in its own tool. The item can be a task or decision ID, a change name, a spec id, a knowledge doc (`research/x` or `knowledge/research/x.md`), a repo name or a groma element (`groma:<id>`, or `groma:<repo>/<id>` for a repo's map):

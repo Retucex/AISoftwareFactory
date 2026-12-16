@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-14T03:44:28Z'
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-10
 title: writing-for-agents is the house rule for agent-facing text
 date: '2026-12-14T03:30:03Z'
@@ -9,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 The factory adopted mattpocock-skills writing-for-agents for writing its own skills (knowledge/research/matt-pocock-skills.md). TASK-26 checked every agent-facing factory file against it (knowledge/research/writing-for-agents.md): the gaps are a few lines, and the reference-task bench shows one sentence of wording can move pass^k from 0 to 1, so wording is worth governing.
+
+### Related
+
+- no change: sets how agent-facing text is written, carried by conventions §7
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

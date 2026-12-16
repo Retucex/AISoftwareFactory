@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-9
 title: >-
   domain-modeling is redirected at footprint none by instructions, not by
@@ -10,6 +11,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 The upstream domain-modeling skill hard-codes GLOSSARY.md and docs/adr/ at the repo root and does not read docs/agents/domain.md, so the agents/ config cannot redirect it (brownfield finding 1, TASK-17). Since TASK-8 the Claude Code adapter's session-start hook loads the workspace instructions in a registered repo, and its guard refuses new GLOSSARY.md and docs/adr/ files in a repo at footprint none, so the leak is already blocked; only the redirect was missing.
+
+### Related
+
+- no change: built in the instructions and the session-start hook before this repo used OpenSpec changes
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

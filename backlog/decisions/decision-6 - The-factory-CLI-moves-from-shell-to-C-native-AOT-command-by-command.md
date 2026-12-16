@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T19:42:16Z'
 id: decision-6
 title: The factory CLI moves from shell to C# native AOT, command by command
 date: '2026-12-12T02:59:21Z'
@@ -8,6 +9,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 tools/factory is about 910 lines of POSIX sh and awk, and register, footprint and upgrade are still to come. TASK-33 found three live parsing and escaping bugs (TASK-34), hand-written YAML-subset parsers, JSON read through inline node -e, and no native Windows. A spike ported factory index to C# and TypeScript; both passed test-index.sh unchanged. Research: knowledge/research/factory-cli-language.md.
+
+### Related
+
+- no change: a plan carried out command by command on the fast lane
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

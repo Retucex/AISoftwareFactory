@@ -19,16 +19,29 @@ public static partial class DecisionLinks
     /// </summary>
     public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions);
 
-    /// <summary>Checks the workspace and prints what it finds. Returns the number of problems; 0 with no board.</summary>
-    public static int Run(string ws, Output output, bool strict)
-    {
-        if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
-        if (LinkCheck.Find("backlog") is null) return 0; // LinkCheck has said so
-        if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return 0;
+    /// <summary>
+    /// What the decision checks and the link review read: the work graph (with
+    /// the board's statuses), each decision's Related list and each change's
+    /// `Decisions:` line, in <see cref="WorkGraph.Changes"/> order.
+    /// </summary>
+    public sealed record Data(WorkGraph Graph, IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> Related, IReadOnlyList<ChangeLine> Lines);
 
-        var graph = WorkLoader.Load(ws, "index");
-        var related = graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
-        var lines = graph.Changes.Select(c => new ChangeLine(c.Name, c.Repo, ReadLine(ws, c))).ToList();
+    /// <summary>Reads the workspace, or null with no board or when a tool is missing (LinkCheck has said so).</summary>
+    public static Data? Load(string ws)
+    {
+        if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return null;
+        if (LinkCheck.Find("backlog") is null) return null;
+        if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return null;
+        var graph = WorkLoader.Load(ws, "index", statuses: true);
+        return new(graph,
+            graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase),
+            graph.Changes.Select(c => new ChangeLine(c.Name, c.Repo, ReadLine(ws, c))).ToList());
+    }
+
+    /// <summary>Checks the workspace and prints what it finds. Returns the number of problems.</summary>
+    public static int Run(string ws, Data data, Output output, bool strict)
+    {
+        var (graph, related, lines) = data;
 
         var backlog = LinkCheck.Find("backlog")!;
         bool Exists(string query) => graph.Find(query).Count > 0
