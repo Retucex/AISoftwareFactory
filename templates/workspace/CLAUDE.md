@@ -15,6 +15,7 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 9. **Ask before irreversible or outward-facing actions** (pushing, opening or merging PRs, deleting files). Changes to this workspace's own board and docs are neither.
 10. **Index first, then bodies.** To find what the workspace knows, read `knowledge/index.md` (one line per doc, from its frontmatter), then open only the docs whose description bears on the question. For any other doc, read its frontmatter or headings before the whole file.
 11. **Before building a task, apply the fast-lane test** (the toolkit's `workflow.md` §2): does it change a requirement? A task that changes one is built as a slice of an OpenSpec change, labelled with the change name. When it has no such label, ask instead of building: comment `Q: this changes <requirement>; promote a change first, or build it on the fast lane?`, add `needs-info`, and move on to the next task. A task that changes no requirement (a fix restoring specified behaviour, a refactor, a dependency bump) takes the fast lane.
+12. **A decision and the change that builds it name each other.** When you write a proposal, open its What Changes section with a `Decisions:` line naming the decisions the change builds (`Decisions: decision-14`, or `Decisions: none`), and add `change:<name>` to each named decision's Related list (`backlog decision edit <id> --context`; the toolkit's `conventions.md` §5.1). `factory index --check` fails while either side is missing.
 
 ## Toolkit
 

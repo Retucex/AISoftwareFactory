@@ -1,9 +1,10 @@
 ---
 id: TASK-97
 title: Workspace instructions carry the Decisions line and the Related link
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:22Z'
+updated_date: '2026-12-16T19:39:45Z'
 labels:
   - build
   - docs
@@ -24,6 +25,6 @@ Slice 3 of change decision-change-links. templates/workspace/CLAUDE.md and the t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Both CLAUDE.md files carry the rule, written to conventions §7
-- [ ] #2 The init and refresh tests that pin the template still pass, updated where they quote it
+- [x] #1 Both CLAUDE.md files carry the rule, written to conventions §7
+- [x] #2 The init and refresh tests that pin the template still pass, updated where they quote it
 <!-- AC:END -->

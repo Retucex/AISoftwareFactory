@@ -4,4 +4,4 @@
 
 - [x] TASK-95 Index checks that a decision and its change name each other
 - [x] TASK-96 Index reports Related entries that name nothing
-- [ ] TASK-97 Workspace instructions carry the Decisions line and the Related link
+- [x] TASK-97 Workspace instructions carry the Decisions line and the Related link
