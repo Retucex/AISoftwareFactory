@@ -4,11 +4,15 @@ title: Name OpenSpec's part in each workflow step, and archive openspec-checks
 status: To Do
 assignee: []
 created_date: '2026-12-16T16:30:24Z'
+updated_date: '2026-12-16T16:32:32Z'
 labels:
   - build
   - docs
 dependencies:
   - TASK-83.2
+  - TASK-83.4
+  - TASK-83.5
+  - TASK-83.6
 parent_task_id: TASK-83
 priority: high
 ordinal: 97000

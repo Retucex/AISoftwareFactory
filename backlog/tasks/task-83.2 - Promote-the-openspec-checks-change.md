@@ -1,9 +1,10 @@
 ---
 id: TASK-83.2
 title: Promote the openspec-checks change
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:30:20Z'
+updated_date: '2026-12-16T16:32:36Z'
 labels:
   - build
 dependencies:
@@ -21,6 +22,12 @@ Write openspec/changes/openspec-checks: proposal (Why, What Changes, Capabilitie
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 openspec validate openspec-checks --strict passes
-- [ ] #2 Slices exist, labelled openspec-checks, and tasks.md is generated
+- [x] #1 openspec validate openspec-checks --strict passes
+- [x] #2 Slices exist, labelled openspec-checks, and tasks.md is generated
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+openspec/changes/openspec-checks: proposal, deltas for index, init and register; validates --strict. Slices TASK-83.4, 83.5, 83.6 labelled openspec-checks; tasks.md generated.
+<!-- SECTION:FINAL_SUMMARY:END -->
