@@ -5,8 +5,8 @@
 #   factory install [--skip-optional]   install this release's pinned tools
 #   factory doctor [--yes|--check] [--workspace DIR]
 #                                       check this machine against a workspace
-#   factory index [--check] [--workspace DIR]
-#                                       check knowledge docs and task-change labels, rebuild knowledge/index.md
+#   factory index [--check | --review [--json]] [--workspace DIR]
+#                                       check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
 #   factory init [--kind K] [--name N] [--prefix P] <folder>
 #                                       create a workspace, or list an existing one
 #   factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
