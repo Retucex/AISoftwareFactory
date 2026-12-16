@@ -1,9 +1,10 @@
 ---
 id: TASK-92
 title: Doctor resolves a referenced store through OpenSpec's registry
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:48:43Z'
+updated_date: '2026-12-16T19:51:05Z'
 labels:
   - build
   - cli
@@ -21,9 +22,9 @@ Slice 1 of change referenced-stores (decision-14). A store in factory.yml can gi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A git: store registered at an existing clone of its URL is reported registered
-- [ ] #2 A clone whose origin differs gets a warning naming both URLs and doctor does not fail on it
-- [ ] #3 An unregistered git: store under --check names both fixes and exits non-zero
-- [ ] #4 distribution.md §3 shows a git: store in the factory.yml example and its guess callout points at decision-14 and TASK-89; templates/workspace/factory.yml comment mentions git:; user-guide.md says how to reference another workspace's store
-- [ ] #5 End-to-end tests use a local bare repo as the git: URL (no network)
+- [x] #1 A git: store registered at an existing clone of its URL is reported registered
+- [x] #2 A clone whose origin differs gets a warning naming both URLs and doctor does not fail on it
+- [x] #3 An unregistered git: store under --check names both fixes and exits non-zero
+- [x] #4 distribution.md §3 shows a git: store in the factory.yml example and its guess callout points at decision-14 and TASK-89; templates/workspace/factory.yml comment mentions git:; user-guide.md says how to reference another workspace's store
+- [x] #5 End-to-end tests use a local bare repo as the git: URL (no network)
 <!-- AC:END -->

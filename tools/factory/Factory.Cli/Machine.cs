@@ -22,9 +22,15 @@ public static class Machine
             ? File.ReadAllLines(WorkspacesFile).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct().ToList()
             : [];
 
+    /// <summary>The factory's data folder: FACTORY_HOME, else XDG_DATA_HOME/factory, else ~/.local/share/factory.</summary>
+    public static string DataDir =>
+        Env("FACTORY_HOME") ?? Path.Combine(Env("XDG_DATA_HOME") ?? Path.Combine(Home, ".local", "share"), "factory");
+
     /// <summary>The release folder of <paramref name="version"/>, where `factory install` puts the tools.</summary>
-    public static string ReleaseDir(string version) =>
-        Path.Combine(Env("FACTORY_HOME") ?? Path.Combine(Env("XDG_DATA_HOME") ?? Path.Combine(Home, ".local", "share"), "factory"), version);
+    public static string ReleaseDir(string version) => Path.Combine(DataDir, version);
+
+    /// <summary>Where doctor clones a referenced store (decision-14): one folder per store id.</summary>
+    public static string StoreDir(string id) => Path.Combine(DataDir, "stores", id);
 
     /// <summary>The path of a pinned tool (backlog, openspec) in the release, or null when not installed.</summary>
     public static string? Tool(Toolkit toolkit, string name)

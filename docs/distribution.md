@@ -125,10 +125,15 @@ stores:                 # OpenSpec stores to register on each machine
     path: .                       # a team or org workspace's own store
   - id: billing-api
     path: targets/billing-api     # relative to the workspace, or absolute
+  - id: org-platform              # another workspace's store, read-only context
+    git: git@host:org/platform-workspace.git
+    ref: v2                       # optional; the remote's default branch when left out
 ```
 
-> [!note] Referenced stores
-> A store from another workspace (a team or org store referenced as read-only context) has no fixed path: each teammate clones it somewhere. Until the `referenced-stores` change is built (TASK-92 to TASK-94), list it with an absolute path, which only works on one machine. The decision ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)): the store gives `git:` and an optional `ref:` instead of `path:`; OpenSpec's registration is its local path, and `doctor` clones it into `stores/<id>` under the factory data folder when it is not registered, and reports, never pulls, a clone that is behind.
+A store with `git:` and no `path:` is a **referenced store** ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)). Its local path is the folder OpenSpec has registered for its id (`openspec store list`), so each teammate keeps their clone where they like. `doctor` accepts it when that folder exists, and warns, without failing, when the clone's `origin` is not the `git:` URL. When the id is not registered, it names both fixes: clone into `stores/<id>` under the factory data folder and register that, or register a clone you already have (`openspec store register <folder> --id <id>`).
+
+> [!question] Guess
+> The stores folder sits next to the release folders under the factory data folder (`FACTORY_HOME`, else `XDG_DATA_HOME/factory`, else `~/.local/share/factory`), as decision-14 says. Where per-machine factory files live as a whole is open in TASK-89, and this folder may move with it. Cloning it for you (TASK-93) and reporting a clone that is behind (TASK-94) are still to come.
 
 `factory index` checks a workspace's knowledge docs and rebuilds `knowledge/index.md`; the rules it applies are in [conventions.md](conventions.md) §4.
 

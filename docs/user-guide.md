@@ -70,6 +70,17 @@ Running it on a folder that is already a workspace (it has `factory.yml`) change
 
 A `team` or `org` workspace is also an OpenSpec store: its `openspec/` holds requirements its repos share (API contracts, compliance). `init` sets up that store, lists it in `factory.yml` with `path: .`, and adds an `architecture/` folder for the landscape.
 
+To read another workspace's store (your team's or org's shared requirements), list it in `factory.yml` by its git URL instead of a path:
+
+```yaml
+stores:
+  - id: org-platform
+    git: git@host:org/platform-workspace.git
+    ref: v2        # optional: a branch or tag
+```
+
+Each teammate keeps their own clone wherever they like. `factory doctor` finds it through OpenSpec's registration of the id. If the id is not registered, doctor tells you the two ways to fix it: clone it into the factory's `stores/` folder and register that, or register a clone you already have with `openspec store register <folder> --id org-platform`. A clone whose `origin` is another URL gets a warning. The layout is in [distribution.md](distribution.md) §3.
+
 The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace gets a remote is your choice; without one, you cannot use it from a second machine.
 
 ## 3. Register a product repo

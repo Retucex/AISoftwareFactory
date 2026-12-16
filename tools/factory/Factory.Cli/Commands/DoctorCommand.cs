@@ -165,7 +165,15 @@ public static class DoctorCommand
         foreach (var store in stores)
         {
             if (!store.TryGetValue("id", out var id) || id.Length == 0) continue;
-            if (!store.TryGetValue("path", out var path) || path.Length == 0) { output.Bad($"store {id} has no path"); ok = false; continue; }
+            if (!store.TryGetValue("path", out var path) || path.Length == 0)
+            {
+                if (store.TryGetValue("git", out var git) && git.Length > 0)
+                {
+                    if (!CheckReferenced(id, git, store.GetValueOrDefault("ref"), registered, output)) ok = false;
+                    continue;
+                }
+                output.Bad($"store {id} has neither path nor git"); ok = false; continue;
+            }
             path = Path.GetFullPath(path, workspace);
             if (!Directory.Exists(path)) { output.Bad($"store {id}: folder not found: {path}"); ok = false; continue; }
             path = Paths.Real(path);
@@ -200,6 +208,41 @@ public static class DoctorCommand
             }
         }
         return ok;
+    }
+
+    /// <summary>
+    /// A referenced store (listed with git: and no path:, decision-14): its
+    /// local path is the folder OpenSpec has registered for its id. A clone of
+    /// another origin is a warning (TASK-90 decides whether it becomes an error).
+    /// </summary>
+    static bool CheckReferenced(string id, string git, string? gitRef, Dictionary<string, string> registered, Output output)
+    {
+        if (registered.TryGetValue(id, out var root))
+        {
+            if (!Directory.Exists(root))
+            {
+                output.Bad($"{id} is registered at {root}, which does not exist");
+                output.Say($"        fix: openspec store unregister {id}, then run doctor again");
+                return false;
+            }
+            output.Ok($"{id} registered at {root}");
+            var (code, origin, _) = Machine.RunSplit("git", root, "remote", "get-url", "origin");
+            if (code != 0) output.Warn($"{id}: {root} has no origin remote; factory.yml lists {git}");
+            else if (!SameUrl(origin.Trim(), git)) output.Warn($"{id}: the clone at {root} has origin {origin.Trim()}, but factory.yml lists {git}");
+            return true;
+        }
+        var dir = Machine.StoreDir(id);
+        output.Bad($"{id} not registered");
+        output.Say($"        fix: git clone{(gitRef is { Length: > 0 } r ? $" --branch {r}" : "")} {git} {dir}, then openspec store register {dir} --id {id}");
+        output.Say($"        or, for a clone you already have: openspec store register <folder> --id {id}");
+        return false;
+    }
+
+    /// <summary>Two git URLs name the same remote, a trailing slash or .git aside.</summary>
+    static bool SameUrl(string a, string b)
+    {
+        static string N(string u) { u = u.Trim().TrimEnd('/'); return u.EndsWith(".git", StringComparison.Ordinal) ? u[..^4] : u; }
+        return N(a) == N(b);
     }
 
     /// <summary>The stores openspec has registered on this machine: id to root folder.</summary>

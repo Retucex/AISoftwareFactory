@@ -307,6 +307,45 @@ public sealed class MachineCommandTests : IDisposable
     }
 
     [Fact]
+    public void Doctor_resolves_a_referenced_store_through_the_registry()
+    {
+        if (Skip) return;
+        Install();
+        // A local bare repo stands in for the team's store; no network.
+        var origin = Path.Combine(run.Root, "org-platform.git");
+        Directory.CreateDirectory(origin);
+        Git(origin, "init", "-q", "--bare");
+        var clone = Path.Combine(run.Root, "my-clone");
+        Git(run.Root, "clone", "-q", origin, clone);
+        var ws = Path.Combine(run.Root, "w");
+        Directory.CreateDirectory(ws);
+        File.WriteAllText(Path.Combine(ws, "factory.yml"),
+            $"kind: team\ntoolkit: {Version}\nstores:\n  - id: org-platform\n    git: {origin}\n    ref: v2\n");
+
+        // Not registered: --check names both fixes, clones nothing and fails.
+        var r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        var dir = Path.Combine(factoryHome, "stores", "org-platform");
+        Assert.Contains("  FAIL  org-platform not registered\n", r.Stdout);
+        Assert.Contains($"        fix: git clone --branch v2 {origin} {dir}, then openspec store register {dir} --id org-platform\n", r.Stdout);
+        Assert.Contains("        or, for a clone you already have: openspec store register <folder> --id org-platform\n", r.Stdout);
+        Assert.False(Directory.Exists(dir));
+
+        // Registered at an existing clone of the URL: fine.
+        File.WriteAllText(Path.Combine(run.Root, "stubs", "registered"), $"org-platform\t{clone}\n");
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  ok    org-platform registered at {clone}\n", r.Stdout);
+        Assert.DoesNotContain("origin", r.Stdout);
+
+        // A clone of another origin: a warning naming both URLs, not a failure.
+        Git(clone, "remote", "set-url", "origin", "https://example.com/other.git");
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  warn  org-platform: the clone at {clone} has origin https://example.com/other.git, but factory.yml lists {origin}\n", r.Stdout);
+    }
+
+    [Fact]
     public void Doctor_finds_the_workspace_from_a_subfolder_and_registers_its_store()
     {
         if (Skip) return;
@@ -399,7 +438,7 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  ok    OpenSpec store team-ws in openspec/", r.Stdout);
         Assert.True(Directory.Exists(Path.Combine(t, "architecture")));
-        Assert.Contains("stores:              # OpenSpec stores to register on each machine\n  - id: team-ws\n    path: .", File.ReadAllText(Path.Combine(t, "factory.yml")));
+        Assert.Contains("stores:              # OpenSpec stores to register on each machine: id and path, or id and git (another workspace's store)\n  - id: team-ws\n    path: .", File.ReadAllText(Path.Combine(t, "factory.yml")));
         r = Factory("doctor", "--yes", "--workspace", t);
         Assert.Contains("  ok    team-ws registered", r.Stdout);
     }
