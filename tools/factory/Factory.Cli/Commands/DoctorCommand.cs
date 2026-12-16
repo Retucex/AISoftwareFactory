@@ -169,7 +169,7 @@ public static class DoctorCommand
             {
                 if (store.TryGetValue("git", out var git) && git.Length > 0)
                 {
-                    if (!CheckReferenced(id, git, store.GetValueOrDefault("ref"), registered, output)) ok = false;
+                    if (!CheckReferenced(id, git, store.GetValueOrDefault("ref"), registered, openspec, workspace, output, confirm)) ok = false;
                     continue;
                 }
                 output.Bad($"store {id} has neither path nor git"); ok = false; continue;
@@ -214,8 +214,10 @@ public static class DoctorCommand
     /// A referenced store (listed with git: and no path:, decision-14): its
     /// local path is the folder OpenSpec has registered for its id. A clone of
     /// another origin is a warning (TASK-90 decides whether it becomes an error).
+    /// One not registered is offered a clone into the stores folder, then registered.
     /// </summary>
-    static bool CheckReferenced(string id, string git, string? gitRef, Dictionary<string, string> registered, Output output)
+    static bool CheckReferenced(string id, string git, string? gitRef, Dictionary<string, string> registered,
+        string openspec, string workspace, Output output, Func<string, bool> confirm)
     {
         if (registered.TryGetValue(id, out var root))
         {
@@ -232,10 +234,44 @@ public static class DoctorCommand
             return true;
         }
         var dir = Machine.StoreDir(id);
+        var branch = gitRef is { Length: > 0 } ? $" at {gitRef}" : "";
+        if (confirm($"Clone OpenSpec store {id} from {git}{branch} into {dir} and register it?"))
+            return Clone(id, git, gitRef, dir, openspec, workspace, output);
         output.Bad($"{id} not registered");
         output.Say($"        fix: git clone{(gitRef is { Length: > 0 } r ? $" --branch {r}" : "")} {git} {dir}, then openspec store register {dir} --id {id}");
         output.Say($"        or, for a clone you already have: openspec store register <folder> --id {id}");
         return false;
+    }
+
+    /// <summary>Clones a referenced store into <paramref name="dir"/>, at its ref when given, and registers it.</summary>
+    static bool Clone(string id, string git, string? gitRef, string dir, string openspec, string workspace, Output output)
+    {
+        if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any())
+        {
+            output.Bad($"{id}: {dir} already exists and is not registered");
+            output.Say($"        fix: openspec store register {dir} --id {id}, or move it away and run doctor again");
+            return false;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(dir)!);
+        string[] args = gitRef is { Length: > 0 } r ? ["clone", "-q", "--branch", r, git, dir] : ["clone", "-q", git, dir];
+        var (code, text) = Machine.Run("git", workspace, args);
+        if (code != 0)
+        {
+            output.Bad($"{id}: git clone {git} failed");
+            foreach (var line in text.Split('\n').Where(l => l.Trim().Length > 0).Take(3)) output.Say("        " + line.TrimEnd('\r'));
+            return false;
+        }
+        var (rc, outText) = Machine.Run(openspec, workspace, "store", "register", dir, "--id", id, "--yes");
+        if (rc != 0)
+        {
+            output.Bad($"{id}: cloned into {dir}, but openspec store register failed");
+            foreach (var line in outText.Split('\n'))
+                if (line.StartsWith("Error:", StringComparison.Ordinal) || line.StartsWith("Fix:", StringComparison.Ordinal))
+                    output.Say("        " + line.TrimEnd('\r'));
+            return false;
+        }
+        output.Ok($"{id} cloned into {dir} and registered");
+        return true;
     }
 
     /// <summary>Two git URLs name the same remote, a trailing slash or .git aside.</summary>

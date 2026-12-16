@@ -346,6 +346,51 @@ public sealed class MachineCommandTests : IDisposable
     }
 
     [Fact]
+    public void Doctor_clones_a_missing_referenced_store_at_its_ref()
+    {
+        if (Skip) return;
+        Install();
+        // The team's store: v2 is tagged, then main moves on.
+        var origin = Path.Combine(run.Root, "org-platform.git");
+        var work = Path.Combine(run.Root, "work");
+        Directory.CreateDirectory(origin);
+        Git(origin, "init", "-q", "--bare");
+        Git(run.Root, "clone", "-q", origin, work);
+        Directory.CreateDirectory(Path.Combine(work, "openspec", "specs"));
+        File.WriteAllText(Path.Combine(work, "openspec", "specs", "README.md"), "v2\n");
+        Git(work, "add", ".");
+        Git(work, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "v2");
+        Git(work, "tag", "v2");
+        var v2 = Git(work, "rev-parse", "HEAD").Trim();
+        File.WriteAllText(Path.Combine(work, "openspec", "specs", "README.md"), "v3\n");
+        Git(work, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "v3");
+        Git(work, "push", "-q", "origin", "HEAD", "v2");
+
+        var ws = Path.Combine(run.Root, "w");
+        Directory.CreateDirectory(ws);
+        File.WriteAllText(Path.Combine(ws, "factory.yml"),
+            $"kind: team\ntoolkit: {Version}\nstores:\n  - id: org-platform\n    git: {origin}\n    ref: v2\n");
+        var dir = Path.Combine(factoryHome, "stores", "org-platform");
+
+        // Declined (no terminal to ask): nothing cloned, both fixes named, a problem.
+        var r = Factory("doctor", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  org-platform not registered\n", r.Stdout);
+        Assert.Contains("        or, for a clone you already have:", r.Stdout);
+        Assert.False(Directory.Exists(dir));
+
+        // --yes: cloned at v2, registered, and fine from then on.
+        r = Factory("doctor", "--yes", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  ok    org-platform cloned into {dir} and registered\n", r.Stdout);
+        Assert.Equal(v2, Git(dir, "rev-parse", "HEAD").Trim());
+        Assert.Contains($"openspec store register {dir} --id org-platform --yes", File.ReadAllText(calls));
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  ok    org-platform registered at {dir}\n", r.Stdout);
+    }
+
+    [Fact]
     public void Doctor_finds_the_workspace_from_a_subfolder_and_registers_its_store()
     {
         if (Skip) return;
