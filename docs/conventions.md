@@ -234,7 +234,7 @@ These reads go to a tool's files because no command gives the data, or none give
 | `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml` | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
 | `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
 | `factory links`, `factory view` | Folder names under an archived change's `specs/` | `openspec show` does not find archived changes |
-| `factory index` | Each active and archived change's `proposal.md`, for its `Decisions:` line (§5.1) | No command shows a proposal's text, and `openspec show` does not find archived changes |
+| `factory index` | Each active and archived change's `proposal.md`, for its `Decisions:` line (§5.1) and, under `--review`, its text | No command shows a proposal's text, and `openspec show` does not find archived changes |
 | `factory view` | An archived change's `proposal.md`, `design.md` and `specs/*/spec.md`, for its text | `openspec show` does not find archived changes. They are author-written markdown, frozen once archived; retire the row when OpenSpec shows archived changes |
 
 Add a row here before adding a reader; an upstream command that gives the data retires the row.

@@ -48,6 +48,10 @@ public static partial class WorkLoader
             }
         }
 
+        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string DecisionText(WorkDecision d) => texts.TryGetValue(d.Id, out var t) ? t
+            : texts[d.Id] = ParseDecisionContent(LinkCheck.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"));
+
         return new WorkGraph
         {
             Tasks = found is null ? tasks : [.. tasks, .. found.Only],
@@ -61,8 +65,8 @@ public static partial class WorkLoader
             DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, StoreOf(ws, c.Repo),
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
             ArchivedSpecs = c => ArchivedSpecs(StoreOf(ws, c.Repo), c.Folder ?? c.Name),
-            DecisionRelated = d => ParseRelated(ParseDecisionContent(
-                LinkCheck.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"))),
+            DecisionRelated = d => ParseRelated(DecisionText(d)),
+            DecisionText = DecisionText,
             ElementStatus = (repo, id) => ElementStatus(StoreOf(ws, repo), id),
         };
     }

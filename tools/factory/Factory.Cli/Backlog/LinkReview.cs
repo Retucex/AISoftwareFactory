@@ -38,8 +38,73 @@ public static partial class LinkReview
             .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
             .. UncitedDocs(g.Docs, Citers(ws)),
+            .. RelatedPairs(
+                g.Decisions.Select(d => (d.Id, d.Title + "\n" + g.DecisionText(d))).ToList(),
+                data.Lines.Select(l => (Item(l), l.Name.Replace('-', ' ') + "\n" + l.Text)).ToList(),
+                Linked(data)),
         ];
     }
+
+    /// <summary>A change as `factory links` takes it: `change:&lt;name&gt;`, with --repo for a target repo's store.</summary>
+    static string Item(DecisionLinks.ChangeLine l) => l.Repo is null ? $"change:{l.Name}" : $"--repo {l.Repo} change:{l.Name}";
+
+    /// <summary>Whether a decision and a change name each other on either side.</summary>
+    static Func<string, string, bool> Linked(DecisionLinks.Data data) => (decision, change) =>
+        data.Lines.Any(l => Item(l) == change && l.Decisions is { } ids && ids.Contains(decision, StringComparer.OrdinalIgnoreCase))
+        || (data.Related.TryGetValue(decision, out var entries) && data.Lines.Any(l => Item(l) == change
+            && entries.Any(e => string.Equals(e.Name, "change:" + l.Name, StringComparison.OrdinalIgnoreCase))));
+
+    /// <summary>
+    /// The score at or above which a pair is listed. Tuned on the toolkit's own
+    /// workspace (2026-12-16, 14 decisions, 5 changes): its one real link scored
+    /// 0.56 and every unlinked pair 0.13 or less.
+    /// </summary>
+    public const double Cutoff = 0.15;
+
+    /// <summary>Words too common in any decision or proposal to say what it is about.</summary>
+    static readonly HashSet<string> Stop = [.. ("that this with from when what which their there they them then than have been were will would should "
+        + "could each into only also more most other some such these those does done make made uses used using about after before same over "
+        + "under like your just very where while because through every many much must here").Split(' ')];
+
+    /// <summary>
+    /// A decision and a change that do not name each other (<paramref name="linked"/>)
+    /// and whose texts overlap strongly, highest score first. The score is the
+    /// cosine of their TF-IDF vectors over all the decisions and changes given:
+    /// words of four letters or more, task and decision IDs left out, so a word
+    /// every text uses counts for nothing and a rare shared word counts most.
+    /// </summary>
+    public static IEnumerable<Candidate> RelatedPairs(IReadOnlyList<(string Id, string Text)> decisions,
+        IReadOnlyList<(string Item, string Text)> changes, Func<string, string, bool> linked, double cutoff = Cutoff)
+    {
+        var counts = decisions.Select(d => d.Text).Concat(changes.Select(c => c.Text)).Select(Terms).ToList();
+        var n = counts.Count;
+        var df = counts.SelectMany(c => c.Keys).GroupBy(w => w).ToDictionary(g => g.Key, g => g.Count());
+        var vectors = counts.Select(c =>
+        {
+            var v = c.Where(kv => df[kv.Key] < n).ToDictionary(kv => kv.Key, kv => (1 + Math.Log(kv.Value)) * Math.Log((double)n / df[kv.Key]));
+            var norm = Math.Sqrt(v.Values.Sum(x => x * x));
+            return norm == 0 ? v : v.ToDictionary(kv => kv.Key, kv => kv.Value / norm);
+        }).ToList();
+
+        var pairs = new List<(double Score, string Decision, string Change, List<string> Shared)>();
+        for (var i = 0; i < decisions.Count; i++)
+            for (var j = 0; j < changes.Count; j++)
+            {
+                if (linked(decisions[i].Id, changes[j].Item)) continue;
+                var (a, b) = (vectors[i], vectors[decisions.Count + j]);
+                var shared = a.Keys.Where(b.ContainsKey).Select(w => (w, s: a[w] * b[w])).OrderByDescending(x => x.s).ThenBy(x => x.w, StringComparer.Ordinal).ToList();
+                var score = shared.Sum(x => x.s);
+                if (score >= cutoff) pairs.Add((score, decisions[i].Id, changes[j].Item, shared.Take(5).Select(x => x.w).ToList()));
+            }
+        return pairs.OrderByDescending(p => p.Score).ThenBy(p => p.Decision, Comparer<string>.Create(IdOrder.Compare)).ThenBy(p => p.Change, StringComparer.Ordinal)
+            .Select(p => new Candidate("possibly-related", [p.Decision, p.Change],
+                $"score {p.Score.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}, sharing {string.Join(", ", p.Shared)}; neither names the other: if the change builds the decision, add the Decisions: line and change:<name>"));
+    }
+
+    static Dictionary<string, int> Terms(string text) =>
+        Word().Matches(Comment().Replace(text.ToLowerInvariant(), ""))
+            .Select(m => m.Value).Where(w => w.Length >= 4 && !Stop.Contains(w) && !Id().IsMatch(w))
+            .GroupBy(w => w).ToDictionary(g => g.Key, g => g.Count());
 
     /// <summary>
     /// The texts that can cite a knowledge doc: tasks (open, completed and
@@ -197,6 +262,9 @@ public static partial class LinkReview
     [GeneratedRegex(@"\b[A-Za-z]+-\d+(\.\d+)*\b")] private static partial Regex TaskMention();
     [GeneratedRegex(@"(?<![\w./-])knowledge/[A-Za-z0-9_/-]+(?:\.md)?")] private static partial Regex KnowledgePath();
     [GeneratedRegex(@"\]\(<?([^)\s>]+)>?\)")] private static partial Regex LinkTarget();
+    [GeneratedRegex(@"[a-z][a-z0-9]+(?:-[a-z0-9]+)*")] private static partial Regex Word();
+    [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)] private static partial Regex Comment();
+    [GeneratedRegex(@"^(task|decision)-\d")] private static partial Regex Id();
 
     /// <summary>Prints the candidates as text lines, or as one JSON document.</summary>
     public static void Report(IReadOnlyList<Candidate> candidates, Output output, bool json)

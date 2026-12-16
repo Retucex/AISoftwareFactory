@@ -15,9 +15,9 @@ public static partial class DecisionLinks
     /// <summary>
     /// One change and the decisions its `Decisions:` line names; <see cref="Decisions"/>
     /// is null when the proposal has no such line. <see cref="Repo"/> names its
-    /// targets/&lt;repo&gt;/ store, null for the workspace's own.
+    /// targets/&lt;repo&gt;/ store, null for the workspace's own. <see cref="Text"/> is its proposal.
     /// </summary>
-    public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions);
+    public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions, string Text = "");
 
     /// <summary>
     /// What the decision checks and the link review read: the work graph (with
@@ -35,8 +35,11 @@ public static partial class DecisionLinks
         var graph = WorkLoader.Load(ws, "index", statuses: true);
         return new(graph,
             graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase),
-            graph.Changes.Select(c => new ChangeLine(c.Name, c.Repo, ReadLine(ws, c))).ToList());
+            graph.Changes.Select(c => Line(c, ReadProposal(ws, c))).ToList());
     }
+
+    static ChangeLine Line(WorkChange c, string? proposal) =>
+        new(c.Name, c.Repo, proposal is null ? null : ParseDecisionsLine(proposal), proposal ?? "");
 
     /// <summary>Checks the workspace and prints what it finds. Returns the number of problems.</summary>
     public static int Run(string ws, Data data, Output output, bool strict)
@@ -57,17 +60,16 @@ public static partial class DecisionLinks
     }
 
     /// <summary>
-    /// The decisions a change's proposal names on its `Decisions:` line, or null.
-    /// No command shows an archived change or a proposal's text, so this reads
-    /// proposal.md (docs/conventions.md §5.2).
+    /// A change's proposal.md, or null. No command shows an archived change or
+    /// a proposal's text, so this reads the file (docs/conventions.md §5.2).
     /// </summary>
-    static IReadOnlyList<string>? ReadLine(string ws, WorkChange c)
+    static string? ReadProposal(string ws, WorkChange c)
     {
         var store = WorkLoader.StoreOf(ws, c.Repo);
         var file = c.Archived && c.Folder is not null
             ? Path.Combine(store, "openspec", "changes", "archive", c.Folder, "proposal.md")
             : Path.Combine(store, "openspec", "changes", c.Name, "proposal.md");
-        return File.Exists(file) ? ParseDecisionsLine(File.ReadAllText(file)) : null;
+        return File.Exists(file) ? File.ReadAllText(file) : null;
     }
 
     /// <summary>

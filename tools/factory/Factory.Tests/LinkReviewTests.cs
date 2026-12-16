@@ -199,3 +199,36 @@ public class LinkReviewDocTests
         Assert.Equal(["factory links knowledge/research/by-self.md"], found[0].Look);
     }
 }
+
+public class LinkReviewPairTests
+{
+    static readonly (string, string)[] Decisions =
+    [
+        ("decision-1", "Referenced stores are git URLs\nA referenced store is cloned by doctor into the shared stores folder; the registry holds the clone."),
+        ("decision-2", "Proposals use OpenSpec sections\nWhy, What Changes, Capabilities and Impact headings in every proposal."),
+        ("decision-3", "Tasks live on the board\nThe board keeps every task and its status."),
+    ];
+    static readonly (string, string)[] Changes =
+    [
+        ("change:store-clones", "store clones\nDoctor clones a referenced store into the stores folder and registers the clone in the registry."),
+        ("change:imu", "imu\nRead the accelerometer over the board's serial bus."),
+    ];
+
+    [Fact]
+    public void Lists_a_pair_on_the_same_topic_with_no_link()
+    {
+        var found = RelatedPairs(Decisions, Changes, (_, _) => false).ToList();
+        var top = found[0];
+        Assert.Equal("possibly-related", top.Kind);
+        Assert.Equal(["decision-1", "change:store-clones"], top.Items);
+        Assert.Matches(@"^score 0\.\d\d, sharing .*clone", top.Reason);
+        Assert.DoesNotContain(found, c => c.Items.SequenceEqual(["decision-2", "change:imu"]));
+    }
+
+    [Fact]
+    public void A_linked_pair_is_not_listed()
+    {
+        var found = RelatedPairs(Decisions, Changes, (d, c) => d == "decision-1" && c == "change:store-clones").ToList();
+        Assert.DoesNotContain(found, c => c.Items[0] == "decision-1" && c.Items[1] == "change:store-clones");
+    }
+}
