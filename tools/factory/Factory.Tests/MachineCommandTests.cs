@@ -267,6 +267,22 @@ public sealed class MachineCommandTests : IDisposable
     }
 
     [Fact]
+    public void Doctor_fails_when_a_pinned_tool_is_installed_but_does_not_run()
+    {
+        if (Skip) return;
+        Install();
+        Assert.Equal(0, Factory("doctor", "--check").ExitCode);
+
+        // backlog's package and link are in place at the pinned version, but the program behind them is gone.
+        File.Delete(Path.Combine(run.Root, "stubs", "backlog"));
+        var r = Factory("doctor", "--check");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  backlog 1.2.3 is installed but does not run (backlog --version fails)", r.Stdout);
+        Assert.Contains("  ok    openspec 2.0.0\n", r.Stdout);
+        Assert.Contains("tools/factory/factory install", r.Stdout);
+    }
+
+    [Fact]
     public void Doctor_reports_a_bad_kind_and_a_toolkit_mismatch()
     {
         if (Skip) return;

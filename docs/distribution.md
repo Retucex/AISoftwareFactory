@@ -98,6 +98,7 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - reports anything missing or out of date and offers to fix it; it never installs globally;
 - registers every OpenSpec store the workspace lists (registration is per machine);
 - checks that the release's factory binary has the lockfile's sha256 for this platform, and fails if it does not (a local build only warns);
+- runs each pinned tool (`<tool> --version`) and fails when one is installed at the right version but does not run, as when a platform binary was left out;
 - reports groma as missing without failing;
 - stops with a clear message when the workspace asks for another toolkit version.
 

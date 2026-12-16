@@ -82,7 +82,12 @@ public static class DoctorCommand
         {
             var got = rel.InstalledVersion(p.Npm);
             var found = got is null ? "missing" : $"found {got}";
-            if (got == p.Version && rel.HasTool(p.Bin)) output.Ok($"{p.Name} {p.Version}");
+            if (got == p.Version && rel.HasTool(p.Bin))
+            {
+                if (Runs(rel, p.Bin)) output.Ok($"{p.Name} {p.Version}");
+                else if (!p.Required) output.Warn($"{p.Name} {p.Version} (optional) is installed but does not run");
+                else { output.Bad($"{p.Name} {p.Version} is installed but does not run ({p.Bin} --version fails)"); missing = true; }
+            }
             else if (!p.Required) output.Warn($"{p.Name} {p.Version} (optional) {found}");
             else { output.Bad($"{p.Name} {p.Version} {found}"); missing = true; }
         }
@@ -115,6 +120,17 @@ public static class DoctorCommand
         output.Say("");
         output.Say(problems ? "Problems found." : "All good.");
         return problems ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Whether the release's <paramref name="bin"/> starts and exits 0 on --version: a package can be
+    /// installed at the right version yet not run, as when its platform binary was left out (TASK-84).
+    /// </summary>
+    static bool Runs(Release rel, string bin)
+    {
+        var file = Path.Combine(rel.Bin, OperatingSystem.IsWindows() ? bin + ".cmd" : bin);
+        try { return Machine.RunSplit(file, rel.Dir, "--version").Code == 0; }
+        catch (FactoryException) { return false; }
     }
 
     /// <summary>The release's factory binary must be the one the lockfile hashes.</summary>
