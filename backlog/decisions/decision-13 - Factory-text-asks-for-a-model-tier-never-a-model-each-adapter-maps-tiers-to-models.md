@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-16T16:06:36Z'
 id: decision-13
 title: >-
   Factory text asks for a model tier, never a model; each adapter maps tiers to
   models
 date: '2026-12-16T16:04:29Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
