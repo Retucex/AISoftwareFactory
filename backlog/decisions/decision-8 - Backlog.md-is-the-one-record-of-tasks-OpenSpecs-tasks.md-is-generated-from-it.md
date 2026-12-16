@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:16Z'
+updated_date: '2026-12-16T19:43:30Z'
 id: decision-8
 title: >-
   Backlog.md is the one record of tasks; OpenSpec's tasks.md is generated from
@@ -14,6 +14,7 @@ OpenSpec's spec-driven schema wants a tasks.md with checkboxes; the factory keep
 
 ### Related
 
+- TASK-16: the decision task
 - no change: built (factory tasks-md) before this repo used OpenSpec changes for its own work
 <!-- SECTION:CONTEXT:END -->
 

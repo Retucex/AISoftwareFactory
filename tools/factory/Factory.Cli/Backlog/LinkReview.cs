@@ -29,7 +29,43 @@ public static class LinkReview
     public static List<Candidate> Candidates(string ws, DecisionLinks.Data data)
     {
         var g = data.Graph;
-        return [.. DecisionsWithNoChange(g.Decisions, data.Related)];
+        var done = g.TaskStatuses.Count > 0 ? g.TaskStatuses[^1] : "Done";
+        return [
+            .. DecisionsWithNoChange(g.Decisions, data.Related),
+            .. DecisionTasksWithNoDecision(g.Tasks, done, data.Related),
+            .. ProposalsWithNoLine(data.Lines, g.Changes),
+        ];
+    }
+
+    /// <summary>A Done task labelled `decision` that no decision's Related list names.</summary>
+    public static IEnumerable<Candidate> DecisionTasksWithNoDecision(IReadOnlyList<WorkTask> tasks, string done,
+        IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related)
+    {
+        var named = related.Values.SelectMany(e => e).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return tasks.Where(t => t.OnlyIn is null && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)
+                && t.Labels.Contains("decision", StringComparer.OrdinalIgnoreCase) && !named.Contains(t.Id))
+            .OrderBy(t => t.Id, Comparer<string>.Create(IdOrder.Compare))
+            .Select(t => new Candidate("decision-task-with-no-decision", [t.Id],
+                $"{done} and labelled decision, but no decision's Related list names it: record the decision (backlog decision create) and name {t.Id} in its Related list, or add it to the Related list of the decision it led to"));
+    }
+
+    /// <summary>A change, active or archived, whose proposal has no `Decisions:` line.</summary>
+    public static IEnumerable<Candidate> ProposalsWithNoLine(IReadOnlyList<DecisionLinks.ChangeLine> lines, IReadOnlyList<WorkChange> changes) =>
+        lines.Zip(changes)
+            .Where(x => x.First.Decisions is null)
+            .Select(x => x.Second)
+            .OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Repo, StringComparer.Ordinal)
+            .Select(c => new Candidate("proposal-with-no-decisions-line",
+                [c.Repo is null ? $"change:{c.Name}" : $"--repo {c.Repo} change:{c.Name}"],
+                $"{(c.Archived ? "archived" : "active")}, and its proposal has no Decisions: line: open What Changes with Decisions: <ids> or Decisions: none",
+                ProposalPath(c)));
+
+    /// <summary>A change's proposal.md, relative to the workspace root.</summary>
+    static string ProposalPath(WorkChange c)
+    {
+        var store = c.Repo is null ? "" : $"targets/{c.Repo}/";
+        var folder = c.Archived ? $"archive/{c.Folder ?? c.Name}" : c.Name;
+        return $"{store}openspec/changes/{folder}/proposal.md";
     }
 
     /// <summary>An accepted decision whose Related list names no `change:` and has no `no change:` bullet.</summary>

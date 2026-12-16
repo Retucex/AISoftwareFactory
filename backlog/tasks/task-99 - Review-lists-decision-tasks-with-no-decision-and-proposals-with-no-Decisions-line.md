@@ -3,9 +3,10 @@ id: TASK-99
 title: >-
   Review lists decision tasks with no decision and proposals with no Decisions
   line
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:57:38Z'
+updated_date: '2026-12-16T19:43:50Z'
 labels:
   - build
   - cli
@@ -27,6 +28,12 @@ Slice 2 of change link-review. Candidates: a Done task labelled decision that no
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each scenario has a unit test
-- [ ] #2 Run on this repo: candidates resolved or left with a reason in the task's final summary
+- [x] #1 Each scenario has a unit test
+- [x] #2 Run on this repo: candidates resolved or left with a reason in the task's final summary
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Adds the decision-task-with-no-decision and proposal-with-no-decisions-line candidates. On this repo: TASK-15, 16 and 17 named in decision-7, 8 and 9's Related lists (their contexts cite them); archived proposals archived-change-text and openspec-checks got 'Decisions: none.' (neither builds a decision).
+<!-- SECTION:FINAL_SUMMARY:END -->

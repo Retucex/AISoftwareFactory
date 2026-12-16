@@ -126,3 +126,37 @@ public class IndexReviewTests
         Assert.Equal($"factory: {message}\n", r.Stderr);
     }
 }
+
+public class LinkReviewDecisionTaskTests
+{
+    static WorkTask T(string id, string status, params string[] labels) => new(id, id, status, labels, null, [], []);
+
+    [Fact]
+    public void Lists_a_done_decision_task_no_decision_names()
+    {
+        var related = new Dictionary<string, IReadOnlyList<RelatedEntry>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["decision-1"] = [new("task-11"), new("change:x")],
+        };
+        var found = DecisionTasksWithNoDecision(
+            [T("TASK-10", "Done", "decision"), T("TASK-11", "Done", "decision"), T("TASK-12", "To Do", "decision"), T("TASK-13", "Done", "build")],
+            "Done", related).ToList();
+        var c = Assert.Single(found);
+        Assert.Equal("decision-task-with-no-decision", c.Kind);
+        Assert.Equal(["TASK-10"], c.Items);
+    }
+
+    [Fact]
+    public void Lists_an_older_proposal_with_no_line()
+    {
+        var found = ProposalsWithNoLine(
+            [new("old-one", null, null), new("new-one", null, []), new("add-imu", "pilot", null)],
+            [new("old-one", "complete", true, null, "2026-12-01-old-one"), new("new-one", "in-progress", false, null), new("add-imu", "in-progress", false, "pilot")]).ToList();
+        Assert.Equal(2, found.Count);
+        Assert.Equal(["--repo pilot change:add-imu"], found[0].Items);
+        Assert.Equal("targets/pilot/openspec/changes/add-imu/proposal.md", found[0].Where);
+        Assert.Equal(["change:old-one"], found[1].Items);
+        Assert.StartsWith("archived, and its proposal has no Decisions: line", found[1].Reason);
+        Assert.Equal("openspec/changes/archive/2026-12-01-old-one/proposal.md", found[1].Where);
+    }
+}

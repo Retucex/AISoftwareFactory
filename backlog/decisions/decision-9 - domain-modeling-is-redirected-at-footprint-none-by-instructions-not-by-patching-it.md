@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:16Z'
+updated_date: '2026-12-16T19:43:30Z'
 id: decision-9
 title: >-
   domain-modeling is redirected at footprint none by instructions, not by
@@ -14,6 +14,7 @@ The upstream domain-modeling skill hard-codes GLOSSARY.md and docs/adr/ at the r
 
 ### Related
 
+- TASK-17: the decision task
 - no change: built in the instructions and the session-start hook before this repo used OpenSpec changes
 <!-- SECTION:CONTEXT:END -->
 

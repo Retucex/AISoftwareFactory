@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:16Z'
+updated_date: '2026-12-16T19:43:30Z'
 id: decision-7
 title: OpenSpec proposals use OpenSpec's sections with to-spec's content folded in
 date: '2026-12-14T00:55:14Z'
@@ -12,6 +12,7 @@ workflow.md §2 said proposal.md uses to-spec's sections (problem, solution, use
 
 ### Related
 
+- TASK-15: the decision task
 - no change: sets the form of a proposal, carried by workflow.md
 <!-- SECTION:CONTEXT:END -->
 

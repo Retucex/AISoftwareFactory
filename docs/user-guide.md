@@ -138,6 +138,8 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 `factory index --review` runs the same checks, then lists **candidates**: items that may be missing a link or be out of date, for you or an agent to check by hand. Candidates never change the exit code, and `--check` never lists them. Each comes with the `factory links` commands that look closer. With `--json` it prints them as one JSON document (`kind`, `items`, `reason`, `look`) and sends the usual lines to stderr. It lists:
 
 - an accepted decision whose Related list names no `change:` and has no `- no change: <why>` bullet. Add the change that builds it, or the bullet saying why none does.
+- a Done task labelled `decision` that no decision's Related list names: record the decision, or name the task in the decision it led to.
+- a change, active or archived, whose proposal has no `Decisions:` line.
 
 ## 6. See how things link
 

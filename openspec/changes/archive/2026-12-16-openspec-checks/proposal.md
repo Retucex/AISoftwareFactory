@@ -4,6 +4,8 @@ OpenSpec is the living record of requirements (docs/workflow.md §2), but nothin
 
 ## What Changes
 
+Decisions: none.
+
 - `factory index` runs `openspec validate --all --json --no-interactive` in each store it already reads (the workspace's own and each `targets/<repo>/`), and reports each invalid spec or change with its first error. Warnings, failures under `--check`, like the label checks.
 - `factory index` reports an active change whose slice tasks (labelled with its name) are all Done, naming the release steps: `factory tasks-md <change>`, then `openspec archive <change>`. A warning only, never a failure: a change may wait for its release on purpose.
 - The workspace `CLAUDE.md` template and the Backlog.md tracker doc tell the agent to apply the fast-lane test before building a task: a task that changes a requirement and carries no change-name label is not built; the agent asks (a `Q:` comment and `needs-info`) or the change is promoted first. The toolkit's own `CLAUDE.md` gets the same rule.
