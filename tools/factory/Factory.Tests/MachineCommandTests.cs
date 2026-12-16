@@ -486,6 +486,9 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains($"{rel}/toolkit/docs/", claude);
         Assert.Contains("outward-facing actions** (pushing", claude);
         Assert.DoesNotContain("straight to `main`", claude);
+        // Agents read a repo's map before its code and refresh it after a structural slice (change groma-maps).
+        Assert.Contains("run `groma view --plain`", claude);
+        Assert.Contains("run `factory map <repo>`", claude);
         Assert.DoesNotContain("{{", claude);
         foreach (var f in new[] { "knowledge/repos/.gitkeep", "targets/.gitkeep", "GLOSSARY.md", "knowledge/index.md", ".factory/rendered" })
             Assert.True(File.Exists(Path.Combine(n, f)), f);
