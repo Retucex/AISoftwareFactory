@@ -10,7 +10,11 @@ public enum ItemKind { Task, Decision, Change, Spec, Doc, Element, Reference }
 /// store a change, spec or groma element lives in; null for the workspace's own
 /// store and for everything else.
 /// </summary>
-public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null)
+/// <summary>
+/// One item. <see cref="Folder"/> is an archived change's folder under
+/// openspec/changes/archive/ (`2026-12-16-name`); null for anything else.
+/// </summary>
+public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null)
 {
     public string KindName => Kind.ToString().ToLowerInvariant();
 
@@ -19,7 +23,8 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
     {
         ItemKind.Task => $"backlog task view {Id}",
         ItemKind.Decision => $"backlog decision view {Id}",
-        // openspec show finds no archived change, so list them instead.
+        // openspec show finds no archived change, so point at its proposal, as a doc's path (conventions §5.2).
+        ItemKind.Change when Status == WorkGraph.Archived && Folder is not null => $"{ArchiveDir}/proposal.md",
         ItemKind.Change when Status == WorkGraph.Archived => $"openspec list --archived{Store}",
         ItemKind.Change => $"openspec show {Id} --type change{Store}",
         ItemKind.Spec => $"openspec show {Id} --type spec{Store}",
@@ -29,6 +34,9 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
     };
 
     string Store => Repo is null ? "" : $" --store {Repo}";
+
+    /// <summary>An archived change's folder, relative to the workspace root.</summary>
+    public string ArchiveDir => (Repo is null ? "" : $"targets/{Repo}/") + $"openspec/changes/archive/{Folder}";
 }
 
 /// <summary>A neighbour of an item and how it relates, from the item's side.</summary>
@@ -182,7 +190,7 @@ public sealed class WorkGraph
 
     public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status);
     public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status);
-    public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo);
+    public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo, c.Archived ? c.Folder : null);
     public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo);
     public WorkItem Item(WorkDoc d) => new(ItemKind.Doc, d.Id, d.Title, d.Status);
 

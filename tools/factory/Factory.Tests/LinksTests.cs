@@ -198,6 +198,30 @@ public class WorkGraphTests
     }
 
     [Fact]
+    public void An_archived_change_opens_at_its_proposal_in_its_store()
+    {
+        Assert.Equal("openspec/changes/archive/2026-12-16-done/proposal.md",
+            new WorkItem(ItemKind.Change, "done", "done", WorkGraph.Archived, null, "2026-12-16-done").Open);
+        Assert.Equal("targets/pilot/openspec/changes/archive/2026-12-01-old-one/proposal.md",
+            new WorkItem(ItemKind.Change, "old-one", "old-one", WorkGraph.Archived, "pilot", "2026-12-01-old-one").Open);
+        // An active change still opens through openspec show.
+        Assert.Equal("openspec show add-imu --type change --store pilot", new WorkItem(ItemKind.Change, "add-imu", "add-imu", "in-progress", "pilot").Open);
+    }
+
+    [Fact]
+    public void The_graph_carries_an_archived_changes_folder()
+    {
+        var g = new WorkGraph
+        {
+            Tasks = [], Decisions = [], Specs = [], Docs = [],
+            Changes = [new("old-one", "complete", true, "pilot", "2026-12-01-old-one"), new("live", "in-progress", false, "pilot", "ignored")],
+            DeltaSpecs = _ => [], DecisionRelated = _ => [], ArchivedSpecs = _ => [], ElementStatus = (_, _) => "not checked",
+        };
+        Assert.Equal("targets/pilot/openspec/changes/archive/2026-12-01-old-one/proposal.md", g.Find("old-one").Single().Open);
+        Assert.Null(g.Find("live").Single().Folder);
+    }
+
+    [Fact]
     public void An_archived_change_shows_the_specs_its_folder_names()
     {
         var g = Graph(archived: c => c.Name == "old-one" ? ["gone", "motor"] : []);

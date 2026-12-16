@@ -1,9 +1,10 @@
 ---
 id: TASK-88.3
 title: factory links opens an archived change at its proposal
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:55:50Z'
+updated_date: '2026-12-16T16:56:39Z'
 labels:
   - build
   - cli
@@ -25,6 +26,12 @@ Spec: links, 'Archived change opens at its proposal'. Carry the archive folder (
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 open is the proposal.md path for an archived change, in the workspace store and in a targets/<repo>/ store, text and --json
-- [ ] #2 Unit tests cover both stores
+- [x] #1 open is the proposal.md path for an archived change, in the workspace store and in a targets/<repo>/ store, text and --json
+- [x] #2 Unit tests cover both stores
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+WorkItem carries an archived change's folder; Open is its proposal.md path (targets/<repo>/ prefixed for a target store), in text and --json; schemaVersion unchanged. Tests for both stores and the graph.
+<!-- SECTION:FINAL_SUMMARY:END -->
