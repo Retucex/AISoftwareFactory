@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-16T18:50:20Z'
 id: decision-14
 title: >-
   A referenced store is a git URL; OpenSpec's registry holds its local path, and
@@ -10,6 +11,17 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 factory.yml lists each OpenSpec store with an id and a path. A store from another workspace (a team or org store referenced as read-only context) has no fixed path, since each teammate clones it somewhere; an absolute path works on one machine only (TASK-10, distribution.md §3). OpenSpec already keeps a per-machine registry of store ids and folders (openspec store list), which doctor reads.
+
+### Related
+
+- TASK-10: the decision task
+- change:referenced-stores: builds this decision
+- TASK-92: slice 1, resolve through the registry
+- TASK-93: slice 2, clone when missing
+- TASK-94: slice 3, report freshness
+- TASK-89: the machine-wide layout the stores folder is part of
+- TASK-90: id clashes, a warning until decided
+- TASK-91: cloning with the machine's git credentials
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision
