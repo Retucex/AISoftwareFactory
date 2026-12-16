@@ -260,4 +260,4 @@ Human-only docs (README, the user guide, distribution, benchmarks) are not bound
 
 ## 8. Open questions
 
-1. **groma.md.** Trial agreed; scanning a real repo is still to do (see [org architecture](../knowledge/research/org-architecture.md) §6).
+1. **groma.md.** Trial agreed, and groma stays optional. TeensyPilot's scan (2026-12-16, [hands-on checks](../knowledge/research/tool-hands-on-checks.md)) gave components but no relationships, so a map is a file index more than an architecture for C and C++ today. Change `groma-maps` sets maps up and keeps them fresh; whether groma becomes a default waits for a second repo (see [org architecture](../knowledge/research/org-architecture.md) §6).

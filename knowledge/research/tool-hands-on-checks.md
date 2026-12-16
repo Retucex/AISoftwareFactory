@@ -14,6 +14,8 @@ sources:
     resource: https://github.com/Fission-AI/OpenSpec
   - title: groma.md 0.8.0 (npm), run in a scratch product repo on 2026-12-10
     resource: https://github.com/MrLesk/groma.md
+  - title: groma.md 0.8.0 with @groma/scanner-csharp 0.2.3 and @groma/scanner-cpp 0.1.1, run on TeensyPilot on 2026-12-16
+    resource: https://github.com/MrLesk/groma.md
 ---
 
 ## Question
@@ -53,6 +55,22 @@ Do the tools support what the [design review](design-review-2026-12-10.md) assum
 
 > [!question] Guess
 > Not tested: how groma behaves when the product repo already tracks an `AGENTS.md`, and whether OpenSpec's "Git: not detected" matters for store sync or remote features.
+
+### groma 0.8.0 on TeensyPilot, with the pinned scanners (2026-12-16)
+
+TASK-105 reran the trial on TeensyPilot (C#, C++ and Arduino `.ino`), map in `personal-factory/targets/teensypilot/groma` through the excluded `.groma` symlink. The repo showed no change throughout.
+
+- **`scanner discover` recommends by declarations.** It found `csharp` (three `.csproj`) and `cpp` (18 source files) and printed one `installable` line per scanner, tab separated (`--json` exists too). `groma plugin add <npm>@<version>` added each at the lockfile's version in a second or two and recorded it in `config.json` as `"source": "<npm>@<version>"`. Adding a scanner already configured fails (exit 1) and leaves the config alone; `groma plugin update <id> <npm>@<version>` sets an exact version.
+- **One file the cpp scanner cannot parse empties its whole run.** The first scan created nothing: `cpp` stopped at an X-macro in `shared/telemetry_frame.h`, then at `telemetry_fields.cpp` that expands it ("saved scanner data kept"). `groma scan` still exits 0. With those two files in the cpp scanner's `exclude` list in `config.json`, the scan created **31 elements: 1 system and 30 components, 0 relationships, 0 flows**. Components are per source file (a `.h` and `.cpp` pair gives two, suffixed with a hash), tests included. The cpp scanner reports "unresolved call evidence" but no relationship.
+- **The C# projects are not analysed.** Both app projects are pre-SDK `.csproj` (`CSHARP_UNSUPPORTED_PROJECT`), and the scanner excludes `*Tests/`. So the C# side adds no element.
+- **No scanner reads `.ino`** (as TASK-22 noted): the Arduino sketches are only seen through the `.vsarduino.h` files Visual Micro generated.
+- **`groma view <id> --plain` writes nothing.** Checksums and mtimes of every map file were the same before and after `groma view --plain` and `groma view main --plain`. So `factory links` and `factory view` can call it safely.
+- **Full-screen `groma view` (no `--plain`) does scan.** It bumped `.groma-state/write-revision` like `groma scan` does.
+- **The map records no scan point.** No committed file holds a commit or date of the last scan. `.groma-state/write-revision` is a counter bumped by every scan and full-screen view, in a folder its own `.gitignore` (`*`) keeps out of git. A rescan with nothing new rewrites no Markdown file, so file mtimes do not tell either.
+- **Scanner versions drift off the pin.** In four of nine add-or-scan rounds, `groma plugin add` or `groma scan` rewrote `@groma/scanner-csharp@0.2.3` to `0.2.4` in `config.json` without being asked; the other runs left it. `plugin update csharp @groma/scanner-csharp@0.2.3` set it back each time. What triggers it is not known (perhaps a periodic update check).
+
+> [!question] Guess
+> That the drift is groma moving a scanner to its newest compatible patch release. Only seen for `csharp`, whose newer release exists; the cpp scanner (0.1.1, no newer release checked) never moved.
 
 ## Recommendation
 

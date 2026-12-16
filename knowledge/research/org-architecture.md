@@ -70,7 +70,7 @@ An org workspace runs the same script over its team workspaces' `architecture/` 
 
 ## 6. Trial plan
 
-1. Run groma on two related repos; record its bundle layout, frontmatter keys and how it represents external dependencies. *Partly done:* layout, keys, external systems and the outside-repo workaround are in [hands-on checks](tool-hands-on-checks.md); scanning a real repo is still to do.
+1. Run groma on two related repos; record its bundle layout, frontmatter keys and how it represents external dependencies. *Partly done:* layout, keys, external systems and the outside-repo workaround are in [hands-on checks](tool-hands-on-checks.md). TeensyPilot was scanned on 2026-12-16 with the pinned scanners: 31 elements (one component per source file) but no relationships, its C# projects unanalysed (pre-SDK `.csproj`), and two X-macro files had to be excluded before the cpp scanner produced anything. A second, related repo is still to do; change `groma-maps` builds the setup and refresh.
 2. Hand-write `system` and `interface` docs for those two; check they read well in Obsidian.
 3. Write the aggregator against what step 1 found.
 4. Decide whether `domain` is needed, or whether `team` plus tags is enough.

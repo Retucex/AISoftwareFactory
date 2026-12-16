@@ -10,7 +10,7 @@ Register SHALL write, at footprint `none` (the default), only in the workspace: 
 ## ADDED Requirements
 
 ### Requirement: Map set up and scanned
-When groma is installed, register SHALL set up the repo's map (`targets/<name>/groma/` at `none`, reached through the `.groma` symlink; `groma/` in the repo otherwise), add each scanner `groma scanner discover` recommends at exactly the version the lockfile's `scanners` section pins, and run a first `groma scan`.
+When groma is installed, register SHALL set up the repo's map (`targets/<name>/groma/` at `none`, reached through the `.groma` symlink; `groma/` in the repo otherwise), add each scanner `groma scanner discover` recommends at exactly the version the lockfile's `scanners` section pins, and run a first `groma scan`, then set back any scanner the scan moved off the lockfile's version, and pass on each error a scanner reports.
 
 #### Scenario: C# repo at footprint none
 - **WHEN** a person registers a repo with C# projects and groma is installed
@@ -19,6 +19,10 @@ When groma is installed, register SHALL set up the repo's map (`targets/<name>/g
 #### Scenario: Scanner not pinned
 - **WHEN** `groma scanner discover` recommends a scanner the lockfile does not list
 - **THEN** register does not add it, and names it in its output
+
+#### Scenario: Scanner fails on a file
+- **WHEN** a scanner reports an error during the first scan (as the cpp scanner does on an X-macro it cannot parse)
+- **THEN** register prints the scanner's message, says the file can be added to that scanner's `exclude` in the map's `config.json`, and still succeeds
 
 ### Requirement: groma's AGENTS.md undone at footprint none
 At `none`, register SHALL remove the `AGENTS.md` that `groma init` writes into the repo, or restore a tracked `AGENTS.md` to its committed content.

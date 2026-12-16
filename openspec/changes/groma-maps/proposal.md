@@ -6,17 +6,17 @@ groma.md is pinned, installed and read by `factory links` and `factory view`, bu
 
 Decisions: none.
 
-- **Register sets up the map.** At every footprint, when groma is installed, `factory register` creates the repo's map, adds the scanners `groma scanner discover` recommends at exactly the lockfile's versions (`groma plugin add <npm>@<version>`), and runs the first `groma scan`. At `none` the map lives in `targets/<repo>/groma/`, reached through a `.groma` symlink in the repo that `.git/info/exclude` lists; register removes the `AGENTS.md` that `groma init` writes, so the repo still shows no change. At `specs` and `full` the map is `groma/` in the repo. When groma is not installed, register says so and skips the map; a later `factory map` sets it up.
-- **`factory map [<repo>]`** sets up a registered repo's map when it has none, keeps its scanners at the lockfile's versions, and rescans it. With no repo it does this for every registered repo it can reach.
-- **Index reports map health.** For each registered repo it can reach, `factory index` warns when the repo has no map, when a scanner in the map is not at the lockfile's version, and when the map is older than the repo's last commit. These are warnings, not `--check` failures. They live in `index`, not `doctor`, because a map is workspace content, and workflow §4 puts content checks in index.
-- **View hands off to groma.** In `factory view`, `g` suspends the view and runs `groma view` full screen in the store of the selected groma element (or, on another item, the store of its repo), with the element as target when there is one. Quitting groma returns to the view, which reads the workspace again.
+- **Register sets up the map.** At every footprint, when groma is installed, `factory register` creates the repo's map, adds the scanners `groma scanner discover` recommends at exactly the lockfile's versions (`groma plugin add <npm>@<version>`), and runs the first `groma scan`, passing on any scanner's error. At `none` the map lives in `targets/<repo>/groma/`, reached through a `.groma` symlink in the repo that `.git/info/exclude` lists; register removes the `AGENTS.md` that `groma init` writes, so the repo still shows no change. At `specs` and `full` the map is `groma/` in the repo. When groma is not installed, register says so and skips the map; a later `factory map` sets it up.
+- **`factory map [<repo>]`** sets up a registered repo's map when it has none, keeps its scanners at the lockfile's versions (before the scan and again after it, as groma can move them), and rescans it. With no repo it does this for every registered repo it can reach.
+- **Index reports map health.** For each registered repo it can reach, `factory index` warns when the repo has no map and when a scanner in the map is not at the lockfile's version. These are warnings, not `--check` failures. They live in `index`, not `doctor`, because a map is workspace content, and workflow §4 puts content checks in index.
+- **View hands off to groma.** In `factory view`, `g` suspends the view and runs `groma view` full screen in the store of the selected groma element (or, on another item, the store of its repo), with the element as target when there is one. groma scans the map as it opens. Quitting groma returns to the view, which reads the workspace again.
 - **Agents use the map.** The workspace `CLAUDE.md` template says: query a repo's architecture with `groma view <id> --plain` before reading its code wholesale; name the elements a task touches as `groma:` references; link the elements an OpenSpec `design.md` changes; run `factory map <repo>` after a slice that changes the repo's structure merges. A brownfield registration ends with a scanned map.
 
-> [!question] Guess
-> That a map records when it was last scanned (a commit or a date) that index can compare with the repo's last commit. groma 0.8.0's bundle layout is in [hands-on checks](../../../knowledge/research/tool-hands-on-checks.md), but no populated map has been read yet. The trial task (TASK-6.4's rerun) settles it; without it, the staleness warning is dropped from its slice.
-
-> [!question] Guess
-> That `groma view <id> --plain` does not scan. `groma view --help` says "Scan this repo and open the terminal map"; if `--plain` scans too, `factory links` and `factory view` write into the map when they show an element, which breaks the links spec ("changes nothing"). The trial task checks this first.
+> [!note] Settled by the trial (TASK-105, [hands-on checks](../../../knowledge/research/tool-hands-on-checks.md))
+> - **A map records no scan point.** No committed file holds the commit or date of the last scan, so the staleness warning is dropped from index; `factory map` after a structural slice (the agent instructions) is the refresh.
+> - **`groma view <id> --plain` writes nothing**, so `factory links` and `factory view` stay read-only. Full-screen `groma view` does scan, so `g` in the view rescans the map it opens.
+> - **Scanner versions drift.** `groma plugin add` or `groma scan` sometimes moved `@groma/scanner-csharp` from the pinned 0.2.3 to 0.2.4. Register and `factory map` check the versions after scanning and set any drifted one back.
+> - **A scanner can fail on one file and produce nothing**, while `groma scan` exits 0. Register and `factory map` pass the scanner's message on.
 
 > [!question] Guess
 > That removing the `AGENTS.md` `groma init` writes is safe when the repo already tracks an `AGENTS.md` (groma presumably appends a block to it). Register restores the tracked file's content in that case; the register slice tests it before it ships.
@@ -30,7 +30,7 @@ Decisions: none.
 ### Modified Capabilities
 
 - `register`: sets up the map at every footprint, keeping zero footprint at `none`.
-- `index`: warns about a repo with no map, scanners off the lockfile and a stale map.
+- `index`: warns about a repo with no map and scanners off the lockfile.
 - `view`: `g` hands off to `groma view` and returns.
 - `init`: the workspace instructions say how agents use and refresh maps.
 

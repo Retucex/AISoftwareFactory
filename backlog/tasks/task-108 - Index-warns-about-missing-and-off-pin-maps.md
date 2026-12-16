@@ -1,9 +1,10 @@
 ---
 id: TASK-108
-title: Index warns about missing, off-pin and stale maps
+title: Index warns about missing and off-pin maps
 status: To Do
 assignee: []
 created_date: '2026-12-16T21:29:43Z'
+updated_date: '2026-12-16T21:36:27Z'
 labels:
   - build
   - cli
@@ -20,7 +21,7 @@ ordinal: 126000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Slice 3 of change groma-maps. For each registered repo whose map it can read, factory index warns (never fails, even with --check) about no map, a scanner off the lockfile's version, and a map scanned before the repo's last commit. Each warning names factory map <repo>. The staleness check uses what TASK-105 found; drop it from the spec if a map records no scan point.
+Slice 3 of change groma-maps. For each registered repo whose map it can read, factory index warns (never fails, even with --check) about no map and a scanner off the lockfile's version. Each warning names factory map <repo>. TASK-105 found a map records no scan point, so the staleness warning is dropped from the spec.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
