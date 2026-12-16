@@ -1,9 +1,10 @@
 ---
 id: TASK-94
 title: Doctor reports how far a referenced store's clone is behind
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:48:44Z'
+updated_date: '2026-12-16T19:53:02Z'
 labels:
   - build
   - cli
@@ -22,7 +23,7 @@ Slice 3 of change referenced-stores (decision-14). For each registered git: stor
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A clone 3 commits behind gets a warning naming the count; the clone's branch and working tree are unchanged; doctor still exits 0 if nothing else is wrong
-- [ ] #2 A failed fetch warns that freshness was not checked and does not fail doctor
-- [ ] #3 distribution.md §3 and user-guide.md say doctor reports staleness and never pulls
+- [x] #1 A clone 3 commits behind gets a warning naming the count; the clone's branch and working tree are unchanged; doctor still exits 0 if nothing else is wrong
+- [x] #2 A failed fetch warns that freshness was not checked and does not fail doctor
+- [x] #3 distribution.md §3 and user-guide.md say doctor reports staleness and never pulls
 <!-- AC:END -->

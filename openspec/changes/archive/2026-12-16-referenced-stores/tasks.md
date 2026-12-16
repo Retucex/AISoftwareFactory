@@ -4,4 +4,4 @@
 
 - [x] TASK-92 Doctor resolves a referenced store through OpenSpec's registry
 - [x] TASK-93 Doctor clones a missing referenced store into the shared stores folder
-- [ ] TASK-94 Doctor reports how far a referenced store's clone is behind
+- [x] TASK-94 Doctor reports how far a referenced store's clone is behind

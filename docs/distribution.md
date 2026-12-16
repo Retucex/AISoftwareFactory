@@ -132,8 +132,10 @@ stores:                 # OpenSpec stores to register on each machine
 
 A store with `git:` and no `path:` is a **referenced store** ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)). Its local path is the folder OpenSpec has registered for its id (`openspec store list`), so each teammate keeps their clone where they like. `doctor` accepts it when that folder exists, and warns, without failing, when the clone's `origin` is not the `git:` URL. When the id is not registered, it offers to clone the URL into `stores/<id>` under the factory data folder, at `ref:` when given, and registers the clone; `--yes` clones without asking. Declined, under `--check` or with no terminal, it clones nothing and names both fixes: that clone, or registering a clone you already have (`openspec store register <folder> --id <id>`).
 
+For each registered `git:` store, `doctor` fetches the clone and warns when it is behind its ref (`ref:`, else the remote's default branch), naming the count. It never pulls, checks out or otherwise changes a clone after cloning it: you pull when you are ready. A failed fetch (offline) is a warning too.
+
 > [!question] Guess
-> The stores folder sits next to the release folders under the factory data folder (`FACTORY_HOME`, else `XDG_DATA_HOME/factory`, else `~/.local/share/factory`), as decision-14 says. Where per-machine factory files live as a whole is open in TASK-89, and this folder may move with it. Reporting a clone that is behind (TASK-94) is still to come.
+> The stores folder sits next to the release folders under the factory data folder (`FACTORY_HOME`, else `XDG_DATA_HOME/factory`, else `~/.local/share/factory`), as decision-14 says. Where per-machine factory files live as a whole is open in TASK-89, and this folder may move with it.
 
 `factory index` checks a workspace's knowledge docs and rebuilds `knowledge/index.md`; the rules it applies are in [conventions.md](conventions.md) §4.
 

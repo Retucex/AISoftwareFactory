@@ -231,6 +231,7 @@ public static class DoctorCommand
             var (code, origin, _) = Machine.RunSplit("git", root, "remote", "get-url", "origin");
             if (code != 0) output.Warn($"{id}: {root} has no origin remote; factory.yml lists {git}");
             else if (!SameUrl(origin.Trim(), git)) output.Warn($"{id}: the clone at {root} has origin {origin.Trim()}, but factory.yml lists {git}");
+            if (code == 0) Freshness(id, root, gitRef, output);
             return true;
         }
         var dir = Machine.StoreDir(id);
@@ -272,6 +273,43 @@ public static class DoctorCommand
         }
         output.Ok($"{id} cloned into {dir} and registered");
         return true;
+    }
+
+    /// <summary>
+    /// Fetches a referenced store's clone and warns when its HEAD is behind its
+    /// ref (`ref:`, else the remote's default branch). Never fails, and never
+    /// pulls, checks out or otherwise changes the clone: the person pulls.
+    /// </summary>
+    static void Freshness(string id, string root, string? gitRef, Output output)
+    {
+        if (Machine.Run("git", root, "fetch", "-q", "--tags", "origin").Code != 0)
+        {
+            output.Warn($"{id}: freshness not checked: git fetch from origin failed");
+            return;
+        }
+        var name = gitRef is { Length: > 0 } r ? r : DefaultBranch(root);
+        string? target = name is null ? null
+            : new[] { $"refs/remotes/origin/{name}", $"refs/tags/{name}" }
+                .FirstOrDefault(t => Machine.Run("git", root, "rev-parse", "-q", "--verify", t + "^{commit}").Code == 0);
+        if (target is null)
+        {
+            output.Warn($"{id}: freshness not checked: origin has no {(name is null ? "default branch" : name)}");
+            return;
+        }
+        var (code, count, _) = Machine.RunSplit("git", root, "rev-list", "--count", $"HEAD..{target}");
+        if (code != 0 || !int.TryParse(count.Trim(), out var behind)) output.Warn($"{id}: freshness not checked: cannot compare with {name}");
+        else if (behind > 0) output.Warn($"{id} is {behind} commit(s) behind {name}: pull in {root} when you are ready (doctor never changes the clone)");
+        else output.Ok($"{id} is up to date with {name}");
+    }
+
+    /// <summary>The remote's default branch: origin/HEAD as clone set it, else asked of the remote.</summary>
+    static string? DefaultBranch(string root)
+    {
+        var (code, head, _) = Machine.RunSplit("git", root, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD");
+        if (code == 0 && head.Trim().StartsWith("origin/", StringComparison.Ordinal)) return head.Trim()["origin/".Length..];
+        var (rc, text, _) = Machine.RunSplit("git", root, "ls-remote", "--symref", "origin", "HEAD");
+        var line = rc == 0 ? text.Split('\n').FirstOrDefault(l => l.StartsWith("ref: refs/heads/", StringComparison.Ordinal)) : null;
+        return line?["ref: refs/heads/".Length..].Split('\t')[0].Trim();
     }
 
     /// <summary>Two git URLs name the same remote, a trailing slash or .git aside.</summary>

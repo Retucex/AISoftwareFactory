@@ -336,7 +336,7 @@ public sealed class MachineCommandTests : IDisposable
         r = Factory("doctor", "--check", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"  ok    org-platform registered at {clone}\n", r.Stdout);
-        Assert.DoesNotContain("origin", r.Stdout);
+        Assert.DoesNotContain("has origin", r.Stdout);
 
         // A clone of another origin: a warning naming both URLs, not a failure.
         Git(clone, "remote", "set-url", "origin", "https://example.com/other.git");
@@ -388,6 +388,51 @@ public sealed class MachineCommandTests : IDisposable
         r = Factory("doctor", "--check", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"  ok    org-platform registered at {dir}\n", r.Stdout);
+    }
+
+    [Fact]
+    public void Doctor_reports_how_far_a_referenced_store_is_behind_and_changes_nothing()
+    {
+        if (Skip) return;
+        Install();
+        var origin = Path.Combine(run.Root, "org-platform.git");
+        var work = Path.Combine(run.Root, "work");
+        Directory.CreateDirectory(origin);
+        Git(origin, "init", "-q", "--bare", "-b", "main");
+        Git(run.Root, "clone", "-q", origin, work);
+        void Commit(string msg)
+        {
+            File.WriteAllText(Path.Combine(work, "spec.md"), msg + "\n");
+            Git(work, "add", ".");
+            Git(work, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", msg);
+            Git(work, "push", "-q", "origin", "HEAD:main");
+        }
+        Commit("one");
+        var clone = Path.Combine(run.Root, "my-clone");
+        Git(run.Root, "clone", "-q", origin, clone);
+        var head = Git(clone, "rev-parse", "HEAD").Trim();
+        File.WriteAllText(Path.Combine(run.Root, "stubs", "registered"), $"org-platform\t{clone}\n");
+        var ws = Path.Combine(run.Root, "w");
+        Directory.CreateDirectory(ws);
+        File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: team\ntoolkit: {Version}\nstores:\n  - id: org-platform\n    git: {origin}\n");
+
+        var r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  ok    org-platform is up to date with main\n", r.Stdout);
+
+        Commit("two"); Commit("three"); Commit("four");
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  warn  org-platform is 3 commit(s) behind main: pull in {clone} when you are ready (doctor never changes the clone)\n", r.Stdout);
+        Assert.Equal(head, Git(clone, "rev-parse", "HEAD").Trim());
+        Assert.Equal("main", Git(clone, "rev-parse", "--abbrev-ref", "HEAD").Trim());
+        Assert.Equal("", Git(clone, "status", "--porcelain").Trim());
+
+        // Offline: the remote is gone. A warning, not a failure.
+        Directory.Move(origin, origin + ".away");
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  warn  org-platform: freshness not checked: git fetch from origin failed\n", r.Stdout);
     }
 
     [Fact]
