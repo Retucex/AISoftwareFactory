@@ -4,4 +4,4 @@
 
 - [x] TASK-83.4 factory index validates each OpenSpec store
 - [x] TASK-83.5 factory index reports finished changes not yet archived
-- [ ] TASK-83.6 Agent instructions apply the fast-lane test before building
+- [x] TASK-83.6 Agent instructions apply the fast-lane test before building

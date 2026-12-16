@@ -18,7 +18,8 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 6. **Mark guesses.** When you assume something the owner has not confirmed, flag it with a `> [!question] Guess` callout so it is easy to find and resolve.
 7. **Work at any scale.** Nothing should assume a solo developer or a large org. Keep defaults simple, and make team, architecture, API-contract and compliance constraints configurable inputs, normally established during requirements gathering. Never add factory files to a repo whose team has not opted in, and never require teammates to adopt the factory to collaborate (see README principle 7).
 8. **Ask before irreversible actions** such as deleting files in bulk or publishing anything outside the repo.
-9. **Commit and push straight to `main` in this repo.** No feature branches or pull requests here. This is how this repo works, not a toolkit default: product repos still follow [docs/workflow.md](docs/workflow.md) §7 and their team's channels.
+9. **Apply the fast-lane test before building a task** ([docs/workflow.md](docs/workflow.md) §2). A task that changes a toolkit requirement (a command's behaviour, an option, an output, a template's rules) is a slice of an OpenSpec change in `openspec/changes/`, labelled with its name; one that changes none (a fix restoring specified behaviour, a refactor, a bump) takes the fast lane. When a requirement-changing task has no change label, promote the change first.
+10. **Commit and push straight to `main` in this repo.** No feature branches or pull requests here. This is how this repo works, not a toolkit default: product repos still follow [docs/workflow.md](docs/workflow.md) §7 and their team's channels.
 
 ## Conventions
 

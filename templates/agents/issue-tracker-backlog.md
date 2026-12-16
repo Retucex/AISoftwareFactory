@@ -49,6 +49,8 @@ Write it to the task it is deferred to before closing the reviewed one: `backlog
 
 `backlog task view <id> --plain`. Accept `<PREFIX>-7`, `<prefix>-7` or `7`.
 
+Before building it, apply the fast-lane test: a ticket that changes a requirement carries the label of the OpenSpec change it slices. When it has none, comment `Q: this changes <requirement>; promote a change first, or build it on the fast lane?`, add `needs-info`, and leave it unbuilt.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a parent task; its **child** tasks are the tickets. The factory's label names replace upstream's `wayfinder:` prefix.
