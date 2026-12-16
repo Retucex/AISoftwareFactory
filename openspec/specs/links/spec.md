@@ -1,0 +1,28 @@
+# links Specification
+
+## Purpose
+
+Show one item and everything linked to it, each with the command that opens it in its own tool (docs/user-guide.md §6, docs/conventions.md §5).
+
+## Requirements
+
+### Requirement: Any item kind
+`factory links <id>` SHALL accept a task or decision ID, a change name, a spec id, a knowledge doc path, a repo name or a groma reference, and SHALL ask for a kind prefix (`spec:`) or `--repo` when a name matches more than one item.
+
+#### Scenario: Change
+- **WHEN** a person runs `factory links <change>`
+- **THEN** it lists the change's tasks, specs, idea doc and repo
+
+### Requirement: Read-only, through the tools
+Links SHALL change nothing and SHALL read Backlog.md and OpenSpec through their JSON commands and groma through `groma view`, except the reads listed in conventions §5.2.
+
+#### Scenario: Archived change
+- **WHEN** the item is an archived change
+- **THEN** links reads the folder names under its `specs/` and shows a spec that no longer exists as `not found`
+
+### Requirement: Versioned JSON
+`--json` SHALL print the shape in docs/user-guide.md §6 with `schemaVersion`, which SHALL change when a field is renamed or removed.
+
+#### Scenario: Agent reads links
+- **WHEN** an agent runs `factory links TASK-1 --json`
+- **THEN** it gets `schemaVersion`, `kind: links`, the item and its links, each with `relation`, `kind`, `id`, `status` and `open`

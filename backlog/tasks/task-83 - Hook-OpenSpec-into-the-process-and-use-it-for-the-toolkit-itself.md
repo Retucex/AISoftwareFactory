@@ -1,9 +1,10 @@
 ---
 id: TASK-83
 title: Hook OpenSpec into the process, and use it for the toolkit itself
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-15T22:51:03Z'
+updated_date: '2026-12-16T16:29:34Z'
 labels:
   - build
 dependencies: []
