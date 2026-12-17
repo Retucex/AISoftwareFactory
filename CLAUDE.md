@@ -39,6 +39,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 - Test: `dotnet test` from the repo root runs the xUnit unit and end-to-end tests (`tools/factory/Factory.Tests`). Set `FACTORY_BIN` to the published binary to run them against the AOT build. `FACTORY_NETWORK_TESTS=1` adds the real install (network; needs the AOT publish).
 - Release: the `release` workflow builds the platform binaries (Linux x64 and arm64 for now; macOS and Windows are paused until TASK-41) and writes their hashes into `factory.lock.yml` (docs/distribution.md §1.2). Run it with `dry_run` first.
 - Port a command: implement it in `Factory.Cli`, add it to `ported` in the dispatcher, and keep code trim-safe (warnings fail the publish).
+- Map: this toolkit has its own groma map in `groma/` ([decision-16](backlog/decisions/decision-16%20-%20A-workspace-has-its-own-groma-map-only-when-it-holds-code-of-its-own.md)). Read `groma view --plain` and `groma view <element-id> --plain` before the CLI's code, name the elements a task touches as `groma:<element-id>`, and run `tools/factory/factory map .` after adding, moving or removing a file in `Factory.Cli` or `tools/bench`.
 
 ### Benchmarks
 

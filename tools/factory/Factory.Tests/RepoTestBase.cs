@@ -102,7 +102,7 @@ public abstract class RepoTestBase : IDisposable
     /// <summary>
     /// A stub groma in the release: records its calls, and keeps a map's
     /// scanners in a `plugins` file in the map folder (.groma, else groma).
-    /// GROMA_SCAN_ERROR adds a scanner error to the scan's output;
+    /// GROMA_DISCOVER replaces discover's answer; GROMA_SCAN_ERROR adds a scanner error to the scan's output;
     /// GROMA_DRIFT (`&lt;id&gt; &lt;source&gt;`) moves a scanner during the scan, as real groma sometimes does.
     /// </summary>
     protected void StubGroma() => Stub(Path.Combine(bin, "groma"), $$"""
@@ -110,8 +110,9 @@ public abstract class RepoTestBase : IDisposable
         if [ -e .groma ]; then d=.groma; else d=groma; fi
         case "$1" in
           init) mkdir -p "$4"; echo '---' > "$4/project.md"; : > "$4/plugins"; echo '{"scanners": [], "webHost": "127.0.0.1"}' > "$4/config.json"
-                printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> AGENTS.md ;;
-          scanner) echo '{{Discover}}' ;;
+                if [ -e CLAUDE.md ]; then f=CLAUDE.md; else f=AGENTS.md; fi
+                printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> "$f" ;;
+          scanner) if [ -n "$GROMA_DISCOVER" ]; then echo "$GROMA_DISCOVER"; else echo '{{Discover}}'; fi ;;
           plugin) case "$2" in
               add) id=$(echo "$3" | sed 's|^@groma/scanner-||; s|@.*||'); echo "$id $3" >> "$d/plugins" ;;
               update) grep -v "^$3 " "$d/plugins" > "$d/next"; echo "$3 $4" >> "$d/next"; mv "$d/next" "$d/plugins" ;;

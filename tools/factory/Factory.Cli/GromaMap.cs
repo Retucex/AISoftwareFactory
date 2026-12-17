@@ -12,7 +12,8 @@ namespace Factory.Cli;
 /// .groma symlink, because groma accepts no folder outside the repo.
 /// Everything goes through groma's commands, never its files (conventions §4).
 /// </summary>
-public sealed class GromaMap(string groma, string repo, string dir, bool zeroFootprint, IReadOnlyList<LockScanner> pins, Output output)
+/// <param name="ownMap">The workspace's own map, in groma/ at its root (decision-16): repo is the workspace.</param>
+public sealed class GromaMap(string groma, string repo, string dir, bool zeroFootprint, IReadOnlyList<LockScanner> pins, Output output, bool ownMap = false)
 {
     /// <summary>The symlink in the repo that leads to a footprint-none map.</summary>
     public const string Link = ".groma";
@@ -21,15 +22,20 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
     public static string DirFor(string ws, string id, string footprint, string repo) =>
         footprint == "none" ? Path.Combine(ws, "targets", id, "groma") : Path.Combine(repo, "groma");
 
+    /// <summary>The agent instructions files groma init adds its block to.</summary>
+    static readonly string[] InstructionFiles = ["AGENTS.md", "CLAUDE.md"];
+
     /// <summary>Whether <paramref name="dir"/> holds a map (groma init has run there).</summary>
     public static bool Exists(string dir) => File.Exists(Path.Combine(dir, "project.md"));
 
     /// <summary>
     /// Sets up a new map: the .groma link at footprint none, groma init (undoing
-    /// what it writes to AGENTS.md at none), the scanners groma recommends that
-    /// the lockfile pins, and a first scan. False when a step failed (said in the output).
+    /// what it writes to AGENTS.md at none and in a workspace), the scanners groma
+    /// recommends that the lockfile pins, and a first scan. False when a step failed
+    /// (said in the output). <paramref name="recommended"/> is discover's answer when
+    /// the caller has it already.
     /// </summary>
-    public bool SetUp(string title)
+    public bool SetUp(string title, IReadOnlyList<string>? recommended = null)
     {
         var where = zeroFootprint ? Link : "groma";
         if (zeroFootprint)
@@ -43,14 +49,16 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
                 return false;
             }
         }
-        // groma init writes or appends a block to the repo's AGENTS.md; at none the repo must show no change.
-        var agents = Path.Combine(repo, "AGENTS.md");
-        var before = zeroFootprint && File.Exists(agents) ? File.ReadAllBytes(agents) : null;
+        // groma init writes or appends a block to the repo's AGENTS.md or CLAUDE.md; at none the repo
+        // must show no change, and a workspace's CLAUDE.md already says how agents use maps (decision-16).
+        var undo = zeroFootprint || ownMap
+            ? InstructionFiles.Select(f => Path.Combine(repo, f)).ToDictionary(f => f, f => File.Exists(f) ? File.ReadAllBytes(f) : null)
+            : [];
         var (code, text) = Machine.Run(groma, repo, "init", title, "--directory", where);
-        if (zeroFootprint)
+        foreach (var (file, before) in undo)
         {
-            if (before is null) File.Delete(agents);
-            else File.WriteAllBytes(agents, before);
+            if (before is not null) File.WriteAllBytes(file, before);
+            else if (File.Exists(file)) File.Delete(file);
         }
         if (code != 0)
         {
@@ -59,7 +67,7 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
         }
         output.Ok($"map: groma init ({Label})");
         HoldVersions();
-        AddScanners();
+        AddScanners(recommended);
         return Refresh();
     }
 
@@ -102,20 +110,24 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
         return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
 
-    string Label => zeroFootprint ? $"{dir}, through the repo's excluded {Link}" : "groma/ in the repo";
+    string Label => zeroFootprint ? $"{dir}, through the repo's excluded {Link}" : ownMap ? "groma/ in the workspace" : "groma/ in the repo";
+
+    /// <summary>The npm packages `groma scanner discover` recommends for <paramref name="cwd"/>; null when it failed (said in the output).</summary>
+    public static IReadOnlyList<string>? Discover(string groma, string cwd, Output output)
+    {
+        var (code, stdout, stderr) = Machine.RunSplit(groma, cwd, "scanner", "discover", "--json");
+        if (code == 0) return Recommended(stdout);
+        output.Warn($"map: groma scanner discover failed\n{(stdout + stderr).Trim()}");
+        return null;
+    }
 
     /// <summary>Adds each scanner `groma scanner discover` recommends, at the lockfile's version; names the ones the lockfile does not pin.</summary>
-    void AddScanners()
+    void AddScanners(IReadOnlyList<string>? recommended)
     {
-        var (code, stdout, stderr) = Machine.RunSplit(groma, repo, "scanner", "discover", "--json");
-        if (code != 0)
-        {
-            output.Warn($"map: groma scanner discover failed\n{(stdout + stderr).Trim()}");
-            return;
-        }
+        if ((recommended ?? Discover(groma, repo, output)) is not { } packages) return;
         var listed = Listed();
         var any = false;
-        foreach (var package in Recommended(stdout))
+        foreach (var package in packages)
         {
             any = true;
             if (pins.FirstOrDefault(p => p.Npm == package) is not { } pin)

@@ -6,7 +6,9 @@ namespace Factory.Cli.Commands;
 /// rescan it (change groma-maps). &lt;repo&gt; is a repo name or the path of its
 /// checkout; with none, every registered repo whose checkout this machine
 /// knows. groma runs in the checkout, so a repo is found through the machine's
-/// checkouts list, which register and a path given here fill.
+/// checkouts list, which register and a path given here fill. The workspace's
+/// root as the path maps the workspace's own code, when it has some
+/// (decision-16); with no repo, that map is rescanned too when it exists.
 /// </summary>
 public static class MapCommand
 {
@@ -32,11 +34,19 @@ public static class MapCommand
         var groma = Machine.Tool(toolkit, "groma") ?? throw new FactoryException("map: groma is not installed; run: factory install");
         // A checkout path given from inside the product repo names its workspace by its origin.
         var path = repo is not null && (repo.Contains('/') || repo.Contains('\\') || repo == ".") ? Path.GetFullPath(repo, cwd) : null;
+        var pins = toolkit.Lock().Scanners;
+        // A workspace never registers itself: its root as the path is its own map.
+        if (path is not null && File.Exists(Path.Combine(path, Workspace.ConfigFile)))
+        {
+            var root = Path.TrimEndingDirectorySeparator(path);
+            if (workspace is not null && Path.GetFullPath(workspace, cwd) is var given && Path.TrimEndingDirectorySeparator(given) != root)
+                throw new FactoryException($"map: {path} is a workspace, not {workspace}; run factory map {path} without --workspace");
+            return MapWorkspace(groma, root, pins, setUp: true, output) ? 0 : 1;
+        }
         var ws = workspace is null && path is not null && Repos.Origin(path) is { } o && Repos.Find(o.Url) is { } reg
             ? reg.Workspace
             : Workspace.Resolve("map", workspace, cwd);
         var docs = Repos.Registered(ws);
-        var pins = toolkit.Lock().Scanners;
 
         if (path is not null)
         {
@@ -61,7 +71,29 @@ public static class MapCommand
             if (Found(ws, doc) is { } top) ok &= Map(groma, ws, doc, top, pins, output);
             else output.Say($"{doc.Id}: skipped, no checkout known on this machine (run factory map <path to its checkout> once)");
         }
+        if (GromaMap.Exists(Path.Combine(ws, "groma"))) ok &= MapWorkspace(groma, ws, pins, setUp: false, output);
         return ok ? 0 : 1;
+    }
+
+    /// <summary>
+    /// The workspace's own map in groma/ at its root (decision-16): rescanned when
+    /// it exists; otherwise set up when <paramref name="setUp"/> and groma
+    /// recommends a scanner, and left unwritten when it recommends none.
+    /// </summary>
+    static bool MapWorkspace(string groma, string ws, IReadOnlyList<LockScanner> pins, bool setUp, Output output)
+    {
+        output.Say($"workspace ({ws})");
+        var dir = Path.Combine(ws, "groma");
+        var map = new GromaMap(groma, ws, dir, zeroFootprint: false, pins, output, ownMap: true);
+        if (GromaMap.Exists(dir)) return map.Refresh();
+        if (!setUp) return true;
+        if (GromaMap.Discover(groma, ws, output) is not { } recommended) return false;
+        if (recommended.Count == 0)
+        {
+            output.Say("The workspace has no code groma can scan (groma recommends no scanner), so it gets no map; nothing written.");
+            return true;
+        }
+        return map.SetUp(Path.GetFileName(ws), recommended);
     }
 
     static string? Found(string ws, Repos.RepoDoc doc) => Repos.Checkout(ws, doc);

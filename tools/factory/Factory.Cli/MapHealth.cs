@@ -5,7 +5,8 @@ namespace Factory.Cli;
 /// (change groma-maps): a repo with no map, and a scanner the map lists at a
 /// version other than the lockfile's. Warnings only, never a --check failure:
 /// a map is refreshed by `factory map`, not fixed by hand. A map records no
-/// scan point, so staleness is not checked (TASK-105).
+/// scan point, so staleness is not checked (TASK-105). The workspace's own map
+/// is checked only when it exists: a workspace with no code has none (decision-16).
 /// </summary>
 public static class MapHealth
 {
@@ -34,6 +35,10 @@ public static class MapHealth
                 if (pins.FirstOrDefault(p => p.Id == id) is { } pin && source != pin.Source)
                     warnings.Add($"{doc.Id}: map scanner {id} is {source}, not the lockfile's {pin.Source}; {fix}");
         }
+        if (groma is not null && GromaMap.Exists(Path.Combine(ws, "groma")) && GromaMap.TryListed(groma, ws) is { } own)
+            foreach (var (id, source) in own.OrderBy(l => l.Key, StringComparer.Ordinal))
+                if (pins.FirstOrDefault(p => p.Id == id) is { } pin && source != pin.Source)
+                    warnings.Add($"workspace: map scanner {id} is {source}, not the lockfile's {pin.Source}; run: factory map {ws}");
         return warnings;
     }
 

@@ -135,6 +135,16 @@ It sets up the map if the repo has none (as register would), turns off groma's a
 
 These are warnings: `factory index --check` still passes. A map does not record when it was last scanned, so index cannot tell a stale map; refresh it with `factory map` when the repo's structure changes.
 
+### Map the workspace's own code
+
+A workspace usually holds only knowledge, backlog and specs, so it has no map. When it holds code of its own (this toolkit holds the factory CLI), map it from its root:
+
+```sh
+factory map .                # at the workspace's root
+```
+
+It sets up `groma/` at the root as for a repo (pinned scanners, `automaticUpdates: false`, a first scan) when `groma scanner discover` recommends a scanner, and leaves out the block `groma init` adds to `AGENTS.md` or `CLAUDE.md`, since the workspace's `CLAUDE.md` already says how to use maps. When groma recommends no scanner, it says the workspace has no code groma can scan and writes nothing. After that, `factory map` with no repo rescans the workspace's map along with the repos', and `factory index` warns about its off-pin scanners (`map: workspace: ...`); a workspace with no map gets no warning. Commit `groma/` with the workspace; groma keeps `groma/.groma-state/` out of git itself. Name its elements `groma:<element-id>` in tasks.
+
 ## 4. Start a session
 
 A session must see your workspace's instructions, or skills write factory files into the product repo.

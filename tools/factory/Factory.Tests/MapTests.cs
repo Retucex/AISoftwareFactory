@@ -193,6 +193,83 @@ public sealed class MapTests : RepoTestBase
         Assert.DoesNotContain("map:", r.Stdout);
     }
 
+    string OwnMap => Path.Combine(run.Workspace, "groma");
+
+    /// <summary>`factory map .` at the workspace's root.</summary>
+    RunResult MapWorkspace(params (string, string)[] env) => FactoryIn(run.Workspace, env, null, "map", ".");
+
+    [Fact]
+    public void Sets_up_the_workspaces_own_map_when_it_holds_code()
+    {
+        if (Skip) return;
+        StubGroma();
+        File.WriteAllText(Path.Combine(run.Workspace, "CLAUDE.md"), "# Agents\n");
+
+        var r = MapWorkspace();
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"workspace ({run.Workspace})", r.Stdout);
+        Assert.Contains($"groma init {Path.GetFileName(run.Workspace)} --directory groma", GromaCalls());
+        Assert.Contains("ok    map: groma init (groma/ in the workspace)", r.Stdout);
+        Assert.True(File.Exists(Path.Combine(OwnMap, "project.md")));
+        Assert.Equal($"csharp {CSharpPin}\n", Read(OwnMap, "plugins"));
+        Assert.Contains("\"automaticUpdates\": false", Read(OwnMap, "config.json"));
+        Assert.Contains("ok    map: scanned", r.Stdout);
+        Assert.Equal("# Agents\n", Read(run.Workspace, "CLAUDE.md"));
+        Assert.False(File.Exists(Path.Combine(run.Workspace, "AGENTS.md")));
+        Assert.Single(GromaCalls(), c => c.StartsWith("groma scanner discover"));
+    }
+
+    [Fact]
+    public void Writes_no_workspace_map_when_groma_finds_no_code()
+    {
+        if (Skip) return;
+        StubGroma();
+        var before = Directory.GetFileSystemEntries(run.Workspace, "*", SearchOption.AllDirectories).Order().ToArray();
+
+        var r = MapWorkspace(("GROMA_DISCOVER", "{\"recommendations\":[]}"));
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("The workspace has no code groma can scan", r.Stdout);
+        Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma init"));
+        Assert.Equal(before, Directory.GetFileSystemEntries(run.Workspace, "*", SearchOption.AllDirectories).Order().ToArray());
+    }
+
+    [Fact]
+    public void With_no_repo_rescans_the_workspaces_map_when_it_has_one()
+    {
+        if (Skip) return;
+        StubGroma();
+        Assert.DoesNotContain("workspace (", Map().Stdout);
+        Assert.Equal(0, MapWorkspace().ExitCode);
+        File.WriteAllText(Path.Combine(OwnMap, "plugins"), "csharp @groma/scanner-csharp@9.9.9\n");
+        File.Delete(calls);
+
+        var r = Map();
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"workspace ({run.Workspace})", r.Stdout);
+        Assert.Contains($"ok    map: scanner csharp set from @groma/scanner-csharp@9.9.9 to {CSharpPin}", r.Stdout);
+        Assert.Contains("groma scan", GromaCalls());
+        Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma init"));
+    }
+
+    [Fact]
+    public void Index_warns_about_the_workspaces_map_only_when_it_has_one()
+    {
+        if (Skip) return;
+        StubGroma();
+        Assert.Equal(0, Index().ExitCode);
+        Assert.DoesNotContain("map:", Index("--check").Stdout);
+        Assert.Equal(0, MapWorkspace().ExitCode);
+        File.WriteAllText(Path.Combine(OwnMap, "plugins"), "csharp @groma/scanner-csharp@9.9.9\n");
+
+        var r = Index("--check");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"warn  map: workspace: map scanner csharp is @groma/scanner-csharp@9.9.9, not the lockfile's {CSharpPin}; run: factory map {run.Workspace}", r.Stdout);
+    }
+
     [Fact]
     public void Without_groma_it_fails_and_says_so()
     {

@@ -85,19 +85,22 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma plugin add") && c.Contains("plankalkul"));
     }
 
-    [Fact]
-    public void None_restores_a_tracked_AGENTS_md()
+    // groma init adds its block to CLAUDE.md when the repo has one, else to AGENTS.md.
+    [Theory]
+    [InlineData("AGENTS.md")]
+    [InlineData("CLAUDE.md")]
+    public void None_restores_a_tracked_instructions_file(string file)
     {
         if (Skip) return;
         StubGroma();
-        File.WriteAllText(Path.Combine(repo, "AGENTS.md"), "# Ours\n");
-        Git(repo, "add", "AGENTS.md");
+        File.WriteAllText(Path.Combine(repo, file), "# Ours\n");
+        Git(repo, "add", file);
         Commit(repo);
 
         var r = Register(null, "--workspace", run.Workspace, repo);
 
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
-        Assert.Equal("# Ours\n", Read(repo, "AGENTS.md"));
+        Assert.Equal("# Ours\n", Read(repo, file));
         Assert.Equal("", Git(repo, "status", "--porcelain"));
     }
 
