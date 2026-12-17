@@ -7,3 +7,4 @@
 - [x] TASK-108 Index warns about missing and off-pin maps
 - [x] TASK-109 Workspace instructions say how agents use and refresh maps
 - [x] TASK-110 factory view: g hands off to groma view and returns
+- [ ] TASK-113 factory map sets up and refreshes a workspace's own map

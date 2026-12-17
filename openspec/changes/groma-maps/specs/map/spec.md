@@ -33,3 +33,14 @@
 #### Scenario: Repo not checked out
 - **WHEN** a registered repo's checkout is not on this machine
 - **THEN** `factory map` with no repo skips it, names it, and exits zero
+
+### Requirement: Workspace's own map
+`factory map` given the workspace's root as its path SHALL set up the workspace's own map in `groma/` at the root, as for a repo, when `groma scanner discover` recommends at least one scanner (decision-16), and SHALL remove the `AGENTS.md` block `groma init` writes. When no scanner is recommended it SHALL say the workspace has no code groma can scan, write nothing and exit zero. `factory map` with no repo SHALL also rescan the workspace's map when it has one.
+
+#### Scenario: Workspace with code
+- **WHEN** a person runs `factory map .` at the root of a workspace that holds a C# project
+- **THEN** `groma/` at the root holds a scanned map, its scanners at the lockfile's versions and `automaticUpdates` false
+
+#### Scenario: Workspace without code
+- **WHEN** a person runs `factory map .` at the root of a workspace that holds only knowledge, backlog and specs
+- **THEN** `factory map` says the workspace has no code groma can scan, and the workspace is unchanged

@@ -1,9 +1,10 @@
 ---
 id: TASK-111
 title: Decide whether a workspace has its own groma map
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T21:29:45Z'
+updated_date: '2026-12-17T00:11:01Z'
 labels:
   - decision
 dependencies: []
@@ -19,5 +20,11 @@ conventions §5.1 already defines groma:<element-id> for a map at the workspace 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Decision recorded with backlog decision create, or the groma:<element-id> form removed from conventions §5.1
+- [x] #1 Decision recorded with backlog decision create, or the groma:<element-id> form removed from conventions §5.1
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Recorded decision-16: a workspace has its own groma map only when it holds code (groma scanner discover recommends a scanner); factory map . at the root sets it up, groma:<element-id> stays in conventions §5.1. Added to change groma-maps as slice TASK-113, with map and index spec scenarios and a proposal bullet.
+<!-- SECTION:FINAL_SUMMARY:END -->
