@@ -2,7 +2,7 @@
 type: idea
 title: Notices loaded into every session
 description: Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
 tags: [sessions, context, hooks, view]
