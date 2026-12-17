@@ -4,10 +4,12 @@ title: Retire the shell implementation of the factory CLI
 status: To Do
 assignee: []
 created_date: '2026-12-12T02:59:46Z'
+updated_date: '2026-12-17T19:44:21Z'
 labels:
   - build
 dependencies:
   - TASK-39
+priority: high
 ordinal: 48000
 ---
 

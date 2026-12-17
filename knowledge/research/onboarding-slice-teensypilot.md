@@ -20,7 +20,7 @@ What does moving a registered repo from footprint `none` to `full` take today, w
 
 ## Findings
 
-Part 1 covers the move, done by hand on 2026-12-17. Part 2, the change at `full`, follows once it has merged.
+Part 1 covers the move, done by hand on 2026-12-17. Part 2 covers a change taken through at `full`.
 
 ### Part 1: the move
 
@@ -77,6 +77,27 @@ The workspace runs toolkit 0.2.1, but its `CLAUDE.md` and tracker doc had been r
 - The groma config's paths are relative to the repo, so the map moved without edits.
 - The four `agents/` docs had no local edits, so rendering them again lost nothing. A team that edited them would need the merge that `factory refresh` does.
 
+### Part 2: a change at `full`
+
+The change `clamp-stick-pulses` went through these steps: an idea doc in the workspace, an OpenSpec change in the repo's `openspec/`, one slice (TeensyPilot TASK-13) on the repo's board, tests written first and seen to fail, then PR #3.
+
+#### 9. `factory tasks-md` read the workspace's board from a repo at `full`
+
+Run from the repo, `tasks-md` found the repo through its registration and then loaded the workspace's `backlog/`, so it found no slices. Fixed as fast-lane TASK-114, with tests for `full` and `specs`. `full` had never been exercised outside `factory register`'s own tests.
+
+#### 10. `factory index` refuses to run in a repo at `full`
+
+The repo's tracker doc (rendered for `full`) says "run `factory index` from the repo root" after closing a task. `index` needs a `factory.yml`, which the repo lacks, so it fails with "no factory.yml here or above". Running it in the workspace works but checks nothing in the repo: it reports "0 task(s) and 0 change(s)". Either `index` learns to check a repo at `full` (its board, its changes, and the `change:` link from the workspace's idea, finding 6), or the doc tells agents to run it in the workspace.
+
+#### 11. The idea stays in the workspace, the change goes to the repo
+
+That split worked, but nothing links the two sides. The idea's `change: clamp-stick-pulses` names a change that the workspace cannot see, and the proposal names the idea only in prose (`knowledge/ideas/...` "in the workspace"), which no tool reads.
+
+#### What worked at `full`
+
+- The repo's `openspec/` behaved as a normal OpenSpec project: `openspec new change` and `openspec validate` worked with no `--store`.
+- The repo's board, rendered tracker doc and `groma view` all worked from the repo root, and the slice's `groma:` reference used the repo's own element ID.
+
 ## Recommendation
 
-Build TASK-81 from part 1's list, reusing register's renderers. Fix findings 3, 4 and 6 as fast-lane tasks or as part of TASK-81's change. Settle finding 2's guess and finding 5 in TASK-81's proposal.
+Build TASK-81 from part 1's list, reusing register's renderers. Fix findings 3, 4 and 6 as fast-lane tasks or as part of TASK-81's change. Findings 6, 10 and 11 are one gap (the workspace cannot check a repo at `full`) and want one change. Settle finding 2's guess and finding 5 in TASK-81's proposal.
