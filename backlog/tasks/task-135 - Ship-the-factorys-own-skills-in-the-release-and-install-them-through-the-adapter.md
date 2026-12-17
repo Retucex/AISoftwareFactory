@@ -6,11 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T23:42:22Z'
+updated_date: '2026-12-17T23:49:53Z'
 labels:
   - build
 dependencies: []
 references:
-  - groma:adaptercommand
+  - knowledge/ideas/factory-skills.md
 documentation:
   - docs/distribution.md
 priority: medium
@@ -30,3 +31,9 @@ No factory skill exists yet, and nothing packages one: the release carries only 
 - [ ] #3 the release carries them and factory adapter claude-code installs them; --remove takes them out
 - [ ] #4 factory doctor reports a missing or stale factory skill
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Idea: knowledge/ideas/factory-skills.md (grill, then promote as change factory-skills).
+<!-- SECTION:NOTES:END -->
