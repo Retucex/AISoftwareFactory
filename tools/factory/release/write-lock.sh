@@ -11,11 +11,10 @@ if command -v sha256sum >/dev/null 2>&1; then sha() { sha256sum "$1" | cut -d' '
 else sha() { shasum -a 256 "$1" | cut -d' ' -f1; }; fi
 
 # Keep everything but the toolkit value and any old binaries section.
-awk -v version="$version" '
-  /^toolkit:/ { sub(/^toolkit:[ \t]*[^ \t#]*/, "toolkit: " version) }
-  /^binaries:/ { skip = 1; next }
-  skip && /^[^ \t#]/ { skip = 0 }
-  !skip { print }' "$lock" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' >"$tmp"
+# The binaries section runs from its key to the next top-level key, which stays.
+sed -e "s/^toolkit:[ \t]*[^ \t#]*/toolkit: $version/" \
+  -e '/^binaries:/,/^[^ \t#]/{/^[^ \t#]/!d;/^binaries:/d;}' "$lock" |
+  sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' >"$tmp"
 
 {
   printf '\nbinaries:              # the factory CLI, one native AOT binary per platform (decision-6)\n'

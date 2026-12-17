@@ -98,7 +98,7 @@ public sealed record Release(string Dir)
         return true;
     }
 
-    // awk's `x + 0`: the leading digits, or 0.
+    // The leading digits as a number, or 0 when there are none.
     static long Leading(string s)
     {
         var n = 0;

@@ -61,9 +61,13 @@ public sealed class FactoryRun : IDisposable
     public static string Doc(params string[] frontmatter) =>
         "---\n" + string.Concat(frontmatter.Select(l => l + "\n")) + "---\n\n## Body\n";
 
-    /// <summary>Runs the shell dispatcher, pointed at the binary under test.</summary>
+    /// <summary>Runs the checkout shim, pointed at the binary under test.</summary>
     public RunResult RunDispatcher(params string[] args) =>
         Exec("/bin/sh", [Dispatcher, .. args], null, ("FACTORY_BIN", Binary));
+
+    /// <summary>Runs the executable at <paramref name="file"/> (such as a release's bin/factory) with extra environment.</summary>
+    public RunResult RunAt(string file, (string Key, string Value)[] env, params string[] args) =>
+        Exec(file, args, null, null, env);
 
     /// <summary>Runs a copy of the shell dispatcher at <paramref name="dispatcher"/> with extra environment.</summary>
     public RunResult RunDispatcherAt(string dispatcher, (string Key, string Value)[] env, params string[] args) =>

@@ -2,9 +2,8 @@ using Factory.Cli.Commands;
 
 namespace Factory.Cli;
 
-// Entry point for the ported factory commands. tools/factory/factory (the shell
-// dispatcher) sends a command here only when it is in its `ported` list; every
-// other command still runs in shell until it is ported (decision-6).
+// Entry point for every factory command (decision-6). A release's bin/factory is
+// this binary; in a checkout, tools/factory/factory picks the build to run.
 public static class Program
 {
     public static int Main(string[] args)
@@ -39,7 +38,9 @@ public static class Program
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8), Console.Error),
                 "usage" => UsageCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
-                _ => Fail($"{cmd} is not a ported command; run it through tools/factory/factory", 2),
+                "help" or "-h" or "--help" => Help(output.Say),
+                "upgrade" or "footprint" => Fail($"{cmd} is planned but not built yet (see docs/distribution.md §6)", 1),
+                _ => Unknown(cmd),
             };
         }
         catch (FactoryException e)
@@ -52,6 +53,52 @@ public static class Program
     {
         output.Say(Toolkit.Locate().Version);
         return 0;
+    }
+
+    /// <summary>Every command with its options, one line each (the first line of help).</summary>
+    const string Usage = """
+        factory: machine operations for the AI Software Factory.
+
+          factory install [--skip-optional]   install this release's pinned tools
+          factory doctor [--yes|--check] [--workspace DIR]
+                                              check this machine against a workspace
+          factory index [--check | --review [--json]] [--workspace DIR]
+                                              check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
+          factory init [--kind K] [--name N] [--prefix P] <folder>
+                                              create a workspace, or list an existing one
+          factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
+                                              add a product repo to a workspace
+          factory map [--workspace DIR] [<repo>]
+                                              set up, pin and rescan a registered repo's groma map (name or checkout path)
+          factory refresh [--yes|--check] [--workspace DIR]
+                                              bring a workspace's CLAUDE.md and agents/ docs up to the templates
+          factory adapter claude-code [--remove]
+                                              set up Claude Code: pinned skills, session hook, guard
+          factory hook session-start|guard    the hooks Claude Code runs (adapter installs them)
+          factory links [--json] [--repo NAME] [--workspace DIR] <id>
+                                              an item (task, decision, change, spec, doc) and what links to it
+          factory next [--label L] [--limit N] [--workspace DIR]
+                                              what to work on: tasks in progress, then ready by priority
+          factory tasks-md [--repo NAME] [--workspace DIR] <change>
+                                              rewrite a change's tasks.md from its Backlog.md tasks
+          factory usage [SESSION] [--rows] [--from-rows FILE]
+                                              token usage of an agent session (docs/usage-report.md)
+          factory view [--workspace DIR]      browse items and their links in the terminal (read-only)
+          factory env [--shell sh|pwsh]       print shell lines that put the tools on PATH
+          factory version                     print the toolkit version
+          factory help                        print this list
+        """;
+
+    static int Help(Action<string> say)
+    {
+        foreach (var line in Usage.Split('\n')) say(line);
+        return 0;
+    }
+
+    static int Unknown(string cmd)
+    {
+        Console.Error.Write($"factory: unknown command: {cmd}\n\n");
+        return Help(line => Console.Error.Write(line + "\n")) + 2;
     }
 
     static int Fail(string message, int code)

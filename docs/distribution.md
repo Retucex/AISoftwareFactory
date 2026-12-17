@@ -12,7 +12,7 @@ The factory is a distribution, much like a Linux distribution: it ships its own 
 
 ## 1. What it pins
 
-The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, holds the toolkit version, the minimum Node version, and every dependency at an exact version. The factory CLI reads it as YAML. The bootstrap script and the release workflow read its `toolkit` line and `binaries` section with awk, so those two keep their present shape.
+The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, holds the toolkit version, the minimum Node version, and every dependency at an exact version. The factory CLI reads it as YAML. The bootstrap script (with Node) and the release workflow (with sed) read its `toolkit` line and `binaries` section line by line, so those two keep their present shape.
 
 | Dependency | Pinned by | Required |
 |---|---|---|
@@ -61,7 +61,7 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 |---|---|---|
 | `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test tools/bench` |
 | `ci-other-os` | pushes that change `tools/factory/`, and weekly (Mondays) | macOS and Windows: `dotnet test` and `node --test tools/bench` |
-| `bootstrap` | pushes to `main` that change the bootstrap, dispatcher, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
+| `bootstrap` | pushes to `main` that change the bootstrap, checkout shim, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
 | `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor |
 
 A failure shows as a red check on the commit. None of them runs agent sessions (benchmarks cost money; [benchmarks.md](benchmarks.md)).
@@ -72,7 +72,7 @@ The binaries are built from the commit just before the release commit. The relea
 
 - One install command per adapter. The shared part is the factory CLI, which reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
-- The shared part is [`tools/factory/factory`](../tools/factory/factory), a dispatcher that runs every command but `help` in a native binary; `env` and `version` also run in shell when no binary can, so a checkout with a stale build still gets its PATH ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)).
+- The shared part is the factory CLI, a native binary that runs every command ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). A release's `bin/factory` is that binary. In a toolkit checkout, [`tools/factory/factory`](../tools/factory/factory) is a small shim that picks the build to run: the local `dotnet publish` (refused when older than its sources, except for `env` and `version`, so a stale build still gets its PATH), else the installed release's binary.
 - Install has two stages. [`tools/factory/bootstrap.sh`](../tools/factory/bootstrap.sh) picks the machine's platform, downloads the binary the lockfile's `binaries` section names (with curl, wget, or else Node), and refuses it unless its sha256 matches. It then runs `factory install` with that binary, which copies it into the release. Run it from a checkout of the toolkit at a release tag:
 
   ```sh

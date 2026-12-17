@@ -60,9 +60,8 @@ public static class InstallCommand
             }
         }
 
-        // bin/factory is the dispatcher where there is a shell, else the binary itself.
-        if (OperatingSystem.IsWindows()) rel.Link("factory", rel.Binary);
-        else rel.Link("factory", Path.Combine(rel.ToolkitCopy, "tools", "factory", "factory"));
+        // bin/factory is the binary itself: it finds the release's toolkit copy above its own path.
+        rel.Link("factory", rel.Binary);
 
         if (ok)
         {
@@ -136,8 +135,6 @@ public static class InstallCommand
             var tools = Path.Combine(next, "tools", "factory");
             Directory.CreateDirectory(Path.Combine(tools, ".build"));
             File.Copy(toolkit.LockPath, Path.Combine(next, Toolkit.LockFile));
-            var dispatcher = Path.Combine(here, "factory");
-            if (File.Exists(dispatcher)) File.Copy(dispatcher, Path.Combine(tools, "factory"));
             File.Copy(srcBin, Path.Combine(tools, ".build", Release.BinaryName));
             CopyDir(Path.Combine(toolkit.Dir, "docs"), Path.Combine(next, "docs"));
             CopyDir(Path.Combine(toolkit.Dir, "templates"), Path.Combine(next, "templates"));

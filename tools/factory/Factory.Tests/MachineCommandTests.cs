@@ -32,7 +32,6 @@ public sealed class MachineCommandTests : IDisposable
         foreach (var d in new[] { "docs", "templates" }) CopyDir(Path.Combine(FactoryRun.ToolkitDir, d), Path.Combine(toolkit, d));
         File.Copy(Path.Combine(FactoryRun.ToolkitDir, "GLOSSARY.md"), Path.Combine(toolkit, "GLOSSARY.md"));
         Directory.CreateDirectory(Path.Combine(toolkit, "tools", "factory"));
-        File.Copy(FactoryRun.Dispatcher, Path.Combine(toolkit, "tools", "factory", "factory"));
 
         // The pinned skills: a local repo with one commit.
         Directory.CreateDirectory(skills);
@@ -167,7 +166,7 @@ public sealed class MachineCommandTests : IDisposable
         foreach (var f in new[] { "bin/backlog", "bin/openspec", "bin/factory", "toolkit/docs/conventions.md", "toolkit/templates/workspace/CLAUDE.md",
                      "toolkit/tools/factory/.build/factory", "toolkit/tools/factory/.build/factory.local-build", "skills/test-skills/README.md" })
             Assert.True(File.Exists(Path.Combine(rel, f)), f);
-        Assert.Equal(Path.Combine(rel, "toolkit", "tools", "factory", "factory"), new FileInfo(Path.Combine(rel, "bin", "factory")).LinkTarget);
+        Assert.Equal(Path.Combine(rel, "toolkit", "tools", "factory", ".build", "factory"), new FileInfo(Path.Combine(rel, "bin", "factory")).LinkTarget);
 
         r = Factory("install");
         Assert.Equal(0, r.ExitCode);

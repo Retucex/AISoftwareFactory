@@ -6,7 +6,7 @@ public sealed record Toolkit(string Dir, string LockPath, string Version)
     public const string LockFile = "factory.lock.yml";
 
     /// <summary>
-    /// Finds the toolkit: FACTORY_TOOLKIT_DIR when the dispatcher sets it, else
+    /// Finds the toolkit: FACTORY_TOOLKIT_DIR when the checkout shim sets it, else
     /// the nearest folder at or above the binary that holds the lockfile.
     /// </summary>
     public static Toolkit Locate()

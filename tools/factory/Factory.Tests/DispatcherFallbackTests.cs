@@ -38,18 +38,23 @@ public class DispatcherFallbackTests
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
-        /// <summary>Writes a release at <paramref name="dir"/> whose binary is a stub and whose dispatcher ports <paramref name="ported"/>.</summary>
-        public static void Release(string dir, string name, string ported = " next version ")
+        /// <summary>
+        /// Writes a release at <paramref name="dir"/> whose binary is a stub. With <paramref name="ported"/>,
+        /// it is a release from before TASK-40, whose shell dispatcher lists the commands its binary has.
+        /// </summary>
+        public static void Release(string dir, string name, string? ported = null)
         {
             var tools = Path.Combine(dir, "toolkit", "tools", "factory");
             Stub(Path.Combine(tools, ".build", "factory"), name);
-            File.WriteAllText(Path.Combine(tools, "factory"), $"#!/bin/sh\nported=\"{ported}\"\n");
+            if (ported is not null) File.WriteAllText(Path.Combine(tools, "factory"), $"#!/bin/sh\nported=\"{ported}\"\n");
         }
 
         public string LocalBuild => Path.Combine(Tools, ".build", "factory");
 
-        public RunResult Next(string release = "") => Run.RunDispatcherAt(Dispatcher,
-            [("FACTORY_BIN", ""), ("FACTORY_RELEASE", release), ("FACTORY_HOME", FactoryHome)], "next");
+        public RunResult Next(string release = "") => Command("next", release);
+
+        public RunResult Command(string cmd, string release = "") => Run.RunDispatcherAt(Dispatcher,
+            [("FACTORY_BIN", ""), ("FACTORY_RELEASE", release), ("FACTORY_HOME", FactoryHome)], cmd);
     }
 
     [Fact]
@@ -100,6 +105,29 @@ public class DispatcherFallbackTests
         var r = c.Next();
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("older than its sources", r.Stderr);
+    }
+
+    [Fact]
+    public void A_stale_local_build_still_runs_env()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var c = new Checkout();
+        using var _ = c.Run;
+        Checkout.Stub(c.LocalBuild, "local");
+        File.SetLastWriteTimeUtc(c.LocalBuild, DateTime.UtcNow.AddHours(-1));
+        var r = c.Command("env");
+        Assert.Equal((0, "local env\n"), (r.ExitCode, r.Stdout));
+    }
+
+    [Fact]
+    public void An_older_release_that_has_the_command_is_used()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var c = new Checkout();
+        using var _ = c.Run;
+        Checkout.Release(c.ReleaseDir, "release", ported: " next version ");
+        var r = c.Next();
+        Assert.Equal((0, "release next\n"), (r.ExitCode, r.Stdout));
     }
 
     [Fact]

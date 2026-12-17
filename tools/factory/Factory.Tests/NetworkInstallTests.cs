@@ -29,10 +29,10 @@ public class NetworkInstallTests
         r = run.RunDispatcherAt(FactoryRun.Dispatcher, env, "install");
         Assert.Matches(@"backlog .* already installed", r.Stdout);
 
-        r = run.RunDispatcherAt(Path.Combine(rel, "bin", "factory"), [("FACTORY_BIN", "")], "doctor", "--check");
+        r = run.RunAt(Path.Combine(rel, "bin", "factory"), [("FACTORY_BIN", "")], "doctor", "--check");
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
         Assert.Contains("factory binary is a local build; sha256 not checked", r.Stdout);
-        Assert.Matches(@"^\d+\.\d+", run.RunDispatcherAt(Path.Combine(rel, "bin", "factory"), [("FACTORY_BIN", "")], "version").Stdout);
+        Assert.Matches(@"^\d+\.\d+", run.RunAt(Path.Combine(rel, "bin", "factory"), [("FACTORY_BIN", "")], "version").Stdout);
     }
 
     [Fact]

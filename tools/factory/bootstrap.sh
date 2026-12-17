@@ -33,15 +33,22 @@ fi
 platform=$os-$arch
 
 # url and sha256 of this platform's item in the binaries section.
+command -v node >/dev/null 2>&1 || die "node is not on PATH; a release needs node, npm and git"
 read -r url sha <<EOF
-$(awk -v want="$platform" '
-  { sub(/[ \t]+#.*$/, "") }
-  /^[^ \t-]/ { inbin = ($0 ~ /^binaries:/); next }
-  !inbin { next }
-  /^[ \t]*- / { if (p == want) exit; p = u = s = ""; sub(/^[ \t]*- /, "") }
-  { k = $0; sub(/^[ \t]*/, "", k); sub(/:.*/, "", k); v = $0; sub(/^[^:]*:[ \t]*/, "", v)
-    if (k == "platform") p = v; else if (k == "url") u = v; else if (k == "sha256") s = v }
-  END { if (p == want) print u, s }' "$lock")
+$(node -e '
+  const [lock, want] = process.argv.slice(1);
+  let inBin = false, item = null;
+  const done = () => { if (item && item.platform === want) { console.log(item.url, item.sha256); process.exit(0); } };
+  for (let line of require("fs").readFileSync(lock, "utf8").split(/\r?\n/)) {
+    line = line.replace(/[ \t]+#.*$/, "");
+    if (/^[^ \t-]/.test(line)) { if (inBin) break; inBin = /^binaries:/.test(line); continue; }
+    if (!inBin) continue;
+    const m = /^[ \t]*(- )?([\w-]+):[ \t]*(.*)$/.exec(line);
+    if (!m) continue;
+    if (m[1]) { done(); item = {}; }
+    if (item) item[m[2]] = m[3];
+  }
+  done();' "$lock" "$platform")
 EOF
 [ -n "${url:-}" ] && [ -n "${sha:-}" ] || die "the lockfile lists no factory binary for $platform"
 
@@ -71,4 +78,4 @@ else got=$(shasum -a 256 "$bin" | cut -d' ' -f1); fi
 printf '  ok    sha256 %s\n' "$sha"
 chmod +x "$bin"
 
-FACTORY_BIN=$bin sh "$here/factory" install "$@"
+FACTORY_TOOLKIT_DIR=$(cd "$here/../.." && pwd -P) "$bin" install "$@"

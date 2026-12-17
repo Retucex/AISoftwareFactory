@@ -1,39 +1,16 @@
 #!/bin/sh
-# factory: machine operations for the AI Software Factory.
-# Dispatcher: ported commands run in the C# binary, the rest here (decision-6).
+# factory, in a toolkit checkout: runs the factory binary (decision-6) with
+# every argument. Run `factory help` for the commands. A release's bin/factory
+# is the binary itself; this shim only picks which build a checkout runs:
 #
-#   factory install [--skip-optional]   install this release's pinned tools
-#   factory doctor [--yes|--check] [--workspace DIR]
-#                                       check this machine against a workspace
-#   factory index [--check | --review [--json]] [--workspace DIR]
-#                                       check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
-#   factory init [--kind K] [--name N] [--prefix P] <folder>
-#                                       create a workspace, or list an existing one
-#   factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
-#                                       add a product repo to a workspace
-#   factory map [--workspace DIR] [<repo>]
-#                                       set up, pin and rescan a registered repo's groma map (name or checkout path)
-#   factory refresh [--yes|--check] [--workspace DIR]
-#                                       bring a workspace's CLAUDE.md and agents/ docs up to the templates
-#   factory adapter claude-code [--remove]
-#                                       set up Claude Code: pinned skills, session hook, guard
-#   factory hook session-start|guard    the hooks Claude Code runs (adapter installs them)
-#   factory links [--json] [--repo NAME] [--workspace DIR] <id>
-#                                       an item (task, decision, change, spec, doc) and what links to it
-#   factory next [--label L] [--limit N] [--workspace DIR]
-#                                       what to work on: tasks in progress, then ready by priority
-#   factory tasks-md [--repo NAME] [--workspace DIR] <change>
-#                                       rewrite a change's tasks.md from its Backlog.md tasks
-#   factory usage [SESSION] [--rows] [--from-rows FILE]
-#                                       token usage of an agent session (docs/usage-report.md)
-#   factory view [--workspace DIR]      browse items and their links in the terminal (read-only)
-#   factory env [--shell sh|pwsh]       print shell lines that put the tools on PATH
-#   factory version                     print the toolkit version
+#   $FACTORY_BIN when set; else tools/factory/.build/factory, the local
+#   `dotnet publish`, refused when older than its sources (env and version
+#   still run, so `eval "$(factory env)"` works with a stale build); else, with
+#   no build (a fresh worktree), the installed release's binary: $FACTORY_RELEASE,
+#   else the release the lockfile names.
 set -u
 
-# ---------------------------------------------------------------- locations
-
-# Resolve this script through symlinks, so <release>/bin/factory finds its files.
+# Resolve this script through symlinks.
 self=$0
 while [ -L "$self" ]; do
   link=$(readlink "$self")
@@ -42,103 +19,50 @@ while [ -L "$self" ]; do
     *) self=$(dirname "$self")/$link ;;
   esac
 done
-TOOLKIT_DIR=$(cd "$(dirname "$self")/../.." && pwd -P)
-
-# ---------------------------------------------------------------- dispatch
-# Commands in `ported` run in the factory binary; the rest run in this script.
-# The binary is $FACTORY_BIN when set, else tools/factory/.build/factory: a
-# local `dotnet publish` in a checkout, or the copy install made in a release.
-# A checkout with no build (a fresh worktree) borrows the installed release's
-# binary: $FACTORY_RELEASE, else the release named by the lockfile.
-# env and version also run here when no binary can, so `eval "$(factory env)"`
-# keeps working with a stale or missing build.
-
-ported=" adapter doctor env hook index init install links map next refresh register tasks-md usage version view --version "
-
-# pick_binary COMMAND: set $bin to the binary to run, or print why there is none and fail.
-pick_binary() {
-  here=$(dirname "$self")
-  bin=${FACTORY_BIN:-$here/.build/factory}
-  build="dotnet publish $here/Factory.Cli"
-  checkout=
-  [ -z "${FACTORY_BIN:-}" ] && [ -f "$here/Factory.Cli/Factory.Cli.csproj" ] && checkout=1
-  if [ ! -x "$bin" ] && [ -n "$checkout" ]; then
-    rel=${FACTORY_RELEASE:-}
-    if [ -z "$rel" ]; then
-      ver=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' \
-        "$TOOLKIT_DIR/factory.lock.yml" 2>/dev/null)
-      [ -n "$ver" ] && rel=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$ver
-    fi
-    if [ -n "$rel" ] && [ -x "$rel/toolkit/tools/factory/.build/factory" ]; then
-      # An older release's binary may not have this command yet.
-      case $(sed -n 's/^ported="\(.*\)"$/\1/p' "$rel/toolkit/tools/factory/factory" 2>/dev/null) in
-        *" $1 "*) ;;
-        *)
-          printf 'factory: the CLI is not built, and the installed release in %s predates %s; run: %s\n' "$rel" "$1" "$build" >&2
-          return 1
-          ;;
-      esac
-      bin=$rel/toolkit/tools/factory/.build/factory
-      checkout=
-      printf 'factory: no local build; using the installed release in %s (to build: %s)\n' "$rel" "$build" >&2
-    fi
-  fi
-  if [ ! -x "$bin" ]; then
-    if [ -n "$checkout" ]; then
-      printf 'factory: the CLI is not built and no installed release has a binary; run: %s (or sh %s/bootstrap.sh to download it)\n' "$build" "$here" >&2
-    else
-      printf 'factory: binary missing: %s; reinstall this release with bootstrap.sh\n' "$bin" >&2
-    fi
-    return 1
-  fi
-  if [ -n "$checkout" ] &&
-    [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
-      -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
-    printf 'factory: the CLI build is older than its sources; run: %s\n' "$build" >&2
-    return 1
-  fi
-}
-
-case $ported in
-  *" ${1:-help} "*)
-    case $1 in
-      env | version | --version) pick_binary "$1" 2>/dev/null && FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@" ;;
-      *) pick_binary "$1" || exit 1; FACTORY_TOOLKIT_DIR=$TOOLKIT_DIR exec "$bin" "$@" ;;
-    esac
-    ;;
-esac
-
-# ---------------------------------------------------------------- shell fallback
-# What still runs here: help, the planned commands, and env and version when no
-# binary can run them. TASK-40 retires the rest of this script.
-
-die() { printf 'factory: %s\n' "$*" >&2; exit 1; }
-
-LOCK="$TOOLKIT_DIR/factory.lock.yml"
-[ -f "$LOCK" ] || die "lockfile not found: $LOCK"
-TOOLKIT_VERSION=$(awk '/^toolkit:/ { sub(/^toolkit:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); print; exit }' "$LOCK")
-[ -n "$TOOLKIT_VERSION" ] || die "lockfile has no toolkit version: $LOCK"
-REL=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$TOOLKIT_VERSION
-
-# ---------------------------------------------------------------- env, main
-
-cmd_env() {
-  [ $# = 0 ] || die "env: run with no options when the CLI is not built"
-  printf 'export FACTORY_RELEASE="%s"\n' "$REL"
-  printf 'export PATH="%s/bin:$PATH"\n' "$REL"
-}
-
-usage() {
-  sed -n '3,/^set -u/s/^# \{0,1\}//p' "$self"
-}
-
+here=$(cd "$(dirname "$self")" && pwd -P)
+toolkit=$(cd "$here/../.." && pwd -P)
 cmd=${1:-help}
-[ $# -gt 0 ] && shift
-case $cmd in
-  env) cmd_env "$@" ;;
-  version | --version) printf '%s\n' "$TOOLKIT_VERSION" ;;
-  help | -h | --help) usage ;;
-  upgrade | footprint)
-    die "$cmd is planned but not built yet (see docs/distribution.md §6)" ;;
-  *) usage >&2; exit 2 ;;
-esac
+build="dotnet publish $here/Factory.Cli"
+say() { printf 'factory: %s\n' "$*" >&2; }
+
+if [ -n "${FACTORY_BIN:-}" ]; then
+  bin=$FACTORY_BIN
+  [ -x "$bin" ] || { say "FACTORY_BIN is not an executable: $bin"; exit 1; }
+  FACTORY_TOOLKIT_DIR=$toolkit exec "$bin" "$@"
+fi
+
+bin=$here/.build/factory
+if [ -x "$bin" ]; then
+  case $cmd in
+    env | version | --version) ;;
+    *)
+      if [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
+        -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
+        say "the CLI build is older than its sources; run: $build"
+        exit 1
+      fi
+      ;;
+  esac
+  FACTORY_TOOLKIT_DIR=$toolkit exec "$bin" "$@"
+fi
+
+# No local build: borrow the installed release's binary.
+rel=${FACTORY_RELEASE:-}
+if [ -z "$rel" ]; then
+  ver=$(sed -n 's/^toolkit:[ \t]*["'\'']\{0,1\}\([^ \t#"'\'']*\).*/\1/p' "$toolkit/factory.lock.yml" 2>/dev/null)
+  [ -n "$ver" ] && rel=${FACTORY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/factory}/$ver
+fi
+if [ -z "$rel" ] || [ ! -x "$rel/toolkit/tools/factory/.build/factory" ]; then
+  say "the CLI is not built and no installed release has a binary; run: $build (or sh $here/bootstrap.sh to download it)"
+  exit 1
+fi
+# A release from before every command ran in the binary lists the ones it has.
+ported=$(sed -n 's/^ported="\(.*\)"$/\1/p' "$rel/toolkit/tools/factory/factory" 2>/dev/null)
+if [ -n "$ported" ]; then
+  case $ported in
+    *" $cmd "*) ;;
+    *) say "the CLI is not built, and the installed release in $rel predates $cmd; run: $build"; exit 1 ;;
+  esac
+fi
+say "no local build; using the installed release in $rel (to build: $build)"
+FACTORY_TOOLKIT_DIR=$toolkit exec "$rel/toolkit/tools/factory/.build/factory" "$@"
