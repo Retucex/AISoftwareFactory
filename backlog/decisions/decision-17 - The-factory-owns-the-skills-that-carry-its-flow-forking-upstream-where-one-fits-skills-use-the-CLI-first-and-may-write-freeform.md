@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-17T22:29:33Z'
+updated_date: '2026-12-17T23:07:06Z'
 id: decision-17
 title: >-
   The factory owns the skills that carry its flow, forking upstream where one
@@ -19,7 +19,7 @@ decision-2 limited factory skills to the gaps and kept upstream skills unmodifie
 - decision-13: forked skills are factory skills and carry a tier
 - knowledge/research/notices-session-retrospective.md: the evidence
 - TASK-126: /factory-slice, forked from to-tickets
-- TASK-127: /factory-grill, forked from grilling
+- TASK-127: /factory-grill, forked from grill-with-docs
 - TASK-54: /factory-promote
 - TASK-132: /factory-glossary, forked from domain-modeling
 - TASK-133: install leaves out forked originals
@@ -33,7 +33,7 @@ decision-2 limited factory skills to the gaps and kept upstream skills unmodifie
 1. The factory owns the skills that carry its flow. Upstream skills are sources, not dependencies.
 2. Where an upstream skill fits a step, the factory skill starts as a fork of it: a copy changed to know the factory's flow, with a provenance note (upstream skill, pinned commit, licence notice; the Pocock skills are MIT). Where none fits, it is written from scratch.
 3. Upstream stays pinned in factory.lock.yml as a source. The install leaves out the upstream original of each forked skill, so two skills never compete for one request. On a pin bump, upstream's diff for each forked skill is read and what helps is taken: a review, not a sync.
-4. Fork first where the flow needs factory knowledge: grilling (/factory-grill), to-tickets (/factory-slice) and domain-modeling (/factory-glossary). implement, tdd, code-review, diagnosing-bugs, research and writing-for-agents stay upstream until a retrospective or bench run shows friction.
+4. Fork first where the flow needs factory knowledge: grill-with-docs (/factory-grill), to-tickets (/factory-slice) and domain-modeling (/factory-glossary). Compose as upstream does: /factory-grill calls upstream grilling, the generic interview loop, unmodified, and /factory-glossary, through the Skill tool. grilling, implement, tdd, code-review, diagnosing-bugs, research and writing-for-agents stay upstream until a retrospective or bench run shows friction.
 5. Forks are named factory-<verb>, like every factory skill (distribution §6).
 6. A fork needs no bench run proving it beats upstream; a one-trial smoke run is optional.
 7. CLI first, freeform allowed. Mechanical, repeated or checkable work goes through a command (factory, backlog, openspec). Writing a command would add nothing to (an idea's Requirements, a proposal, delta specs, a glossary entry, a decision's text) may be done freeform. Freeform work always ends in the checks that apply (factory index, openspec validate --strict, factory tasks-md), and what they report is fixed before the skill says it is done. A freeform step skills keep repeating becomes a command: a backlog finding, not a judgement each skill makes.

@@ -92,7 +92,7 @@ The factory owns the skills that carry its flow: where an upstream skill fits a 
 - **`factory`:** the front door; names the next command to type.
 - **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and the groma map, then scan it (the scanners `groma scanner discover` recommends, at the lockfile's versions: [distribution.md](distribution.md) §1). `factory register` does the map; at `none` the map is `targets/<repo>/groma/`, reached through an excluded `.groma` symlink, and the block groma adds to `AGENTS.md` or `CLAUDE.md` is undone.
 - **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
-- **`factory-grill`** (fork of `grilling`): grill an idea doc from the living specs it touches, keep the glossary current, and write the result to its Requirements section.
+- **`factory-grill`** (fork of `grill-with-docs`): grill an idea doc from the living specs it touches through upstream `grilling` and `factory-glossary`, and write the result to its Requirements section.
 - **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
 - **`factory-slice`** (fork of `to-tickets`): cut a change into slice tasks in the board's house style, check each against its spec, then run `factory tasks-md`.
 - **`factory-glossary`** (fork of `domain-modeling`): keep the glossary and decisions current, writing them where the repo's footprint puts them.

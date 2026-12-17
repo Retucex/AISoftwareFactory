@@ -4,6 +4,7 @@ title: Install leaves out the upstream original of each forked skill
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:29:28Z'
+updated_date: '2026-12-17T23:07:06Z'
 labels:
   - build
 dependencies: []
@@ -24,4 +25,11 @@ decision-17 point 3: two skills must never compete for one request. The installe
 - [ ] #1 an OpenSpec change is promoted and this task carries its label before it is built
 - [ ] #2 a forked upstream skill is pinned but not installed for agents; the factory fork is installed instead
 - [ ] #3 factory doctor reports an upstream original of a forked skill found installed
+- [ ] #4 grill-with-docs, to-tickets and domain-modeling are left out; grilling stays installed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Amended 2026-12-17: the forked upstream originals are grill-with-docs, to-tickets and domain-modeling; grilling stays installed, since factory-grill calls it.
+<!-- SECTION:NOTES:END -->
