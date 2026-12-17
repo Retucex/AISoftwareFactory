@@ -1,7 +1,7 @@
 ---
 type: idea
 title: Shipping the factory's own skills
-description: Where factory skills live, how a release carries them, how adapters install them, and leaving out forked upstream originals.
+description: Where factory skills live, how releases and adapters ship them, and leaving out forked upstream originals.
 status: new
 stage: ideation
 priority: high
