@@ -2,7 +2,7 @@
 type: research
 title: Retrospective of the notices session (idea to slices)
 description: What an agent lacked taking notices from idea through grilling and promotion to slices, and what would fix it.
-status: draft
+status: stable
 stage: research
 tags: [workflow, skills, retrospective, promotion, slicing]
 repos: []
