@@ -8,6 +8,8 @@
 | Doc | Status | Description |
 |---|---|---|
 | [Backfill specs in a brownfield repo](ideas/brownfield-spec-backfill.md) | new | How a brownfield repo gets its first specs (grow with the work, touched backfill, full backfill) and a backfill skill. |
+| [Relationships between repos, and an overseer over many workspaces](ideas/cross-repo-relationships.md) | new | How repos depend on each other (uses, builds, deploys, documents), and acting on it across workspaces. |
+| [Repos whose system is not shippable code](ideas/non-code-systems.md) | new | The lifecycle on pipeline, docs and other non-code repos: what spec, map, test, release and operate mean. |
 
 ## Research
 
