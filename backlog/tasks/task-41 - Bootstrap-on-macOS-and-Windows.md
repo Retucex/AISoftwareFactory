@@ -4,7 +4,7 @@ title: Bootstrap on macOS and Windows
 status: To Do
 assignee: []
 created_date: '2026-12-12T18:32:02Z'
-updated_date: '2026-12-15T22:52:18Z'
+updated_date: '2026-12-17T21:14:25Z'
 labels:
   - build
 dependencies:
@@ -24,6 +24,7 @@ Extend the TASK-38 bootstrap to macOS (sh, shasum) and Windows (bootstrap.ps1: p
 - [ ] #1 sh bootstrap installs and passes doctor on macOS x64 and arm64
 - [ ] #2 bootstrap.ps1 installs and passes doctor on Windows x64
 - [ ] #3 distribution.md and user-guide.md cover both
+- [ ] #4 dotnet test passes on macOS and Windows in CI (moved from TASK-40)
 <!-- AC:END -->
 
 ## Implementation Notes
