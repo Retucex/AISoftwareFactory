@@ -21,7 +21,7 @@
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
 | [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | draft | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | stable | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
-| [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | draft | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |
+| [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
 | [Parallel sessions in git worktrees](research/parallel-sessions-worktrees.md) | stable | Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try. |
 | [Session handoffs](research/session-handoffs.md) | stable | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |

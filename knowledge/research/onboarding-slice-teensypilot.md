@@ -2,7 +2,7 @@
 type: research
 title: Onboarding slice on TeensyPilot
 description: What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12).
-status: draft
+status: stable
 stage: test
 tags: [onboarding, footprint, workspace, openspec, backlog-md, groma]
 repos: []
@@ -92,6 +92,10 @@ The repo's tracker doc (rendered for `full`) says "run `factory index` from the 
 #### 11. The idea stays in the workspace, the change goes to the repo
 
 That split worked, but nothing links the two sides. The idea's `change: clamp-stick-pulses` names a change that the workspace cannot see, and the proposal names the idea only in prose (`knowledge/ideas/...` "in the workspace"), which no tool reads.
+
+#### 12. Releasing a change takes a second PR
+
+At `none`, `openspec archive` was a commit to the workspace. At `full` it changes the repo, so it went through its own PR (#4) after the change's PR (#3) merged. Finding 3 came up again: the archive left TASK-13's documentation link stale, and it was fixed by hand in the same PR. A team might prefer to archive on the change's branch just before merging, so one PR carries both. The workflow doc does not say which way to do it.
 
 #### What worked at `full`
 
