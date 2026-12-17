@@ -1,9 +1,10 @@
 ---
 id: TASK-127
-title: 'Skill: factory grilling of an idea doc'
+title: 'Skill: /factory-grill, forked from grilling'
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
+updated_date: '2026-12-17T22:29:28Z'
 labels:
   - build
 dependencies: []
@@ -28,3 +29,9 @@ workflow.md §2 step 2: grilling starts from the living specs the idea touches, 
 - [ ] #3 writes the settled design to the idea doc's Requirements section and sets the idea to exploring and stage requirements before the session ends
 - [ ] #4 workflow.md §8 and §9 list it; docs/user-guide.md updated
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+decision-17: start as a fork of upstream grilling with a provenance note; runs /factory-glossary for terms; ends in factory index.
+<!-- SECTION:NOTES:END -->

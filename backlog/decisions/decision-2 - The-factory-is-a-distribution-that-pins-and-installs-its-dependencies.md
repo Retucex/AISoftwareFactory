@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:15Z'
+updated_date: '2026-12-17T22:29:03Z'
 id: decision-2
 title: The factory is a distribution that pins and installs its dependencies
 date: '2026-12-11T01:36:20Z'
@@ -13,6 +13,7 @@ The Matt Pocock skills, Backlog.md and OpenSpec already cover most stages well. 
 ### Related
 
 - no change: the distribution's design, built before this repo used OpenSpec changes for its own work
+- decision-17: supersedes the rule that upstream skills are used unmodified and factory skills fill only the gaps
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

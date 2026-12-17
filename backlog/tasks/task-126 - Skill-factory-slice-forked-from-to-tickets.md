@@ -1,9 +1,10 @@
 ---
 id: TASK-126
-title: 'Skill: /factory-slice, change to Backlog.md slices'
+title: 'Skill: /factory-slice, forked from to-tickets'
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
+updated_date: '2026-12-17T22:29:28Z'
 labels:
   - build
 dependencies: []
@@ -28,3 +29,9 @@ workflow.md §2 step 4 by hand today: the house style for slice tasks lives only
 - [ ] #3 runs factory tasks-md <change> after publishing
 - [ ] #4 workflow.md §8 and §9 list it; docs/user-guide.md updated
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+decision-17: start as a fork of upstream to-tickets with a provenance note; uses the CLI for task creation and ends in factory tasks-md.
+<!-- SECTION:NOTES:END -->

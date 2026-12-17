@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:43:30Z'
+updated_date: '2026-12-17T22:29:03Z'
 id: decision-9
 title: >-
   domain-modeling is redirected at footprint none by instructions, not by
@@ -16,6 +16,7 @@ The upstream domain-modeling skill hard-codes GLOSSARY.md and docs/adr/ at the r
 
 - TASK-17: the decision task
 - no change: built in the instructions and the session-start hook before this repo used OpenSpec changes
+- decision-17: domain-modeling is to be forked as /factory-glossary; this redirect stays until then, the guard after
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

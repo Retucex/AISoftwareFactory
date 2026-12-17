@@ -8,7 +8,7 @@ tags: [distribution, install, adapters, doctor]
 
 # Distribution
 
-The factory is a distribution, much like a Linux distribution: it ships its own skills for the gaps, plus a pinned set of upstream tools it installs and uses as they are.
+The factory is a distribution, much like a Linux distribution: it ships its own skills for every step of its flow, plus a pinned set of upstream tools it installs and uses as they are.
 
 ## 1. What it pins
 
@@ -23,7 +23,7 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 | groma scanners | npm version, one per scanner | only those a repo's map uses |
 | factory CLI binary | sha256, one per platform | yes |
 
-Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are used unmodified; anything the factory needs differently goes through their own config files. They are forked only if a needed upstream change is refused, and the reason is then recorded as a decision.
+Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are pinned as a source ([decision-17](../backlog/decisions/decision-17%20-%20The-factory-owns-the-skills-that-carry-its-flow-forking-upstream-where-one-fits-skills-use-the-CLI-first-and-may-write-freeform.md)). Where one fits a step of the factory's flow, the factory forks it into a `factory-<verb>` skill that knows the flow, with a provenance note (upstream skill, pinned commit, MIT notice), and the install leaves the upstream original out. The others are used unmodified, configured through their own config files. On a pin bump, upstream's diff for each forked skill is read and what helps is taken.
 
 groma reads code only through scanner plugins, which it installs per repo map from npm. The lockfile's `scanners` section pins every official scanner at a version compatible with the pinned groma (`status` is groma's own: `available` or `experimental`). To add one to a map, run `groma plugin add <npm>@<version>` with the lockfile's values, never a bare package name; `groma scanner discover` says which a repo needs. groma downloads and caches the scanner itself, so `factory install` does not install them. Bumping groma means checking each scanner's `groma.scanner.discovery.compatibility` (`npm view <npm>@<version> groma`) and bumping the scanners with it. Arduino `.ino` sketches are read by no scanner.
 
@@ -168,9 +168,9 @@ The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME
 Two ways in, split by kind of work, the same with every AI tool:
 
 - **The `factory` command** (terminal) does machine operations: `install`, `doctor`, `upgrade`, `init` (workspace), `refresh` (the workspace's rendered files), `register` (repo), `adapter` (an AI tool's setup), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
-- **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person, then call `factory` for the actual change.
+- **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person. Mechanical, repeated or checkable work goes through a command (`factory`, `backlog`, `openspec`). Writing a command would add nothing to (an idea's Requirements, a proposal, delta specs, a glossary entry) is done freeform, and always ends in the checks that apply (`factory index`, `openspec validate --strict`, `factory tasks-md`), fixing what they report. A freeform step skills keep repeating becomes a command (decision-17).
 
-**`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For upstream flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.
+**`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For steps the factory has forked it names the factory skill; for the rest of upstream's flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.
 
 **A person starts each flow.** The upstream orchestrators (`to-tickets`, `wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way: they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
 
