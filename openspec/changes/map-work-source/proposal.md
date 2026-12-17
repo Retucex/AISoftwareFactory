@@ -8,12 +8,10 @@ Even with the work source listed, groma pins a task only through its modified-fi
 
 Decisions: none.
 
-- **`factory map` adds the work source where the board shares the map's repo.** When it sets up a map, and when it refreshes one that lacks it, `factory map` (and `factory register`, which shares the setup) runs `groma plugin add backlog` for the workspace's own map (decision-16) and for a repo at footprint `full`, whose board lives in the repo. At `none` and `specs` the board lives in the workspace, which groma cannot read from the product repo, so the map gets no work source. Adding it to a map that already exists says so in the output.
+- **`factory map` adds the work source where the board shares the map's repo.** When it sets up a map, `factory map` (and `factory register`, which shares the setup) runs `groma plugin add backlog` for the workspace's own map (decision-16) and for a repo at footprint `full`, whose board lives in the repo. At `none` and `specs` the board lives in the workspace, which groma cannot read from the product repo, so the map gets no work source. A refresh never adds it: groma documents that removing Backlog.md from `config.json` stays effective, and a team may have removed it on purpose.
+- **Index warns when it is missing.** For the workspace's own map and a repo at `full`, `factory index` warns when the map lists no work source and names `groma plugin add backlog` in the map's repo as the fix. It is a warning only, even with `--check`, like the other map warnings. Maps set up before this change (this toolkit's was fixed by hand) are found this way.
 - **Agents record what they change.** The workspace `CLAUDE.md` tells agents, while working a task in a repo whose map has the work source, to record each changed file with `backlog task edit <id> --modified-file <path>` (keeping the earlier entries), as groma's Backlog guide says. `groma:` references stay as the conventions' "Task to groma element" defines them, for `factory links`.
 - **Docs.** `docs/user-guide.md` says where tasks appear on maps. `docs/conventions.md` ("Task to groma element") drops "groma itself never learns about tasks" and says which tasks it does see.
-
-> [!question] Guess
-> That refreshing a map should add a missing work source. groma documents that removing Backlog.md from `config.json` stays effective, so a team that removed it on purpose would see it come back on each `factory map`. The alternative is to add it only at setup and have `factory index` warn when it is missing.
 
 > [!question] Guess
 > That `groma:` references should keep their prefix. For the workspace's own map and repos at `full`, a bare element ID would let groma link the task as well, but `factory links` and `factory index --review` read the prefix. Modified files give groma its links without touching the convention.
@@ -24,10 +22,11 @@ Decisions: none.
 
 - `map`: sets up and keeps the Backlog.md work source where the board shares the map's repo.
 - `init`: the workspace instructions say to record changed files on the task.
+- `index`: warns when a map whose repo holds the board lists no work source.
 
 ## Impact
 
-- Code: `GromaMap.cs` (`SetUp` and `Refresh` take whether the board shares the repo), `MapCommand.cs` and `RegisterCommand.cs` (pass it: the workspace map and footprint `full`). `GromaMap.Scanners` already parses `groma plugin list`; it also reads `workSource` lines.
+- Code: `GromaMap.cs` (`SetUp` takes whether the board shares the repo), `MapCommand.cs` and `RegisterCommand.cs` (pass it: the workspace map and footprint `full`), `MapHealth.cs` (the warning). `GromaMap.Scanners` already parses `groma plugin list`; it also reads `workSource` lines.
 - Templates and docs: `templates/workspace/CLAUDE.md` rule 14, this repo's `CLAUDE.md` (Map bullet), `docs/user-guide.md`, `docs/conventions.md` ("Task to groma element"). Existing workspaces get the template text through `factory refresh`.
-- Testing: end-to-end tests with the stub `groma` on PATH: the call is made at `full` and for the workspace map, not at `none` or `specs`, and refresh adds a missing work source once.
+- Testing: end-to-end tests with the stub `groma` on PATH: the call is made at `full` and for the workspace map, not at `none` or `specs`, and refresh never adds it; index warns on a fixture map without it at `full` and not at `specs`.
 - Out of scope: tasks on maps of repos at `none` and `specs` (needs groma to read a board in another repo; close to TASK-7); dropping the `groma:` prefix.

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T21:18:51Z'
+updated_date: '2026-12-17T21:23:07Z'
 labels:
   - build
   - docs
@@ -25,5 +26,7 @@ Slice of change map-work-source. groma pins a task through its modified-file lis
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 templates/workspace/CLAUDE.md tells agents to record each changed file with backlog task edit --modified-file while working a task in a repo whose map has the backlog work source,docs/user-guide.md and docs/conventions.md say tasks appear on such maps,this repo's CLAUDE.md says the same for the toolkit's own map
+- [ ] #1 templates/workspace/CLAUDE.md tells agents to record each changed file with backlog task edit --modified-file while working a task in a repo whose map lists the backlog work source
+- [ ] #2 docs/user-guide.md and docs/conventions.md say which tasks appear on maps
+- [ ] #3 this repo's CLAUDE.md says the same for the toolkit's own map
 <!-- AC:END -->
