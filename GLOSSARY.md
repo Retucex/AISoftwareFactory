@@ -60,6 +60,10 @@ _Avoid_: spike, ticket
 A change that does not change any requirement (a fix that restores specified behaviour, a refactor, a dependency bump), so it gets one task and no OpenSpec change.
 _Avoid_: small fix, hotfix
 
+**Notice**:
+A short, temporary instruction loaded into every session until it is switched off or its end condition is met.
+_Avoid_: reminder, rule, memory, steering
+
 ## Sharing
 
 **System of record**:
