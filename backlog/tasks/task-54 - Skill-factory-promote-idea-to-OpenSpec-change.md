@@ -4,6 +4,7 @@ title: 'Skill: /factory-promote, idea to OpenSpec change'
 status: To Do
 assignee: []
 created_date: '2026-12-14T19:46:39Z'
+updated_date: '2026-12-17T22:24:55Z'
 labels:
   - build
 dependencies: []
@@ -21,4 +22,7 @@ workflow.md §8: turns a shaped idea in knowledge/ideas/ into an OpenSpec change
 - [ ] #1 Skill writes an OpenSpec change from an idea doc, in the §2 proposal shape
 - [ ] #2 For a new product, it creates the repo
 - [ ] #3 docs/user-guide.md updated (TASK-32)
+- [ ] #4 Proposal opens What Changes with the Decisions: line and names each decision's change:<name> link
+- [ ] #5 Delta specs follow OpenSpec's rules (MODIFIED copies the whole requirement; requirements under 500 characters) and the change passes openspec validate --strict
+- [ ] #6 Sets the idea doc to status promoted and rebuilds the index
 <!-- AC:END -->
