@@ -78,4 +78,4 @@ else got=$(shasum -a 256 "$bin" | cut -d' ' -f1); fi
 printf '  ok    sha256 %s\n' "$sha"
 chmod +x "$bin"
 
-FACTORY_TOOLKIT_DIR=$(cd "$here/../.." && pwd -P) "$bin" install "$@"
+FACTORY_BIN=$bin FACTORY_TOOLKIT_DIR=$(cd "$here/../.." && pwd -P) "$bin" install "$@"
