@@ -50,7 +50,12 @@
       ]
     }
   ],
-  "workSources": [],
-  "webHost": "127.0.0.1",
-  "automaticUpdates": false
+  "workSources": [
+    {
+      "id": "backlog",
+      "version": "1.57.4"
+    }
+  ],
+  "automaticUpdates": false,
+  "webHost": "127.0.0.1"
 }
