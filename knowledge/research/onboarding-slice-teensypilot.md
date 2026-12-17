@@ -100,4 +100,4 @@ That split worked, but nothing links the two sides. The idea's `change: clamp-st
 
 ## Recommendation
 
-Build TASK-81 from part 1's list, reusing register's renderers. Fix findings 3, 4 and 6 as fast-lane tasks or as part of TASK-81's change. Findings 6, 10 and 11 are one gap (the workspace cannot check a repo at `full`) and want one change. Settle finding 2's guess and finding 5 in TASK-81's proposal.
+Follow-ups: TASK-115 (findings 6, 10, 11), TASK-116 (finding 4), TASK-117 (finding 3), and findings 1, 2, 5 and 7 as a comment on TASK-81. Build TASK-81 from part 1's list, reusing register's renderers. Fix findings 3, 4 and 6 as fast-lane tasks or as part of TASK-81's change. Findings 6, 10 and 11 are one gap (the workspace cannot check a repo at `full`) and want one change. Settle finding 2's guess and finding 5 in TASK-81's proposal.
