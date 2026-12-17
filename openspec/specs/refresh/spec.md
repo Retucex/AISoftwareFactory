@@ -4,6 +4,8 @@
 
 Bring a workspace's rendered files up to the current templates without losing local edits (docs/user-guide.md §8).
 
+Code: `groma:refreshcommand`, `groma:rendered`.
+
 ## Requirements
 
 ### Requirement: Three-way merge

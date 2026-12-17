@@ -4,6 +4,8 @@
 
 `factory map` keeps groma architecture maps current: a registered repo's map, and the workspace's own map when the workspace holds code. It sets a map up where none exists, holds its scanners at the lockfile's versions, and rescans it.
 
+Code: `groma:mapcommand`, `groma:gromamap`, `groma:maphealth`.
+
 ## Requirements
 
 ### Requirement: Map set up, pinned and rescanned

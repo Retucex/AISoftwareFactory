@@ -4,6 +4,8 @@
 
 Browse the workspace's items and their links in the terminal, and update them through their owning tools (decision-11, decision-12).
 
+Code: `groma:viewcommand`, `groma:viewapp`, `groma:viewmodel`, `groma:boardwatch`, `groma:elsewhere`, `groma:itemcontent`, `groma:gromahandoff`, `groma:spanviews`, `groma:palette`, `groma:updates`, `groma:workgraph`, `groma:workloader`.
+
 ## Requirements
 
 ### Requirement: Same join as links

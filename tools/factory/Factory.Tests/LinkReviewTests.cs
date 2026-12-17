@@ -232,3 +232,93 @@ public class LinkReviewPairTests
         Assert.DoesNotContain(found, c => c.Items[0] == "decision-1" && c.Items[1] == "change:store-clones");
     }
 }
+
+public class LinkReviewFastLaneTests
+{
+    static WorkTask T(string id, string status, params string[] labels) => new(id, id, status, labels, null, [], []);
+
+    static readonly Dictionary<(string?, string), IReadOnlyList<string>> Owners = new()
+    {
+        [(null, "src/Doctor.cs")] = ["spec:doctor"],
+        [("pilot", "imu/driver.c")] = ["--repo pilot spec:imu"],
+    };
+
+    [Fact]
+    public void Lists_a_fast_lane_task_whose_commit_edits_a_capabilitys_code()
+    {
+        var found = FastLaneCode(
+            [T("TASK-50", "Done", "build"), T("TASK-51", "Done", "build", "add-imu"), T("TASK-52", "To Do"), T("TASK-53", "Done"), T("TASK-54", "Done")],
+            "Done", ["add-imu"],
+            [
+                new("a1", "TASK-50: doctor fixes the PATH check", ["src/Doctor.cs", "README.md"]),
+                new("b2", "TASK-51: built in its change", ["src/Doctor.cs"]),
+                new("c3", "TASK-52: not done", ["src/Doctor.cs"]),
+                new("d4", "TASK-53: docs only", ["README.md"]),
+                new("e5", "task-54 imu tweak", ["imu/driver.c"], "pilot"),
+                new("f6", "TASK-54 same path, other repo", ["imu/driver.c"]),
+            ],
+            Owners).ToList();
+        Assert.Equal(2, found.Count);
+        Assert.Equal("fast-lane-code-change", found[0].Kind);
+        Assert.Equal(["TASK-50", "spec:doctor"], found[0].Items);
+        Assert.Contains("(a1) touch src/Doctor.cs, code of spec:doctor", found[0].Reason);
+        Assert.Equal(["TASK-54", "--repo pilot spec:imu"], found[1].Items);
+        Assert.Contains("pilot:imu/driver.c", found[1].Reason);
+    }
+
+    [Fact]
+    public void Reads_elements_from_a_specs_purpose()
+    {
+        var refs = SpecElements("Check a machine.\n\nCode: `groma:doctorcommand`, groma:pilot/imu-driver, and groma:doctorcommand.", "pilot").ToList();
+        Assert.Equal([("pilot", "doctorcommand"), ("pilot", "imu-driver")], refs);
+        Assert.Equal([((string?)null, "indexcommand")], SpecElements("Code: groma:indexcommand.", null));
+    }
+
+    [Fact]
+    public void Reads_an_elements_files_and_children()
+    {
+        Assert.Equal(["a/B.cs", "a/C.cs"], ElementFiles("---\ntype: C4 Component\ngroma:\n  id: b\n  code:\n    - scanner: csharp\n      file: a/B.cs\n    - scanner: csharp\n      file: a/C.cs\n---\nfile: not/this.cs\n"));
+        Assert.Equal(["b", "c"], ElementChildren("Element\n-------\nf  container  f\n\nChildren\n--------\nb  component  B  a/B.cs\nc  component  C  a/C.cs\n\nIncoming relationships\n----------------------\nnone\n"));
+        Assert.Empty(ElementChildren("Children\n--------\nnone\n\n"));
+    }
+
+    [Fact]
+    public void Reads_the_commits_of_a_fixture_git_repo()
+    {
+        var dir = Directory.CreateTempSubdirectory("factory-fastlane-").FullName;
+        try
+        {
+            void Git(params string[] args)
+            {
+                var (code, text) = Factory.Cli.Machine.Run("git", dir, ["-c", "user.name=t", "-c", "user.email=t@example.com", .. args]);
+                Assert.True(code == 0, text);
+            }
+            Git("init", "-q");
+            Directory.CreateDirectory(Path.Combine(dir, "src"));
+            File.WriteAllText(Path.Combine(dir, "src", "Doctor.cs"), "class Doctor {}\n");
+            File.WriteAllText(Path.Combine(dir, "README.md"), "# r\n");
+            Git("add", ".");
+            Git("commit", "-q", "-m", "TASK-49: start");
+            File.WriteAllText(Path.Combine(dir, "src", "Doctor.cs"), "class Doctor { int x; }\n");
+            Git("commit", "-q", "-am", "TASK-50: doctor checks more\n\nA body line.");
+
+            var (_, log) = Factory.Cli.Machine.Run("git", dir, "log", "--no-merges", "--relative", LogFormat, "--name-only");
+            var commits = ParseLog(log).ToList();
+            Assert.Equal(2, commits.Count);
+            Assert.StartsWith("TASK-50: doctor checks more", commits[0].Message);
+            Assert.Equal(["src/Doctor.cs"], commits[0].Files);
+            Assert.Equal(["README.md", "src/Doctor.cs"], commits[1].Files.Order());
+
+            var found = FastLaneCode([T("TASK-49", "Done", "add-doctor"), T("TASK-50", "Done", "build")], "Done", ["add-doctor"], commits, Owners).ToList();
+            var c = Assert.Single(found);
+            Assert.Equal(["TASK-50", "spec:doctor"], c.Items);
+            Assert.Equal(["factory links TASK-50", "factory links spec:doctor"], c.Look);
+
+            // A commit before the spec was added had no requirement to change.
+            Assert.True(commits[0].Time > 0);
+            Assert.Empty(FastLaneCode([T("TASK-50", "Done")], "Done", [], commits, Owners, new Dictionary<string, long> { ["spec:doctor"] = commits[0].Time }));
+            Assert.Single(FastLaneCode([T("TASK-50", "Done")], "Done", [], commits, Owners, new Dictionary<string, long> { ["spec:doctor"] = commits[0].Time - 1 }));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+}

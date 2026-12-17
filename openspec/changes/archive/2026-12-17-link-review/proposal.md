@@ -18,8 +18,7 @@ Decisions: none.
 - **Recording "no link".** A decision that no change builds says so in its Related list with a `- no change: <why>` bullet, and candidate 1 skips it. Candidates 4 to 7 have no dismissal: they appear only when someone asks for a review, and resolving them means adding the link, settling the guess, or leaving it.
 - **Instructions.** The workspace `CLAUDE.md` template says what to do when asked to review links: run `factory index --review --json`, read both sides of each candidate, then add the link, record `no change:`, settle the guess, or leave it and say why.
 
-> [!question] Guess
-> Candidate 6 needs to know which code belongs to which capability. Nothing records that yet: the choice (a path list in each living spec's Purpose, a map in `factory.yml`, or groma elements) is the first step of its slice.
+Candidate 6 needs to know which code belongs to which capability. A living spec's Purpose names it as groma elements on a `Code:` line (conventions §5.1, settled in TASK-103), and only commits made after the spec was added count.
 
 > [!question] Guess
 > Candidate 7's score (shared rare terms in titles and bodies, and creation dates close together) is a first idea. Its slice tunes it on this repo's decisions and changes before it ships.

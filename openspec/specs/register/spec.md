@@ -4,6 +4,8 @@
 
 Tell a workspace about a product repo: where it is, its footprint, and where its specs and tasks live (docs/conventions.md §2.3).
 
+Code: `groma:registercommand`, `groma:repos`.
+
 ## Requirements
 
 ### Requirement: Workspace chosen

@@ -58,11 +58,15 @@ Review SHALL list a knowledge doc that no task, decision, change proposal or oth
 - **THEN** review lists it
 
 ### Requirement: Possible requirement changes without a change
-Review SHALL list a Done task with no change label whose commits (found by `TASK-<n>` in their messages) touch code that belongs to a capability with a living spec.
+Review SHALL list a Done task with no change label whose commits (found by `TASK-<n>` in their messages) touch code that belongs to a capability with a living spec, made after that spec was added. A living spec SHALL name its code as `groma:` elements on a `Code:` line of its Purpose; review SHALL resolve each element, and its children, to files through `groma view`, and SHALL skip a spec with no such line.
 
 #### Scenario: Behaviour changed in the fast lane
-- **WHEN** TASK-50 has no change label and its commit edits the code of capability `doctor`
-- **THEN** review lists TASK-50 with capability `doctor`
+- **WHEN** TASK-50 has no change label and its commit edits a file of element `doctorcommand`, which spec `doctor`'s `Code:` line names
+- **THEN** review lists TASK-50 with `spec:doctor`
+
+#### Scenario: Commit before the spec
+- **WHEN** TASK-8's commit edits the code of `register` before `openspec/specs/register/spec.md` was added
+- **THEN** review does not list TASK-8
 
 ### Requirement: Possibly related decisions and changes
 Review SHALL list a decision and a change that do not name each other and whose texts overlap strongly, ranked by score, highest first.

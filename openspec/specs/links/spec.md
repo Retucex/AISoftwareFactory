@@ -4,6 +4,8 @@
 
 Show one item and everything linked to it, each with the command that opens it in its own tool (docs/user-guide.md §6, docs/conventions.md §5).
 
+Code: `groma:linkscommand`, `groma:workgraph`, `groma:workloader`.
+
 ## Requirements
 
 ### Requirement: Any item kind

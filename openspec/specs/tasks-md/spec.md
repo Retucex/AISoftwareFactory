@@ -4,6 +4,8 @@
 
 Keep an OpenSpec change's `tasks.md` true to the Backlog.md slices, which are the one record of its tasks (decision-8).
 
+Code: `groma:tasksmdcommand`.
+
 ## Requirements
 
 ### Requirement: Generated from the board

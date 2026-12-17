@@ -38,6 +38,7 @@ public static partial class LinkReview
             .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
             .. UncitedDocs(g.Docs, Citers(ws)),
+            .. FastLaneCode(ws, g, done),
             .. RelatedPairs(
                 g.Decisions.Select(d => (d.Id, d.Title + "\n" + g.DecisionText(d))).ToList(),
                 data.Lines.Select(l => (Item(l), l.Name.Replace('-', ' ') + "\n" + l.Text)).ToList(),

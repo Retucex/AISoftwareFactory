@@ -4,6 +4,8 @@
 
 Put the toolkit's pinned tools on a machine without global installs, so each workspace runs the release it names (docs/distribution.md §2).
 
+Code: `groma:installcommand`, `groma:release`.
+
 ## Requirements
 
 ### Requirement: Bootstrap checks the downloaded binary

@@ -4,6 +4,8 @@
 
 Say what to work on at the start of a session, from the board alone (docs/workflow.md §1).
 
+Code: `groma:nextcommand`, `groma:board`.
+
 ## Requirements
 
 ### Requirement: In-progress work first

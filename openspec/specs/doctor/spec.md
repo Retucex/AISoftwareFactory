@@ -4,6 +4,8 @@
 
 Check a machine against a workspace's `factory.yml` and offer to fix what is missing (docs/distribution.md §3).
 
+Code: `groma:doctorcommand`.
+
 ## Requirements
 
 ### Requirement: Workspace toolkit version
