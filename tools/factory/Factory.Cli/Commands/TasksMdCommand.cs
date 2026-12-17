@@ -78,7 +78,7 @@ public static class TasksMdCommand
     /// The workspace whose board holds the tasks, and the product repo run from
     /// (null if none). A folder with factory.yml at or above <paramref name="cwd"/>
     /// is the workspace; otherwise a repo registered in one of this machine's
-    /// workspaces (footprint none or specs) leads to it.
+    /// workspaces leads to it (footprint none or specs), or is its own board (full).
     /// </summary>
     static (string Workspace, string? RepoTop) Locate(string? given, string cwd)
     {
@@ -88,7 +88,8 @@ public static class TasksMdCommand
             var ws = Workspace.Resolve("tasks-md", given, cwd);
             return (ws, origin is { } o && Path.GetFullPath(o.Top) != ws ? o.Top : null);
         }
-        if (origin is { } og && Repos.Find(og.Url) is { } reg) return (reg.Workspace, og.Top);
+        // At footprint full the repo holds its own board and changes (conventions §2.3).
+        if (origin is { } og && Repos.Find(og.Url) is { } reg) return (reg.Footprint == "full" ? og.Top : reg.Workspace, og.Top);
         throw new FactoryException($"tasks-md: no {Workspace.ConfigFile} here or above, and this is not a registered repo");
     }
 
