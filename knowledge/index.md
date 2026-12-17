@@ -3,6 +3,12 @@
 > [!note] Generated
 > Rebuilt by `factory index` from each doc's frontmatter. Do not edit by hand.
 
+## Ideas
+
+| Doc | Status | Description |
+|---|---|---|
+| [Backfill specs in a brownfield repo](ideas/brownfield-spec-backfill.md) | new | How a brownfield repo gets its first specs (grow with the work, touched backfill, full backfill) and a backfill skill. |
+
 ## Research
 
 | Doc | Status | Description |
