@@ -11,7 +11,7 @@
 | [Relationships between repos, and an overseer over many workspaces](ideas/cross-repo-relationships.md) | new | How repos depend on each other (uses, builds, deploys, documents), and acting on it across workspaces. |
 | [Repos whose system is not shippable code](ideas/non-code-systems.md) | new | The lifecycle on pipeline, docs and other non-code repos: what spec, map, test, release and operate mean. |
 | [Notices loaded into every session](ideas/notices.md) | promoted | Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own. |
-| [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | new | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
+| [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | exploring | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
 
 ## Research
 

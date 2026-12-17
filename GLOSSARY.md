@@ -60,6 +60,14 @@ _Avoid_: spike, ticket
 A change that does not change any requirement (a fix that restores specified behaviour, a refactor, a dependency bump), so it gets one task and no OpenSpec change.
 _Avoid_: small fix, hotfix
 
+**Retrospective**:
+A look back at a piece of work: what was missing while doing it, and what follows from each gap.
+_Avoid_: findings doc, retro (in prose), post-mortem
+
+**Finding**:
+One gap a retrospective records, with how it was worked around and its follow-up; it concerns either the toolkit or one product.
+_Avoid_: lesson, issue
+
 **Notice**:
 A short, temporary instruction loaded into every session until it is switched off or its end condition is met.
 _Avoid_: reminder, rule, memory, steering
