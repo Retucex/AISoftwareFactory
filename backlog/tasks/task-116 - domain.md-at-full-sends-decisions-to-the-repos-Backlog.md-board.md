@@ -4,9 +4,10 @@ title: domain.md at full sends decisions to the repo's Backlog.md board
 status: To Do
 assignee: []
 created_date: '2026-12-17T19:44:41Z'
+updated_date: '2026-12-17T21:25:26Z'
 labels:
   - build
-  - templates
+  - docs
 dependencies: []
 documentation:
   - knowledge/research/onboarding-slice-teensypilot.md

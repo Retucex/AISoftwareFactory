@@ -13,8 +13,8 @@ Decisions: none.
 - **Agents record what they change.** The workspace `CLAUDE.md` tells agents, while working a task in a repo whose map has the work source, to record each changed file with `backlog task edit <id> --modified-file <path>` (keeping the earlier entries), as groma's Backlog guide says. `groma:` references stay as the conventions' "Task to groma element" defines them, for `factory links`.
 - **Docs.** `docs/user-guide.md` says where tasks appear on maps. `docs/conventions.md` ("Task to groma element") drops "groma itself never learns about tasks" and says which tasks it does see.
 
-> [!question] Guess
-> That `groma:` references should keep their prefix. For the workspace's own map and repos at `full`, a bare element ID would let groma link the task as well, but `factory links` and `factory index --review` read the prefix. Modified files give groma its links without touching the convention.
+> [!note] Settled: `groma:` references keep their prefix (owner, 2026-12-17)
+> `factory links`, `factory index --review` and the specs' `Code:` lines find elements by it, and it names the map at `none` and `specs`. groma links a task through its modified files instead, so a task shows on the map once work starts, not while it is planned. If planned tasks on the map come to matter, the fix is upstream: a reference prefix groma accepts.
 
 ## Capabilities
 
