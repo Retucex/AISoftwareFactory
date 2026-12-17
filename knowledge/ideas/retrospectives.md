@@ -2,7 +2,7 @@
 type: idea
 title: Retrospectives as a doc type and a skill
 description: A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
 tags: [retrospective, skills, conventions, workflow]
