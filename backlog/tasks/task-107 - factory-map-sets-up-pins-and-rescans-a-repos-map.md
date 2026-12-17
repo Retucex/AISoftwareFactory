@@ -4,7 +4,7 @@ title: factory map sets up, pins and rescans a repo's map
 status: Done
 assignee: []
 created_date: '2026-12-16T21:29:43Z'
-updated_date: '2026-12-16T21:43:56Z'
+updated_date: '2026-12-17T17:00:01Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-106
 documentation:
-  - openspec/changes/groma-maps/specs/map/spec.md
+  - openspec/specs/map/spec.md
 priority: medium
 ordinal: 125000
 ---

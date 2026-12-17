@@ -4,7 +4,7 @@ title: Index warns about missing and off-pin maps
 status: Done
 assignee: []
 created_date: '2026-12-16T21:29:43Z'
-updated_date: '2026-12-16T21:45:26Z'
+updated_date: '2026-12-17T17:00:02Z'
 labels:
   - build
   - cli
@@ -13,7 +13,7 @@ dependencies:
   - TASK-105
   - TASK-107
 documentation:
-  - openspec/changes/groma-maps/specs/index/spec.md
+  - openspec/specs/index/spec.md
 priority: medium
 ordinal: 126000
 ---

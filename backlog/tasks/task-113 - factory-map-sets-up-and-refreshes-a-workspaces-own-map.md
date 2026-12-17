@@ -4,14 +4,14 @@ title: factory map sets up and refreshes a workspace's own map
 status: Done
 assignee: []
 created_date: '2026-12-17T00:10:47Z'
-updated_date: '2026-12-17T16:46:22Z'
+updated_date: '2026-12-17T17:00:02Z'
 labels:
   - build
   - cli
   - groma-maps
 dependencies: []
 documentation:
-  - openspec/changes/groma-maps/specs/map/spec.md
+  - openspec/specs/map/spec.md
 priority: low
 ordinal: 131000
 ---

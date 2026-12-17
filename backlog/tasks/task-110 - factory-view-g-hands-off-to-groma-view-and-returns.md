@@ -4,14 +4,14 @@ title: 'factory view: g hands off to groma view and returns'
 status: Done
 assignee: []
 created_date: '2026-12-16T21:29:44Z'
-updated_date: '2026-12-16T22:32:03Z'
+updated_date: '2026-12-17T17:00:02Z'
 labels:
   - build
   - cli
   - groma-maps
 dependencies: []
 documentation:
-  - openspec/changes/groma-maps/specs/view/spec.md
+  - openspec/specs/view/spec.md
 priority: medium
 ordinal: 128000
 ---

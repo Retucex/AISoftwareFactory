@@ -4,7 +4,7 @@ title: Workspace instructions say how agents use and refresh maps
 status: Done
 assignee: []
 created_date: '2026-12-16T21:29:44Z'
-updated_date: '2026-12-16T22:28:12Z'
+updated_date: '2026-12-17T17:00:02Z'
 labels:
   - build
   - docs
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-107
 documentation:
-  - openspec/changes/groma-maps/specs/init/spec.md
+  - openspec/specs/init/spec.md
 priority: medium
 ordinal: 127000
 ---

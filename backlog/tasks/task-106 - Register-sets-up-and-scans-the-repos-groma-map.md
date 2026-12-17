@@ -4,7 +4,7 @@ title: Register sets up and scans the repo's groma map
 status: Done
 assignee: []
 created_date: '2026-12-16T21:29:42Z'
-updated_date: '2026-12-16T21:40:52Z'
+updated_date: '2026-12-17T17:00:01Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-105
 documentation:
-  - openspec/changes/groma-maps/specs/register/spec.md
+  - openspec/specs/register/spec.md
 priority: medium
 ordinal: 124000
 ---
