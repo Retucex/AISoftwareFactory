@@ -4,7 +4,7 @@ title: Notices in factory links and factory view
 status: Done
 assignee: []
 created_date: '2026-12-17T22:18:06Z'
-updated_date: '2026-12-18T05:40:11Z'
+updated_date: '2026-12-18T05:58:24Z'
 labels:
   - build
   - notices
@@ -18,8 +18,8 @@ references:
   - groma:workgraph
   - groma:workloader
 documentation:
-  - openspec/changes/notices/specs/links/spec.md
-  - openspec/changes/notices/specs/view/spec.md
+  - openspec/changes/archive/2026-12-18-notices/specs/links/spec.md
+  - openspec/changes/archive/2026-12-18-notices/specs/view/spec.md
 priority: medium
 ordinal: 142000
 ---

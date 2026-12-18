@@ -158,11 +158,15 @@ Review SHALL list a `> [!question] Guess` callout, in any `.md` file of the work
 - **THEN** review lists the callout with its file and line
 
 ### Requirement: Uncited knowledge docs
-Review SHALL list a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path.
+Review SHALL list a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path. Notices SHALL NOT be listed: nothing is meant to cite them.
 
 #### Scenario: Orphaned research
 - **WHEN** `knowledge/research/old-note.md` is cited nowhere
 - **THEN** review lists it
+
+#### Scenario: Notice cited nowhere
+- **WHEN** `knowledge/notices/linux-only.md` is cited nowhere
+- **THEN** review does not list it
 
 ### Requirement: Possible requirement changes without a change
 Review SHALL list a Done task with no change label whose commits (found by `TASK-<n>` in their messages) touch code that belongs to a capability with a living spec, made after that spec was added. A living spec SHALL name its code as `groma:` elements on a `Code:` line of its Purpose; review SHALL resolve each element, and its children, to files through `groma view`, and SHALL skip a spec with no such line.
@@ -214,3 +218,14 @@ Index SHALL warn, without failing even under `--check`, when an `open` retrospec
 #### Scenario: All follow-ups exist
 - **WHEN** an `open` retrospective's follow-ups are a To Do task, a decision and a `no action`
 - **THEN** index warns that it looks closed, and `--check` still passes
+
+### Requirement: Notices checked
+Index SHALL fail on a notice whose `until:` names no task on the board or no change in the workspace's stores. It SHALL warn, without failing even under `--check`, on a notice body over 300 characters, on more than 10 effectively active notices, and on each inactive notice, naming it as safe to delete. Index SHALL NOT delete a notice.
+
+#### Scenario: Typo in until
+- **WHEN** a notice has `until: TASK-4l`
+- **THEN** index names the notice and the missing task and exits non-zero
+
+#### Scenario: Ended notice
+- **WHEN** a notice's `until:` task is Done
+- **THEN** index warns that the notice is inactive and safe to delete, and `--check` still passes

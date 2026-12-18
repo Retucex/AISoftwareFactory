@@ -4,7 +4,7 @@ title: Session-start hook prints active notices in repo and workspace sessions
 status: Done
 assignee: []
 created_date: '2026-12-17T22:18:04Z'
-updated_date: '2026-12-18T05:28:21Z'
+updated_date: '2026-12-18T05:58:23Z'
 labels:
   - build
   - notices
@@ -15,7 +15,7 @@ references:
   - groma:adaptercommand
   - groma:noticescommand
 documentation:
-  - openspec/changes/notices/specs/notices/spec.md
+  - openspec/changes/archive/2026-12-18-notices/specs/notices/spec.md
 priority: medium
 ordinal: 139000
 ---

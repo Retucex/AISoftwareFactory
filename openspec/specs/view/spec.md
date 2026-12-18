@@ -54,3 +54,10 @@ In `factory view`, `g` SHALL suspend the view and run `groma view` full screen, 
 #### Scenario: No map
 - **WHEN** the selected item's repo has no map and a person presses `g`
 - **THEN** the status line says there is no map and names `factory map <repo>`
+
+### Requirement: Notices in the view
+`factory view` SHALL list notices with their effective status and, when inactive, the reason. It SHALL activate and deactivate a notice by running `factory notices activate|deactivate <id>`, and SHALL show the refusal when `activate` refuses.
+
+#### Scenario: Deactivate from the view
+- **WHEN** a person deactivates an active notice in the view
+- **THEN** the view runs `factory notices deactivate <id>` and shows the notice as inactive, switched off

@@ -2,7 +2,7 @@
 
 Some instructions hold for a while and then stop: "build for Linux only until TASK-41", "the v2 API is frozen until the migration lands". Today they live in chat, so each new session has to be told again, or in `CLAUDE.md`, where nothing marks them as temporary and they outlive the reason for them. The Linux-only rule is an example: it sits inside the factory CLI's Release bullet in this repo's `CLAUDE.md`, and nothing will take it out when TASK-41 closes. Decisions last and are not loaded at session start; agent memory is one person's and one agent's.
 
-Idea and grilling: [knowledge/ideas/notices.md](../../../knowledge/ideas/notices.md).
+Idea and grilling: [knowledge/ideas/notices.md](../../../../knowledge/ideas/notices.md).
 
 ## What Changes
 

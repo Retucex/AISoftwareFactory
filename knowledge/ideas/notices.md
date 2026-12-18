@@ -77,7 +77,7 @@ Settled by grilling on 2026-12-17.
 15. **View and links.** `factory view` gets a Notices kind showing status and reason. `factory links` treats `until:` as a link, so TASK-41 shows the notice that waits on it.
 16. **Keeping them cheap.** `factory index` warns, without failing, when a notice body runs past about 300 characters or more than about 10 are active.
 
-The thresholds were checked on 2026-12-18 and kept: see the [proposal](../../openspec/changes/notices/proposal.md).
+The thresholds were checked on 2026-12-18 and kept: see the [proposal](../../openspec/changes/archive/2026-12-18-notices/proposal.md).
 
 ### First use
 

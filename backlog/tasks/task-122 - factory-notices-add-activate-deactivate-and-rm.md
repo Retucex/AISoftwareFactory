@@ -4,7 +4,7 @@ title: factory notices add, activate, deactivate and rm
 status: Done
 assignee: []
 created_date: '2026-12-17T22:18:05Z'
-updated_date: '2026-12-18T05:36:13Z'
+updated_date: '2026-12-18T05:58:23Z'
 labels:
   - build
   - notices
@@ -14,7 +14,7 @@ references:
   - groma:noticescommand
   - groma:notices
 documentation:
-  - openspec/changes/notices/specs/notices/spec.md
+  - openspec/changes/archive/2026-12-18-notices/specs/notices/spec.md
 priority: medium
 ordinal: 140000
 ---

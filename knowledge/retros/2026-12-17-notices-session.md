@@ -9,7 +9,7 @@ tags: [workflow, skills, promotion, slicing]
 
 # Notices session, idea to slices
 
-One session on 2026-12-17 that took [notices](../ideas/notices.md) from a raw idea through grilling and promotion ([change notices](../../openspec/changes/notices/proposal.md)) to six slices, TASK-120 to TASK-125.
+One session on 2026-12-17 that took [notices](../ideas/notices.md) from a raw idea through grilling and promotion ([change notices](../../openspec/changes/archive/2026-12-18-notices/proposal.md)) to six slices, TASK-120 to TASK-125.
 
 ## Findings
 
