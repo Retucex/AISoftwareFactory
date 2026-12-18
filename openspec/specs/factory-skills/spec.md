@@ -1,0 +1,32 @@
+# factory-skills Specification
+
+## Purpose
+
+TBD - created by archiving change factory-skills. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Skills folder
+The toolkit SHALL hold its factory skills in `skills/` at its root, as a Claude Code marketplace with one plugin named `factory`. Each factory skill SHALL be a `factory-<verb>/SKILL.md` whose frontmatter `name` is `factory-<verb>`, with an `agents/openai.yaml`. The marketplace and plugin manifests SHALL be marked as Claude Code specific.
+
+#### Scenario: Manifest valid
+- **WHEN** `claude plugin validate skills` runs on the toolkit's folder
+- **THEN** it reports the marketplace and the `factory` plugin as valid
+
+### Requirement: Installed through the Claude Code adapter
+`factory adapter claude-code` SHALL register the release's `toolkit/skills/` as a `directory` marketplace and enable its `factory` plugin, and `--remove` SHALL take both out, keeping the person's other settings.
+
+#### Scenario: Fixture skill installed
+- **WHEN** the release holds a fixture skill `factory-hello` and a person runs `factory adapter claude-code`
+- **THEN** the settings register the factory marketplace and enable the `factory` plugin
+
+#### Scenario: Removed
+- **WHEN** the person runs `factory adapter claude-code --remove`
+- **THEN** the factory marketplace and plugin are gone from the settings, and nothing else changed
+
+### Requirement: Forked originals left out
+The lockfile SHALL list, under each skills repo, the upstream skills the factory has forked (`forks:`). For each, the adapter SHALL write a permission deny rule `Skill(<plugin>:<skill>)`, and `--remove` SHALL take those rules out.
+
+#### Scenario: One fork listed
+- **WHEN** the lockfile lists `grill-with-docs` under `mattpocock-skills` and a person runs `factory adapter claude-code`
+- **THEN** the settings deny `Skill(mattpocock-skills:grill-with-docs)`

@@ -74,7 +74,7 @@ This repo is also its own workspace (`footprint: full`): its ideas and research 
 
 ## Status
 
-Version 0.2.1, Linux only. Working today: the pinned install and `factory doctor`, workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. The flow itself runs on the upstream skills with promotion by hand: the factory's own skills (`/factory` and the rest), team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
+Version 0.3.0, Linux only. Working today: the pinned install and `factory doctor`, a home for the factory's own skills (installed by the adapter, none written yet), workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. The flow itself runs on the upstream skills with promotion by hand: the factory's own skills (`/factory` and the rest), team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
 
 To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 
