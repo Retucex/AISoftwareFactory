@@ -1,10 +1,10 @@
 ---
 id: TASK-133
 title: Lockfile forks list and deny rules for forked upstream originals
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T22:29:28Z'
-updated_date: '2026-12-18T00:16:01Z'
+updated_date: '2026-12-18T03:42:29Z'
 labels:
   - build
   - factory-skills
@@ -26,11 +26,11 @@ decision-17 point 3: two skills must never compete for one request. The installe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 factory.lock.yml has a forks: list under each skills repo, read by the CLI; empty until a fork exists
-- [ ] #2 factory adapter claude-code writes permissions deny Skill(<plugin>:<skill>) for each listed fork; --remove takes them out
-- [ ] #3 end-to-end tests with a fixture fork entry
-- [ ] #4 hands-on check in Claude Code: with the deny rule the model does not load the original; if it does, fall back to installing a filtered copy of upstream and record why
-- [ ] #5 distribution §1 documents forks: and the provenance note a fork carries
+- [x] #1 factory.lock.yml has a forks: list under each skills repo, read by the CLI; empty until a fork exists
+- [x] #2 factory adapter claude-code writes permissions deny Skill(<plugin>:<skill>) for each listed fork; --remove takes them out
+- [x] #3 end-to-end tests with a fixture fork entry
+- [x] #4 hands-on check in Claude Code: with the deny rule the model does not load the original; if it does, fall back to installing a filtered copy of upstream and record why
+- [x] #5 distribution §1 documents forks: and the provenance note a fork carries
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -41,4 +41,6 @@ Amended 2026-12-17: the forked upstream originals are grill-with-docs, to-ticket
 Same intent as TASK-135: goes in the factory-skills change (knowledge/ideas/factory-skills.md).
 
 Promoted 2026-12-17: slice of change factory-skills; deny rules chosen over a filtered copy (skillOverrides does not affect marketplace plugins).
+
+Built 2026-12-17. One deny rule per plugin in the skills repo's marketplace (mattpocock-skills has one). Hands-on (Claude Code 2.1.352, claude -p --plugin-dir --settings with a deny rule): the model refuses to load a denied plugin skill; the skill stays in its skill list; with a same-description fork beside the denied original, it picked the fork 3/3. Deny rules kept, no filtered copy. Not handled: a fork later removed from forks: leaves its old deny rule until removed by hand (the adapter cannot tell it from the person's own). Provenance note chosen as PROVENANCE.md beside SKILL.md (marked as a guess in distribution §1).
 <!-- SECTION:NOTES:END -->

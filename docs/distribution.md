@@ -25,6 +25,11 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 
 Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are pinned as a source ([decision-17](../backlog/decisions/decision-17%20-%20The-factory-owns-the-skills-that-carry-its-flow-forking-upstream-where-one-fits-skills-use-the-CLI-first-and-may-write-freeform.md)). Where one fits a step of the factory's flow, the factory forks it into a `factory-<verb>` skill that knows the flow, with a provenance note (upstream skill, pinned commit, MIT notice), and the install leaves the upstream original out. The others are used unmodified, configured through their own config files. On a pin bump, upstream's diff for each forked skill is read and what helps is taken.
 
+**Forks.** Each skills repo in the lockfile has a `forks:` list: the names of its skills the factory has forked (`[]` until a fork exists). The adapters leave each listed skill out; in Claude Code that is a permission deny rule (§5). A fork's folder (`skills/factory-<verb>/`) holds a `PROVENANCE.md` naming the upstream repo and skill, the upstream commit last reviewed, and upstream's licence notice (MIT for the Pocock skills). It sits beside `SKILL.md`, not in it, so it costs no tokens when the skill loads. Adding a fork means three changes together: the factory skill, its `PROVENANCE.md`, and the upstream name in `forks:`.
+
+> [!question] Guess
+> That the provenance note is a separate `PROVENANCE.md` in the fork's folder, rather than a section of `SKILL.md`. Chosen in TASK-133 to keep it out of the loaded skill.
+
 groma reads code only through scanner plugins, which it installs per repo map from npm. The lockfile's `scanners` section pins every official scanner at a version compatible with the pinned groma (`status` is groma's own: `available` or `experimental`). To add one to a map, run `groma plugin add <npm>@<version>` with the lockfile's values, never a bare package name; `groma scanner discover` says which a repo needs. groma downloads and caches the scanner itself, so `factory install` does not install them. Bumping groma means checking each scanner's `groma.scanner.discovery.compatibility` (`npm view <npm>@<version> groma`) and bumping the scanners with it. Arduino `.ino` sketches are read by no scanner.
 
 ### 1.1 The factory binaries
@@ -153,11 +158,12 @@ Skills read their config through a pointer in the agent's context, never through
 
 - the factory skills: the release's `toolkit/skills/`, as the `directory` marketplace `factory` with its one plugin `factory` enabled. They carry the toolkit's version, with no pin of their own;
 - the pinned skills: each skills repo in the release that is a Claude Code plugin marketplace, as a `directory` marketplace with its plugins enabled;
+- a `permissions.deny` rule `Skill(<plugin>:<skill>)` for each upstream skill the lockfile lists under `forks:` (§1), so the model never loads a forked original. It matches by name, so it also covers the same plugin installed outside the factory. The original stays in the model's skill list but is refused; checked with Claude Code 2.1.352, where a fork with the same description beside a denied original was picked 3 times in 3;
 - a `SessionStart` hook that matches the repo's `origin` URL against the `resource:` key of each workspace's `knowledge/repos/` docs, and prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the rule that no factory files go in the repo;
 - `permissions.additionalDirectories` with each workspace, so the session can read it;
 - a `PreToolUse` guard on `Write|Edit` that refuses new factory files in repos registered at `none` (files the team already tracks stay editable).
 
-Both hooks are `factory hook <name>`, run from the release, and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks and skills out.
+Both hooks are `factory hook <name>`, run from the release, and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks, skills and deny rules out.
 
 The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, written by `factory init` (TASK-19). The first entry is the **default workspace**: the place `factory register` suggests, never where work lands automatically. In a repo nobody has registered, the hook and the guard do nothing. Starting in the workspace with `--add-dir` keeps working.
 

@@ -133,6 +133,7 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal(Path.Combine(release, "toolkit", "skills"), s["extraKnownMarketplaces"]!["factory"]!["source"]!["path"]!.GetValue<string>());
         Assert.True(s["enabledPlugins"]!["factory@factory"]!.GetValue<bool>());
         Assert.Equal([run.Workspace], s["permissions"]!["additionalDirectories"]!.AsArray().Select(d => d!.GetValue<string>()));
+        Assert.Null(s["permissions"]!["deny"]);
 
         // Run twice, one hook each; the user's Bash hook is kept.
         var start = s["hooks"]!["SessionStart"]!.AsArray();
@@ -155,6 +156,44 @@ public sealed class AdapterTests : IDisposable
         Assert.Null(s["enabledPlugins"]!["factory@factory"]);
         Assert.Equal("dark", s["theme"]!.GetValue<string>());
         Assert.Single(s["permissions"]!["additionalDirectories"]!.AsArray());
+    }
+
+    [Fact]
+    public void Denies_each_forked_original_and_removes_only_those_rules()
+    {
+        if (Skip) return;
+        // A toolkit whose lockfile lists one fork under the skills repo some-skills.
+        var toolkit = Path.Combine(run.Root, "toolkit");
+        Directory.CreateDirectory(toolkit);
+        File.WriteAllText(Path.Combine(toolkit, Toolkit.LockFile), $"""
+            toolkit: {Toolkit.Load(FactoryRun.ToolkitDir).Version}
+            skills:
+              - name: some-skills
+                git: https://example.com/some-skills
+                sha: 0000
+                required: true
+                forks:
+                  - grill-with-docs
+              - name: plain
+                git: https://example.com/plain
+                sha: 0000
+                required: true
+                forks: []
+            """);
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllText(settings, """{ "permissions": { "deny": [ "Bash(rm -rf *)" ] } }""");
+        RunResult Adapter(params string[] extra) =>
+            run.RunWith(run.Root, null, [.. Env, ("FACTORY_TOOLKIT_DIR", toolkit)], ["adapter", "claude-code", .. extra]);
+
+        var r = Adapter();
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("forked originals left out: Skill(some-skills:grill-with-docs)", r.Stdout);
+        Assert.Equal(0, Adapter().ExitCode);
+        Assert.Equal(["Bash(rm -rf *)", "Skill(some-skills:grill-with-docs)"],
+            Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
+
+        Assert.Equal(0, Adapter("--remove").ExitCode);
+        Assert.Equal(["Bash(rm -rf *)"], Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
     }
 
     [Fact]

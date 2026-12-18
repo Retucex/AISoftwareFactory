@@ -25,4 +25,21 @@ public class FlatYamlTests
     [Fact]
     public void Takes_the_first_match() =>
         Assert.Equal("1", FlatYaml.GetScalar("toolkit: 1\ntoolkit: 2\n", "toolkit"));
+
+    [Fact]
+    public void Item_lists_line_up_with_items()
+    {
+        var y = Yaml.Parse("""
+            skills:
+              - name: a
+                forks:
+                  - x
+                  - y
+              - name: b
+              - name: c
+                forks: []
+            """, "test");
+        Assert.Equal(["a", "b", "c"], y.Items("skills").Select(i => i["name"]));
+        Assert.Equal([["x", "y"], [], []], y.ItemLists("skills", "forks").Select(l => l.ToArray()));
+    }
 }

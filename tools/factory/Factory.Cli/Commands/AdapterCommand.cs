@@ -12,11 +12,13 @@ namespace Factory.Cli.Commands;
 /// - the factory skills (the release's toolkit/skills/) and each skills repo in
 ///   the release that is a Claude Code plugin marketplace, as a directory
 ///   marketplace with its plugins enabled;
+/// - a permissions.deny rule Skill(&lt;plugin&gt;:&lt;skill&gt;) for each upstream skill the
+///   lockfile lists under forks:, so the model never loads a forked original;
 /// - a SessionStart hook and a PreToolUse guard that run `factory hook`;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
 /// Running it again updates what it wrote, so it follows an upgrade or a new
-/// workspace. --remove takes out the hooks and plugins; it leaves the
+/// workspace. --remove takes out the hooks, plugins and deny rules; it leaves the
 /// additional directories, which may predate the factory.
 /// </summary>
 public static class AdapterCommand
@@ -43,6 +45,7 @@ public static class AdapterCommand
         RemoveHooks(settings);
         var known = Obj(settings, "extraKnownMarketplaces");
         var enabled = Obj(settings, "enabledPlugins");
+        var denials = ForkDenials(toolkit.Lock(), release, plugins);
 
         if (remove)
         {
@@ -50,6 +53,13 @@ public static class AdapterCommand
             {
                 known.Remove(market);
                 foreach (var n in names) enabled.Remove($"{n}@{market}");
+            }
+            if (settings["permissions"] is JsonObject perms && perms["deny"] is JsonArray deny)
+            {
+                for (var i = deny.Count - 1; i >= 0; i--)
+                    if (deny[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String && denials.Contains(v.GetValue<string>()))
+                        deny.RemoveAt(i);
+                if (deny.Count == 0) perms.Remove("deny");
             }
             Save(settingsPath, settings);
             output.Ok($"removed the factory hooks and skills from {settingsPath}");
@@ -69,6 +79,15 @@ public static class AdapterCommand
             foreach (var n in names) enabled[$"{n}@{market}"] = true;
             var kind = path == FactorySkills(release) ? "factory" : "pinned";
             output.Ok($"skills: {string.Join(", ", names.Select(n => $"{n}@{market}"))} ({kind}, {path})");
+        }
+
+        if (denials.Count > 0)
+        {
+            var deny = Arr(Obj(settings, "permissions"), "deny");
+            foreach (var rule in denials)
+                if (!deny.Any(d => d?.GetValueKind() == JsonValueKind.String && d.GetValue<string>() == rule))
+                    deny.Add((JsonNode)JsonValue.Create(rule));
+            output.Ok($"forked originals left out: {string.Join(", ", denials)} (permissions.deny)");
         }
 
         var command = $"{Quote(exe)} hook";
@@ -141,6 +160,23 @@ public static class AdapterCommand
         if (string.IsNullOrEmpty(name) || names.Length == 0)
             throw new FactoryException($"adapter: {manifest} names no marketplace or plugins");
         return (name, dir, names);
+    }
+
+    /// <summary>
+    /// The deny rule for each fork the lockfile lists under a skills repo, one per plugin
+    /// of that repo's marketplace: Skill(&lt;plugin&gt;:&lt;skill&gt;). Matching by name, it also
+    /// covers a copy of the same plugin installed outside the factory.
+    /// </summary>
+    static List<string> ForkDenials(Lockfile lk, string release, List<(string Market, string Path, string[] Plugins)> plugins)
+    {
+        var rules = new List<string>();
+        foreach (var s in lk.Skills.Where(s => s.Forks.Count > 0))
+        {
+            var dir = Path.Combine(release, "skills", s.Name);
+            foreach (var (_, _, names) in plugins.Where(p => p.Path == dir))
+                rules.AddRange(names.SelectMany(n => s.Forks.Select(f => $"Skill({n}:{f})")));
+        }
+        return rules;
     }
 
     static JsonObject Group(string? matcher, string command)

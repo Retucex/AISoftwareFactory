@@ -18,8 +18,8 @@ Decisions: decision-17.
 > [!note] Checked (TASK-135, Claude Code 2.1.352)
 > The bare `/factory-<verb>` works for a plugin skill whose frontmatter sets `name:`, as does `/factory:factory-<verb>`, so the docs use the bare form.
 
-> [!question] Guess
-> That a deny rule stops the model from loading a forked original. Checked hands-on; the fallback is installing a filtered copy of upstream.
+> [!note] Checked (TASK-133, Claude Code 2.1.352)
+> A deny rule stops the model from loading a forked original. The original stays in the model's skill list, but with a same-description fork beside it the model picked the fork 3 times in 3, so no filtered copy of upstream is needed.
 
 ## Capabilities
 

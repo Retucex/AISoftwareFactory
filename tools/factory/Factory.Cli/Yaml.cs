@@ -5,7 +5,8 @@ namespace Factory.Cli;
 
 /// <summary>
 /// A YAML document read with a real parser (YamlDotNet's node model, no reflection),
-/// for factory.yml and the lockfile. Reads top-level scalars and lists of flat maps.
+/// for factory.yml and the lockfile. Reads top-level scalars and lists of flat maps,
+/// whose fields are scalars or lists of scalars.
 /// </summary>
 public sealed class Yaml
 {
@@ -34,18 +35,26 @@ public sealed class Yaml
     /// The items of the top-level list <paramref name="key"/>, each a map of its scalar fields.
     /// A missing or empty list (`[]`) gives none.
     /// </summary>
-    public IReadOnlyList<IReadOnlyDictionary<string, string>> Items(string key)
-    {
-        if (!root.Children.TryGetValue(new YamlScalarNode(key), out var v) || v is not YamlSequenceNode seq) return [];
-        var items = new List<IReadOnlyDictionary<string, string>>();
-        foreach (var node in seq)
+    public IReadOnlyList<IReadOnlyDictionary<string, string>> Items(string key) =>
+        Maps(key).Select(m =>
         {
-            if (node is not YamlMappingNode m) continue;
             var item = new Dictionary<string, string>();
             foreach (var (k, val) in m.Children)
                 if (k is YamlScalarNode { Value: { } name } && val is YamlScalarNode { Value: { } s }) item[name] = s;
-            items.Add(item);
-        }
-        return items;
-    }
+            return (IReadOnlyDictionary<string, string>)item;
+        }).ToList();
+
+    /// <summary>
+    /// The list field <paramref name="field"/> of each item of the top-level list
+    /// <paramref name="key"/>, in the same order as <see cref="Items"/>. A missing field gives
+    /// an empty list; items in it that are not scalars are skipped.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>> ItemLists(string key, string field) =>
+        Maps(key).Select(m => (IReadOnlyList<string>)(
+            m.Children.TryGetValue(new YamlScalarNode(field), out var v) && v is YamlSequenceNode seq
+                ? seq.OfType<YamlScalarNode>().Select(s => s.Value).OfType<string>().Where(s => s.Length > 0).ToList()
+                : [])).ToList();
+
+    IEnumerable<YamlMappingNode> Maps(string key) =>
+        root.Children.TryGetValue(new YamlScalarNode(key), out var v) && v is YamlSequenceNode seq ? seq.OfType<YamlMappingNode>() : [];
 }

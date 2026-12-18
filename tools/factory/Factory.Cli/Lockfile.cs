@@ -3,8 +3,11 @@ namespace Factory.Cli;
 /// <summary>An npm package the release installs.</summary>
 public sealed record LockPackage(string Name, string Npm, string Version, string Bin, bool Required);
 
-/// <summary>A skills repo the release checks out at an exact commit.</summary>
-public sealed record LockSkills(string Name, string Git, string Sha, bool Required)
+/// <summary>
+/// A skills repo the release checks out at an exact commit. <paramref name="Forks"/> are its
+/// skills the factory has forked into factory skills; adapters leave them out (decision-17).
+/// </summary>
+public sealed record LockSkills(string Name, string Git, string Sha, bool Required, IReadOnlyList<string> Forks)
 {
     public string Short => Sha.Length > 7 ? Sha[..7] : Sha;
 }
@@ -38,7 +41,7 @@ public sealed record Lockfile(
             y.Scalar("node") ?? "",
             y.Items("packages").Select(i => new LockPackage(F(i, "name"), F(i, "npm"), F(i, "version"), F(i, "bin"), Req(i)))
                 .Where(p => p.Name.Length > 0).ToList(),
-            y.Items("skills").Select(i => new LockSkills(F(i, "name"), F(i, "git"), F(i, "sha"), Req(i)))
+            y.Items("skills").Zip(y.ItemLists("skills", "forks"), (i, forks) => new LockSkills(F(i, "name"), F(i, "git"), F(i, "sha"), Req(i), forks))
                 .Where(s => s.Name.Length > 0).ToList(),
             y.Items("binaries").Select(i => new LockBinary(F(i, "platform"), F(i, "url"), F(i, "sha256")))
                 .Where(b => b.Platform.Length > 0).ToList(),
