@@ -97,6 +97,7 @@ The factory owns the skills that carry its flow: where an upstream skill fits a 
 - **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
 - **`factory-slice`** (fork of `to-tickets`): cut a change into slice tasks in the board's house style, check each against its spec, then run `factory tasks-md`.
 - **`factory-glossary`** (fork of `domain-modeling`): keep the glossary and decisions current, writing them where the repo's footprint puts them.
+- **`factory-retro`:** look back on the session it runs in, on request only: findings, a follow-up the person agrees for each, and the memories that belong in the workspace, written to `knowledge/retros/`.
 - **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.
 
 ## 9. What you type
@@ -117,6 +118,7 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Incoming reports | `/triage` | Labels per §4 |
 | Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
 | Releasing a change | `openspec archive <change>` (terminal) | Deltas merged into the living specs |
+| Looking back on a session | `/factory-retro`, or ask what could be improved | Findings and agreed follow-ups written to `knowledge/retros/`; tasks and decisions created |
 | Team opts in further | `/factory-footprint` | Folders moved, one key changed |
 | Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
 

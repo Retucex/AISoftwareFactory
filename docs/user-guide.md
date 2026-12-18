@@ -285,6 +285,18 @@ A research note in `knowledge/research/` is `draft` until something relies on it
 
 These are warnings: `factory index --check` still passes. `factory next` ends with a count of them (`Research notes: 3 status warning(s)`) so they are seen at the start of a session. To mark a note replaced, set `status: deprecated` and `superseded_by: <new-note>.md`.
 
+### Look back on a session
+
+At the end of a session worth learning from, type `/factory-retro` or ask "what could be improved in this session?". It never starts on its own. The agent goes back over the session, shows you what was missing and proposes a follow-up for each finding: a task, a decision or no action. It creates only what you agree to, and writes the result to `knowledge/retros/<date>-<topic>.md`. It also offers to move what the agent saved to its own memory into the workspace's files, where your other machines and teammates can see it. Run it in the session itself: a new one has no transcript to look back on.
+
+`factory index` fails when a finding has no follow-up, or when a follow-up names a task or decision that does not exist. It warns when a retrospective still `open` has them all:
+
+```text
+  FAIL  knowledge/retros/2026-12-17-x.md: finding F3 has no follow-up
+  FAIL  knowledge/retros/2026-12-17-x.md: F1's follow-up TASK-999 names nothing in the workspace
+  warn  retrospective: knowledge/retros/2026-12-17-x.md: looks closed: every finding has a follow-up; set status: closed
+```
+
 ## 8. Upgrade a workspace
 
 A workspace keeps the text its templates had when it was made: the workspace `CLAUDE.md`, and the tracker, triage-label, domain and standards docs in `targets/<repo>/agents/` for each repo at footprint `none`. To bring them up to a newer toolkit:
@@ -309,7 +321,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
-| Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`; upstream skills for the rest | `/factory-retro` (TASK-139) |
+| Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |
