@@ -4,7 +4,7 @@ title: 'factory view: list-only view mode, Enter opens the item in a popup'
 status: To Do
 assignee: []
 created_date: '2026-12-18T02:49:32Z'
-updated_date: '2026-12-18T03:03:57Z'
+updated_date: '2026-12-18T04:40:21Z'
 labels: []
 dependencies: []
 priority: medium
@@ -25,3 +25,13 @@ Starting point: tools/factory/Factory.Cli/Tui/ViewApp.cs. In the two-pane view, 
 
 To settle in the proposal: how to switch modes (a key, an option, or both), whether the choice is remembered, which mode is the default, and what following a link inside the popup does.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 In list-only mode the list takes the full width and there is no right panel
+- [ ] #2 Enter opens the selected item in a popup with its heading, links and text
+- [ ] #3 Esc closes the popup, with the same item still selected
+- [ ] #4 The two-pane view works as before
+- [ ] #5 The proposal settles how to switch modes, the default, whether the choice is remembered, and following links in the popup
+- [ ] #6 Tests cover both modes, and docs/user-guide.md describes the keys
+<!-- AC:END -->

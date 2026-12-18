@@ -4,6 +4,7 @@ title: Design the machine-wide factory layout
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:47:37Z'
+updated_date: '2026-12-18T04:40:19Z'
 labels:
   - decision
 dependencies: []
@@ -16,3 +17,11 @@ ordinal: 107000
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Decision-14 places referenced store clones in a machine-wide folder, ${FACTORY_HOME:-${XDG_DATA_HOME:-~/.local/share}/factory}/stores/<id>. That folder is one part of a larger question the owner raised (TASK-10): what factory keeps per machine and how it is reached. Cover where pinned tools live (today one release folder per toolkit version), how factory is put on PATH for a shell and for an agent, where shared store clones live, and what factory view shows when a machine has several workspaces, repos and boards. Owner decides; record the result with backlog decision.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A research note compares options for where pinned tools live, how factory gets on PATH for shells and agents, where shared store clones live, and what factory view shows with several workspaces
+- [ ] #2 The note says what each option means for existing installs and for decision-14
+- [ ] #3 The owner's choice is an accepted decision that cites the note
+- [ ] #4 Follow-up work is on the board
+<!-- AC:END -->
