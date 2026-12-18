@@ -6,12 +6,13 @@ namespace Factory.Cli.Okf;
 public static class Registry
 {
     /// <summary>Doc types, in the order the index lists them.</summary>
-    public static readonly string[] Types = ["idea", "question", "research", "repo", "system", "interface"];
+    public static readonly string[] Types = ["idea", "question", "research", "retrospective", "repo", "system", "interface"];
 
     /// <summary>Heading for each type's section of knowledge/index.md.</summary>
     public static readonly Dictionary<string, string> Headings = new()
     {
         ["idea"] = "Ideas", ["question"] = "Questions", ["research"] = "Research",
+        ["retrospective"] = "Retrospectives",
         ["repo"] = "Repos", ["system"] = "Systems", ["interface"] = "Interfaces",
     };
 
@@ -34,6 +35,7 @@ public static class Registry
     {
         ["idea"] = "new exploring promoted dropped",
         ["research"] = "draft stable deprecated",
+        ["retrospective"] = "open closed",
         ["question"] = "open answered moot",
         ["repo"] = "active archived",
         ["system"] = "planned live retired",
@@ -52,6 +54,7 @@ public static class Registry
     public static readonly Dictionary<string, string> Folders = new()
     {
         ["idea"] = "knowledge/ideas/", ["research"] = "knowledge/research/",
+        ["retrospective"] = "knowledge/retros/",
         ["question"] = "knowledge/questions/", ["repo"] = "knowledge/repos/",
         ["system"] = "architecture/", ["interface"] = "architecture/",
     };

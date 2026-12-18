@@ -13,7 +13,7 @@ public class DocCheckTests
         { "knowledge/ideas/no-description.md", Doc("type: idea", "status: new"), ["missing description"] },
         { "knowledge/ideas/bad-status.md", Doc("type: idea", "description: x", "status: draft"), ["status for idea must be one of: new exploring promoted dropped (got draft)"] },
         { "knowledge/ideas/no-status.md", Doc("type: idea", "description: x"), ["missing status"] },
-        { "knowledge/ideas/bad-type.md", Doc("type: epic", "description: x", "status: new"), ["type must be one of: idea question research repo system interface (got epic)"] },
+        { "knowledge/ideas/bad-type.md", Doc("type: epic", "description: x", "status: new"), ["type must be one of: idea question research retrospective repo system interface (got epic)"] },
         { "knowledge/ideas/wrong-type-key.md", Doc("type: idea", "description: x", "status: new", "footprint: none"), ["key footprint is not used on type idea"] },
         { "knowledge/repos/stage-on-repo.md", Doc("type: repo", "description: x", "status: active", "stage: build"), ["key stage is not used on type repo"] },
         { "knowledge/ideas/bad-priority.md", Doc("type: idea", "description: x", "status: new", "priority: urgent"), ["priority must be one of: high medium low (got urgent)"] },

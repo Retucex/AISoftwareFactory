@@ -20,7 +20,7 @@ Ideation, requirements, research, design, build, test, release, operate. A stage
 
 **When to clear.** Start a fresh context (a new session, or `/clear` in Claude Code) at task boundaries: the board carries the state, and a smaller context keeps quality up. Always start fresh rather than resume when coming back after the prompt cache has expired (for Claude models, 5 minutes by default and 1 hour on some setups), because resuming rewrites the whole context. Do not clear in the middle of a task, and do not compact to save tokens: compaction is itself a full-context request. Compact only when one task is about to fill the window. See [the benchmarking research](../knowledge/research/benchmarking-token-usage.md).
 
-**Findings go where they recur.** Lessons about the factory itself go to the toolkit (findings docs, fix tasks). Follow-ups that only matter to one product go on its workspace board.
+**Findings go where they recur.** Lessons about the factory itself go to the toolkit (a retrospective in its `knowledge/retros/`, and fix tasks). Follow-ups that only matter to one product go on its workspace board.
 
 ## 2. From idea to change
 

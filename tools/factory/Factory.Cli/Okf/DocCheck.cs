@@ -74,6 +74,8 @@ public static partial class DocCheck
             errors.Add($"status for {type} must be one of: {statuses} (got {status})");
         if (Registry.Folders.TryGetValue(type, out var folder) && !path.StartsWith(folder, StringComparison.Ordinal))
             errors.Add($"a {type} doc belongs in {folder}");
+        if (type == "retrospective" && !DatedName().IsMatch(path[(path.LastIndexOf('/') + 1)..]))
+            errors.Add("a retrospective's file name must be <YYYY-MM-DD>-<topic>.md");
 
         var entry = new IndexEntry(Array.IndexOf(Registry.Types, type) + 1, path, type,
             Clean(status), Clean(fm.Get("title")), Clean(description));
@@ -83,5 +85,6 @@ public static partial class DocCheck
     static string Clean(string s) => s.Replace('\t', ' ').Replace('\r', ' ');
 
     [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)*\.md\z")] private static partial Regex KebabName();
+    [GeneratedRegex(@"^[0-9]{4}-[01][0-9]-[0-3][0-9]-.+\.md\z")] private static partial Regex DatedName();
     [GeneratedRegex(@"^[0-9]{4}-[01][0-9]-[0-3][0-9]\z")] private static partial Regex IsoDate();
 }

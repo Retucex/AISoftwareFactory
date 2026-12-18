@@ -58,7 +58,7 @@ workspace/
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
-    ideas/  research/  questions/
+    ideas/  research/  questions/  retros/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
   backlog/            Backlog.md: tasks, maps, decisions (labelled by repo);
@@ -113,6 +113,7 @@ Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is i
 | Requirements | Requirements and scenarios | OpenSpec | `openspec/` in the repo, or `targets/<repo>/` (§2.3) |
 | Requirements | Shared constraints (APIs, compliance) | OpenSpec, in a team or org store | that workspace's `openspec/` |
 | Research | Research note | factory (OKF) | `knowledge/research/` |
+| Any | Retrospective | factory (OKF) | `knowledge/retros/` |
 | Any | Ask sent to people outside the workspace | factory (OKF), tracking only | `knowledge/questions/` |
 | Any | Open question inside an effort | Backlog.md decision task | `backlog/` |
 | Design | Design for one change | OpenSpec | `openspec/changes/<name>/design.md` |
@@ -128,7 +129,7 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 
 | Key | Types | Values | Purpose |
 |---|---|---|---|
-| `type` | all | `idea`, `research`, `question`, `repo`, `system`, `interface` | OKF required field |
+| `type` | all | `idea`, `research`, `retrospective`, `question`, `repo`, `system`, `interface` | OKF required field |
 | `title` | all | short text | Human name |
 | `description` | all | one line, ≤ 120 chars | What agents read instead of the body |
 | `status` | all | per type, below | Filtering |
@@ -156,11 +157,12 @@ Statuses, per type:
 
 - **idea:** `new`, `exploring`, `promoted` (became an OpenSpec change), `dropped`
 - **research:** OKF's own `draft`, `stable`, `deprecated` (when each applies: §4.1)
+- **retrospective:** `open`, `closed`
 - **question:** `open`, `answered`, `moot`
 - **repo:** `active`, `archived`
 - **system, interface:** `planned`, `live`, `retired`
 
-Identity and links follow OKF: a doc's ID is its path without `.md` (`ideas/offline-mode`), file names are kebab-case, and body links are relative markdown links. No numeric IDs, so parallel agents cannot collide.
+Identity and links follow OKF: a doc's ID is its path without `.md` (`ideas/offline-mode`), file names are kebab-case (a retrospective's starts with its date, `2026-12-10-<topic>.md`), and body links are relative markdown links. No numeric IDs, so parallel agents cannot collide.
 
 Bodies use fixed H2 headings so an agent can pull one section:
 
@@ -168,6 +170,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 |---|---|
 | idea | Problem, Idea, Why now |
 | research | Question, Findings, Recommendation (sources go in frontmatter) |
+| retrospective | Findings, Follow-ups (under the title, one line says what work it looks back on) |
 | question | Question, Context, Answer |
 | repo | What it is, Owner and contacts, How to get context |
 
