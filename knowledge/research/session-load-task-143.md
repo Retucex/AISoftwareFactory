@@ -2,7 +2,7 @@
 type: research
 title: What one small session loaded and did (TASK-143)
 description: Context loaded at start, steps taken and result for a session that added one task, with the waste it showed.
-status: draft
+status: stable
 stage: research
 tags: [workflow, context, tokens, retrospective]
 repos: []
