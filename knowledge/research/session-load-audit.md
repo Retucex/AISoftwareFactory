@@ -124,7 +124,13 @@ Owner decisions, 2026-12-17:
 4. **Agreed: keep the large docs whole.** Agents already read them by section.
 5. **Agreed: make the measurement repeatable** as a `factory usage` option (start context per session, doc reads per session, first calls). It adds a requirement, so it needs a change first (rule 9).
 
-> [!question] Guess
-> Two open points the agent noticed, not yet raised with the owner:
-> - The start-points table is for this repo only. Workspaces made from `templates/workspace/CLAUDE.md` would want the same table; changing the template is a toolkit requirement, so it would be its own change.
-> - `factory next` could list changes in flight next to tasks, and `factory links` could follow a doc's `sources:`. Both would shorten the change and research start points.
+Grilled with the owner on 2026-12-17; the open points became four changes, built in this order:
+
+| Change | Slices | What it does |
+|---|---|---|
+| `links-cites` | TASK-147 | A doc's `sources:` that resolve to workspace items become one-way cites links in `links`, `view` and `index`; defined in conventions §5 |
+| `next-archive-ready` | TASK-148 | `factory next` lists changes ready to archive (index's rule) and changes with no slices yet |
+| `start-points-template` | TASK-149 | The workspace `CLAUDE.md` template gets the start-points table (amends `init`); not in hook output |
+| `usage-session-start` | TASK-146, TASK-150 | A `usage` spec (baseline plus `factory usage --starts`, last 20 sessions by default); then a measurement against this baseline |
+
+Also settled: "start point" is not a glossary term; no backlog decision for any of these, as none is hard to reverse; connectors are out of scope.

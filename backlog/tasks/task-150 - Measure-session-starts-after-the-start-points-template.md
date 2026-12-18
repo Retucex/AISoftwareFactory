@@ -1,0 +1,27 @@
+---
+id: TASK-150
+title: Measure session starts after the start-points template
+status: To Do
+assignee: []
+created_date: '2026-12-18T03:35:20Z'
+labels:
+  - usage-session-start
+  - research
+dependencies:
+  - TASK-146
+  - TASK-149
+priority: low
+ordinal: 168000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Slice of change usage-session-start. Once start-points-template has landed and 20 sessions have run since, run factory usage --starts and record the result against the TASK-141 baseline.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 a dated section in knowledge/research/session-load-audit.md compares first calls for non-task starts and doc reads against the baseline
+- [ ] #2 factory tasks-md usage-session-start run and factory index passes
+<!-- AC:END -->
