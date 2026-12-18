@@ -1,9 +1,10 @@
 ---
 id: TASK-137
 title: factory index checks retrospective follow-ups
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T23:42:23Z'
+updated_date: '2026-12-18T05:01:55Z'
 labels:
   - build
   - retrospectives
@@ -25,8 +26,14 @@ Slice of change retrospectives. Nothing lost: every finding has a follow-up that
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 index fails on a finding with no F<n> follow-up, naming the retrospective and the finding
-- [ ] #2 index fails on a follow-up task or decision ID that names nothing, reusing the Related-entry resolution
-- [ ] #3 index warns, never failing --check, when an open retrospective is settled; whether its tasks are Done does not matter
-- [ ] #4 end-to-end tests for each case; docs/conventions.md describes the checks
+- [x] #1 index fails on a finding with no F<n> follow-up, naming the retrospective and the finding
+- [x] #2 index fails on a follow-up task or decision ID that names nothing, reusing the Related-entry resolution
+- [x] #3 index warns, never failing --check, when an open retrospective is settled; whether its tasks are Done does not matter
+- [x] #4 end-to-end tests for each case; docs/conventions.md describes the checks
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Okf/Retrospective.cs reads the Findings table and Follow-ups. A missing or malformed follow-up is a doc problem (index.md is not rebuilt); an ID that names nothing fails index with or without --check, through DecisionLinks.Exists; a settled open one warns. Rules in conventions §4.2.
+<!-- SECTION:FINAL_SUMMARY:END -->

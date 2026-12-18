@@ -46,18 +46,22 @@ public static partial class DecisionLinks
     {
         var (graph, related, lines) = data;
 
-        var backlog = LinkCheck.Find("backlog")!;
-        bool Exists(string query) => graph.Find(query).Count > 0
-            // Archived tasks are not listed, but their IDs are still taken.
-            || (TaskId().IsMatch(query) && Machine.RunSplit(backlog, ws, ["task", "view", query, "--plain"]).Code == 0);
-
-        var problems = Check(related, lines).Concat(Dangling(related, Exists)).ToList();
+        var problems = Check(related, lines).Concat(Dangling(related, q => Exists(ws, graph, q))).ToList();
         foreach (var p in problems)
             if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
         if (problems.Count == 0 && graph.Decisions.Count > 0)
             output.Ok($"links: {graph.Decisions.Count} decision(s) and their changes name each other");
         return problems.Count;
     }
+
+    /// <summary>Whether <paramref name="query"/> names an item of the workspace.</summary>
+    public static bool Exists(string ws, WorkGraph graph, string query) => graph.Find(query).Count > 0
+        // Archived tasks are not listed, but their IDs are still taken.
+        || (IsTaskOrDecision(query) && !DecisionId().IsMatch(query)
+            && Machine.RunSplit(LinkCheck.Find("backlog")!, ws, ["task", "view", query, "--plain"]).Code == 0);
+
+    /// <summary>Whether <paramref name="name"/> is shaped like a task or decision ID.</summary>
+    public static bool IsTaskOrDecision(string name) => TaskId().IsMatch(name) || DecisionId().IsMatch(name);
 
     /// <summary>
     /// A change's proposal.md, or null. No command shows an archived change or
@@ -139,7 +143,7 @@ public static partial class DecisionLinks
     public static string? Checkable(RelatedEntry e)
     {
         var name = e.Name.Trim();
-        if (TaskId().IsMatch(name) || DecisionId().IsMatch(name)) return name;
+        if (IsTaskOrDecision(name)) return name;
         if (Prefixed().IsMatch(name)) return name;
         if (name.StartsWith("knowledge/", StringComparison.Ordinal) && WorkGraph.DocId(name) is { } id) return "doc:" + id;
         if (e.Target is { } t && t.Replace('\\', '/').TrimStart('.', '/').StartsWith("knowledge/", StringComparison.Ordinal)

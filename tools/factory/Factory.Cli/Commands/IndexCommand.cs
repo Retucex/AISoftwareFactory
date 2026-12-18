@@ -8,6 +8,7 @@ namespace Factory.Cli.Commands;
 /// Then check that the board's change-name labels and the OpenSpec changes
 /// agree (<see cref="Backlog.LinkCheck"/>), and that decisions and changes
 /// name each other (<see cref="Backlog.DecisionLinks"/>): warnings, failures with --check.
+/// A retrospective's follow-up that names nothing always fails it (<see cref="Retrospective"/>).
 /// Research status warnings (<see cref="ResearchStatus"/>), map warnings
 /// (<see cref="MapHealth"/>) and open tasks with no acceptance criteria never fail it.
 /// --review then lists candidates for a person or agent to check
@@ -48,13 +49,15 @@ public static class IndexCommand
         }
         MapHealth.Run(root, output);
         var drift = Backlog.LinkCheck.Run(root, output, check);
+        var broken = 0;
         if (Backlog.DecisionLinks.Load(root) is { } data)
         {
             drift += Backlog.DecisionLinks.Run(root, data, output, check);
+            broken = Retrospective.Run(root, q => Backlog.DecisionLinks.Exists(root, data.Graph, q), output);
             if (review) Backlog.LinkReview.Report(Backlog.LinkReview.Candidates(root, data), report, json);
         }
         else if (review && json) Backlog.LinkReview.Report([], report, json);
-        return check && drift > 0 ? 1 : code;
+        return broken > 0 || (check && drift > 0) ? 1 : code;
     }
 
     static int Docs(string root, bool check, Output output)

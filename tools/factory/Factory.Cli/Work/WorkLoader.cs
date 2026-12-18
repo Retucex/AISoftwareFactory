@@ -123,16 +123,21 @@ public static partial class WorkLoader
             if (!(line.StartsWith("- ") || line.StartsWith("* "))) continue;
             var item = line[2..].Trim();
             if (NoChange().IsMatch(item)) entries.Add(new("no change", null, NoChange: true));
-            else if (MarkdownLink().Match(item) is { Success: true } m)
-            {
-                var target = Uri.UnescapeDataString(m.Groups[2].Value.Trim().Trim('<', '>'));
-                while (target.StartsWith("../", StringComparison.Ordinal)) target = target[3..];
-                entries.Add(new(m.Groups[1].Value.Trim().Trim('`'), target));
-            }
-            else if (item.Split(' ', 2)[0].TrimEnd(',', ';', '.', ':').Trim('`') is { Length: > 0 } name)
-                entries.Add(new(name));
+            else if (ParseEntry(item) is { } entry) entries.Add(entry);
         }
         return entries;
+    }
+
+    /// <summary>The item a bullet's text starts with, as a Markdown link or as its first word; the rest is a note. Null when empty.</summary>
+    public static RelatedEntry? ParseEntry(string item)
+    {
+        if (MarkdownLink().Match(item) is { Success: true } m)
+        {
+            var target = Uri.UnescapeDataString(m.Groups[2].Value.Trim().Trim('<', '>'));
+            while (target.StartsWith("../", StringComparison.Ordinal)) target = target[3..];
+            return new(m.Groups[1].Value.Trim().Trim('`'), target);
+        }
+        return item.Split(' ', 2)[0].TrimEnd(',', ';', '.', ':').Trim('`') is { Length: > 0 } name ? new(name) : null;
     }
 
     /// <summary>The repo a store belongs to: its targets/&lt;repo&gt;/ folder name, or null for the workspace's own.</summary>

@@ -190,6 +190,12 @@ A note is cited by a decision or task whose text holds its path (`knowledge/rese
 
 `factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI. Both also check that task labels and OpenSpec changes agree ([workflow.md](workflow.md) §4). Its tables live in [`Registry.cs`](../tools/factory/Factory.Cli/Okf/Registry.cs); change it with this section.
 
+### 4.2 Retrospective follow-ups
+
+Each finding in a retrospective's Findings table has a number, and each number has a bullet under Follow-ups: `- F<n>: ` then a task ID, a decision ID (either may be a link, and a note may follow it) or `no action: <why>`. `factory index` fails, with or without `--check`, on a finding with no follow-up, a follow-up of any other form, and a task or decision ID that names nothing in the workspace.
+
+A retrospective is **settled** once every finding has a follow-up that exists. Index warns, never failing, when a settled one is still `open`: set `status: closed`. Whether its tasks are Done is the board's business and does not count.
+
 ## 5. Boards
 
 The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts. It is only a view: Backlog.md and factory frontmatter stay the source of truth. It relies on tasks carrying `status` (`To Do`, `In Progress`, `Done`) and lowercase `priority`, verified on Backlog.md 1.57.4 (2026-12-10); recheck when that pin changes. Keep notes about the view here, not in the file: Obsidian drops comments when it saves a `.base` file. Do not use `boards/work.base` to edit task properties: Obsidian would write Backlog.md's task files directly, which §1 rule 4 rules out. Change a task with `backlog task edit`.

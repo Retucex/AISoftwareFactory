@@ -76,6 +76,7 @@ public static partial class DocCheck
             errors.Add($"a {type} doc belongs in {folder}");
         if (type == "retrospective" && !DatedName().IsMatch(path[(path.LastIndexOf('/') + 1)..]))
             errors.Add("a retrospective's file name must be <YYYY-MM-DD>-<topic>.md");
+        if (type == "retrospective") errors.AddRange(Retrospective.Parse(text).Errors());
 
         var entry = new IndexEntry(Array.IndexOf(Registry.Types, type) + 1, path, type,
             Clean(status), Clean(fm.Get("title")), Clean(description));
