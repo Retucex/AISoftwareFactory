@@ -4,7 +4,7 @@ title: 'Skill: /factory-retro'
 status: Done
 assignee: []
 created_date: '2026-12-17T23:42:24Z'
-updated_date: '2026-12-18T05:06:19Z'
+updated_date: '2026-12-18T05:13:41Z'
 labels:
   - build
   - retrospectives
@@ -13,7 +13,8 @@ dependencies:
   - TASK-137
   - TASK-135
 documentation:
-  - openspec/changes/retrospectives/specs/retrospectives/spec.md
+  - >-
+    openspec/changes/archive/2026-12-18-retrospectives/specs/retrospectives/spec.md
 priority: medium
 ordinal: 157000
 ---

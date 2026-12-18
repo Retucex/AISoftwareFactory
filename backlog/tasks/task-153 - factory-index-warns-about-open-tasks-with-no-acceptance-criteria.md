@@ -4,7 +4,7 @@ title: factory index warns about open tasks with no acceptance criteria
 status: Done
 assignee: []
 created_date: '2026-12-18T04:37:58Z'
-updated_date: '2026-12-18T04:46:29Z'
+updated_date: '2026-12-18T05:13:41Z'
 labels:
   - build
   - task-template
@@ -13,7 +13,7 @@ references:
   - groma:indexcommand
   - groma:linkcheck
 documentation:
-  - openspec/changes/task-template/specs/index/spec.md
+  - openspec/changes/archive/2026-12-18-task-template/specs/index/spec.md
 priority: medium
 ordinal: 171000
 ---

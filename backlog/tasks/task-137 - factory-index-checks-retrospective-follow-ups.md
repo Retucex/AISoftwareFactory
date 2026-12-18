@@ -4,7 +4,7 @@ title: factory index checks retrospective follow-ups
 status: Done
 assignee: []
 created_date: '2026-12-17T23:42:23Z'
-updated_date: '2026-12-18T05:01:55Z'
+updated_date: '2026-12-18T05:13:40Z'
 labels:
   - build
   - retrospectives
@@ -13,7 +13,7 @@ dependencies:
 references:
   - groma:indexcommand
 documentation:
-  - openspec/changes/retrospectives/specs/index/spec.md
+  - openspec/changes/archive/2026-12-18-retrospectives/specs/index/spec.md
 priority: medium
 ordinal: 155000
 ---

@@ -4,7 +4,7 @@ title: 'Task template: one shape for the tasks agents and people write'
 status: Done
 assignee: []
 created_date: '2026-12-18T04:32:38Z'
-updated_date: '2026-12-18T04:44:38Z'
+updated_date: '2026-12-18T05:13:41Z'
 labels:
   - docs
   - task-template
@@ -13,9 +13,10 @@ references:
   - skills/factory-slice/SKILL.md
   - templates/agents/issue-tracker-backlog.md
 documentation:
-  - openspec/changes/task-template/specs/task-template/spec.md
-  - openspec/changes/task-template/specs/init/spec.md
-  - openspec/changes/task-template/specs/register/spec.md
+  - >-
+    openspec/changes/archive/2026-12-18-task-template/specs/task-template/spec.md
+  - openspec/changes/archive/2026-12-18-task-template/specs/init/spec.md
+  - openspec/changes/archive/2026-12-18-task-template/specs/register/spec.md
 priority: medium
 ordinal: 170000
 ---

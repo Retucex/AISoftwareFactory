@@ -1,6 +1,6 @@
 ## Why
 
-The `factory-skills` spec names every factory skill `factory-<verb>`. The front door that decision-17 and [distribution.md](../../../docs/distribution.md) §6 plan is `/factory`, with no verb, so building it (TASK-53) would break the spec as written.
+The `factory-skills` spec names every factory skill `factory-<verb>`. The front door that decision-17 and [distribution.md](../../../../docs/distribution.md) §6 plan is `/factory`, with no verb, so building it (TASK-53) would break the spec as written.
 
 ## What Changes
 

@@ -4,14 +4,15 @@ title: 'Skill: /factory, the front door'
 status: Done
 assignee: []
 created_date: '2026-12-14T19:46:39Z'
-updated_date: '2026-12-18T04:25:06Z'
+updated_date: '2026-12-18T05:13:39Z'
 labels:
   - build
   - factory-front-door
 dependencies:
   - TASK-135
 documentation:
-  - openspec/changes/factory-front-door/specs/factory-skills/spec.md
+  - >-
+    openspec/changes/archive/2026-12-18-factory-front-door/specs/factory-skills/spec.md
 ordinal: 61000
 ---
 

@@ -4,7 +4,7 @@ title: Retrospective doc type, template and index section
 status: Done
 assignee: []
 created_date: '2026-12-17T23:42:23Z'
-updated_date: '2026-12-18T04:59:12Z'
+updated_date: '2026-12-18T05:13:40Z'
 labels:
   - build
   - retrospectives
@@ -14,7 +14,8 @@ references:
   - groma:doccheck
   - groma:indexrender
 documentation:
-  - openspec/changes/retrospectives/specs/retrospectives/spec.md
+  - >-
+    openspec/changes/archive/2026-12-18-retrospectives/specs/retrospectives/spec.md
 priority: medium
 ordinal: 154000
 ---

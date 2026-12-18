@@ -64,3 +64,10 @@ The workspace `CLAUDE.md` that init writes SHALL tell the agent, when asked to r
 #### Scenario: Asked to review links
 - **WHEN** a person asks the agent to review links
 - **THEN** the agent runs `factory index --review --json`, works through each candidate, and reports what it changed and what it left
+
+### Requirement: Task template in the workspace instructions
+The workspace `CLAUDE.md` that init writes SHALL tell the agent that every task it creates has a description that gives the need and at least one acceptance criterion a reviewer can check, and SHALL point to the toolkit's `templates/task.md` for how to write them.
+
+#### Scenario: Fast-lane task in a workspace
+- **WHEN** a person asks an agent in the workspace to add a task
+- **THEN** the task it creates has a description and at least one acceptance criterion, written as the template says

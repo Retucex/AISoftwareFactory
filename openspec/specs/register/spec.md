@@ -82,3 +82,10 @@ When groma is not installed, register SHALL skip the map, say so, and still succ
 #### Scenario: groma missing
 - **WHEN** groma is not installed
 - **THEN** register succeeds without a map and says to run `factory map <name>` once groma is installed
+
+### Requirement: Task template in the tracker doc
+The Backlog.md tracker doc that register writes SHALL point to the toolkit's `templates/task.md` for what a task holds, and SHALL keep a create command that works without the toolkit.
+
+#### Scenario: Teammate without the factory
+- **WHEN** a teammate with no factory installed reads the tracker doc of a repo at footprint `full`
+- **THEN** its create command is enough to create a task on the board

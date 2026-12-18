@@ -4,7 +4,7 @@ title: Move the notices retrospective to knowledge/retros/
 status: Done
 assignee: []
 created_date: '2026-12-17T23:42:24Z'
-updated_date: '2026-12-18T05:02:40Z'
+updated_date: '2026-12-18T05:13:40Z'
 labels:
   - docs
   - retrospectives
@@ -12,7 +12,8 @@ dependencies:
   - TASK-136
   - TASK-137
 documentation:
-  - openspec/changes/retrospectives/specs/retrospectives/spec.md
+  - >-
+    openspec/changes/archive/2026-12-18-retrospectives/specs/retrospectives/spec.md
 priority: medium
 ordinal: 156000
 ---

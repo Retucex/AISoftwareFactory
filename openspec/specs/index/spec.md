@@ -4,7 +4,7 @@
 
 Check a workspace's content: its knowledge docs, the index built from them, research status, and the links between tasks and OpenSpec changes (docs/conventions.md §4, docs/workflow.md §4).
 
-Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`.
+Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`, `groma:retrospective`.
 
 ## Requirements
 
@@ -181,3 +181,36 @@ Review SHALL list a decision and a change that do not name each other and whose 
 #### Scenario: Same topic, no link
 - **WHEN** a decision and a change both centre on referenced stores and neither names the other
 - **THEN** review lists the pair with its score
+
+### Requirement: Tasks with no acceptance criteria reported
+Index SHALL warn about each task that is not Done and has no acceptance criteria, naming the task and `backlog task edit <id> --ac`. These SHALL be warnings only, even with `--check`. Tasks labelled `map`, `research`, `prototype`, `grilling`, `task` or `needs-triage` SHALL be skipped.
+
+#### Scenario: Open task with no criteria
+- **WHEN** TASK-7 is To Do and has no acceptance criteria
+- **THEN** index warns naming TASK-7 and the command that adds one, and `--check` still passes
+
+#### Scenario: Done task
+- **WHEN** a Done task has no acceptance criteria
+- **THEN** index says nothing about it
+
+#### Scenario: Decision task under a map
+- **WHEN** an open task labelled `grilling` has no acceptance criteria
+- **THEN** index says nothing about it
+
+### Requirement: Retrospective follow-ups checked
+Index SHALL fail on a retrospective whose Findings table has a finding with no `F<n>` follow-up bullet, and on a follow-up whose task or decision ID names nothing in the workspace.
+
+#### Scenario: Missing follow-up
+- **WHEN** a retrospective has findings 1 to 3 and follow-ups only for F1 and F2
+- **THEN** index names the retrospective and F3, and exits non-zero
+
+#### Scenario: Broken ID
+- **WHEN** a follow-up reads `F1: TASK-999` and no TASK-999 exists
+- **THEN** index names the retrospective and TASK-999, and exits non-zero
+
+### Requirement: Settled retrospectives reported
+Index SHALL warn, without failing even under `--check`, when an `open` retrospective is settled: every finding has a follow-up that exists. Whether the follow-up tasks are Done SHALL NOT matter.
+
+#### Scenario: All follow-ups exist
+- **WHEN** an `open` retrospective's follow-ups are a To Do task, a decision and a `no action`
+- **THEN** index warns that it looks closed, and `--check` still passes

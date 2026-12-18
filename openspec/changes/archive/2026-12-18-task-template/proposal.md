@@ -1,6 +1,6 @@
 ## Why
 
-Ideas, questions, research and repo docs each have a template; tasks do not. What a good task holds is described only for slices, in `/factory-slice` step 5. Fast-lane tasks, review findings turned into tasks and tasks a person asks for in passing have only the tracker doc's bare create command, so what they hold depends on the session that wrote them. On 2026-12-17, 11 open tasks on this board had no acceptance criteria. Every task should have a solid description and good criteria, whoever writes it ([TASK-152](../../../backlog/tasks/task-152%20-%20Task-template-one-shape-for-the-tasks-agents-and-people-write.md)).
+Ideas, questions, research and repo docs each have a template; tasks do not. What a good task holds is described only for slices, in `/factory-slice` step 5. Fast-lane tasks, review findings turned into tasks and tasks a person asks for in passing have only the tracker doc's bare create command, so what they hold depends on the session that wrote them. On 2026-12-17, 11 open tasks on this board had no acceptance criteria. Every task should have a solid description and good criteria, whoever writes it ([TASK-152](../../../../backlog/tasks/task-152%20-%20Task-template-one-shape-for-the-tasks-agents-and-people-write.md)).
 
 ## What Changes
 
