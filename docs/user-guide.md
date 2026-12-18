@@ -164,7 +164,17 @@ Starting in the workspace still works too: `cd ~/source/repos/my-factory && clau
 
 ### Temporary instructions
 
-A **notice** is a short instruction that holds for a while, such as "build for Linux only until TASK-41". Put it in your workspace as `knowledge/notices/<name>.md`:
+A **notice** is a short instruction that holds for a while, such as "build for Linux only until TASK-41". Add one from your workspace or a registered repo:
+
+```sh
+factory notices add "Build for Linux only" "Build and test for Linux only. macOS and Windows wait for TASK-41." --until TASK-41
+factory notices deactivate build-for-linux-only   # switch it off; activate switches it on again
+factory notices rm build-for-linux-only           # delete it
+```
+
+`factory notices add --help` lists the options and says what makes a good notice. `add` refuses a notice `factory index` would reject or that would have ended already. `activate` refuses one that has ended: change or remove its `until` or `expires` first.
+
+Each notice is a file in your workspace, `knowledge/notices/<id>.md`, which you can also write or edit by hand:
 
 ```markdown
 ---
@@ -201,9 +211,6 @@ factory notices list --all   # the inactive ones too, with the reason
 ```
 
 It never deletes a notice.
-
-> [!note] Today
-> Commands to add, switch and remove notices are planned (TASK-122); until then, edit the files.
 
 ## 5. Take an idea to a merged PR
 
@@ -364,7 +371,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
-| Temporary instructions | `factory notices`, `factory notices list [--all]`; notices written by hand, loaded at session start | Managed by command (TASK-122) |
+| Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start | Shown in `factory links` and `factory view` (TASK-124) |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |

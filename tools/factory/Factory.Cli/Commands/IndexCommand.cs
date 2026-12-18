@@ -66,6 +66,9 @@ public static class IndexCommand
         return broken > 0 || (check && drift > 0) ? 1 : code;
     }
 
+    /// <summary>Checks the docs and rebuilds knowledge/index.md, with none of the board and link checks.</summary>
+    public static int RebuildPage(string root, Output output) => Docs(root, check: false, output);
+
     static int Docs(string root, bool check, Output output)
     {
 

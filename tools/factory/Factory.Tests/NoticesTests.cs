@@ -136,7 +136,7 @@ public class NoticesCommandTests : RepoTestBase
         Notice("app", "App rule", "Only the app.", "status: active", "repos: [app]");
         Notice("every", "Every rule", "All repos.", "status: active", "repos: []");
         Notice("site", "Site rule", "Only the site.", "status: active", "repos:", "  - site", "  - docs");
-        var header = $"# Notices\n\nTemporary instructions, in force now. They take precedence over the workspace and repo instructions. When the owner repeats a temporary rule, propose it as a notice, and write it in {Path.Combine(run.Workspace, "knowledge", "notices")} only after they say yes.\n";
+        var header = $"# Notices\n\nTemporary instructions, in force now. They take precedence over the workspace and repo instructions. When the owner repeats a temporary rule, propose it as a notice, and write it in {Path.Combine(run.Workspace, "knowledge", "notices")} only after they say yes (`factory notices add --help` says how).\n";
 
         var r = InWorkspace();
         Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
@@ -289,5 +289,122 @@ public class NoticesCommandTests : RepoTestBase
         var r = Index("--review");
         Assert.Contains("knowledge/ideas/lonely.md", r.Stdout);
         Assert.DoesNotContain("linux-only", r.Stdout);
+    }
+
+    string NoticeText(string id) => Read(run.Workspace, $"knowledge/notices/{id}.md");
+
+    [Fact]
+    public void Add_writes_a_notice_index_accepts()
+    {
+        if (Skip) return;
+        Targets();
+        run.Write("knowledge/repos/app.md", "---\ntype: repo\ntitle: App\ndescription: x\nstatus: active\nfootprint: none\nresource: https://example.com/acme/TeensyPilot\n---\n");
+        ListWorkspaces(run.Workspace);
+
+        // From the product repo: it goes in the workspace.
+        var r = FactoryIn(repo, [], null, "notices", "add", "Build for  Linux only", "Linux only.\n\nWait for TASK-1.\n",
+            "--until", "TASK-1", "--expires", "9999-01-01", "--repos", "app");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("build-for-linux-only.md (until: TASK-1, 9999-01-01)", r.Stdout);
+        Assert.Equal("---\ntype: notice\ntitle: Build for Linux only\nstatus: active\nuntil: TASK-1\nexpires: 9999-01-01\nrepos: [app]\n---\n\nLinux only.\n\nWait for TASK-1.\n",
+            NoticeText("build-for-linux-only"));
+        Assert.Equal(0, Index("--check").ExitCode); // valid, and the index page already has it
+        Assert.Contains("## Build for Linux only", FactoryIn(repo, [], null, "notices").Stdout);
+
+        r = InWorkspace("add", "Build for Linux only", "Again.");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("exists; give another name with --id", r.Stderr);
+        Assert.Equal(0, InWorkspace("add", "Build for Linux only", new string('x', 301), "--id", "second").ExitCode);
+        Assert.Contains("second", InWorkspace("list").Stdout);
+    }
+
+    [Theory]
+    [InlineData("API: v2 is frozen #now")]
+    [InlineData("Don't touch: billing")]
+    [InlineData("Say \"hi\" [first] \\ then")]
+    [InlineData("- dashes")]
+    [InlineData("True")]
+    public void Add_keeps_any_title(string title)
+    {
+        if (Skip) return;
+        Assert.Equal(0, InWorkspace("add", title, "Body.", "--id", "n").ExitCode);
+        Assert.Contains($"## {title}\n", InWorkspace().Stdout);
+        Assert.Equal(0, Index("--check").ExitCode);
+    }
+
+    [Theory]
+    [InlineData("add needs a title and a body", "T")]
+    [InlineData("a notice needs a body", "T", " ")]
+    [InlineData("missing title", " ", "B", "--id", "n")]
+    [InlineData("the title makes no file name", "é", "B")]
+    [InlineData("--id must be a kebab-case name", "T", "B", "--id", "../x")]
+    [InlineData("--id must be a kebab-case name", "T", "B", "--id", "My Rule")]
+    [InlineData("until must be one task ID", "T", "B", "--until", "soon")]
+    [InlineData("until names TASK-9, which is no task on the board", "T", "B", "--until", "TASK-9")]
+    [InlineData("it would have ended already (TASK-2 done)", "T", "B", "--until", "TASK-2")]
+    [InlineData("it would have ended already (expired 2020-01-01)", "T", "B", "--expires", "2020-01-01")]
+    [InlineData("expires must be a YYYY-MM-DD date", "T", "B", "--expires", "soon")]
+    [InlineData("no repo nope is registered", "T", "B", "--repos", "nope")]
+    [InlineData("--until needs a value", "T", "B", "--until")]
+    [InlineData("unknown option --x", "T", "B", "--x")]
+    [InlineData("a title cannot hold", "it's \"x\"", "B")]
+    public void Add_refuses_and_writes_nothing(string error, params string[] args)
+    {
+        if (Skip) return;
+        Targets();
+        var r = InWorkspace(["add", .. args]);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains(error, r.Stderr);
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "knowledge", "notices")));
+    }
+
+    [Fact]
+    public void Add_help_says_how_to_write_one()
+    {
+        var r = InWorkspace("add", "--help");
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        foreach (var s in new[] { "one instruction", "300 characters", "--until", "--expires", "--repos" }) Assert.Contains(s, r.Stdout);
+    }
+
+    [Fact]
+    public void Switches_and_deletes_a_notice()
+    {
+        if (Skip) return;
+        var hand = "---\r\ntype: notice\r\ntitle: T\r\nstatus: active   # or inactive\r\n---\r\n\r\nstatus: active stays here.\r\n";
+        run.Write("knowledge/notices/hand.md", hand);
+        Assert.Equal(0, InWorkspace("deactivate", "hand").ExitCode);
+        Assert.Equal(hand.Replace("active   #", "inactive   #"), NoticeText("hand"));
+        Assert.Contains("switched off", InWorkspace("list", "--all").Stdout);
+        Assert.Equal(0, Index("--check").ExitCode); // the index page followed
+        Assert.Contains("already inactive", InWorkspace("deactivate", "hand").Stdout);
+        Assert.Equal(0, InWorkspace("activate", "knowledge/notices/hand.md").ExitCode);
+        Assert.Equal(hand, NoticeText("hand"));
+
+        Assert.Equal(0, InWorkspace("rm", "notices/hand").ExitCode);
+        Assert.False(File.Exists(Path.Combine(run.Workspace, "knowledge", "notices", "hand.md")));
+        foreach (var verb in new[] { "activate", "deactivate", "rm" })
+        {
+            var r = InWorkspace(verb, "hand");
+            Assert.Equal(1, r.ExitCode);
+            Assert.Contains("no notice hand in", r.Stderr);
+        }
+    }
+
+    [Theory]
+    [InlineData("until: TASK-2", "TASK-2 done")]
+    [InlineData("expires: 2020-01-01", "expired 2020-01-01")]
+    public void Activate_refuses_an_ended_notice(string key, string reason)
+    {
+        if (Skip) return;
+        Targets();
+        foreach (var status in new[] { "active", "inactive" })
+        {
+            Notice("linux-only", "T", "Body.", $"status: {status}", key);
+            var before = NoticeText("linux-only");
+            var r = InWorkspace("activate", "linux-only");
+            Assert.Equal(1, r.ExitCode);
+            Assert.Contains($"linux-only has ended ({reason}); change or remove `{key}`", r.Stderr);
+            Assert.Equal(before, NoticeText("linux-only"));
+        }
     }
 }

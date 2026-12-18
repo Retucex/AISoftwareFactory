@@ -87,14 +87,37 @@ public static partial class Notices
         {
             var path = $"{Folder}{n.Id}.md";
             if (n.UntilMissing)
-                output.Bad($"{path}: until names {n.Until}, which is {(n.Until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? "no change in the workspace's stores" : "no task on the board")}");
-            var length = n.Body.EnumerateRunes().Count();
+                output.Bad($"{path}: {MissingMessage(n)}");
             if (!n.Active) output.Warn($"notices: {path}: inactive ({n.Reason}), safe to delete");
-            else if (length > MaxBody) output.Warn($"notices: {path}: its body is {length} characters; keep it to {MaxBody}, since every session loads it");
+            else if (LengthWarning(n) is { } warning) output.Warn($"notices: {path}: {warning}");
         }
         var active = notices.Count(n => n.Active);
         if (active > MaxActive) output.Warn($"notices: {active} are active; keep to {MaxActive}, since every session loads them");
         return notices.Count(n => n.UntilMissing);
+    }
+
+    /// <summary>What to say of a notice whose until names nothing.</summary>
+    public static string MissingMessage(Notice n) =>
+        $"until names {n.Until}, which is {(n.Until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? "no change in the workspace's stores" : "no task on the board")}";
+
+    /// <summary>What to say of a body over <see cref="MaxBody"/>, or null.</summary>
+    public static string? LengthWarning(Notice n) => n.Body.EnumerateRunes().Count() is var length && length > MaxBody
+        ? $"its body is {length} characters; keep it to {MaxBody}, since every session loads it" : null;
+
+    /// <summary>The doc's text with its frontmatter status set, and nothing else changed.</summary>
+    public static string WithStatus(string text, string status)
+    {
+        var lines = text.Split('\n');
+        var end = Array.FindIndex(lines, 1, l => l.TrimEnd() == "---");
+        var found = false;
+        for (var i = 1; i < end; i++)
+        {
+            if (!lines[i].StartsWith("status:", StringComparison.Ordinal)) continue;
+            lines[i] = StatusValue().Replace(lines[i], $"status: {status}", 1);
+            found = true;
+        }
+        if (!found) lines[0] += $"\nstatus: {status}{(lines[0].EndsWith('\r') ? "\r" : "")}";
+        return string.Join('\n', lines);
     }
 
     /// <summary>What is wrong in a notice's own text, before its until is looked up.</summary>
@@ -119,7 +142,7 @@ public static partial class Notices
     /// <summary>The text under the frontmatter.</summary>
     static string Body(string text) => FrontmatterBlock().Replace(text.Replace("\r\n", "\n"), "", 1).Trim();
 
-    static NoticeTargets LoadTargets(string ws)
+    public static NoticeTargets LoadTargets(string ws)
     {
         HashSet<string> Set() => new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> tasks = Set(), done = Set(), active = Set(), archived = Set();
@@ -147,5 +170,6 @@ public static partial class Notices
     // Loose on purpose: an ID with a typo (TASK-4l) has the form, and fails because it names nothing.
     [GeneratedRegex(@"^(change:[^\s,]+|(?!change:|decision-)[A-Za-z][A-Za-z0-9_]*-[^\s,:]+)\z", RegexOptions.IgnoreCase)] private static partial Regex UntilForm();
     [GeneratedRegex(@"\A---[ \t]*\n.*?^---[ \t]*(\n|\z)", RegexOptions.Singleline | RegexOptions.Multiline)] private static partial Regex FrontmatterBlock();
+    [GeneratedRegex(@"^status:[ \t]*[^\s#]*")] private static partial Regex StatusValue();
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
 }

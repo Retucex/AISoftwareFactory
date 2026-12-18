@@ -83,6 +83,10 @@ public static class Program
                                               what to work on: tasks in progress, then ready by priority
           factory notices [list [--all]] [--workspace DIR]
                                               the temporary instructions a session here loads; list shows what ends each
+          factory notices add [options] <title> <body>
+                                              add a notice; add --help says how to write one
+          factory notices activate|deactivate|rm [--workspace DIR] <id>
+                                              switch a notice on or off, or delete it
           factory tasks-md [--repo NAME] [--workspace DIR] <change>
                                               rewrite a change's tasks.md from its Backlog.md tasks
           factory usage [SESSION] [--rows] [--from-rows FILE]

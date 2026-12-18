@@ -1,16 +1,164 @@
+using System.Text.RegularExpressions;
 using Factory.Cli.Okf;
 
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory notices [list [--all]] [--workspace DIR]`: the workspace's notices.
+/// `factory notices [list [--all] | add | activate | deactivate | rm] [--workspace DIR]`: the workspace's notices.
 /// With no subcommand it prints what a session here loads: the active notices
 /// that apply, under a header, or nothing. `list` shows each active notice with
-/// what it waits on; `--all` adds the inactive ones with their reason.
+/// what it waits on; `--all` adds the inactive ones with their reason. `add`,
+/// `activate`, `deactivate` and `rm` change the docs and rebuild the index page;
+/// a notice edited by hand works the same.
 /// </summary>
-public static class NoticesCommand
+public static partial class NoticesCommand
 {
+    /// <summary>Agent-facing: conventions §7.</summary>
+    const string AddHelp = """
+        factory notices add [--until ID] [--expires DATE] [--repos A,B] [--id NAME] [--workspace DIR] <title> <body>
+
+        Adds a notice: a short, temporary instruction every session loads until it ends.
+
+          <title>     the rule in a few words: "Build for Linux only"
+          <body>      one instruction: what to do, then why or what it waits for, in 300 characters or less
+          --until     what ends it: a task ID (when Done) or change:<name> (when archived)
+          --expires   the last day it applies, YYYY-MM-DD
+          --repos     the only repos it applies in, by repo doc name; leave out for all
+          --id        its file name, when the title does not make a good one
+
+        Give it the end you know: --until before --expires. With neither, it holds until
+        factory notices deactivate <id>. A rule with no end in sight belongs in CLAUDE.md.
+
+          factory notices add "Build for Linux only" "Build and test for Linux only. macOS and Windows wait for TASK-41." --until TASK-41
+        """;
+
     public static int Run(string[] args, string cwd, Output output)
+    {
+        try
+        {
+            return args.Length == 0 ? Show(args, cwd, output) : args[0] switch
+            {
+                "add" => Add(args[1..], cwd, output),
+                "activate" or "deactivate" or "rm" => Change(args[0], args[1..], cwd, output),
+                _ => Show(args, cwd, output),
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException($"notices: {e.Message}");
+        }
+    }
+
+    static int Add(string[] args, string cwd, Output output)
+    {
+        string? workspace = null, until = null, expires = null, id = null;
+        string[] repos = [];
+        var words = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            string Value() => i + 1 < args.Length ? args[++i] : throw new FactoryException($"notices: {args[i]} needs a value");
+            switch (args[i])
+            {
+                case "--help" or "-h":
+                    foreach (var line in AddHelp.Split('\n')) output.Say(line.TrimEnd('\r'));
+                    return 0;
+                case "--workspace": workspace = Value(); break;
+                case "--until": until = Value().Trim(); break;
+                case "--expires": expires = Value().Trim(); break;
+                case "--id": id = Value(); break;
+                case "--repos": repos = Value().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries); break;
+                case var a when a.StartsWith("--", StringComparison.Ordinal): throw new FactoryException($"notices: unknown option {a}");
+                default: words.Add(args[i]); break;
+            }
+        }
+        if (words.Count != 2) throw new FactoryException("notices: add needs a title and a body, each quoted; see factory notices add --help");
+        var (ws, _) = Locate(workspace, cwd);
+        var title = Spaces().Replace(words[0], " ").Trim();
+        id ??= RegisterCommand.Slug(title);
+        if (id.Length == 0) throw new FactoryException("notices: the title makes no file name; give one with --id");
+        // A bare name, so it cannot point outside the notices folder.
+        if (RegisterCommand.Slug(id) != id) throw new FactoryException($"notices: --id must be a kebab-case name, such as linux-only (got {id})");
+
+        var known = Repos.Registered(ws).Select(r => r.Id).ToList();
+        if (repos.FirstOrDefault(r => !known.Contains(r, StringComparer.OrdinalIgnoreCase)) is { } stranger)
+            throw new FactoryException($"notices: no repo {stranger} is registered in {ws}{(known.Count > 0 ? $" (registered: {string.Join(", ", known)})" : "")}");
+
+        var text = $"---\ntype: notice\ntitle: {Scalar(title)}\nstatus: active\n"
+            + (until is null ? "" : $"until: {until}\n") + (expires is null ? "" : $"expires: {expires}\n")
+            + (repos.Length == 0 ? "" : $"repos: [{string.Join(", ", repos)}]\n")
+            + $"---\n\n{words[1].ReplaceLineEndings("\n").Trim()}\n";
+        var path = $"{Notices.Folder}{id}.md";
+        // Never write what index would reject.
+        if (DocCheck.Check(path, text).Errors is { Count: > 0 } errors) throw new FactoryException($"notices: {string.Join("; ", errors)}");
+        var notice = Notices.Read(id, text, Notices.LoadTargets(ws), ResearchStatus.Today())!;
+        if (notice.UntilMissing) throw new FactoryException($"notices: {Notices.MissingMessage(notice)}");
+        if (!notice.Active) throw new FactoryException($"notices: it would have ended already ({notice.Reason})");
+
+        var file = Path.Combine(ws, path);
+        if (File.Exists(file)) throw new FactoryException($"notices: {path} exists; give another name with --id, or edit that one");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, text, Output.Utf8);
+        output.Ok($"added {file} (until: {notice.WaitsOn})");
+        if (Notices.LengthWarning(notice) is { } warning) output.Warn(warning);
+        IndexCommand.RebuildPage(ws, output);
+        return 0;
+    }
+
+    static int Change(string verb, string[] args, string cwd, Output output)
+    {
+        string? workspace = null, given = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--workspace") workspace = i + 1 < args.Length ? args[++i] : throw new FactoryException("notices: --workspace needs a value");
+            else if (args[i].StartsWith('-')) throw new FactoryException($"notices: unknown option {args[i]}");
+            else if (given is null) given = args[i];
+            else throw new FactoryException($"notices: {verb} takes one notice");
+        }
+        if (given is null) throw new FactoryException($"notices: usage: factory notices {verb} <id> (factory notices list --all shows the ids)");
+        var (ws, _) = Locate(workspace, cwd);
+        // The id, as list shows it, or the doc as factory links takes it.
+        var id = given.EndsWith(".md", StringComparison.Ordinal) ? given[..^3] : given;
+        foreach (var prefix in new[] { "knowledge/", "notices/" })
+            if (id.StartsWith(prefix, StringComparison.Ordinal)) id = id[prefix.Length..];
+        var notice = Notices.Load(ws, ResearchStatus.Today()).FirstOrDefault(n => n.Id == id)
+            ?? throw new FactoryException($"notices: no notice {given} in {ws} (factory notices list --all shows the ids)");
+
+        var path = $"{Notices.Folder}{id}.md";
+        var file = Path.Combine(ws, path);
+        if (verb == "rm")
+        {
+            File.Delete(file);
+            output.Ok($"deleted {path}");
+        }
+        else
+        {
+            var status = verb == "activate" ? "active" : "inactive";
+            var old = File.ReadAllText(file);
+            var text = Notices.WithStatus(old, status);
+            if (verb == "activate" && Notices.Read(id, text, Notices.LoadTargets(ws), ResearchStatus.Today()) is { Reason: { } reason } ended)
+            {
+                var key = reason.StartsWith("expired", StringComparison.Ordinal) ? $"expires: {ended.Expires}" : $"until: {ended.Until}";
+                throw new FactoryException($"notices: {id} has ended ({reason}); change or remove `{key}` in {path} first");
+            }
+            if (text == old) { output.Ok($"{path} is already {status}"); return 0; }
+            File.WriteAllText(file, text, Output.Utf8);
+            output.Ok($"{path} is now {status}");
+        }
+        IndexCommand.RebuildPage(ws, output);
+        return 0;
+    }
+
+    /// <summary>A title as a one-line YAML scalar that the factory's own reader gives back unchanged.</summary>
+    static string Scalar(string s)
+    {
+        if (PlainScalar().IsMatch(s)) return s;
+        // Inside double quotes YAML reads a backslash as an escape; inside single quotes nothing but the quote.
+        if (!s.Contains('\'')) return $"'{s}'";
+        if (!s.Contains('"') && !s.Contains('\\')) return $"\"{s}\"";
+        throw new FactoryException("notices: a title cannot hold an apostrophe together with a double quote or a backslash");
+    }
+
+    static int Show(string[] args, string cwd, Output output)
     {
         var list = false;
         var all = false;
@@ -27,15 +175,8 @@ public static class NoticesCommand
             }
         }
         var (ws, repo) = Locate(workspace, cwd);
-        try
-        {
-            if (list) List(Notices.Load(ws, ResearchStatus.Today()), all, output);
-            else output.Writer.Write(Render(ws, repo));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new FactoryException("notices: reading knowledge/notices/, backlog/ or openspec/ failed");
-        }
+        if (list) List(Notices.Load(ws, ResearchStatus.Today()), all, output);
+        else output.Writer.Write(Render(ws, repo));
         return 0;
     }
 
@@ -51,7 +192,7 @@ public static class NoticesCommand
         var header = $"""
             # Notices
 
-            Temporary instructions, in force now. They take precedence over the workspace and repo instructions. When the owner repeats a temporary rule, propose it as a notice, and write it in {Path.Combine(ws, "knowledge", "notices")} only after they say yes.
+            Temporary instructions, in force now. They take precedence over the workspace and repo instructions. When the owner repeats a temporary rule, propose it as a notice, and write it in {Path.Combine(ws, "knowledge", "notices")} only after they say yes (`factory notices add --help` says how).
 
             """;
         return header + string.Concat(notices.Select(n =>
@@ -104,4 +245,8 @@ public static class NoticesCommand
         var rel = Path.GetRelativePath(Paths.Real(top), Paths.Real(dir));
         return rel != ".." && !rel.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !Path.IsPathRooted(rel);
     }
+
+    [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
+    // No colon, quote, # or leading symbol, and no word YAML reads as something else.
+    [GeneratedRegex(@"^(?!(?:true|false|yes|no|on|off|null)\z)[A-Za-z][A-Za-z0-9 ,.()/_-]*\z", RegexOptions.IgnoreCase)] private static partial Regex PlainScalar();
 }
