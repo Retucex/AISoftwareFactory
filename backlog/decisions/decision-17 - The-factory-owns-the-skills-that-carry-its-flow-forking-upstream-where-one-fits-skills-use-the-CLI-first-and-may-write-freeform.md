@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-17T23:07:06Z'
+updated_date: '2026-12-18T00:16:01Z'
 id: decision-17
 title: >-
   The factory owns the skills that carry its flow, forking upstream where one
@@ -24,7 +24,7 @@ decision-2 limited factory skills to the gaps and kept upstream skills unmodifie
 - TASK-132: /factory-glossary, forked from domain-modeling
 - TASK-133: install leaves out forked originals
 - TASK-134: pin-bump review of forked skills
-- no change: a working rule for the toolkit, built by docs edits and the skill tasks
+- change:factory-skills: builds point 3 (factory skills ship and forked originals are left out at install); the other points are built by docs edits and the skill tasks
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

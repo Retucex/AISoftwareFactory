@@ -60,6 +60,18 @@ _Avoid_: spike, ticket
 A change that does not change any requirement (a fix that restores specified behaviour, a refactor, a dependency bump), so it gets one task and no OpenSpec change.
 _Avoid_: small fix, hotfix
 
+**Factory skill**:
+A skill the toolkit itself ships, named `factory-<verb>`.
+_Avoid_: our skills, own skills, custom skill
+
+**Fork**:
+A factory skill started as a copy of an upstream skill, which records where it came from.
+_Avoid_: patch, wrapper
+
+**Upstream skill**:
+A skill from a pinned skills repo, used as it is.
+_Avoid_: external skill, third-party skill
+
 **Retrospective**:
 A look back at a piece of work: what was missing while doing it, and what follows from each gap.
 _Avoid_: findings doc, retro (in prose), post-mortem

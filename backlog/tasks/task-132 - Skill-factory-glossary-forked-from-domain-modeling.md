@@ -4,9 +4,11 @@ title: 'Skill: /factory-glossary, forked from domain-modeling'
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:29:28Z'
+updated_date: '2026-12-18T00:16:02Z'
 labels:
   - build
-dependencies: []
+dependencies:
+  - TASK-135
 documentation:
   - docs/workflow.md
 priority: medium

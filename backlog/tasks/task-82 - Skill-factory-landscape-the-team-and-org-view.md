@@ -4,11 +4,11 @@ title: 'Skill: /factory-landscape, the team and org view'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-16T21:29:48Z'
+updated_date: '2026-12-18T00:16:07Z'
 labels:
   - build
 dependencies:
-  - TASK-106
+  - TASK-135
 priority: low
 ordinal: 90000
 ---

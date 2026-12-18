@@ -4,10 +4,11 @@ title: 'Skill: /factory-footprint, move a repo between footprints'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-17T19:44:42Z'
+updated_date: '2026-12-18T00:16:06Z'
 labels:
   - build
-dependencies: []
+dependencies:
+  - TASK-135
 documentation:
   - knowledge/research/onboarding-slice-teensypilot.md
 priority: medium

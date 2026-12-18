@@ -27,7 +27,7 @@ Decisions: none.
 ## Impact
 
 - Code: `groma:registry` (the type, statuses, folder, index section), `groma:doccheck`, `groma:indexrender`, `groma:indexcommand` (the follow-up checks, reusing the Related-entry resolution). Run `tools/factory/factory map .` after adding files.
-- Skill: `/factory-retro` needs the factory's own skills to ship in the release and be installed by the adapters, which no task covers yet (TASK-135). Its slice depends on it.
+- Skill: `/factory-retro` needs the factory's own skills to ship in the release and be installed by the adapters, which the factory-skills change builds (TASK-135). Its slice depends on it.
 - Templates and docs: `templates/retrospective.md` and the docs listed above.
 - Testing: end-to-end index tests on fixture workspaces (missing follow-up fails, broken ID fails, settled open warns, closed passes). The skill is checked by a smoke run on a fixture session; no bench gate (decision-17).
 - Out of scope: a route for toolkit findings from other workspaces to the toolkit; suggesting or starting retrospectives; a `factory retro` command.

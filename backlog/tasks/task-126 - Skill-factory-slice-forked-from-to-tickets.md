@@ -4,10 +4,11 @@ title: 'Skill: /factory-slice, forked from to-tickets'
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
-updated_date: '2026-12-17T22:29:28Z'
+updated_date: '2026-12-18T00:16:02Z'
 labels:
   - build
-dependencies: []
+dependencies:
+  - TASK-135
 references:
   - knowledge/research/notices-session-retrospective.md
 documentation:

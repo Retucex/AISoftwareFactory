@@ -4,10 +4,11 @@ title: 'Skill: /factory-register'
 status: To Do
 assignee: []
 created_date: '2026-12-14T00:33:17Z'
-updated_date: '2026-12-14T03:30:23Z'
+updated_date: '2026-12-18T00:16:06Z'
 labels:
   - build
-dependencies: []
+dependencies:
+  - TASK-135
 ordinal: 51000
 ---
 

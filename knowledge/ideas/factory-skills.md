@@ -2,8 +2,8 @@
 type: idea
 title: Shipping the factory's own skills
 description: Where factory skills live, how releases and adapters ship them, and leaving out forked upstream originals.
-status: new
-stage: ideation
+status: promoted
+stage: requirements
 priority: high
 tags: [skills, distribution, adapters, install]
 repos: []
@@ -45,19 +45,20 @@ Nine planned skills, and the retrospectives change, wait on it.
 
 ## Requirements
 
-<!-- Grilling's result goes here. -->
+Settled by grilling (with domain-modeling) on 2026-12-17. Facts from the Claude Code docs: [skills](https://code.claude.com/docs/en/skills), [plugins/loading](https://code.claude.com/docs/en/plugins/loading.md), [plugins/cli-reference](https://code.claude.com/docs/en/plugins/cli-reference.md), [create-marketplace](https://code.claude.com/docs/en/plugins/create-marketplace.md).
 
-Open questions for grilling:
-
-- **Folder and name.** `skills/` at the root (it already holds nothing), or `tools/skills/`, or inside the adapter? The marketplace and plugin name (`factory`)?
-- **Stack agnostic.** `SKILL.md` is shared across tools; the plugin manifest is Claude Code's. Does the manifest live with the skills, or does the Claude Code adapter generate it at install? What does the Codex adapter (TASK-85) need?
-- **Leaving out originals.** Which of options a, b or c above?
-- **Other copies.** A person may also have the upstream skills installed outside the factory. This machine does: this session's `mattpocock-skills` come from Claude Code's official plugin marketplace, not the release. Does doctor warn about that, and can the factory do anything about it?
-- **Working on a skill.** In a checkout, how does a session try an edited skill before a release, the way the `tools/factory/factory` shim runs the checkout's CLI?
-- **Model tiers.** decision-13 puts a tier in each factory skill's frontmatter; does this change set that up, or leave it to TASK-86?
-
-> [!question] Guess
-> That Claude Code has no setting to hide one skill of an enabled plugin (option b). Not checked.
+1. **Terms.** *Factory skill*, *Fork* and *Upstream skill* are in `GLOSSARY.md`.
+2. **Folder.** `skills/` at the repo root is a Claude Code marketplace holding one plugin, `factory`. Each skill is a `factory-<verb>/SKILL.md` with `name: factory-<verb>` in its frontmatter, plus `agents/openai.yaml` (the two-flag pattern, distribution §6). The `.claude-plugin/` manifests are committed and labelled Claude Code specific; other tools ignore them.
+3. **Shipped with the toolkit.** Factory skills carry the toolkit's version, with no pin in `factory.lock.yml`. `factory install` copies `skills/` into the release's `toolkit/skills/`, like `templates/`.
+4. **Claude Code install.** `factory adapter claude-code` registers the release's `toolkit/skills/` as a `directory` marketplace and enables the `factory` plugin, as it does for upstream; `--remove` takes both out. `/factory:factory-<verb>` always works. The bare `/factory-<verb>` should work when no other command claims the name; if a hands-on check shows it does not, the docs and usage table use the long form.
+5. **Trying a checkout's skills.** `claude --plugin-dir <checkout>/skills/<plugin>`: the session copy replaces the installed plugin, and `/reload-plugins` picks up edits. This repo's `CLAUDE.md` says so next to the CLI shim.
+6. **Forked originals left out.** `factory.lock.yml` gets a `forks:` list under each skills repo, and each fork also carries a provenance note (upstream skill, the upstream commit last reviewed, MIT notice). The adapter writes a permission deny rule `Skill(<plugin>:<skill>)` for each listed fork, and `--remove` takes them out. The rule matches by name, so it also covers a copy of the same plugin installed outside the factory. `skillOverrides` is not used: it does not affect marketplace plugins.
+7. **Doctor.** It reports a factory skill missing or older than the release, a listed fork whose deny rule is missing, and an upstream skills plugin installed outside the factory. The last is information only: doctor never removes a person's own install.
+8. **First slice.** The folder, the install copy, the adapter registration and the deny rules from `forks:`, tested with a fixture skill. Each real factory skill lands in its own task, depending on this change.
+9. **Out of scope.** Other tools' adapters (TASK-85; the folder keeps `SKILL.md` and `agents/openai.yaml` portable). Model tiers in skill frontmatter (TASK-86).
 
 > [!question] Guess
-> That a second `directory` marketplace installs alongside `mattpocock-skills` with no adapter change. The adapter's code suggests so (it enumerates every folder under the release's `skills/`), but the release layout for a skills folder that is not a git checkout at a pin is not checked.
+> That the bare `/factory-<verb>` works for a plugin skill whose frontmatter sets `name:`. The docs state it for `name:` in general, not for plugins. Checked hands-on in the first slice.
+
+> [!question] Guess
+> That a deny rule stops the model from loading a forked original. The docs say deny rules control which skills Claude invokes, but not whether typing it or the `/` menu is affected. Checked hands-on; the fallback is installing a filtered copy of upstream.

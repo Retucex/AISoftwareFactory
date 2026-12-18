@@ -4,10 +4,11 @@ title: 'Skill: /factory-promote, idea to OpenSpec change'
 status: To Do
 assignee: []
 created_date: '2026-12-14T19:46:39Z'
-updated_date: '2026-12-17T22:24:55Z'
+updated_date: '2026-12-18T00:16:02Z'
 labels:
   - build
-dependencies: []
+dependencies:
+  - TASK-135
 ordinal: 62000
 ---
 
