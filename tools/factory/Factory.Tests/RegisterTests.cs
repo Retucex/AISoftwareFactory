@@ -33,6 +33,7 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("<workspace>", tracker);
         Assert.DoesNotContain("<repo>", tracker);
         Assert.Contains("Its task IDs stay on this board", tracker);
+        AssertTaskTemplate(tracker, "teensypilot");
         Assert.DoesNotContain("{{", Read(ws2, "targets/teensypilot/agents/domain.md"));
         // Their renders are recorded, the base of factory refresh's merge.
         var rendered = Read(ws2, ".factory/rendered").Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -241,6 +242,15 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Contains("live in Backlog.md in this repo", tracker);
         Assert.DoesNotContain(run.Workspace, tracker);
         Assert.DoesNotContain("<workspace>", tracker);
+        AssertTaskTemplate(tracker, "teensypilot");
+    }
+
+    /// <summary>The tracker doc names the task template, and its create command stands without the toolkit (change task-template).</summary>
+    static void AssertTaskTemplate(string tracker, string label)
+    {
+        Assert.Contains("the toolkit's `templates/task.md`", tracker);
+        Assert.Contains($"`backlog task create \"<title>\" -l {label} -d \"<body>\" --plain`", tracker);
+        Assert.Contains("Add `--ac \"<criterion>\"` once per acceptance criterion", tracker);
     }
 
     [Fact]

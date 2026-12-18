@@ -62,7 +62,7 @@ LICENSE           Apache-2.0
 factory.lock.yml  Pinned versions and hashes of the factory binary and upstream tools
 factory.yml       This repo's own workspace config
 docs/             Conventions, workflow, distribution, user guide, benchmarks, usage report
-templates/        OKF templates (idea, research, question, repo), workspace files, agent docs (templates/agents/)
+templates/        OKF templates (idea, research, question, repo), task template, workspace files, agent docs (templates/agents/)
 tools/            The factory CLI (tools/factory/) and the benchmark harness (tools/bench/)
 adapters/         One folder per AI tool (adapters/<tool>/); claude-code so far
 boards/           Obsidian views over the board

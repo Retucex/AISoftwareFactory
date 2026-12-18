@@ -492,6 +492,10 @@ public sealed class MachineCommandTests : IDisposable
         // Agents read a repo's map before its code and refresh it after a structural slice (change groma-maps).
         Assert.Contains("run `groma view --plain`", claude);
         Assert.Contains("run `factory map <repo>`", claude);
+        // Every task has a need and a checkable criterion, and the template it points to is in the release (change task-template).
+        Assert.Contains("a description that gives the need and at least one acceptance criterion a reviewer can check", claude);
+        Assert.Contains($"{rel}/toolkit/templates/task.md", claude);
+        Assert.True(File.Exists(Path.Combine(rel, "toolkit", "templates", "task.md")));
         Assert.DoesNotContain("{{", claude);
         foreach (var f in new[] { "knowledge/repos/.gitkeep", "targets/.gitkeep", "GLOSSARY.md", "knowledge/index.md", ".factory/rendered" })
             Assert.True(File.Exists(Path.Combine(n, f)), f);

@@ -171,7 +171,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | question | Question, Context, Answer |
 | repo | What it is, Owner and contacts, How to get context |
 
-Templates are in `templates/`.
+Templates are in `templates/`. Tasks have one too, [`templates/task.md`](../templates/task.md): a guide to the fields of `backlog task create`, not a file to copy, since Backlog.md writes the task file.
 
 ### 4.1 Research status
 
@@ -257,7 +257,7 @@ Agent-facing text follows mattpocock-skills' **writing-for-agents** skill at the
 
 - skills, prompts and subagent definitions;
 - `CLAUDE.md` / `AGENTS.md` files and their templates (`templates/workspace/`);
-- the skills' config docs (`templates/agents/`);
+- the skills' config docs (`templates/agents/`) and the task template (`templates/task.md`);
 - text the factory CLI injects into a session (the session-start hook).
 
 Human-only docs (README, the user guide, distribution, benchmarks) are not bound by it. Skills also follow its `SKILL-MECHANICS.md`: a flow a person starts is a user-invoked skill, and `/factory` is the router that names the others. Change agent-facing text in small edits, each checked with the reference-task bench ([benchmarks.md](benchmarks.md) §4) where a task covers it. The audit that led here is [writing for agents](../knowledge/research/writing-for-agents.md).

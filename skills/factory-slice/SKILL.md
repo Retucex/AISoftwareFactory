@@ -47,24 +47,13 @@ Present the slices as a numbered list: title, blocked by, what it delivers end t
 
 ## 5. Publish
 
-Create the tasks in dependency order, blockers first, from the folder that holds the board:
+Read the toolkit's `templates/task.md`: it says what each field of a slice holds, with the command. Then create the tasks in dependency order, blockers first, from the folder that holds the board, giving each:
 
-```sh
-backlog task create "<what works once it is done>" \
-  -l <labels>,<change> \
-  -d "Slice of change <change>. <the behaviour it makes work, and what the reader cannot look up>" \
-  --ac "<observable criterion>" --ac "<another>" \
-  --doc <path to the delta spec it builds> \
-  --ref groma:<element-id> \
-  --dep <blocker-id>,<blocker-id> \
-  --priority <high|medium|low> --plain
-```
+- the change name as a label, and the delta spec of every requirement step 4 matched to it (`--doc`);
+- the element ids step 2 found (`--ref groma:…`);
+- its blockers (`--dep`).
 
-- **Labels:** the change name, always. For a repo's change on the workspace's board, the repo name. Then `ready-for-agent`, or `ready-for-human` when a slice needs a person's judgement or access. A label for the kind of work (`build`, `docs`) only when `labels:` in the board's `backlog/config.yml` lists it: `factory index` reports any other.
-- **Doc:** the delta spec's path from the board's folder, once per spec the slice builds.
-- **Groma:** one `--ref` per element the slice touches: `groma:<repo>/<element-id>` for a repo's map at `none`, `groma:<element-id>` for a map beside the board. Only ids step 2 found; leave it out where there is no map.
-- **Criteria** are what a reviewer checks, including the tests and docs. They link the spec's requirements through `--doc` instead of restating them.
-- Describe behaviour rather than files and snippets, which go stale. A snippet from a prototype that states a decision better than prose (a schema, a state machine) goes in, trimmed to that.
+Done when every approved slice is on the board and follows the template.
 
 ## 6. Finish
 

@@ -1,10 +1,10 @@
 ---
 id: TASK-152
 title: 'Task template: one shape for the tasks agents and people write'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T04:32:38Z'
-updated_date: '2026-12-18T04:38:11Z'
+updated_date: '2026-12-18T04:44:38Z'
 labels:
   - docs
   - task-template
@@ -28,12 +28,18 @@ Slice of change task-template. Every task should have a solid description and go
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 templates/task.md gives the title form, what the description holds, how to write acceptance criteria, and when to set labels, docs, references, dependencies and priority
-- [ ] #2 It covers a slice of a change and a fast-lane task, and says which parts a small task leaves out
-- [ ] #3 A task created by following it needs only the backlog CLI, with no hand edit of the task file
-- [ ] #4 /factory-slice, templates/agents/issue-tracker-backlog.md and the workspace CLAUDE.md template point to it, and the task shape is stated in one place only
-- [ ] #5 docs/conventions.md lists the template, and the text follows conventions §7
-- [ ] #6 templates/task.md shows a weak and a solid example of a description and of an acceptance criterion, and says to ask or mark a guess when the need is not known
-- [ ] #7 The workspace CLAUDE.md template states the minimum (a description that gives the need, at least one checkable criterion); init and register end-to-end tests check the rendered text
-- [ ] #8 This repo's CLAUDE.md states the same minimum and points to templates/task.md
+- [x] #1 templates/task.md gives the title form, what the description holds, how to write acceptance criteria, and when to set labels, docs, references, dependencies and priority
+- [x] #2 It covers a slice of a change and a fast-lane task, and says which parts a small task leaves out
+- [x] #3 A task created by following it needs only the backlog CLI, with no hand edit of the task file
+- [x] #4 /factory-slice, templates/agents/issue-tracker-backlog.md and the workspace CLAUDE.md template point to it, and the task shape is stated in one place only
+- [x] #5 docs/conventions.md lists the template, and the text follows conventions §7
+- [x] #6 templates/task.md shows a weak and a solid example of a description and of an acceptance criterion, and says to ask or mark a guess when the need is not known
+- [x] #7 The workspace CLAUDE.md template states the minimum (a description that gives the need, at least one checkable criterion); init and register end-to-end tests check the rendered text
+- [x] #8 This repo's CLAUDE.md states the same minimum and points to templates/task.md
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+templates/task.md sets the shape of a task, with weak and solid examples and one command each for a fast-lane task and a slice (both run on a scratch board). /factory-slice, the tracker doc, the workspace CLAUDE.md template and this repo's CLAUDE.md point to it; the last two state the minimum. Init and register end-to-end tests check the rendered text.
+<!-- SECTION:FINAL_SUMMARY:END -->
