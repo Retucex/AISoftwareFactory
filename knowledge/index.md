@@ -29,6 +29,7 @@
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
 | [Parallel sessions in git worktrees](research/parallel-sessions-worktrees.md) | stable | Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try. |
 | [Session handoffs](research/session-handoffs.md) | stable | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |
+| [What one small session loaded and did (TASK-143)](research/session-load-task-143.md) | draft | Context loaded at start, steps taken and result for a session that added one task, with the waste it showed. |
 | [Session start folder](research/session-start-folder.md) | stable | Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on. |
 | [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | stable | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
 | [A unified view over Backlog.md, OpenSpec, groma and trackers](research/unified-work-view.md) | stable | Should the factory build one TUI or local page over tasks, decisions, specs, maps and issues? Options, links, updates. |
