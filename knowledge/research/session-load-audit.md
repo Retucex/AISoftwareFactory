@@ -1,7 +1,7 @@
 ---
 type: research
 title: What a fresh session loads and how agents find their way (TASK-141)
-description: Measured start context of 63 sessions in this repo, what fills it, which docs agents then read and how, and where tokens or steps can be saved.
+description: Start context of 63 sessions, what fills it, how agents read docs and find items, and where to save.
 status: draft
 stage: research
 tags: [workflow, context, tokens, retrospective]
