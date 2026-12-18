@@ -4,7 +4,7 @@ title: Audit what a fresh session loads and how agents navigate the docs
 status: To Do
 assignee: []
 created_date: '2026-12-18T00:18:36Z'
-updated_date: '2026-12-18T03:09:22Z'
+updated_date: '2026-12-18T03:10:50Z'
 labels: []
 dependencies: []
 priority: medium
@@ -27,4 +27,6 @@ From TASK-144 (2026-12-17): agent memory is per machine, per project path and pe
 > 1. Durable feedback goes straight into the repo (CLAUDE.md, docs/workflow.md, docs/conventions.md, a repo doc), not memory. Memory keeps only personal or machine-local facts. docs/workflow.md §1 "No handoff notes" already says durable rules go in docs or the workspace CLAUDE.md; say it again where agents write memory, in the CLAUDE.md template.
 > 2. /factory-retro (TASK-139) asks whether the session saved any memory that should move into the repo.
 > 3. No factory doctor check for now: memory locations are harness specific, so it would belong in the adapter.
+
+Owner confirmed points 1 and 2 on 2026-12-17: point 1 is change rules-not-in-memory (TASK-145), point 2 amends change retrospectives (TASK-139 AC 6).
 <!-- SECTION:NOTES:END -->

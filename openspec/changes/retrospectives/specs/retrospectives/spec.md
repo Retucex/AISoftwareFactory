@@ -27,3 +27,11 @@ The skill SHALL propose a follow-up for each finding and create it only after th
 #### Scenario: Owner declines a task
 - **WHEN** the owner declines the task proposed for finding F2
 - **THEN** no task is created, and F2's follow-up records `no action` with the owner's reason
+
+### Requirement: Memories reviewed
+The skill SHALL ask whether the session saved anything to the agent's own memory (a harness feature that stays on one machine) that later sessions on other machines need, and SHALL propose moving each such memory into a file the workspace carries, such as its `CLAUDE.md`, a repo doc or a decision. It SHALL move a memory only after the owner agrees, and then remove it from memory.
+
+#### Scenario: Feedback saved as memory
+- **WHEN** the session saved the owner's rule "update the user guide with usage changes" as a memory
+- **THEN** the skill proposes moving it into the workspace's `CLAUDE.md`, and after the owner's yes writes it there and deletes the memory
+
