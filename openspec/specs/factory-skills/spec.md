@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change factory-skills. Update Purpose after archive.
+The factory's own skills: where the toolkit keeps them, how the Claude Code adapter installs them, and how the upstream originals they fork are left out.
 
 ## Requirements
 

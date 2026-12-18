@@ -1,10 +1,10 @@
 ---
 id: TASK-43
 title: 'Skill: /factory-register'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-14T00:33:17Z'
-updated_date: '2026-12-18T00:16:06Z'
+updated_date: '2026-12-18T04:25:06Z'
 labels:
   - build
 dependencies:
@@ -20,8 +20,8 @@ A factory-<verb> skill (distribution.md §6) that asks about the repo's team, wh
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Skill asks team, workspace and footprint, then runs factory register
-- [ ] #2 docs/user-guide.md updated (TASK-32)
+- [x] #1 Skill asks team, workspace and footprint, then runs factory register
+- [x] #2 docs/user-guide.md updated (TASK-32)
 <!-- AC:END -->
 
 ## Comments
@@ -36,3 +36,9 @@ From TASK-26 (knowledge/research/writing-for-agents.md, decision-10 proposed): w
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+skills/factory-register looks at the repo, asks team, workspace and footprint, runs factory register and completes the repo doc. Smoke run at footprint none passed and left the repo clean. The specs/full guess in the user guide stays until a team first adopts at specs.
+<!-- SECTION:FINAL_SUMMARY:END -->

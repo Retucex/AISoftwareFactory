@@ -1,9 +1,10 @@
 ---
 id: TASK-134
 title: Pin-bump review of forked skills
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T22:29:29Z'
+updated_date: '2026-12-18T04:25:06Z'
 labels:
   - docs
 dependencies: []
@@ -21,6 +22,12 @@ decision-17 point 3: on each mattpocock-skills pin bump, read upstream's diff fo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/distribution.md says how a pin bump reviews forked skills (which diff, where the provenance commit is updated)
-- [ ] #2 each forked skill's provenance note names the upstream commit it was last reviewed against
+- [x] #1 docs/distribution.md says how a pin bump reviews forked skills (which diff, where the provenance commit is updated)
+- [x] #2 each forked skill's provenance note names the upstream commit it was last reviewed against
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+distribution.md §1.3 is the review procedure: which diff to read, and updating each PROVENANCE.md's Last reviewed against. The three forks name 24fe0ef (v1.3.1).
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Grill"
+  short_description: "Grill an idea and write its requirements"
+policy:
+  allow_implicit_invocation: false

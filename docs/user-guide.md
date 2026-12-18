@@ -112,7 +112,7 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
-**Planned (TASK-43):** `/factory-register`, a skill that asks about the team and footprint, then runs `factory register`.
+**In Claude Code:** `/factory-register <path>` looks at the repo, asks who its team is, which workspace it belongs in and what footprint the team agreed to, then runs `factory register` and completes the repo doc. Use it when you are unsure of any of those; the command alone does the same writing.
 
 ### Refresh a repo's map
 
@@ -164,13 +164,16 @@ Starting in the workspace still works too: `cd ~/source/repos/my-factory && clau
 
 ## 5. Take an idea to a merged PR
 
+> [!note] Needs the release after 0.3.0
+> The `/factory` skills were written after 0.3.0. Until the next release, try them from a toolkit checkout with `claude --plugin-dir <toolkit>/skills`.
+
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
-1. **Not sure what's next?** `/factory` says where you are and what to type (planned, TASK-53).
-2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md).
-3. **Shape it:** `/grill-with-docs` interviews you and keeps the glossary and decisions up to date.
-4. **Accept it:** the idea becomes an OpenSpec change (`/factory-promote`, planned in TASK-54; by hand today).
-5. **Slice it:** `/to-tickets` splits the change into small end-to-end tasks in your workspace's Backlog.md.
+1. **Not sure what's next?** `/factory` says where you are and what to type. It changes nothing.
+2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md), or let the next step write it from what you say.
+3. **Shape it:** `/factory-grill <idea>` reads the specs the idea touches, interviews you, and writes the result to the idea doc's Requirements. It keeps the glossary and decisions up to date as it goes (`factory-glossary`, which also loads on its own when you settle a term or a decision).
+4. **Accept it:** `/factory-promote <idea>` writes the OpenSpec change: a proposal and its delta specs, validated. For a new product it first creates and registers the repo, asking before it creates a remote.
+5. **Slice it:** `/factory-slice <change>` proposes small end-to-end tasks, checks them against the specs and, once you approve, puts them on the board.
 6. **Build:** `/implement` with the ready tasks (`backlog task list --ready`). It runs TDD and review inside.
 7. **Open the PR** in the product repo as normal. Code, comments, commits and the PR describe the behaviour, never workspace task IDs or the factory.
 8. **Release:** `openspec archive <change>` merges the change into the living specs.
@@ -301,10 +304,10 @@ For each file that differs, refresh shows a diff of what it would write and asks
 |---|---|---|
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
-| Register a repo | `factory register`, any footprint | `/factory-register` (TASK-43; asks about team and footprint) |
+| Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
-| Flow | Upstream skills; promotion by hand | `/factory` (TASK-53), `/factory-promote` (TASK-54) |
+| Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`; upstream skills for the rest | `/factory-retro` (TASK-139) |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

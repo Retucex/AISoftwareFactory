@@ -1,10 +1,10 @@
 ---
 id: TASK-127
 title: 'Skill: /factory-grill, forked from grill-with-docs'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
-updated_date: '2026-12-18T00:16:02Z'
+updated_date: '2026-12-18T04:25:05Z'
 labels:
   - build
 dependencies:
@@ -25,12 +25,12 @@ workflow.md §2 step 2: grilling starts from the living specs the idea touches, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 starts from the idea doc and the living specs it touches (openspec list --specs, openspec show)
-- [ ] #2 keeps GLOSSARY.md and decisions up to date as terms settle (domain-modeling's job)
-- [ ] #3 writes the settled design to the idea doc's Requirements section and sets the idea to exploring and stage requirements before the session ends
-- [ ] #4 workflow.md §8 and §9 list it; docs/user-guide.md updated
-- [ ] #5 calls upstream grilling and factory-glossary through the Skill tool (Call the Skill tool with ...), leaving grilling unmodified
-- [ ] #6 checks the idea doc's Requirements section was written before it finishes
+- [x] #1 starts from the idea doc and the living specs it touches (openspec list --specs, openspec show)
+- [x] #2 keeps GLOSSARY.md and decisions up to date as terms settle (domain-modeling's job)
+- [x] #3 writes the settled design to the idea doc's Requirements section and sets the idea to exploring and stage requirements before the session ends
+- [x] #4 workflow.md §8 and §9 list it; docs/user-guide.md updated
+- [x] #5 calls upstream grilling and factory-glossary through the Skill tool (Call the Skill tool with ...), leaving grilling unmodified
+- [x] #6 checks the idea doc's Requirements section was written before it finishes
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,3 +40,9 @@ decision-17: start as a fork of upstream grilling with a provenance note; runs /
 
 Amended 2026-12-17: fork grill-with-docs (the composer), not grilling. grilling stays upstream and unmodified; skill-to-skill loading is a known weak spot upstream (changelog #878), so call it by the Skill tool and check the result.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+skills/factory-grill forks grill-with-docs: idea doc, living specs, then upstream grilling and factory-glossary through the Skill tool, with answers written to Requirements each round and read back at the end. Smoke run with the answers given up front: idea doc at exploring/requirements, Requirements filled, two terms added, index clean. Not run with a person answering rounds.
+<!-- SECTION:FINAL_SUMMARY:END -->

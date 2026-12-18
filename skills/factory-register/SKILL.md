@@ -1,0 +1,51 @@
+---
+name: factory-register
+description: Add a product repo to a workspace, after asking about its team and footprint.
+argument-hint: "<path to the repo>"
+disable-model-invocation: true
+---
+
+# Factory Register
+
+Settle where a repo belongs and how much of the factory its team lets in, then run `factory register`. The command does the writing; this skill gets its inputs right, because moving a repo afterwards is work.
+
+## 1. Look before asking
+
+- The repo: the argument, or the git repo the session is in. Read its `origin` (`git -C <repo> remote get-url origin`), its README's opening, and who commits to it (`git -C <repo> shortlog -sn --since="1 year ago" HEAD`).
+- What the team already has: `openspec/`, `backlog/`, `groma/`, `docs/adr/`, `GLOSSARY.md`, a contributing guide, any rule on AI use.
+- The workspaces on this machine: `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, one path per line, the first being the default. Each one's `factory.yml` gives its `kind`, and its `knowledge/repos/` the repos it has.
+
+If a workspace already registers the repo, say which and stop. With no workspace on the machine, name `factory init <folder>` (terminal) and stop.
+
+## 2. Ask
+
+Ask these together, each with what you found and a recommended answer:
+
+1. **Team.** Who works on this repo, who is its contact, and do they allow AI-assisted work? A team that forbids it ends the flow here: the repo is not registered. A required disclosure text becomes `ai_disclosure`.
+2. **Workspace.** The widest one that works on this repo: a team's repo belongs in the team's workspace if it has one. An employer's code belongs in a workspace that stays on the employer's infrastructure, or local only: ask where the workspace is kept when the repo is an employer's.
+3. **Footprint.** Whether the team has agreed to factory files in their repo:
+   - `none`: not agreed, or not asked. Everything stays in the workspace, and teammates see only normal branches and PRs. Recommend this unless the team said yes.
+   - `specs`: the team keeps specs, glossary and map beside the code; tasks stay in the workspace or their own tracker.
+   - `full`: the team also keeps its tasks in the repo. Recommend this for a repo the person works on alone.
+
+`specs` and `full` write files into the repo, so take them only on a clear yes from whoever can speak for the team.
+
+Done when all three have the person's answer.
+
+## 3. Register
+
+```sh
+factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] <repo>
+```
+
+Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included.
+
+Then complete `knowledge/repos/<id>.md`: *What it is*, *Owner and contacts* and *How to get context* from steps 1 and 2, linking the team's existing docs, ADRs and tracker by URL; `ai_disclosure` if there is one.
+
+At `specs`, register writes no tracker doc: record in the repo doc where the team's tasks live.
+
+## 4. Check
+
+Run `factory index --workspace <workspace>` and fix what it reports about the repo. At `none`, `git -C <repo> status --short` shows nothing new.
+
+You are done when both hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review. Name the next step: `/factory-grill` with an idea for the repo.

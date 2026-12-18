@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory"
+  short_description: "Where you are, and what to type next"
+policy:
+  allow_implicit_invocation: false

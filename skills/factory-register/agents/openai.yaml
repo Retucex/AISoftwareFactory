@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Register"
+  short_description: "Add a product repo to a workspace"
+policy:
+  allow_implicit_invocation: false

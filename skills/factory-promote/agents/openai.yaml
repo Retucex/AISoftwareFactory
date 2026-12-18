@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Promote"
+  short_description: "Turn an accepted idea into an OpenSpec change"
+policy:
+  allow_implicit_invocation: false

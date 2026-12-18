@@ -23,9 +23,9 @@ The lockfile, [`factory.lock.yml`](../factory.lock.yml) at the toolkit root, hol
 | groma scanners | npm version, one per scanner | only those a repo's map uses |
 | factory CLI binary | sha256, one per platform | yes |
 
-Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are pinned as a source ([decision-17](../backlog/decisions/decision-17%20-%20The-factory-owns-the-skills-that-carry-its-flow-forking-upstream-where-one-fits-skills-use-the-CLI-first-and-may-write-freeform.md)). Where one fits a step of the factory's flow, the factory forks it into a `factory-<verb>` skill that knows the flow, with a provenance note (upstream skill, pinned commit, MIT notice), and the install leaves the upstream original out. The others are used unmodified, configured through their own config files. On a pin bump, upstream's diff for each forked skill is read and what helps is taken.
+Node (22.20 or newer, for OpenSpec 2.3.0), npm and git are the only prerequisites for using a release. Node is required only because Backlog.md and OpenSpec are npm packages. The Pocock skills are pinned as a source ([decision-17](../backlog/decisions/decision-17%20-%20The-factory-owns-the-skills-that-carry-its-flow-forking-upstream-where-one-fits-skills-use-the-CLI-first-and-may-write-freeform.md)). Where one fits a step of the factory's flow, the factory forks it into a `factory-<verb>` skill that knows the flow, with a provenance note (upstream skill, pinned commit, MIT notice), and the install leaves the upstream original out. The others are used unmodified, configured through their own config files. On a pin bump, upstream's diff for each forked skill is read and what helps is taken (§1.3).
 
-**Forks.** Each skills repo in the lockfile has a `forks:` list: the names of its skills the factory has forked (`[]` until a fork exists). The adapters leave each listed skill out; in Claude Code that is a permission deny rule (§5). A fork's folder (`skills/factory-<verb>/`) holds a `PROVENANCE.md` naming the upstream repo and skill, the upstream commit last reviewed, and upstream's licence notice (MIT for the Pocock skills). It sits beside `SKILL.md`, not in it, so it costs no tokens when the skill loads. Adding a fork means three changes together: the factory skill, its `PROVENANCE.md`, and the upstream name in `forks:`.
+**Forks.** Each skills repo in the lockfile has a `forks:` list: the names of its skills the factory has forked. The adapters leave each listed skill out; in Claude Code that is a permission deny rule (§5). A fork's folder (`skills/factory-<verb>/`) holds a `PROVENANCE.md` naming the upstream repo and skill, the upstream commit last reviewed, and upstream's licence notice (MIT for the Pocock skills). It sits beside `SKILL.md`, not in it, so it costs no tokens when the skill loads. Adding a fork means three changes together: the factory skill, its `PROVENANCE.md`, and the upstream name in `forks:`.
 
 > [!question] Guess
 > That the provenance note is a separate `PROVENANCE.md` in the fork's folder, rather than a section of `SKILL.md`. Chosen in TASK-133 to keep it out of the loaded skill.
@@ -72,6 +72,24 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 A failure shows as a red check on the commit. None of them runs agent sessions (benchmarks cost money; [benchmarks.md](benchmarks.md)).
 
 The binaries are built from the commit just before the release commit. The release commit changes only the lockfile, which the binary reads at run time rather than building in, so the two match.
+
+### 1.3 Bumping a skills pin
+
+A bump of a skills repo's `tag` and `sha` in the lockfile includes a review of each skill under its `forks:`. It is a review, not a sync ([decision-17](../backlog/decisions/decision-17%20-%20The-factory-owns-the-skills-that-carry-its-flow-forking-upstream-where-one-fits-skills-use-the-CLI-first-and-may-write-freeform.md)): take what helps the fork, leave the rest.
+
+1. In a clone of the upstream repo, for each fork, read its diff from the commit its `PROVENANCE.md` names (**Last reviewed against**) to the new pin, at the folder the note gives:
+
+   ```sh
+   git diff <last reviewed sha> <new sha> -- skills/engineering/to-tickets
+   ```
+
+   An empty diff may mean the skill moved: check that the folder still exists at the new commit, and correct the note's path if not.
+2. Carry over what helps, in the fork's own words, following [conventions.md](conventions.md) §7.
+3. Set **Last reviewed against** to the new commit in every fork's `PROVENANCE.md`, including those with no diff, and update its licence notice if upstream's changed.
+4. Check that each name under `forks:` still exists upstream, since a deny rule for a renamed skill matches nothing. Read the changelog for new skills that fit a step the factory wrote itself.
+5. Commit the pin, the forks and their notes together. `git grep -L <new sha> -- 'skills/*/PROVENANCE.md'` then prints nothing: it lists the forks not yet reviewed.
+
+Skills the factory uses unmodified need no diff review, but `factory-grill` calls `grilling` by name: check it still exists.
 
 ## 2. Install
 
@@ -180,6 +198,6 @@ Two ways in, split by kind of work, the same with every AI tool:
 
 **`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For steps the factory has forked it names the factory skill; for the rest of upstream's flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.
 
-**A person starts each flow.** The upstream orchestrators (`to-tickets`, `wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way: they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
+**A person starts each flow.** The upstream orchestrators (`wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way, and so are the factory skills that start a flow (all but `factory-glossary`, which `factory-grill` calls): they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
 
-**Same names everywhere.** Factory skills live in the toolkit's `skills/` folder, one `factory-<verb>/SKILL.md` each (frontmatter `name: factory-<verb>`) with its `agents/openai.yaml`. The folder's `.claude-plugin/` manifests make it a Claude Code marketplace with one plugin, `factory`; they are Claude Code specific and other tools ignore them. In Claude Code a skill runs as `/factory-<verb>`, or `/factory:factory-<verb>` when another command claims the bare name (checked with Claude Code 2.1.352). Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.
+**Same names everywhere.** Factory skills live in the toolkit's `skills/` folder, one `factory-<verb>/SKILL.md` each (frontmatter `name: factory-<verb>`) with its `agents/openai.yaml`; the front door is `factory/SKILL.md`. The folder's `.claude-plugin/` manifests make it a Claude Code marketplace with one plugin, `factory`; they are Claude Code specific and other tools ignore them. In Claude Code a skill runs as `/factory-<verb>`, or `/factory:factory-<verb>` when another command claims the bare name (checked with Claude Code 2.1.352). Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.

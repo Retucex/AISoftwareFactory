@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Slice"
+  short_description: "Split a change into vertical-slice tasks"
+policy:
+  allow_implicit_invocation: false

@@ -44,13 +44,6 @@ public static class HookCommand
         if (reg.Footprint == "none")
         {
             output.Say("At footprint none, write no factory files (specs, tasks, glossary, ADRs, skill config) in this repo: they go in the workspace. Only .git/info/exclude may change.");
-            // domain-modeling hard-codes GLOSSARY.md and docs/adr/ at the repo root (decision-9).
-            // The workspace CLAUDE.md template says so too (rule 1); one copy per session is enough.
-            if (instructions?.Contains("domain-modeling", StringComparison.Ordinal) != true)
-            {
-                var name = Path.GetFileNameWithoutExtension(reg.Doc);
-                output.Say($"domain-modeling's glossary is {Path.Combine(reg.Workspace, "targets", name, "GLOSSARY.md")}, and each ADR it would write is a Backlog.md decision in the workspace (backlog decision create), never a docs/adr/ file.");
-            }
         }
         if (instructions is null) return 0;
         output.Say($"The workspace instructions follow; resolve their relative paths against {reg.Workspace}.");

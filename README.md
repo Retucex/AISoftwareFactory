@@ -66,7 +66,7 @@ templates/        OKF templates (idea, research, question, repo), workspace file
 tools/            The factory CLI (tools/factory/) and the benchmark harness (tools/bench/)
 adapters/         One folder per AI tool (adapters/<tool>/); claude-code so far
 boards/           Obsidian views over the board
-skills/           Planned: the factory's own skills (TASK-53, TASK-43, TASK-54, TASK-81, TASK-82)
+skills/           The factory's own skills, as a Claude Code plugin (more planned: TASK-81, TASK-82, TASK-139)
 bridges/          Planned: one folder per team issue tracker or wiki (TASK-74 first)
 ```
 
@@ -74,7 +74,7 @@ This repo is also its own workspace (`footprint: full`): its ideas and research 
 
 ## Status
 
-Version 0.3.0, Linux only. Working today: the pinned install and `factory doctor`, a home for the factory's own skills (installed by the adapter, none written yet), workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. The flow itself runs on the upstream skills with promotion by hand: the factory's own skills (`/factory` and the rest), team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
+Version 0.3.0, Linux only. Working today: the pinned install and `factory doctor`, the factory's own skills from idea to slices (`/factory`, `/factory-register`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`; in the release after 0.3.0), workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. Building and the rest of the flow run on the upstream skills. `/factory-footprint`, `/factory-landscape`, `/factory-retro`, team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
 
 To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 

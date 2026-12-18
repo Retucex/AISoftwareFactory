@@ -61,7 +61,7 @@ A change that does not change any requirement (a fix that restores specified beh
 _Avoid_: small fix, hotfix
 
 **Factory skill**:
-A skill the toolkit itself ships, named `factory-<verb>`.
+A skill the toolkit itself ships, named `factory-<verb>`; the front door is plain `factory`.
 _Avoid_: our skills, own skills, custom skill
 
 **Fork**:

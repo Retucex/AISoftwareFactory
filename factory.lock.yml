@@ -30,8 +30,10 @@ skills:                # git repos, checked out at an exact commit
     tag: v1.3.1
     sha: 24fe0ef7737efae15c87225755e9f6f5965e4888
     required: true
-    forks: []          # upstream skills forked into factory skills; the adapters leave them out
-                       # (decision-17). Add grill-with-docs, to-tickets, domain-modeling as each fork lands.
+    forks:             # upstream skills forked into factory skills; the adapters leave them out (decision-17)
+      - domain-modeling
+      - grill-with-docs
+      - to-tickets
 
 scanners:              # groma scanner plugins, each compatible with the groma pinned above. Add one
                        # to a repo's map with `groma plugin add <npm>@<version>`, at exactly this

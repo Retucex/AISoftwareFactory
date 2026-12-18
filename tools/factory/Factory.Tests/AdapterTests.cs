@@ -259,7 +259,6 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"registered in the factory workspace {run.Workspace}", r.Stdout);
         Assert.Contains("At footprint none", r.Stdout);
-        Assert.Contains($"domain-modeling's glossary is {Path.Combine(run.Workspace, "targets", "teensypilot", "GLOSSARY.md")}, and each ADR", r.Stdout);
         Assert.Contains("Canary: WS-ALPHA", r.Stdout);
 
         // Unregistered: a workspace, a folder outside git, no input at all.
@@ -272,22 +271,21 @@ public sealed class AdapterTests : IDisposable
     }
 
     [Fact]
-    public void Session_start_gives_the_domain_modeling_redirect_once()
+    public void Session_start_names_no_forked_original()
     {
         if (Skip) return;
-        int Count(string text, string word) => text.Split(word).Length - 1;
-
-        // The workspace CLAUDE.md from the template carries the redirect (rule 1), so the hook leaves its own line out.
+        // factory-glossary knows where a footprint puts the glossary and decisions, so nothing redirects domain-modeling.
         run.Write("CLAUDE.md", File.ReadAllText(Path.Combine(FactoryRun.ToolkitDir, "templates", "workspace", "CLAUDE.md")));
         var r = Factory(Event(repo), "hook", "session-start");
         Assert.Equal(0, r.ExitCode);
-        Assert.Equal(1, Count(r.Stdout, "domain-modeling"));
+        Assert.Contains("targets/<repo>/GLOSSARY.md", r.Stdout);
+        foreach (var fork in new[] { "domain-modeling", "grill-with-docs", "to-tickets" }) Assert.DoesNotContain(fork, r.Stdout);
 
-        // No workspace CLAUDE.md: the hook's line is the only copy (decision-9).
+        // No workspace CLAUDE.md: the footprint rule still stands on its own.
         File.Delete(Path.Combine(run.Workspace, "CLAUDE.md"));
         r = Factory(Event(repo), "hook", "session-start");
-        Assert.Equal(1, Count(r.Stdout, "domain-modeling"));
-        Assert.Contains($"domain-modeling's glossary is {Path.Combine(run.Workspace, "targets", "teensypilot", "GLOSSARY.md")}", r.Stdout);
+        Assert.Contains("At footprint none", r.Stdout);
+        Assert.DoesNotContain("domain-modeling", r.Stdout);
     }
 
     [Fact]
