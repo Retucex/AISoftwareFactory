@@ -203,7 +203,9 @@ A retrospective is **settled** once every finding has a follow-up that exists. I
 
 ### 4.3 Notices
 
-A notice is a short, temporary instruction in `knowledge/notices/`. Its **effective status** is `active` only when its `status` is `active`, its `until` task is not Done, its `until` change is not archived and its `expires` day has not passed (days are UTC). Otherwise it is `inactive`, with a reason: switched off, task done, change archived or expired. With neither key it stays active until its `status` changes. An `until` that names no task or change in the workspace leaves it active.
+A notice is a short, temporary instruction in `knowledge/notices/`. Its **effective status** is `active` only when its `status` is `active`, its `until` task is not Done, its `until` change is not archived and its `expires` day has not passed (days are UTC). Otherwise it is `inactive`, with a reason: switched off, task done, change archived or expired. With neither key it stays active until its `status` changes. An `until` that names no task or change in the workspace leaves it active, and `factory index` fails, with or without `--check`, until it is fixed. An archived task counts as missing: it can never be Done.
+
+Every session loads every active notice, so index warns, never failing, about a body over 300 characters, more than 10 active notices, and each inactive one (safe to delete; index deletes nothing). `--review` never lists a notice as uncited.
 
 `factory notices` prints the active ones that apply where it runs: in a registered repo, those whose `repos` is empty or names that repo; in the workspace, all of them, each narrowed one labelled with its repos.
 

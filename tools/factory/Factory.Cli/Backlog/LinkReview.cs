@@ -132,7 +132,7 @@ public static partial class LinkReview
     /// <summary>
     /// A knowledge doc that no citer names by path (`knowledge/&lt;id&gt;.md`, or a
     /// relative link that resolves to it), and that names no task or change in
-    /// its own frontmatter. Repo docs are registrations, linked by label, and are skipped.
+    /// its own frontmatter. Repo docs are registrations, linked by label, and notices are loaded, not cited: both are skipped.
     /// </summary>
     public static IEnumerable<Candidate> UncitedDocs(IReadOnlyList<WorkDoc> docs, IEnumerable<(string Path, string Text)> citers)
     {
@@ -145,7 +145,7 @@ public static partial class LinkReview
             foreach (var n in named)
                 if (WorkGraph.DocId(n) is { } id && "knowledge/" + id + ".md" != path) cited.Add(id);
         }
-        return docs.Where(d => d.Type != "repo" && d.Tasks.Count == 0 && d.Change.Length == 0 && !cited.Contains(d.Id))
+        return docs.Where(d => d.Type is not ("repo" or "notice") && d.Tasks.Count == 0 && d.Change.Length == 0 && !cited.Contains(d.Id))
             .OrderBy(d => d.Id, StringComparer.Ordinal)
             .Select(d => new Candidate("uncited-doc", [$"knowledge/{d.Id}.md"],
                 "no task, decision, change proposal or other knowledge doc cites it: link it from the work that relies on it, or mark it deprecated if nothing does"));

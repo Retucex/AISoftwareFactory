@@ -13,8 +13,9 @@ namespace Factory.Cli.Okf;
 /// <param name="Until">A task ID or `change:&lt;name&gt;`; "" when it has none.</param>
 /// <param name="Expires">The last day it applies, as written; "" when it has none.</param>
 /// <param name="Repos">The repo docs it is narrowed to; empty for all.</param>
+/// <param name="UntilMissing">Whether its until has the right form but names no task or change; it then stays active.</param>
 public sealed record Notice(string Id, string Title, string Body, string Until, string Expires,
-    IReadOnlyList<string> Repos, string? Reason)
+    IReadOnlyList<string> Repos, string? Reason, bool UntilMissing = false)
 {
     public bool Active => Reason is null;
 
@@ -26,6 +27,9 @@ public sealed record Notice(string Id, string Title, string Body, string Until, 
         repo is null || Repos.Count == 0 || Repos.Contains(repo, StringComparer.OrdinalIgnoreCase);
 }
 
+/// <summary>What an until can name: the tasks on the board and the changes in the workspace's stores, and which of them have ended.</summary>
+public sealed record NoticeTargets(IReadOnlySet<string> Tasks, IReadOnlySet<string> Done, IReadOnlySet<string> Changes, IReadOnlySet<string> Archived);
+
 /// <summary>
 /// Reads a workspace's notices with their effective status. Task statuses and
 /// change folder names are read from disk (docs/conventions.md §5.2), because
@@ -36,6 +40,9 @@ public static partial class Notices
     public const string Folder = "knowledge/notices/";
     public const string ChangePrefix = "change:";
 
+    /// <summary>Past these, index warns: every session loads every active notice.</summary>
+    public const int MaxBody = 300, MaxActive = 10;
+
     /// <summary>Every notice in the workspace, by id.</summary>
     public static List<Notice> Load(string ws, DateOnly today)
     {
@@ -45,29 +52,49 @@ public static partial class Notices
             .Select(f => (Id: Path.GetRelativePath(dir, f).Replace('\\', '/')[..^3], Text: File.ReadAllText(f)))
             .OrderBy(d => d.Id, StringComparer.Ordinal).ToList();
         if (docs.Count == 0) return [];
-        var done = DoneTasks(ws);
-        var archived = ArchivedChanges(ws);
-        return docs.Select(d => Read(d.Id, d.Text, done, archived, today)).OfType<Notice>().ToList();
+        var targets = LoadTargets(ws);
+        return docs.Select(d => Read(d.Id, d.Text, targets, today)).OfType<Notice>().ToList();
     }
 
     /// <summary>One notice from its file's text, or null when it is another type of doc.</summary>
-    /// <param name="done">The IDs of the tasks that are Done.</param>
-    /// <param name="archived">The names of the changes that are archived.</param>
-    public static Notice? Read(string id, string text, IReadOnlySet<string> done, IReadOnlySet<string> archived, DateOnly today)
+    public static Notice? Read(string id, string text, NoticeTargets targets, DateOnly today)
     {
         var fm = Frontmatter.Parse(text);
         if (fm.Get("type") != "notice") return null;
         var until = Until(fm);
         var expires = fm.Get("expires");
         var title = fm.Get("title");
+        var change = until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? until[ChangePrefix.Length..] : null;
 
         string? reason = null;
         if (fm.Get("status") != "active") reason = "switched off";
-        else if (done.Contains(until)) reason = $"{until} done";
-        else if (until.StartsWith(ChangePrefix, StringComparison.Ordinal) && archived.Contains(until[ChangePrefix.Length..])) reason = $"{until} archived";
+        else if (targets.Done.Contains(until)) reason = $"{until} done";
+        else if (change is not null && targets.Archived.Contains(change)) reason = $"{until} archived";
         else if (Date(expires) is { } last && today > last) reason = $"expired {expires}";
 
-        return new Notice(id, title.Length > 0 ? title : id, Body(text), until, expires, fm.GetList("repos"), reason);
+        var missing = UntilForm().IsMatch(until) && !(change is null ? targets.Tasks.Contains(until) : targets.Changes.Contains(change));
+        return new Notice(id, title.Length > 0 ? title : id, Body(text), until, expires, fm.GetList("repos"), reason, missing);
+    }
+
+    /// <summary>
+    /// Index's checks: fails a notice whose until names nothing, and warns about
+    /// long, too many and inactive ones. Returns the number of failures.
+    /// </summary>
+    public static int Run(string ws, Output output)
+    {
+        var notices = Load(ws, ResearchStatus.Today());
+        foreach (var n in notices)
+        {
+            var path = $"{Folder}{n.Id}.md";
+            if (n.UntilMissing)
+                output.Bad($"{path}: until names {n.Until}, which is {(n.Until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? "no change in the workspace's stores" : "no task on the board")}");
+            var length = n.Body.EnumerateRunes().Count();
+            if (!n.Active) output.Warn($"notices: {path}: inactive ({n.Reason}), safe to delete");
+            else if (length > MaxBody) output.Warn($"notices: {path}: its body is {length} characters; keep it to {MaxBody}, since every session loads it");
+        }
+        var active = notices.Count(n => n.Active);
+        if (active > MaxActive) output.Warn($"notices: {active} are active; keep to {MaxActive}, since every session loads them");
+        return notices.Count(n => n.UntilMissing);
     }
 
     /// <summary>What is wrong in a notice's own text, before its until is looked up.</summary>
@@ -92,28 +119,26 @@ public static partial class Notices
     /// <summary>The text under the frontmatter.</summary>
     static string Body(string text) => FrontmatterBlock().Replace(text.Replace("\r\n", "\n"), "", 1).Trim();
 
-    static HashSet<string> DoneTasks(string ws)
+    static NoticeTargets LoadTargets(string ws)
     {
-        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return done;
-        var board = Board.Load(ws, "notices");
-        done.UnionWith(board.Tasks.Where(t => Board.Is(t.Status, board.Done)).Select(t => t.Id));
-        return done;
-    }
-
-    /// <summary>Changes archived in every store that has them; one still active under the same name is not archived.</summary>
-    static HashSet<string> ArchivedChanges(string ws)
-    {
-        var archived = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> Set() => new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> tasks = Set(), done = Set(), active = Set(), archived = Set();
+        if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
+        {
+            var board = Board.Load(ws, "notices");
+            tasks.UnionWith(board.Tasks.Select(t => t.Id));
+            done.UnionWith(board.Tasks.Where(t => Board.Is(t.Status, board.Done)).Select(t => t.Id));
+        }
         foreach (var store in LinkCheck.Stores(ws))
         {
             var changes = Path.Combine(store, "openspec", "changes");
             active.UnionWith(Folders(changes).Where(n => n != "archive"));
             archived.UnionWith(Folders(Path.Combine(changes, "archive")).Select(n => DatePrefix().Replace(n, "")));
         }
+        // Archived once and open again under the same name: not archived.
         archived.ExceptWith(active);
-        return archived;
+        active.UnionWith(archived);
+        return new NoticeTargets(tasks, done, active, archived);
     }
 
     static IEnumerable<string> Folders(string dir) =>

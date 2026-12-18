@@ -191,6 +191,17 @@ factory notices list         # the active ones, with what each waits on
 factory notices list --all   # the inactive ones too, with the reason
 ```
 
+`factory index` fails when `until` names a task that is not on the board or a change that does not exist (a typo, or a task you archived), since the notice would never end. It also warns, still passing under `--check`, about notices you can delete and about ones that cost every session too much:
+
+```text
+  FAIL  knowledge/notices/x.md: until names TASK-4l, which is no task on the board
+  warn  notices: knowledge/notices/y.md: inactive (TASK-41 done), safe to delete
+  warn  notices: knowledge/notices/z.md: its body is 412 characters; keep it to 300, since every session loads it
+  warn  notices: 11 are active; keep to 10, since every session loads them
+```
+
+It never deletes a notice.
+
 > [!note] Today
 > Commands to add, switch and remove notices are planned (TASK-122); until then, edit the files.
 
@@ -222,7 +233,7 @@ It also warns about each open task with no acceptance criteria: `tasks: TASK-7 h
 - a Done task labelled `decision` that no decision's Related list names: record the decision, or name the task in the decision it led to.
 - a change, active or archived, whose proposal has no `Decisions:` line.
 - a `> [!question] Guess` callout, in any `.md` file outside `backlog/`, that names a task now Done: check the guess, then drop the callout or say what is still unchecked.
-- a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path, and that names no task or change itself (repo docs are skipped).
+- a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path, and that names no task or change itself (repo docs and notices are skipped).
 - a Done task with no change label whose commits (by its ID in the message) touch the code of a living spec, made after the spec was added. A spec names its code as groma elements on a `Code:` line of its Purpose (conventions §5.1); a spec with none is skipped. It is a fast-lane test after the fact: if the task changed what the spec requires, update the spec through a change; if it kept or restored specified behaviour, leave it.
 - a decision and a change that do not name each other but whose texts share many rare words, highest score first. It is a hint: most pairs it lists are on the same topic without one building the other.
 

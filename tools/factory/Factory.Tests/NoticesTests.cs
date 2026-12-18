@@ -5,14 +5,14 @@ namespace Factory.Tests;
 // Reading one notice: text in, effective status out, no files.
 public class NoticeTests
 {
-    static readonly HashSet<string> Done = new(StringComparer.OrdinalIgnoreCase) { "TASK-41" };
-    static readonly HashSet<string> Archived = new(StringComparer.OrdinalIgnoreCase) { "migrate" };
+    static HashSet<string> Set(params string[] names) => new(names, StringComparer.OrdinalIgnoreCase);
+    static readonly NoticeTargets Targets = new(Set("TASK-7", "TASK-41"), Set("TASK-41"), Set("migrate", "other"), Set("migrate"));
 
     internal static string Text(string title, string body, params string[] keys) =>
         $"---\ntype: notice\ntitle: {title}\n{string.Concat(keys.Select(k => k + "\n"))}---\n\n{body}\n";
 
     static Notice Read(params string[] keys) =>
-        Notices.Read("n", Text("T", "Body.", keys), Done, Archived, new DateOnly(2027, 3, 2))!;
+        Notices.Read("n", Text("T", "Body.", keys), Targets, new DateOnly(2027, 3, 2))!;
 
     [Theory]
     [InlineData("switched off", "status: inactive")]
@@ -25,7 +25,7 @@ public class NoticeTests
 
     [Theory]
     [InlineData("none", "status: active")]
-    [InlineData("TASK-7", "status: active", "until: TASK-7")] // not done, or not on the board at all
+    [InlineData("TASK-7", "status: active", "until: TASK-7")]
     [InlineData("change:other", "status: active", "until: change:other")]
     [InlineData("2027-03-02", "status: active", "expires: 2027-03-02")] // its last day
     [InlineData("TASK-7, 2027-04-01", "status: active", "until: TASK-7", "expires: 2027-04-01")]
@@ -36,9 +36,25 @@ public class NoticeTests
         Assert.Equal(waitsOn, n.WaitsOn);
     }
 
+    [Theory]
+    [InlineData(false, "until: TASK-7")]
+    [InlineData(false, "until: task-41")]
+    [InlineData(false, "until: change:other")]
+    [InlineData(false, "until: change:migrate")]
+    [InlineData(false, "expires: 2027-04-01")]
+    [InlineData(false, "until: soon")] // the form check reports it
+    [InlineData(true, "until: TASK-4l")]
+    [InlineData(true, "until: change:gone")]
+    public void Knows_when_its_until_names_nothing(bool missing, string key)
+    {
+        var n = Read("status: active", key);
+        Assert.Equal(missing, n.UntilMissing);
+        if (missing) Assert.True(n.Active);
+    }
+
     [Fact]
     public void Its_body_keeps_rules_of_its_own() =>
-        Assert.Equal("One.\n\n---\n\nTwo.", Notices.Read("n", Text("T", "One.\n\n---\n\nTwo.", "status: active"), Done, Archived, default)!.Body);
+        Assert.Equal("One.\n\n---\n\nTwo.", Notices.Read("n", Text("T", "One.\n\n---\n\nTwo.", "status: active"), Targets, default)!.Body);
 
     [Fact]
     public void A_valid_notice_needs_no_description() => Assert.Empty(DocCheck.Check("knowledge/notices/linux-only.md",
@@ -207,5 +223,71 @@ public class NoticesCommandTests : RepoTestBase
         var task = run.Write("backlog/tasks/task-1 - x.md", "x");
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(task, UnixFileMode.None);
         if (Environment.UserName != "root") Assert.Equal(Nothing, Hook(run.Workspace));
+    }
+
+    RunResult Index(params string[] args) => FactoryIn(run.Workspace, [], null, ["index", .. args]);
+
+    void Targets()
+    {
+        run.Write("backlog/config.yml", "statuses: [\"To Do\", \"Done\"]\n");
+        run.Write("backlog/tasks/task-1 - x.md", "---\nid: TASK-1\ntitle: x\nstatus: To Do\n---\n");
+        run.Write("backlog/tasks/task-2 - x.md", "---\nid: TASK-2\ntitle: x\nstatus: Done\n---\n");
+        run.Write("backlog/archive/tasks/task-3 - x.md", "---\nid: TASK-3\ntitle: x\nstatus: To Do\n---\n");
+    }
+
+    [Fact]
+    public void Index_fails_on_an_until_that_names_nothing()
+    {
+        if (Skip) return;
+        Targets();
+        Notice("good", "T", "Body.", "status: active", "until: TASK-1");
+        Notice("typo", "T", "Body.", "status: active", "until: TASK-4l");
+        Notice("dropped", "T", "Body.", "status: active", "until: TASK-3"); // archived: it would never end
+        Notice("gone", "T", "Body.", "status: active", "until: change:gone");
+        var r = Index();
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  knowledge/notices/typo.md: until names TASK-4l, which is no task on the board\n", r.Stdout);
+        Assert.Contains("  FAIL  knowledge/notices/dropped.md: until names TASK-3, which is no task on the board\n", r.Stdout);
+        Assert.Contains("  FAIL  knowledge/notices/gone.md: until names change:gone, which is no change in the workspace's stores\n", r.Stdout);
+        Assert.DoesNotContain("good.md", r.Stdout);
+        Assert.Contains("typo", InWorkspace("list").Stdout); // still active meanwhile
+    }
+
+    [Fact]
+    public void Index_warns_on_long_many_and_inactive_notices_and_deletes_none()
+    {
+        if (Skip) return;
+        Targets();
+        for (var i = 0; i < 9; i++) Notice($"n{i}", "T", "Body.", "status: active");
+        Notice("fits", "T", new string('é', 300), "status: active");
+        Notice("ended", "T", new string('x', 301), "status: active", "until: TASK-2"); // ended: its length no longer costs
+        Notice("off", "T", "Body.", "status: inactive");
+        Index();
+        var r = Index("--check");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Equal([
+            "  warn  notices: knowledge/notices/ended.md: inactive (TASK-2 done), safe to delete",
+            "  warn  notices: knowledge/notices/off.md: inactive (switched off), safe to delete",
+        ], r.Stdout.Split('\n').Where(l => l.Contains("notices: ")));
+
+        Notice("long", "T", new string('x', 301), "status: active"); // the eleventh active one
+        Index();
+        r = Index("--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("  warn  notices: knowledge/notices/long.md: its body is 301 characters; keep it to 300, since every session loads it\n", r.Stdout);
+        Assert.Contains("  warn  notices: 11 are active; keep to 10, since every session loads them\n", r.Stdout);
+        Assert.Equal(13, Directory.GetFiles(Path.Combine(run.Workspace, "knowledge", "notices")).Length);
+    }
+
+    [Fact]
+    public void Review_does_not_list_a_notice_as_uncited()
+    {
+        if (Skip) return;
+        Targets();
+        Notice("linux-only", "T", "Body.", "status: active");
+        run.Write("knowledge/ideas/lonely.md", "---\ntype: idea\ntitle: L\ndescription: x\nstatus: new\n---\n");
+        var r = Index("--review");
+        Assert.Contains("knowledge/ideas/lonely.md", r.Stdout);
+        Assert.DoesNotContain("linux-only", r.Stdout);
     }
 }
