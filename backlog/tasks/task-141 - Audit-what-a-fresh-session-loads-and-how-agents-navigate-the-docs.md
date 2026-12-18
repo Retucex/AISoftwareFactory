@@ -1,10 +1,10 @@
 ---
 id: TASK-141
 title: Audit what a fresh session loads and how agents navigate the docs
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-18T00:18:36Z'
-updated_date: '2026-12-18T03:18:49Z'
+updated_date: '2026-12-18T03:25:43Z'
 labels: []
 dependencies: []
 priority: medium
@@ -31,4 +31,6 @@ From TASK-144 (2026-12-17): agent memory is per machine, per project path and pe
 Owner confirmed points 1 and 2 on 2026-12-17: point 1 is change rules-not-in-memory (TASK-145), point 2 amends change retrospectives (TASK-139 AC 6).
 
 Findings 2026-12-17: knowledge/research/session-load-audit.md. Start context is about 37.5k tokens in every session (CLAUDE.md about 1.8k, 5%); agents read the big docs by section (2 to 4 whole reads each in 63 sessions); knowledge/index.md read in only 7. Recommendations are marked as a guess, awaiting the owner.
+
+Owner 2026-12-17: rec 1 (connectors) rejected, 2 to 5 agreed. Rec 3 done as the Start points table in CLAUDE.md, extended to start points other than a task. Rec 5 is TASK-146.
 <!-- SECTION:NOTES:END -->

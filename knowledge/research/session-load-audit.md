@@ -89,13 +89,42 @@ Conventions §6 says to start from `knowledge/index.md`, but only 7 sessions rea
 
 Memory is empty on this machine after TASK-144, and its rules now live in `CLAUDE.md`. No hook output is expected in this repo (see the table above). So the start context is harness plus `CLAUDE.md` plus git, and only `CLAUDE.md` is the factory's to change.
 
+### Start points other than a task
+
+How the sessions began, from the owner's first message and the agent's first calls:
+
+| Given | Sessions | What the agent did first | Shorter path |
+|---|---|---|---|
+| `continue`, "what's next" | 22 | `factory next` | Already short |
+| A task ("start task-24", "do task 61") | 14 | `backlog task view`, often with `factory next` | Already short |
+| A change ("finish the link-review change") | 1 | `factory next`, then `ls openspec/changes/` and `cat` its proposal | `factory links change:<name>` lists its specs and tasks with the command to open each |
+| A research doc by name | 1 | `grep -rl` over `knowledge/` and `backlog/` for the file | `knowledge/index.md`, or `factory links <path>` |
+| A task by description ("the task where we test your context") | 1 | `grep -ril` over `backlog/tasks` | `backlog search <words> --plain` |
+| A new idea | 2 | `ls templates knowledge`, then the idea template and workflow §2 | Already short once the template is known |
+| A question about the toolkit ("how do we handle specs in brownfield?") | 6 | `grep -rli` over the whole repo | `knowledge/index.md` first, then grep |
+| A question about CLI code (groma scanners, view keys) | 3 | `grep` or `ls` in `Factory.Cli` | `groma view --plain`, as `CLAUDE.md` already asks |
+
+Across all 63 sessions:
+
+- `grep` over `backlog/tasks` ran in 26 sessions and `grep` over `knowledge/` in 30. `backlog search` ran in only 5.
+- `factory links` ran in 29 sessions, but mostly to check links after an edit, not to start from an item.
+- The shell does nearly all reading: 2,419 shell calls against 19 `Read` calls.
+- `factory next` lists tasks only. A change in flight shows up only through its tasks, and the link from a change to its tasks is `factory links change:<name>`.
+- `factory links <path>` on `session-load-task-143.md` says "No linked items" although the doc names TASK-141 and TASK-143 in its `sources:`. Links come from Related lists, not sources, so a research doc is a dead end for this command unless its tasks link it back.
+
+So a non-task start costs one to three rounds of `ls` and grep, where one command would do. `CLAUDE.md` named only the task path (rule 4).
+
 ## Recommendation
 
-> [!question] Guess
-> The agent's suggestions; the owner has not confirmed them.
+Owner decisions, 2026-12-17:
 
-1. **The biggest saving is outside the repo.** Connectors and general skills this repo never uses (Gmail, Docs, Artifacts, widget and office-format skills) make up much of the roughly 35k tokens that are not the repo's. Try one session with them turned off and compare the first-call input. That is a harness setting, so it belongs in the user guide as advice, not in the factory.
-2. **Don't trim `CLAUDE.md` for size.** At about 1.8k tokens it is about 5% of the start, and it is the part that gets used.
-3. **Give `CLAUDE.md` a short "where to look" line** naming `knowledge/index.md` and the sections agents grep for most: conventions §2 (where things live), §4 (frontmatter keys), §7 (writing for agents), and workflow §2 (fast lane) and §9 (what you type). It costs about 100 tokens and saves a find-then-read round each time. Measure the doc reads again some weeks after adding it.
-4. **Keep the large docs whole.** Agents already read them by section.
-5. **Make the measurement repeatable.** The two numbers here (start context per session, doc reads per session) could become a `factory usage` option, so a later audit takes one command. That would be a new requirement, so it needs a change first (rule 9).
+1. **Rejected: turning off connectors and skills.** The aim is to keep the factory's own share small, not to tune what the harness and the user's connectors load.
+2. **Agreed: don't trim `CLAUDE.md` for size.** At about 1.8k tokens it is about 5% of the start, and it is the part that gets used.
+3. **Agreed: tell agents where to start.** Done as a "Start points" table in `CLAUDE.md`: what to run when given nothing, a task, a change, a decision or doc, a topic, the CLI's code, or a question about the rules. It costs about 300 tokens. Measure the doc reads and first calls again some weeks later.
+4. **Agreed: keep the large docs whole.** Agents already read them by section.
+5. **Agreed: make the measurement repeatable** as a `factory usage` option (start context per session, doc reads per session, first calls). It adds a requirement, so it needs a change first (rule 9).
+
+> [!question] Guess
+> Two open points the agent noticed, not yet raised with the owner:
+> - The start-points table is for this repo only. Workspaces made from `templates/workspace/CLAUDE.md` would want the same table; changing the template is a toolkit requirement, so it would be its own change.
+> - `factory next` could list changes in flight next to tasks, and `factory links` could follow a doc's `sources:`. Both would shorten the change and research start points.

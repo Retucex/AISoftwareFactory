@@ -21,6 +21,20 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 9. **Apply the fast-lane test before building a task** ([docs/workflow.md](docs/workflow.md) §2). A task that changes a toolkit requirement (a command's behaviour, an option, an output, a template's rules) is a slice of an OpenSpec change in `openspec/changes/`, labelled with its name; one that changes none (a fix restoring specified behaviour, a refactor, a bump) takes the fast lane. When a requirement-changing task has no change label, promote the change first.
 10. **Commit and push straight to `main` in this repo.** No feature branches or pull requests here. This is how this repo works, not a toolkit default: product repos still follow [docs/workflow.md](docs/workflow.md) §7 and their team's channels.
 
+## Start points
+
+Start from what you are given, read that item, then follow its links. Search or open bodies only when this runs out.
+
+| Given | Start with |
+|---|---|
+| nothing, or `continue` | `tools/factory/factory next` (rule 4) |
+| a task | `backlog task view <id> --plain` |
+| a change | `factory links change:<name>` (its specs and tasks), then `openspec show <name> --type change` |
+| a decision or knowledge doc | `factory links <decision-n or path>` |
+| a topic, no item | [knowledge/index.md](knowledge/index.md) (one line per doc), `backlog search <words> --plain` (tasks) |
+| the factory CLI's code | `groma view --plain` (see Tools) |
+| how the toolkit works | grep the docs' headings: conventions §2 (where things live), §4 (frontmatter keys), §7 (writing for agents); workflow §2 (fast lane), §9 (what you type) |
+
 ## Conventions
 
 - File names: `kebab-case.md`.
