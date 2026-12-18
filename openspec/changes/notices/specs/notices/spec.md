@@ -51,7 +51,9 @@ Above the notices, `factory notices` SHALL print a header saying that notices ta
 - **THEN** the command changes nothing, names `until: TASK-41`, and exits non-zero
 
 ### Requirement: Session start loads notices
-The Claude Code `SessionStart` hook SHALL print the `factory notices` output in a session started in a registered repo, after the workspace context, and in a session started inside a listed workspace. In a repo nobody registered it SHALL print nothing, and on any error it SHALL let the session go on.
+A Claude Code `SessionStart` hook SHALL print the `factory notices` output in a session started in a registered repo, beside the workspace context, and in a session started inside a listed workspace. In a repo nobody registered it SHALL print nothing, and on any error it SHALL let the session go on.
+
+The hook SHALL be separate from the one that prints the workspace context, so that a context over Claude Code's output limit for one hook never hides a notice.
 
 #### Scenario: Session in the workspace
 - **WHEN** a session starts inside a workspace listed on the machine, and one notice is active

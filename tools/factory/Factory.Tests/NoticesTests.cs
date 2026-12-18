@@ -156,4 +156,56 @@ public class NoticesCommandTests : RepoTestBase
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("no factory.yml here or above", r.Stderr);
     }
+
+    RunResult Hook(string dir) =>
+        FactoryIn(run.Root, [], new System.Text.Json.Nodes.JsonObject { ["cwd"] = dir }.ToJsonString(), "hook", "notices");
+
+    static readonly RunResult Nothing = new(0, "", "");
+
+    [Fact]
+    public void Session_hook_prints_the_notices_of_the_repo_or_the_workspace()
+    {
+        if (Skip) return;
+        ListWorkspaces(ws2, run.Workspace);
+        run.Write("knowledge/repos/app.md", "---\ntype: repo\ntitle: App\nstatus: active\nfootprint: none\nresource: https://example.com/acme/TeensyPilot\n---\n");
+        Assert.Equal(Nothing, Hook(run.Workspace)); // no notices yet
+        Notice("app", "App rule", "Only the app.", "status: active", "repos: [app]");
+        Notice("site", "Site rule", "Only the site.", "status: active", "repos: [site]");
+        Notice("off", "Off rule", "Off.", "status: inactive");
+
+        var inRepo = Hook(repo);
+        Assert.Contains("## App rule\n", inRepo.Stdout);
+        Assert.DoesNotContain("Site rule", inRepo.Stdout);
+        Assert.Equal(FactoryIn(repo, [], null, "notices").Stdout, inRepo.Stdout);
+
+        foreach (var dir in new[] { run.Workspace, Path.Combine(run.Workspace, "knowledge") })
+        {
+            var r = Hook(dir);
+            Assert.Contains("## App rule (repos: app)\n", r.Stdout);
+            Assert.Contains("## Site rule (repos: site)\n", r.Stdout);
+            Assert.DoesNotContain("Off rule", r.Stdout);
+        }
+        Assert.Equal(Nothing, Hook(ws2)); // listed, with no notices
+    }
+
+    [Fact]
+    public void Session_hook_prints_nothing_elsewhere_and_never_fails()
+    {
+        if (Skip) return;
+        Notice("n", "Rule", "Body.", "status: active");
+        Assert.Equal(Nothing, Hook(run.Workspace)); // a workspace this machine does not list
+        ListWorkspaces(run.Workspace);
+        Assert.Contains("## Rule", Hook(run.Workspace).Stdout);
+        Assert.Equal(Nothing, Hook(run.Root)); // outside git
+        Assert.Equal(Nothing, Hook(repo)); // registered nowhere
+        var nested = Path.Combine(run.Workspace, "TeensyPilot");
+        Directory.Move(repo, nested);
+        Assert.Equal(Nothing, Hook(nested)); // still an unregistered repo, inside the workspace's folder
+        Assert.Equal(Nothing, FactoryIn(run.Root, [], "not json", "hook", "notices"));
+        // A board it cannot read: the session goes on.
+        run.Write("backlog/config.yml", "x: y\n");
+        var task = run.Write("backlog/tasks/task-1 - x.md", "x");
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(task, UnixFileMode.None);
+        if (Environment.UserName != "root") Assert.Equal(Nothing, Hook(run.Workspace));
+    }
 }

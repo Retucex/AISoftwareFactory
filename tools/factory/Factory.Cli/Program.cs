@@ -74,8 +74,9 @@ public static class Program
           factory refresh [--yes|--check] [--workspace DIR]
                                               bring a workspace's CLAUDE.md and agents/ docs up to the templates
           factory adapter claude-code [--remove]
-                                              set up Claude Code: pinned skills, session hook, guard
-          factory hook session-start|guard    the hooks Claude Code runs (adapter installs them)
+                                              set up Claude Code: pinned skills, session hooks, guard
+          factory hook session-start|notices|guard
+                                              the hooks Claude Code runs (adapter installs them)
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it
           factory next [--label L] [--limit N] [--workspace DIR]

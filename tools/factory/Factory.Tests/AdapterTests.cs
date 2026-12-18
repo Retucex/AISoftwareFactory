@@ -31,6 +31,7 @@ public class RepoUrlTests
     [Theory]
     [InlineData("/home/a/.local/share/factory/0.1.1/toolkit/tools/factory/.build/factory hook guard", true)]
     [InlineData("\"/c/My Files/factory/.build/factory.exe\" hook session-start", true)]
+    [InlineData("/opt/factory/.build/factory hook notices", true)]
     [InlineData("my-own-hook.sh", false)]
     [InlineData("/usr/bin/other hook guard", false)]
     public void Only_our_hooks_are_ours(string command, bool ours) =>
@@ -135,10 +136,10 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal([run.Workspace], s["permissions"]!["additionalDirectories"]!.AsArray().Select(d => d!.GetValue<string>()));
         Assert.Null(s["permissions"]!["deny"]);
 
-        // Run twice, one hook each; the user's Bash hook is kept.
+        // Run twice, each hook once; the user's Bash hook is kept.
         var start = s["hooks"]!["SessionStart"]!.AsArray();
         var pre = s["hooks"]!["PreToolUse"]!.AsArray();
-        Assert.Single(start);
+        Assert.Equal(["session-start", "notices"], start.Select(g => g!["hooks"]![0]!["command"]!.GetValue<string>().Split(' ')[^1]));
         Assert.Equal(2, pre.Count);
         Assert.Equal("mine.sh", pre[0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.EndsWith("factory hook guard", pre[1]!["hooks"]![0]!["command"]!.GetValue<string>());

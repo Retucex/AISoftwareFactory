@@ -58,6 +58,22 @@ public static class NoticesCommand
             $"\n## {n.Title}{(repo is null && n.Repos.Count > 0 ? $" (repos: {string.Join(", ", n.Repos)})" : "")}\n\n{n.Body}\n"));
     }
 
+    /// <summary>
+    /// What the session-start hook prints for a session started in <paramref name="dir"/>:
+    /// the notices of the listed workspace it is in, or of the one that
+    /// registered its repo; "" anywhere else, an unregistered repo kept inside
+    /// a workspace's folder included.
+    /// </summary>
+    public static string ForSession(string dir)
+    {
+        var (code, top) = Machine.Run("git", dir, "rev-parse", "--show-toplevel");
+        if (Toolkit.FindUp(dir, Workspace.ConfigFile) is { } ws && (code != 0 || Inside(ws, top))
+            && Machine.Workspaces().Any(w => Paths.Real(w) == Paths.Real(ws)))
+            return Render(ws, null);
+        return Repos.Origin(dir) is { } origin && Repos.Find(origin.Url) is { } reg
+            ? Render(reg.Workspace, Path.GetFileNameWithoutExtension(reg.Doc)) : "";
+    }
+
     static void List(List<Notice> notices, bool all, Output output)
     {
         var shown = notices.Where(n => all || n.Active).OrderBy(n => !n.Active).ToList();

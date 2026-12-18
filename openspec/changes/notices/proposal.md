@@ -10,7 +10,7 @@ Decisions: none.
 
 - **Notices.** A notice is a short, temporary instruction loaded into every session until it is switched off or its end condition is met. Each one is an OKF doc in `knowledge/notices/` with `type: notice`. Its body is the instruction. `status` is `active` or `inactive`. Optional keys: `until:` (a task ID, ended when the task is Done; or `change:<name>`, ended when the change is archived), `expires:` (a date), `repos:` (only sessions in these repos; empty means all). A notice whose end condition is met is inactive, whatever its file says. Inactive is the only other status; the reason (switched off, task done, change archived, expired) is shown beside it.
 - **`factory notices`** prints the active notices for the current session, under a header saying they take precedence over workspace and repo instructions while active, and that an agent hearing the owner repeat a temporary rule proposes a notice and writes it only after a yes. `list --all` shows every notice with its status and reason. `add`, `activate`, `deactivate` and `rm` manage them; `activate` refuses a notice whose end condition is met. Hand edits stay valid.
-- **Sessions load them.** The Claude Code `SessionStart` hook prints the active notices in sessions in a registered repo and, newly, in sessions started inside a listed workspace. It never prints inactive notices. `factory next` does not print them. No skill: the header line and `factory notices add --help` are enough.
+- **Sessions load them.** A Claude Code `SessionStart` hook of its own (Claude Code cuts each hook's output at 10,000 characters, and the workspace context takes most of that) prints the active notices in sessions in a registered repo and, newly, in sessions started inside a listed workspace. It never prints inactive notices. `factory next` does not print them. No skill: the header line and `factory notices add --help` are enough.
 - **Index checks them.** `factory index` fails on an `until:` that names no task or change, and the notice stays active meanwhile. It warns, without failing, on a notice body over 300 characters, on more than 10 active notices, and on inactive notices (safe to delete). It never deletes one. Notices are left out of the uncited-docs review: nothing is meant to cite them.
 - **Links and view.** `factory links` treats `until:` as a link between the notice and its task or change. `factory view` shows notices with their status and reason, and activates or deactivates them through `factory notices`.
 - **Docs.** `GLOSSARY.md` (*Notice*, added at grilling), `docs/conventions.md` (registry: the `notice` type, `until`, `expires`, notice statuses; `repos` allowed on notices; §5.1 links), `docs/user-guide.md`, `docs/distribution.md` §5 (the hook's output).
@@ -18,8 +18,7 @@ Decisions: none.
 > [!question] Guess
 > The thresholds (300 characters, 10 active) are not measured. Check them against session-start token counts before archiving.
 
-> [!question] Guess
-> A session started in the workspace prints every active notice, including those narrowed with `repos:`, each labelled with its repos, because workspace sessions work on any of the workspace's repos. The owner has not confirmed this.
+A session started in the workspace prints every active notice, including those narrowed with `repos:`, each labelled with its repos, because workspace sessions work on any of the workspace's repos (owner, 2026-12-18).
 
 ## Capabilities
 

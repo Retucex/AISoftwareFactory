@@ -181,6 +181,10 @@ Build and test for Linux only. macOS and Windows wait for TASK-41.
 
 It ends on its own when the task is Done, the change is archived or the date has passed. With neither `until` nor `expires`, it holds until you set `status: inactive`.
 
+With the Claude Code adapter, every session loads the active notices when it starts, and again after `/clear` or a compaction. A session in a registered product repo gets the ones that apply there. A session started in your workspace gets all of them, those with `repos` labelled. After upgrading from a toolkit without notices, run `factory adapter claude-code` again to add the hook.
+
+To see them yourself:
+
 ```sh
 factory notices              # the active notices for the repo or workspace you are in
 factory notices list         # the active ones, with what each waits on
@@ -188,7 +192,7 @@ factory notices list --all   # the inactive ones too, with the reason
 ```
 
 > [!note] Today
-> Sessions do not load notices by themselves yet: planned (TASK-121). Commands to add, switch and remove them are planned too (TASK-122).
+> Commands to add, switch and remove notices are planned (TASK-122); until then, edit the files.
 
 ## 5. Take an idea to a merged PR
 
@@ -348,8 +352,8 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
-| Start a session | From any folder, with the adapter's session hook and guard | Live check in an interactive session (TASK-5) |
-| Temporary instructions | `factory notices`, `factory notices list [--all]`; notices written by hand | Loaded at session start (TASK-121), managed by command (TASK-122) |
+| Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
+| Temporary instructions | `factory notices`, `factory notices list [--all]`; notices written by hand, loaded at session start | Managed by command (TASK-122) |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |

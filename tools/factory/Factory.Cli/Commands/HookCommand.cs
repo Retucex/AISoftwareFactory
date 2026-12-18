@@ -3,13 +3,16 @@ using System.Text.Json;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory hook session-start|guard`: the Claude Code hooks the adapter installs
+/// `factory hook session-start|notices|guard`: the Claude Code hooks the adapter installs
 /// (decision-5). Claude Code runs them with the event as JSON on stdin.
 ///
 /// session-start prints the context of the workspace that registered the
-/// session's repo. guard refuses a Write or Edit that would add a factory file
+/// session's repo. notices, also run at session start, prints the active notices
+/// for that repo, or for the workspace the session started in; it is a hook of
+/// its own because Claude Code cuts each hook's output at 10,000 characters, and
+/// a long workspace CLAUDE.md must not push a notice out. guard refuses a Write or Edit that would add a factory file
 /// to a repo registered at footprint none (exit 2, reason on stderr). In a repo
-/// nobody registered both do nothing, and any error lets the session go on:
+/// nobody registered all do nothing, and any error lets the session go on:
 /// a hook must never stop work it does not understand.
 /// </summary>
 public static class HookCommand
@@ -20,14 +23,19 @@ public static class HookCommand
 
     public static int Run(string[] args, string cwd, Output output, TextReader input, TextWriter error)
     {
-        var which = args.Length == 1 ? args[0] : throw new FactoryException("hook: usage: factory hook session-start|guard");
-        if (which is not ("session-start" or "guard")) throw new FactoryException($"hook: unknown hook {which}");
+        var which = args.Length == 1 ? args[0] : throw new FactoryException("hook: usage: factory hook session-start|notices|guard");
+        if (which is not ("session-start" or "notices" or "guard")) throw new FactoryException($"hook: unknown hook {which}");
         try
         {
             using var doc = Parse(input.ReadToEnd());
             var root = doc?.RootElement;
             var dir = Str(root, "cwd") is { Length: > 0 } c && Directory.Exists(c) ? c : cwd;
-            return which == "session-start" ? SessionStart(dir, output) : Guard(root, dir, error);
+            switch (which)
+            {
+                case "session-start": return SessionStart(dir, output);
+                case "notices": output.Writer.Write(NoticesCommand.ForSession(dir)); return 0;
+                default: return Guard(root, dir, error);
+            }
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or FactoryException)
         {

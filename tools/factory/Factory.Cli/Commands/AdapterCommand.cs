@@ -14,7 +14,7 @@ namespace Factory.Cli.Commands;
 ///   marketplace with its plugins enabled;
 /// - a permissions.deny rule Skill(&lt;plugin&gt;:&lt;skill&gt;) for each upstream skill the
 ///   lockfile lists under forks:, so the model never loads a forked original;
-/// - a SessionStart hook and a PreToolUse guard that run `factory hook`;
+/// - two SessionStart hooks (context, notices) and a PreToolUse guard that run `factory hook`;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
 /// Running it again updates what it wrote, so it follows an upgrade or a new
@@ -93,8 +93,10 @@ public static class AdapterCommand
         var command = $"{Quote(exe)} hook";
         var hooks = Obj(settings, "hooks");
         Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} session-start"));
+        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} notices"));
         Arr(hooks, "PreToolUse").Add((JsonNode)Group(GuardMatcher, $"{command} guard"));
         output.Ok("SessionStart hook: gives a session in a registered repo its workspace's instructions");
+        output.Ok("SessionStart hook: gives a session in a registered repo or a workspace its active notices");
         output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
 
         var dirs = Arr(Obj(settings, "permissions"), "additionalDirectories");
@@ -279,7 +281,7 @@ public static class AdapterCommand
     /// <summary>True for a hook command this adapter wrote, from any release.</summary>
     internal static bool IsOurs(string command) =>
         command.Contains("factory", StringComparison.Ordinal) &&
-        (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
+        (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook notices", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
 
     /// <summary>Takes out every hook this adapter wrote; groups left empty go too.</summary>
     static void RemoveHooks(JsonObject settings)
