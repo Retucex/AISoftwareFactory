@@ -98,6 +98,7 @@ public sealed class FactoryRun : IDisposable
         psi.Environment["XDG_DATA_HOME"] = "";
         psi.Environment["XDG_CONFIG_HOME"] = "";
         psi.Environment.Remove("FACTORY_HOME");
+        psi.Environment.Remove("CLAUDE_CONFIG_DIR"); // never the developer's own Claude Code settings
         psi.Environment.Remove("FACTORY_TOOLKIT_DIR");
         foreach (var (k, v) in env) psi.Environment[k] = v;
 

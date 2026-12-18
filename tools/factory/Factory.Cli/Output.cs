@@ -11,6 +11,8 @@ public sealed class Output(TextWriter writer)
     public void Say(string s) => writer.Write(s + "\n");
     public void Ok(string s) => Say("  ok    " + s);
     public void Warn(string s) => Say("  warn  " + s);
+    /// <summary>Information only: neither a problem nor a fix.</summary>
+    public void Info(string s) => Say("  info  " + s);
     public void Bad(string s) => Say("  FAIL  " + s);
 }
 

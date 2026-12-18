@@ -4,4 +4,4 @@
 
 - [x] TASK-133 Lockfile forks list and deny rules for forked upstream originals
 - [x] TASK-135 Factory skills folder, install copy and Claude Code adapter registration
-- [ ] TASK-140 factory doctor checks factory skills, fork deny rules and outside installs
+- [x] TASK-140 factory doctor checks factory skills, fork deny rules and outside installs

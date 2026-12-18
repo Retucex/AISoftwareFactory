@@ -116,6 +116,95 @@ public static class AdapterCommand
         return 0;
     }
 
+    /// <summary>
+    /// doctor's Claude Code checks, once the adapter is set up (its hooks or the factory
+    /// marketplace are in the settings): the factory skills are in the release and registered
+    /// from it, each listed fork has its deny rule, and an upstream skills plugin installed
+    /// outside the factory is named, information only. False when a problem was found.
+    /// </summary>
+    internal static bool Check(Toolkit toolkit, Output output)
+    {
+        var release = Machine.ReleaseDir(toolkit.Version);
+        var settingsPath = Path.Combine(ConfigDir, "settings.json");
+        JsonObject settings;
+        try { settings = Load(settingsPath); }
+        catch (FactoryException e) { output.Warn(e.Message); return true; }
+        var known = settings["extraKnownMarketplaces"] as JsonObject;
+        if (!HasOurHooks(settings) && known?[FactoryMarket] is null) return true;
+
+        output.Say($"Claude Code ({settingsPath})");
+        var fix = "        fix: factory adapter claude-code";
+        var ok = true;
+        var own = FactorySkills(release);
+        if (Marketplace(own) is null)
+        {
+            output.Bad($"factory skills missing from the release ({own})");
+            output.Say("        fix: factory install, then factory adapter claude-code");
+            ok = false;
+        }
+        else if (known?[FactoryMarket]?["source"]?["path"]?.ToString() is not { } path)
+        {
+            output.Bad("factory skills not registered");
+            output.Say(fix);
+            ok = false;
+        }
+        else if (path != own)
+        {
+            output.Bad($"factory skills registered from {path}, not this release's {own}");
+            output.Say(fix);
+            ok = false;
+        }
+        else if (settings["enabledPlugins"]?[$"{FactoryMarket}@{FactoryMarket}"]?.GetValueKind() != JsonValueKind.True)
+        {
+            output.Bad($"factory plugin not enabled ({FactoryMarket}@{FactoryMarket})");
+            output.Say(fix);
+            ok = false;
+        }
+        else output.Ok($"factory skills registered from {own}");
+
+        var plugins = Plugins(release, output, quiet: true);
+        var deny = (settings["permissions"]?["deny"] as JsonArray ?? [])
+            .Where(d => d?.GetValueKind() == JsonValueKind.String).Select(d => d!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        foreach (var rule in ForkDenials(toolkit.Lock(), release, plugins))
+        {
+            if (deny.Contains(rule)) output.Ok($"forked original left out: {rule}");
+            else { output.Bad($"forked original not left out: no deny rule {rule}"); output.Say(fix); ok = false; }
+        }
+
+        // Upstream plugins enabled or installed from a marketplace that is not the factory's copy.
+        var ours = plugins.Where(p => p.Market != FactoryMarket)
+            .SelectMany(p => p.Plugins.Select(n => (Plugin: n, p.Market))).ToList();
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        if (settings["enabledPlugins"] is JsonObject enabled) keys.UnionWith(enabled.Select(e => e.Key));
+        if (InstalledPlugins() is JsonObject installed) keys.UnionWith(installed.Select(e => e.Key));
+        foreach (var key in keys)
+        {
+            var at = key.LastIndexOf('@');
+            if (at <= 0) continue;
+            var (plugin, market) = (key[..at], key[(at + 1)..]);
+            if (ours.Any(o => o.Plugin == plugin) && !ours.Contains((plugin, market)))
+                output.Info($"{plugin} is also installed outside the factory, from {market} (left as it is)");
+        }
+        return ok;
+    }
+
+    const string FactoryMarket = "factory";
+
+    /// <summary>The plugins Claude Code has installed (plugins/installed_plugins.json), or null.</summary>
+    static JsonObject? InstalledPlugins()
+    {
+        try
+        {
+            var file = Path.Combine(ConfigDir, "plugins", "installed_plugins.json");
+            return File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file))?["plugins"] as JsonObject : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    static bool HasOurHooks(JsonObject settings) =>
+        settings["hooks"] is JsonObject hooks && hooks.Any(e => e.Value is JsonArray groups && groups.Any(g =>
+            g?["hooks"] is JsonArray list && list.Any(h => h?["command"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && IsOurs(v.GetValue<string>()))));
+
     /// <summary>Claude Code's user config folder: CLAUDE_CONFIG_DIR, else ~/.claude.</summary>
     static string ConfigDir =>
         Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } d

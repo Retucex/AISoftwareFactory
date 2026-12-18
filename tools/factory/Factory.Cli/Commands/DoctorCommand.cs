@@ -4,7 +4,8 @@ namespace Factory.Cli.Commands;
 
 /// <summary>
 /// `factory doctor [--yes|--check] [--workspace DIR]`: checks this machine against a workspace:
-/// prerequisites, factory.yml, the release's binary and pinned tools, and its OpenSpec stores.
+/// prerequisites, factory.yml, the release's binary and pinned tools, an AI tool's adapter
+/// setup (Claude Code), and its OpenSpec stores.
 /// Offers each fix; --yes takes them, --check (or no terminal) only reports.
 /// </summary>
 public static class DoctorCommand
@@ -110,6 +111,8 @@ public static class DoctorCommand
                 problems = true;
             }
         }
+
+        if (!AdapterCommand.Check(toolkit, output)) problems = true;
 
         if (workspace is not null && config!.Items("stores") is { Count: > 0 } stores)
         {

@@ -116,6 +116,7 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - checks that the release's factory binary has the lockfile's sha256 for this platform, and fails if it does not (a local build only warns);
 - runs each pinned tool (`<tool> --version`) and fails when one is installed at the right version but does not run, as when a platform binary was left out;
 - reports groma as missing without failing;
+- once `factory adapter claude-code` has been run (its hooks or the `factory` marketplace are in the settings): fails when the factory skills are missing from the release or registered from another release's folder, or when a fork the lockfile lists has no deny rule, naming the fix (`factory install`, `factory adapter claude-code`); and names an upstream skills plugin also installed from another marketplace (such as `mattpocock-skills@claude-plugins-official`) as information only, never removing it or offering to;
 - stops with a clear message when the workspace asks for another toolkit version.
 
 It asks before each fix. `--yes` fixes without asking, `--check` only reports (for CI), and without a terminal it only reports. It exits non-zero while a problem remains.

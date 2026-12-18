@@ -162,7 +162,63 @@ public sealed class AdapterTests : IDisposable
     public void Denies_each_forked_original_and_removes_only_those_rules()
     {
         if (Skip) return;
-        // A toolkit whose lockfile lists one fork under the skills repo some-skills.
+        var toolkit = ForkLock();
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllText(settings, """{ "permissions": { "deny": [ "Bash(rm -rf *)" ] } }""");
+        RunResult Adapter(params string[] extra) =>
+            run.RunWith(run.Root, null, [.. Env, ("FACTORY_TOOLKIT_DIR", toolkit)], ["adapter", "claude-code", .. extra]);
+
+        var r = Adapter();
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("forked originals left out: Skill(some-skills:grill-with-docs)", r.Stdout);
+        Assert.Equal(0, Adapter().ExitCode);
+        Assert.Equal(["Bash(rm -rf *)", "Skill(some-skills:grill-with-docs)"],
+            Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
+
+        Assert.Equal(0, Adapter("--remove").ExitCode);
+        Assert.Equal(["Bash(rm -rf *)"], Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Doctor_checks_the_factory_skills_forks_and_outside_installs()
+    {
+        if (Skip) return;
+        var toolkit = ForkLock();
+        RunResult Run(params string[] args) => run.RunWith(run.Root, null, [.. Env, ("FACTORY_TOOLKIT_DIR", toolkit)], args);
+        string Doctor() => Run("doctor", "--check").Stdout;
+        const string Fix = "        fix: factory adapter claude-code\n";
+
+        // No adapter set up: doctor says nothing about Claude Code.
+        Assert.DoesNotContain("Claude Code (", Doctor());
+
+        Assert.Equal(0, Run("adapter", "claude-code").ExitCode);
+        var d = Doctor();
+        Assert.Contains($"  ok    factory skills registered from {Path.Combine(release, "toolkit", "skills")}\n", d);
+        Assert.Contains("  ok    forked original left out: Skill(some-skills:grill-with-docs)\n", d);
+        Assert.DoesNotContain("info", d);
+
+        // The deny rule gone, and the same upstream plugin enabled from another marketplace.
+        var s = Settings();
+        s["permissions"]!["deny"] = new JsonArray();
+        s["enabledPlugins"]!["some-skills@elsewhere"] = true;
+        File.WriteAllText(settings, s.ToJsonString());
+        var before = File.ReadAllText(settings);
+        d = Doctor();
+        Assert.Contains("  FAIL  forked original not left out: no deny rule Skill(some-skills:grill-with-docs)\n" + Fix, d);
+        Assert.Contains("  info  some-skills is also installed outside the factory, from elsewhere (left as it is)\n", d);
+        Assert.Equal(before, File.ReadAllText(settings));
+
+        // Registered from an older release, then missing from this one.
+        s["extraKnownMarketplaces"]!["factory"]!["source"]!["path"] = "/old/toolkit/skills";
+        File.WriteAllText(settings, s.ToJsonString());
+        Assert.Contains($"  FAIL  factory skills registered from /old/toolkit/skills, not this release's {Path.Combine(release, "toolkit", "skills")}\n" + Fix, Doctor());
+        Directory.Delete(Path.Combine(release, "toolkit", "skills"), recursive: true);
+        Assert.Contains("  FAIL  factory skills missing from the release", Doctor());
+    }
+
+    /// <summary>A toolkit whose lockfile lists one fork, grill-with-docs, under the skills repo some-skills.</summary>
+    string ForkLock()
+    {
         var toolkit = Path.Combine(run.Root, "toolkit");
         Directory.CreateDirectory(toolkit);
         File.WriteAllText(Path.Combine(toolkit, Toolkit.LockFile), $"""
@@ -180,20 +236,7 @@ public sealed class AdapterTests : IDisposable
                 required: true
                 forks: []
             """);
-        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
-        File.WriteAllText(settings, """{ "permissions": { "deny": [ "Bash(rm -rf *)" ] } }""");
-        RunResult Adapter(params string[] extra) =>
-            run.RunWith(run.Root, null, [.. Env, ("FACTORY_TOOLKIT_DIR", toolkit)], ["adapter", "claude-code", .. extra]);
-
-        var r = Adapter();
-        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
-        Assert.Contains("forked originals left out: Skill(some-skills:grill-with-docs)", r.Stdout);
-        Assert.Equal(0, Adapter().ExitCode);
-        Assert.Equal(["Bash(rm -rf *)", "Skill(some-skills:grill-with-docs)"],
-            Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
-
-        Assert.Equal(0, Adapter("--remove").ExitCode);
-        Assert.Equal(["Bash(rm -rf *)"], Settings()["permissions"]!["deny"]!.AsArray().Select(d => d!.GetValue<string>()));
+        return toolkit;
     }
 
     [Fact]

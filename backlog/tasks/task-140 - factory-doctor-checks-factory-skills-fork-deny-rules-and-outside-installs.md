@@ -1,9 +1,10 @@
 ---
 id: TASK-140
 title: factory doctor checks factory skills, fork deny rules and outside installs
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T00:16:01Z'
+updated_date: '2026-12-18T03:44:25Z'
 labels:
   - build
   - factory-skills
@@ -26,8 +27,14 @@ Slice of change factory-skills.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 doctor reports factory skills missing from or older than the release, once an adapter is set up
-- [ ] #2 doctor reports a listed fork whose deny rule is missing, naming factory adapter claude-code as the fix
-- [ ] #3 doctor reports an upstream skills plugin installed outside the factory as information only and offers no fix
-- [ ] #4 end-to-end tests for each case
+- [x] #1 doctor reports factory skills missing from or older than the release, once an adapter is set up
+- [x] #2 doctor reports a listed fork whose deny rule is missing, naming factory adapter claude-code as the fix
+- [x] #3 doctor reports an upstream skills plugin installed outside the factory as information only and offers no fix
+- [x] #4 end-to-end tests for each case
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Built 2026-12-17. The checks live in AdapterCommand.Check (one place knows the settings), called by doctor; they run only when the adapter's hooks or the factory marketplace are in the user settings. 'Older than the release' is read as: registered from another release's toolkit/skills. Outside installs come from enabledPlugins and plugins/installed_plugins.json, shown as a new 'info' line. Tests now drop CLAUDE_CONFIG_DIR so doctor never reads the developer's settings. On this machine doctor now fails until 'factory install' re-copies the toolkit (0.2.1 was installed before skills/ existed).
+<!-- SECTION:NOTES:END -->
