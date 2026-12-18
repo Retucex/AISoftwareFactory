@@ -4,7 +4,7 @@
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
-toolkit: 0.3.0
+toolkit: 0.4.0
 node: 22.20.0          # minimum; OpenSpec 2.3.0 needs >=22.20.0
 
 packages:              # npm packages, installed into the per-user factory folder
@@ -141,8 +141,8 @@ scanners:              # groma scanner plugins, each compatible with the groma p
 
 binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
   - platform: linux-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.3.0/factory-linux-arm64
-    sha256: b63f10ff99122216c337ba6301d4c4cc7994dc8ed5a44a75b0a40f43e762c438
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.4.0/factory-linux-arm64
+    sha256: 95a6a86871e07ad95155dc838f611a6202d28bdefde596a53e2ebfd4bf278121
   - platform: linux-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.3.0/factory-linux-x64
-    sha256: 9b45f7b1894479c1159e753252fde533cb3e34ccae9050db66ebef080fea5358
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.4.0/factory-linux-x64
+    sha256: ad42f037b961fe10cccd82ad51f5d5a86cc1eed35340d6f50b46e85696a99178
