@@ -4,11 +4,12 @@ title: Remap the toolkit so Work/WorkGraph.cs and Work/WorkLoader.cs are on the 
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:24:54Z'
+updated_date: '2026-12-18T05:02:22Z'
 labels:
   - build
 dependencies: []
 references:
-  - knowledge/research/notices-session-retrospective.md
+  - knowledge/retros/2026-12-17-notices-session.md
 priority: medium
 ordinal: 148000
 ---
@@ -16,7 +17,7 @@ ordinal: 148000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Fast lane: both files exist but groma view factory lists no element for them, though specs name groma:workgraph and groma:workloader. Retrospective: knowledge/research/notices-session-retrospective.md.
+Fast lane: both files exist but groma view factory lists no element for them, though specs name groma:workgraph and groma:workloader. Retrospective: knowledge/retros/2026-12-17-notices-session.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

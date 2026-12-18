@@ -4,13 +4,13 @@ title: 'Skill: /factory-slice, forked from to-tickets'
 status: Done
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
-updated_date: '2026-12-18T04:26:06Z'
+updated_date: '2026-12-18T05:02:20Z'
 labels:
   - build
 dependencies:
   - TASK-135
 references:
-  - knowledge/research/notices-session-retrospective.md
+  - knowledge/retros/2026-12-17-notices-session.md
 documentation:
   - docs/workflow.md
 priority: medium
@@ -20,7 +20,7 @@ ordinal: 144000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-workflow.md §2 step 4 by hand today: the house style for slice tasks lives only in earlier tasks (TASK-118, TASK-120). Retrospective: knowledge/research/notices-session-retrospective.md.
+workflow.md §2 step 4 by hand today: the house style for slice tasks lives only in earlier tasks (TASK-118, TASK-120). Retrospective: knowledge/retros/2026-12-17-notices-session.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -24,7 +24,6 @@
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
 | [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | draft | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | stable | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
-| [Retrospective of the notices session (idea to slices)](research/notices-session-retrospective.md) | stable | What an agent lacked taking notices from idea through grilling and promotion to slices, and what would fix it. |
 | [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
 | [Parallel sessions in git worktrees](research/parallel-sessions-worktrees.md) | stable | Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try. |
@@ -35,3 +34,9 @@
 | [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | stable | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
 | [A unified view over Backlog.md, OpenSpec, groma and trackers](research/unified-work-view.md) | stable | Should the factory build one TUI or local page over tasks, decisions, specs, maps and issues? Options, links, updates. |
 | [Writing for agents across the factory](research/writing-for-agents.md) | stable | What writing-for-agents prescribes, each agent-facing factory file checked against it, and what to change. |
+
+## Retrospectives
+
+| Doc | Status | Description |
+|---|---|---|
+| [Notices session, idea to slices](retros/2026-12-17-notices-session.md) | closed | What an agent lacked taking notices from idea through grilling and promotion to slices. |

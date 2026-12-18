@@ -1,9 +1,10 @@
 ---
 id: TASK-138
 title: Move the notices retrospective to knowledge/retros/
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T23:42:24Z'
+updated_date: '2026-12-18T05:02:40Z'
 labels:
   - docs
   - retrospectives
@@ -24,7 +25,13 @@ Slice of change retrospectives. The first retrospective was written as a researc
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 knowledge/research/notices-session-retrospective.md becomes knowledge/retros/2026-12-17-notices-session.md in the new shape (scope, Findings with evidence, Follow-ups for every finding)
-- [ ] #2 its citations point to the new path: decision-17, TASK-126 to TASK-131, the retrospectives idea
-- [ ] #3 factory index passes; the TeensyPilot research notes are unchanged
+- [x] #1 knowledge/research/notices-session-retrospective.md becomes knowledge/retros/2026-12-17-notices-session.md in the new shape (scope, Findings with evidence, Follow-ups for every finding)
+- [x] #2 its citations point to the new path: decision-17, TASK-126 to TASK-131, the retrospectives idea
+- [x] #3 factory index passes; the TeensyPilot research notes are unchanged
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Moved and reshaped into 14 findings, each with a follow-up; status closed. Finding F12 (no task for promotion and slicing) had never got one: TASK-154. Citations updated in decision-17, TASK-126 to TASK-131, the idea and the proposal.
+<!-- SECTION:FINAL_SUMMARY:END -->

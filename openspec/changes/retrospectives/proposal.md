@@ -1,6 +1,6 @@
 ## Why
 
-Retrospectives pay off: the first one ([notices session](../../../knowledge/research/notices-session-retrospective.md)) produced decision-17 and nine tasks. But the factory has no format and no step for them. Workflow §1 sends lessons to "findings docs", which nothing defines; the three written so far are research notes, whose status and staleness rules don't fit a look back. Writing one rests on the agent remembering how, and nothing checks that each finding got a follow-up.
+Retrospectives pay off: the first one ([notices session](../../../knowledge/retros/2026-12-17-notices-session.md)) produced decision-17 and nine tasks. But the factory has no format and no step for them. Workflow §1 sends lessons to "findings docs", which nothing defines; the three written so far are research notes, whose status and staleness rules don't fit a look back. Writing one rests on the agent remembering how, and nothing checks that each finding got a follow-up.
 
 Idea and grilling: [knowledge/ideas/retrospectives.md](../../../knowledge/ideas/retrospectives.md).
 

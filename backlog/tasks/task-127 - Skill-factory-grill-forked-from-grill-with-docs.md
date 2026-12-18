@@ -4,13 +4,13 @@ title: 'Skill: /factory-grill, forked from grill-with-docs'
 status: Done
 assignee: []
 created_date: '2026-12-17T22:24:52Z'
-updated_date: '2026-12-18T04:25:05Z'
+updated_date: '2026-12-18T05:02:21Z'
 labels:
   - build
 dependencies:
   - TASK-135
 references:
-  - knowledge/research/notices-session-retrospective.md
+  - knowledge/retros/2026-12-17-notices-session.md
 documentation:
   - docs/workflow.md
 priority: medium
@@ -20,7 +20,7 @@ ordinal: 145000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-workflow.md §2 step 2: grilling starts from the living specs the idea touches, runs with domain-modeling, and writes its result to the idea doc's Requirements section. The generic grilling skill knows none of this, so it rests on the agent remembering (in the notices session domain-modeling never ran). Retrospective: knowledge/research/notices-session-retrospective.md.
+workflow.md §2 step 2: grilling starts from the living specs the idea touches, runs with domain-modeling, and writes its result to the idea doc's Requirements section. The generic grilling skill knows none of this, so it rests on the agent remembering (in the notices session domain-modeling never ran). Retrospective: knowledge/retros/2026-12-17-notices-session.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

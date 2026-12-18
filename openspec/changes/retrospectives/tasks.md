@@ -4,5 +4,5 @@
 
 - [x] TASK-136 Retrospective doc type, template and index section
 - [x] TASK-137 factory index checks retrospective follow-ups
-- [ ] TASK-138 Move the notices retrospective to knowledge/retros/
+- [x] TASK-138 Move the notices retrospective to knowledge/retros/
 - [ ] TASK-139 Skill: /factory-retro

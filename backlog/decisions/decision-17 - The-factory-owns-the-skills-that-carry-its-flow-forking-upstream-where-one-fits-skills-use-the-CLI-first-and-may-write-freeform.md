@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-18T00:16:01Z'
+updated_date: '2026-12-18T05:02:22Z'
 id: decision-17
 title: >-
   The factory owns the skills that carry its flow, forking upstream where one
@@ -10,14 +10,14 @@ status: accepted
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-decision-2 limited factory skills to the gaps and kept upstream skills unmodified, forked only if a needed change was refused; distribution §6 and workflow §8 added that factory skills call factory for the actual change. The notices session (knowledge/research/notices-session-retrospective.md) showed the cost: the generic grilling, domain-modeling and to-tickets skills know nothing of the factory's flow (idea doc, living specs, Decisions line, slice house style, tasks-md), so each step rested on the agent remembering workflow.md, and steps were missed. The steps that went well were the ones a command checked. The same session wrote a proposal, delta specs, a Requirements section and a glossary entry: writing no command could do, kept honest by the checks run after it.
+decision-2 limited factory skills to the gaps and kept upstream skills unmodified, forked only if a needed change was refused; distribution §6 and workflow §8 added that factory skills call factory for the actual change. The notices session (knowledge/retros/2026-12-17-notices-session.md) showed the cost: the generic grilling, domain-modeling and to-tickets skills know nothing of the factory's flow (idea doc, living specs, Decisions line, slice house style, tasks-md), so each step rested on the agent remembering workflow.md, and steps were missed. The steps that went well were the ones a command checked. The same session wrote a proposal, delta specs, a Requirements section and a glossary entry: writing no command could do, kept honest by the checks run after it.
 
 ### Related
 
 - decision-2: its rule that upstream skills are used unmodified and factory skills fill only the gaps is superseded here; the rest stands
 - decision-9: its rejected wrapper alternative becomes the plan once domain-modeling is forked
 - decision-13: forked skills are factory skills and carry a tier
-- knowledge/research/notices-session-retrospective.md: the evidence
+- knowledge/retros/2026-12-17-notices-session.md: the evidence
 - TASK-126: /factory-slice, forked from to-tickets
 - TASK-127: /factory-grill, forked from grill-with-docs
 - TASK-54: /factory-promote

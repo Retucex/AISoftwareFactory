@@ -4,12 +4,13 @@ title: Spec the session-start hook and the guard
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:24:54Z'
+updated_date: '2026-12-18T05:02:22Z'
 labels:
   - build
 dependencies: []
 references:
-  - knowledge/research/notices-session-retrospective.md
   - groma:hookcommand
+  - knowledge/retros/2026-12-17-notices-session.md
 priority: medium
 ordinal: 149000
 ---
@@ -17,7 +18,7 @@ ordinal: 149000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-No spec covers factory hook session-start or guard; their behaviour is in decision-5, decision-9 and docs/distribution.md §5. The notices change had to put its hook requirement in the notices spec. A change backfilling a hook spec from today's behaviour, with no behaviour change. Retrospective: knowledge/research/notices-session-retrospective.md.
+No spec covers factory hook session-start or guard; their behaviour is in decision-5, decision-9 and docs/distribution.md §5. The notices change had to put its hook requirement in the notices spec. A change backfilling a hook spec from today's behaviour, with no behaviour change. Retrospective: knowledge/retros/2026-12-17-notices-session.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

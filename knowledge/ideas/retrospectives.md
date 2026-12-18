@@ -11,7 +11,7 @@ repos: []
 
 ## Problem
 
-The first retrospective ([notices session](../research/notices-session-retrospective.md)) produced decision-17 and nine tasks, so retrospectives pay off. But there was no format and no step for writing one:
+The first retrospective ([notices session](../retros/2026-12-17-notices-session.md)) produced decision-17 and nine tasks, so retrospectives pay off. But there was no format and no step for writing one:
 
 - **No doc type fits.** It went in as a `research` note. Research answers a question from sources and goes stale (`draft`, `stable`, `stale_after`). A retrospective looks back at a session; its "sources" are commits and board changes, and it never goes stale. It is either acted on or not.
 - **No skill.** The agent worked out the shape from the research template and did the rest from memory: reading back over the session, finding what was missing, creating follow-up tasks, linking them. The retrospective itself found that this is the pattern that fails (steps that depend on the agent remembering them).
@@ -60,5 +60,5 @@ Settled by grilling (with domain-modeling) on 2026-12-17. This replaces parts of
 6. **Toolkit findings stay local.** In the toolkit's own workspace they are ordinary findings. In any other workspace they are out of scope: the skill leaves them out of the doc and at most mentions them in one line in chat.
 7. **Skill `/factory-retro`.** Started on request only; model-invocable, so a plain request loads it; never automatic and never suggested. It runs in the session it reviews, works from the transcript first, and uses commits and board changes as the record of what was done. It writes the doc freeform, creates each follow-up through `backlog task create` or `backlog decision create` only after the owner's yes, and ends in `factory index` (decision-17).
 8. **No new command.** Under decision-17, a `factory` command comes later only if skills keep repeating the same steps by hand.
-9. **Migration.** Once the type exists, [the notices retrospective](../research/notices-session-retrospective.md) moves to `knowledge/retros/2026-12-17-notices-session.md` in the new shape, and its citations (decision-17, TASK-126 to TASK-131, this doc) are updated. The two TeensyPilot research notes stay research.
+9. **Migration.** Once the type exists, [the notices retrospective](../retros/2026-12-17-notices-session.md) moves to `knowledge/retros/2026-12-17-notices-session.md` in the new shape, and its citations (decision-17, TASK-126 to TASK-131, this doc) are updated. The two TeensyPilot research notes stay research.
 10. **Out of scope.** A route for toolkit findings from other workspaces to reach the toolkit (bug reports, a maintainer's `CLAUDE.md` line), to revisit when other people use the toolkit. Suggesting or starting retrospectives automatically.
