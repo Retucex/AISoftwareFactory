@@ -59,6 +59,12 @@ public sealed class AdapterTests : IDisposable
         Directory.CreateDirectory(market);
         File.WriteAllText(Path.Combine(market, "marketplace.json"), """{ "name": "someone", "plugins": [ { "name": "some-skills", "source": "./" } ] }""");
         Directory.CreateDirectory(Path.Combine(release, "skills", "plain"));
+        // The factory skills, as install copies them: a fixture skill, not a shipped one.
+        var own = Path.Combine(release, "toolkit", "skills");
+        Directory.CreateDirectory(Path.Combine(own, ".claude-plugin"));
+        File.Copy(Path.Combine(FactoryRun.ToolkitDir, "skills", ".claude-plugin", "marketplace.json"), Path.Combine(own, ".claude-plugin", "marketplace.json"));
+        Directory.CreateDirectory(Path.Combine(own, "factory-hello"));
+        File.WriteAllText(Path.Combine(own, "factory-hello", "SKILL.md"), "---\nname: factory-hello\ndescription: Test fixture.\n---\n");
 
         // The workspace registers the repo at footprint none.
         run.Write("factory.yml", "kind: personal\ntoolkit: 0.1.1\n");
@@ -124,6 +130,8 @@ public sealed class AdapterTests : IDisposable
         Assert.Equal("directory", s["extraKnownMarketplaces"]!["someone"]!["source"]!["source"]!.GetValue<string>());
         Assert.Equal(Path.Combine(release, "skills", "some-skills"), s["extraKnownMarketplaces"]!["someone"]!["source"]!["path"]!.GetValue<string>());
         Assert.True(s["enabledPlugins"]!["some-skills@someone"]!.GetValue<bool>());
+        Assert.Equal(Path.Combine(release, "toolkit", "skills"), s["extraKnownMarketplaces"]!["factory"]!["source"]!["path"]!.GetValue<string>());
+        Assert.True(s["enabledPlugins"]!["factory@factory"]!.GetValue<bool>());
         Assert.Equal([run.Workspace], s["permissions"]!["additionalDirectories"]!.AsArray().Select(d => d!.GetValue<string>()));
 
         // Run twice, one hook each; the user's Bash hook is kept.
@@ -143,6 +151,9 @@ public sealed class AdapterTests : IDisposable
         Assert.Null(s["hooks"]!["SessionStart"]);
         Assert.Null(s["extraKnownMarketplaces"]!["someone"]);
         Assert.Null(s["enabledPlugins"]!["some-skills@someone"]);
+        Assert.Null(s["extraKnownMarketplaces"]!["factory"]);
+        Assert.Null(s["enabledPlugins"]!["factory@factory"]);
+        Assert.Equal("dark", s["theme"]!.GetValue<string>());
         Assert.Single(s["permissions"]!["additionalDirectories"]!.AsArray());
     }
 

@@ -15,8 +15,8 @@ Decisions: decision-17.
 - **Doctor checks it.** A factory skill missing or older than the release, a listed fork without its deny rule, and an upstream skills plugin installed outside the factory (information only, never removed).
 - **Docs.** `GLOSSARY.md` (*Factory skill*, *Fork*, *Upstream skill*: added at grilling); `docs/distribution.md` §1 (`forks:`) and §5 and §6 (how factory skills install, the names); `adapters/claude-code/README.md`; this repo's `CLAUDE.md` (trying a checkout's skills with `claude --plugin-dir`); `docs/user-guide.md`.
 
-> [!question] Guess
-> That the bare `/factory-<verb>` works for a plugin skill whose frontmatter sets `name:`; otherwise the docs use `/factory:factory-<verb>`. Checked hands-on in the adapter slice.
+> [!note] Checked (TASK-135, Claude Code 2.1.352)
+> The bare `/factory-<verb>` works for a plugin skill whose frontmatter sets `name:`, as does `/factory:factory-<verb>`, so the docs use the bare form.
 
 > [!question] Guess
 > That a deny rule stops the model from loading a forked original. Checked hands-on; the fallback is installing a filtered copy of upstream.

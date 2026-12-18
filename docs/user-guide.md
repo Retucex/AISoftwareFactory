@@ -46,7 +46,7 @@ Then set up your AI tool. For Claude Code:
 factory adapter claude-code
 ```
 
-It writes your user-level Claude Code settings (the old file is kept as `settings.json.factory-backup`): the pinned skills as a plugin (they show as `mattpocock-skills:<skill>`), the session hook and guard from step 4, and read access to your workspaces. Run it again after `factory init` adds a workspace, and after an upgrade. `--remove` takes the hooks and skills out. Details: [adapters/claude-code](../adapters/claude-code/README.md).
+It writes your user-level Claude Code settings (the old file is kept as `settings.json.factory-backup`): the factory's own skills as the plugin `factory` (they run as `/factory-<verb>`) and the pinned skills as a plugin (they show as `mattpocock-skills:<skill>`), the session hook and guard from step 4, and read access to your workspaces. Run it again after `factory init` adds a workspace, and after an upgrade. `--remove` takes the hooks and skills out. Details: [adapters/claude-code](../adapters/claude-code/README.md).
 
 > [!note] Needs a current install
 > The hooks run the release's own binary, so a release installed before TASK-8 needs `factory install` again first.

@@ -1,10 +1,10 @@
 ---
 id: TASK-135
 title: Factory skills folder, install copy and Claude Code adapter registration
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T23:42:22Z'
-updated_date: '2026-12-18T00:16:01Z'
+updated_date: '2026-12-18T03:39:37Z'
 labels:
   - build
   - factory-skills
@@ -26,12 +26,12 @@ No factory skill exists yet, and nothing packages one: the release carries only 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 skills/ at the root is a marketplace with one plugin, factory; manifests labelled Claude Code specific; claude plugin validate passes
-- [ ] #2 factory install copies skills/ into the release's toolkit/skills/, with no lockfile pin
-- [ ] #3 factory adapter claude-code registers it as a directory marketplace and enables the factory plugin; --remove takes both out and keeps other settings
-- [ ] #4 end-to-end tests with a fixture skill factory-hello (in the tests, not shipped)
-- [ ] #5 hands-on check in Claude Code: /factory:factory-hello works; whether bare /factory-hello works is recorded, and docs use the long form if not
-- [ ] #6 this repo's CLAUDE.md says how to try a checkout's skills (claude --plugin-dir, /reload-plugins); distribution §5 and §6, adapters/claude-code/README.md, docs/user-guide.md updated
+- [x] #1 skills/ at the root is a marketplace with one plugin, factory; manifests labelled Claude Code specific; claude plugin validate passes
+- [x] #2 factory install copies skills/ into the release's toolkit/skills/, with no lockfile pin
+- [x] #3 factory adapter claude-code registers it as a directory marketplace and enables the factory plugin; --remove takes both out and keeps other settings
+- [x] #4 end-to-end tests with a fixture skill factory-hello (in the tests, not shipped)
+- [x] #5 hands-on check in Claude Code: /factory:factory-hello works; whether bare /factory-hello works is recorded, and docs use the long form if not
+- [x] #6 this repo's CLAUDE.md says how to try a checkout's skills (claude --plugin-dir, /reload-plugins); distribution §5 and §6, adapters/claude-code/README.md, docs/user-guide.md updated
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,4 +40,6 @@ No factory skill exists yet, and nothing packages one: the release carries only 
 Idea: knowledge/ideas/factory-skills.md (grill, then promote as change factory-skills).
 
 Promoted 2026-12-17 as change factory-skills (knowledge/ideas/factory-skills.md); this task is its first slice.
+
+Built 2026-12-17. skills/ uses source "./" and plugin.json skills: "./" (like mattpocock-skills), so a skill is skills/factory-<verb>/SKILL.md and the checkout is tried with claude --plugin-dir skills (not skills/<plugin>). Marketplace and plugin are both named factory: settings key factory@factory. plugin.json has no version on purpose: the skills carry the toolkit's version and the marketplace path changes per release. Hands-on (Claude Code 2.1.352, claude -p --plugin-dir with a fixture factory-hello): both /factory:factory-hello and bare /factory-hello ran the skill.
 <!-- SECTION:NOTES:END -->

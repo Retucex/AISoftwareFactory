@@ -1,0 +1,14 @@
+{
+  "name": "factory",
+  "owner": {
+    "name": "AI Software Factory"
+  },
+  "description": "Claude Code specific: the factory's own skills as a plugin marketplace. Other tools read the SKILL.md folders and ignore this file.",
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./",
+      "description": "The factory's own skills (factory-<verb>), which carry its flow from idea to release."
+    }
+  ]
+}

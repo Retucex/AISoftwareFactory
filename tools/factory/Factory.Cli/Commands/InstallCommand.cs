@@ -2,7 +2,7 @@ namespace Factory.Cli.Commands;
 
 /// <summary>
 /// `factory install [--skip-optional]`: installs this release's pinned tools into the per-user
-/// release folder: a copy of the toolkit with its binary, the npm packages, the skills repos,
+/// release folder: a copy of the toolkit with its binary and factory skills, the npm packages, the skills repos,
 /// and bin/ links. Nothing global. Runs again as a no-op.
 /// </summary>
 public static class InstallCommand
@@ -140,6 +140,9 @@ public static class InstallCommand
             CopyDir(Path.Combine(toolkit.Dir, "templates"), Path.Combine(next, "templates"));
             CopyDir(Path.Combine(here, "npm"), Path.Combine(tools, "npm"));
             File.Copy(Path.Combine(toolkit.Dir, "GLOSSARY.md"), Path.Combine(next, "GLOSSARY.md"));
+            // The factory skills carry the toolkit's version: no pin of their own (decision-17).
+            if (Directory.Exists(Path.Combine(toolkit.Dir, "skills")))
+                CopyDir(Path.Combine(toolkit.Dir, "skills"), Path.Combine(next, "skills"));
             Delete(rel.ToolkitCopy);
             Directory.Move(next, rel.ToolkitCopy);
         }

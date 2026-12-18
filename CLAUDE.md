@@ -57,6 +57,10 @@ The factory CLI is a C# native AOT binary (`tools/factory/Factory.Cli`, [decisio
 - Add a command: implement it in `Factory.Cli`, add it to the switch and the `Usage` text in `Program.cs`, and keep code trim-safe (warnings fail the publish).
 - Map: this toolkit has its own groma map in `groma/` ([decision-16](backlog/decisions/decision-16%20-%20A-workspace-has-its-own-groma-map-only-when-it-holds-code-of-its-own.md)). Read `groma view --plain` and `groma view <element-id> --plain` before the CLI's code, name the elements a task touches as `groma:<element-id>`, and run `tools/factory/factory map .` after adding, moving or removing a file in `Factory.Cli` or `tools/bench`.
 
+### Working on the factory skills
+
+The factory skills are in `skills/` (`factory-<verb>/SKILL.md`), a Claude Code plugin marketplace (distribution §6). To try a checkout's skills, start Claude Code with `claude --plugin-dir skills`: that copy replaces the installed `factory` plugin for the session, and `/reload-plugins` picks up edits. `claude plugin validate skills` checks the manifests.
+
 ### Benchmarks
 
 `tools/bench/` runs real agent sessions on a fixture and checks them ([docs/benchmarks.md](docs/benchmarks.md)). `node --test tools/bench` runs its unit tests (no agent). `node tools/bench/compare.mjs --solution` checks the reference tasks' checks with no agent. `node tools/bench/continue/run.mjs` and `node tools/bench/compare.mjs` run agent sessions and cost money: ask before running more than a smoke run (one trial per task).

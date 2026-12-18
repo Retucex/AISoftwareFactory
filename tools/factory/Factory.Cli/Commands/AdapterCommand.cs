@@ -9,8 +9,9 @@ namespace Factory.Cli.Commands;
 /// (distribution.md §2, §5; decision-5). Once per machine, after `factory install`,
 /// it writes the user's Claude Code settings:
 ///
-/// - each skills repo in the release that is a Claude Code plugin marketplace,
-///   as a directory marketplace with its plugins enabled (the pinned skills);
+/// - the factory skills (the release's toolkit/skills/) and each skills repo in
+///   the release that is a Claude Code plugin marketplace, as a directory
+///   marketplace with its plugins enabled;
 /// - a SessionStart hook and a PreToolUse guard that run `factory hook`;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
@@ -38,7 +39,7 @@ public static class AdapterCommand
         var settingsPath = Path.Combine(ConfigDir, "settings.json");
         var settings = Load(settingsPath);
 
-        var plugins = Plugins(Path.Combine(release, "skills"), output, quiet: remove);
+        var plugins = Plugins(release, output, quiet: remove);
         RemoveHooks(settings);
         var known = Obj(settings, "extraKnownMarketplaces");
         var enabled = Obj(settings, "enabledPlugins");
@@ -63,10 +64,11 @@ public static class AdapterCommand
         foreach (var (market, path, names) in plugins)
         {
             if (known[market] is JsonNode prior && prior["source"]?["path"]?.ToString() is var old && old != path)
-                output.Ok($"marketplace {market} was {old ?? "another source"}, now the pinned copy");
+                output.Ok($"marketplace {market} was {old ?? "another source"}, now this release's copy");
             known[market] = new JsonObject { ["source"] = new JsonObject { ["source"] = "directory", ["path"] = path } };
             foreach (var n in names) enabled[$"{n}@{market}"] = true;
-            output.Ok($"skills: {string.Join(", ", names.Select(n => $"{n}@{market}"))} (pinned, {path})");
+            var kind = path == FactorySkills(release) ? "factory" : "pinned";
+            output.Ok($"skills: {string.Join(", ", names.Select(n => $"{n}@{market}"))} ({kind}, {path})");
         }
 
         var command = $"{Quote(exe)} hook";
@@ -101,14 +103,20 @@ public static class AdapterCommand
             ? d
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
 
+    /// <summary>The factory's own skills in a release: the toolkit copy's skills/ folder.</summary>
+    static string FactorySkills(string release) => Path.Combine(release, "toolkit", "skills");
+
     /// <summary>
-    /// The skills repos in the release that are Claude Code plugin marketplaces:
-    /// the marketplace name (Claude Code requires it as the settings key), its
-    /// folder, and its plugins. Others are reported and skipped.
+    /// The plugin marketplaces in the release: the factory skills, then each skills repo
+    /// that is one. Each gives the marketplace name (Claude Code requires it as the
+    /// settings key), its folder, and its plugins. Skills repos that are not are
+    /// reported and skipped.
     /// </summary>
-    static List<(string Market, string Path, string[] Plugins)> Plugins(string skills, Output output, bool quiet)
+    static List<(string Market, string Path, string[] Plugins)> Plugins(string release, Output output, bool quiet)
     {
         var found = new List<(string, string, string[])>();
+        if (Marketplace(FactorySkills(release)) is { } own) found.Add(own);
+        var skills = Path.Combine(release, "skills");
         if (!Directory.Exists(skills))
         {
             if (!quiet) throw new FactoryException($"adapter: no skills in {skills}; run: factory install");
@@ -116,20 +124,23 @@ public static class AdapterCommand
         }
         foreach (var dir in Directory.EnumerateDirectories(skills).Where(d => !Path.GetFileName(d).StartsWith('.')).Order(StringComparer.Ordinal))
         {
-            var manifest = Path.Combine(dir, ".claude-plugin", "marketplace.json");
-            if (!File.Exists(manifest))
-            {
-                if (!quiet) output.Warn($"{Path.GetFileName(dir)}: not a Claude Code plugin marketplace, skipped");
-                continue;
-            }
-            var node = JsonNode.Parse(File.ReadAllText(manifest));
-            var name = node?["name"]?.GetValue<string>();
-            var names = (node?["plugins"] as JsonArray ?? []).Select(p => p?["name"]?.GetValue<string>()).OfType<string>().ToArray();
-            if (string.IsNullOrEmpty(name) || names.Length == 0)
-                throw new FactoryException($"adapter: {manifest} names no marketplace or plugins");
-            found.Add((name, dir, names));
+            if (Marketplace(dir) is { } m) found.Add(m);
+            else if (!quiet) output.Warn($"{Path.GetFileName(dir)}: not a Claude Code plugin marketplace, skipped");
         }
         return found;
+    }
+
+    /// <summary>The marketplace in a folder, or null when it has no marketplace manifest.</summary>
+    static (string, string, string[])? Marketplace(string dir)
+    {
+        var manifest = Path.Combine(dir, ".claude-plugin", "marketplace.json");
+        if (!File.Exists(manifest)) return null;
+        var node = JsonNode.Parse(File.ReadAllText(manifest));
+        var name = node?["name"]?.GetValue<string>();
+        var names = (node?["plugins"] as JsonArray ?? []).Select(p => p?["name"]?.GetValue<string>()).OfType<string>().ToArray();
+        if (string.IsNullOrEmpty(name) || names.Length == 0)
+            throw new FactoryException($"adapter: {manifest} names no marketplace or plugins");
+        return (name, dir, names);
     }
 
     static JsonObject Group(string? matcher, string command)

@@ -93,8 +93,8 @@ The binaries are built from the commit just before the release commit. The relea
     bin/        factory, backlog, openspec, groma (links)
     npm/        the pinned npm packages
     skills/     each skills repo, checked out at its pinned sha
-    toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/ and
-                GLOSSARY.md, so the release keeps working when the toolkit
+    toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/,
+                skills/ (the factory skills) and GLOSSARY.md, so the release keeps working when the toolkit
                 checkout moves on; workspace CLAUDE.md files point here
   ```
 
@@ -151,6 +151,7 @@ Skills read their config through a pointer in the agent's context, never through
 
 **Claude Code** ([decision-5](../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md), research in [session-start-folder.md](../knowledge/research/session-start-folder.md)): sessions start wherever the person works. `factory adapter claude-code` ([adapters/claude-code](../adapters/claude-code/README.md)) writes, once per machine and at user level:
 
+- the factory skills: the release's `toolkit/skills/`, as the `directory` marketplace `factory` with its one plugin `factory` enabled. They carry the toolkit's version, with no pin of their own;
 - the pinned skills: each skills repo in the release that is a Claude Code plugin marketplace, as a `directory` marketplace with its plugins enabled;
 - a `SessionStart` hook that matches the repo's `origin` URL against the `resource:` key of each workspace's `knowledge/repos/` docs, and prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the rule that no factory files go in the repo;
 - `permissions.additionalDirectories` with each workspace, so the session can read it;
@@ -174,4 +175,4 @@ Two ways in, split by kind of work, the same with every AI tool:
 
 **A person starts each flow.** The upstream orchestrators (`to-tickets`, `wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way: they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
 
-**Same names everywhere.** Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.
+**Same names everywhere.** Factory skills live in the toolkit's `skills/` folder, one `factory-<verb>/SKILL.md` each (frontmatter `name: factory-<verb>`) with its `agents/openai.yaml`. The folder's `.claude-plugin/` manifests make it a Claude Code marketplace with one plugin, `factory`; they are Claude Code specific and other tools ignore them. In Claude Code a skill runs as `/factory-<verb>`, or `/factory:factory-<verb>` when another command claims the bare name (checked with Claude Code 2.1.352). Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.

@@ -1,0 +1,9 @@
+{
+  "name": "factory",
+  "description": "Claude Code specific manifest for the factory's own skills (factory-<verb>). Other tools read the SKILL.md folders and ignore this file.",
+  "author": {
+    "name": "AI Software Factory"
+  },
+  "license": "Apache-2.0",
+  "skills": "./"
+}

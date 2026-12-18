@@ -11,7 +11,7 @@ It writes the user's Claude Code settings (`~/.claude/settings.json`, or `$CLAUD
 
 | Setting | What it does |
 |---|---|
-| `extraKnownMarketplaces`, `enabledPlugins` | Each skills repo in the release that is a Claude Code plugin marketplace (today `mattpocock-skills`, at its pinned sha) becomes a `directory` marketplace with its plugins enabled. Skills show as `mattpocock-skills:<skill>`. Claude Code installs them on the first session. |
+| `extraKnownMarketplaces`, `enabledPlugins` | The factory skills (the release's `toolkit/skills/`) become the `directory` marketplace `factory` with its plugin `factory` enabled; they run as `/factory-<verb>` (or `/factory:factory-<verb>`). Each skills repo in the release that is a Claude Code plugin marketplace (today `mattpocock-skills`, at its pinned sha) becomes a `directory` marketplace with its plugins enabled. Skills show as `mattpocock-skills:<skill>`. Claude Code installs them on the first session. |
 | `hooks.SessionStart` | `factory hook session-start`: in a repo some workspace registered, prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the no-factory-files rule. |
 | `hooks.PreToolUse` (`Write\|Edit\|MultiEdit\|NotebookEdit`) | `factory hook guard`: in a repo at footprint `none`, refuses a new file under `openspec/`, `backlog/`, `groma/`, `docs/adr/`, `docs/agents/`, or a root `GLOSSARY.md`, `CONTEXT.md`, `CONTEXT-MAP.md`. Files the team already tracks in git stay editable. |
 | `permissions.additionalDirectories` | Each workspace in the machine list, so sessions can read it. `--remove` leaves these. |
