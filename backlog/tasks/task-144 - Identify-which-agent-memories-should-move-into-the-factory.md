@@ -1,10 +1,10 @@
 ---
 id: TASK-144
 title: Identify which agent memories should move into the factory
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-18T03:04:04Z'
-updated_date: '2026-12-18T03:06:42Z'
+updated_date: '2026-12-18T03:09:22Z'
 labels: []
 dependencies: []
 priority: medium
@@ -24,9 +24,9 @@ Go through the memories on each of the owner's machines and, for each, decide: m
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each memory on the owner's machines has a verdict: move to toolkit (with target file), move to a workspace, keep as memory, or drop
-- [ ] #2 Memories marked move are in their target files and removed from memory
-- [ ] #3 A recommendation on how future memories get promoted is recorded in TASK-141 or a research doc
+- [x] #1 Each memory on the owner's machines has a verdict: move to toolkit (with target file), move to a workspace, keep as memory, or drop
+- [x] #2 Memories marked move are in their target files and removed from memory
+- [x] #3 A recommendation on how future memories get promoted is recorded in TASK-141 or a research doc
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,4 +40,12 @@ Desktop memories (5), all moved out of memory on 2026-12-17:
 - teensypilot-is-a-factory-test: moved to the personal-factory workspace, knowledge/repos/teensypilot.md "Why the work is done" (not the TeensyPilot repo: workspace rule 5 keeps the factory out of product files).
 
 Left: the laptop memories (AC 1), and how future memories get promoted (AC 3).
+
+Laptop memory for this repo is empty (owner, 2026-12-17). Promotion recommendation recorded in TASK-141 notes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sorted the desktop memories: two dropped as already in docs/workflow.md §1, two moved into CLAUDE.md, one moved to the personal-factory TeensyPilot repo doc. The laptop had none. A recommendation for promoting future memories is in TASK-141.
+<!-- SECTION:FINAL_SUMMARY:END -->
