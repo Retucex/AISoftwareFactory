@@ -1,9 +1,10 @@
 ---
 id: TASK-144
 title: Identify which agent memories should move into the factory
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-18T03:04:04Z'
+updated_date: '2026-12-18T03:06:42Z'
 labels: []
 dependencies: []
 priority: medium
@@ -27,3 +28,16 @@ Go through the memories on each of the owner's machines and, for each, decide: m
 - [ ] #2 Memories marked move are in their target files and removed from memory
 - [ ] #3 A recommendation on how future memories get promoted is recorded in TASK-141 or a research doc
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Desktop memories (5), all moved out of memory on 2026-12-17:
+- tasks-before-work: dropped, docs/workflow.md §1 "Tasks first" and decision-4 already say it.
+- toolkit-findings-scope: dropped, docs/workflow.md §1 "Findings go where they recur" already says it. Left out its extra test (was the owner already told in chat?).
+- user-guide-upkeep: moved to CLAUDE.md, Conventions.
+- checkout-cli-vs-release: moved to CLAUDE.md, Working on the factory CLI.
+- teensypilot-is-a-factory-test: moved to the personal-factory workspace, knowledge/repos/teensypilot.md "Why the work is done" (not the TeensyPilot repo: workspace rule 5 keeps the factory out of product files).
+
+Left: the laptop memories (AC 1), and how future memories get promoted (AC 3).
+<!-- SECTION:NOTES:END -->

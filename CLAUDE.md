@@ -26,6 +26,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 - File names: `kebab-case.md`.
 - Dates: ISO 8601 (`2026-12-10`).
 - One topic per file; link related files rather than merging them.
+- A task that changes how a person installs, sets up, registers, starts or runs the factory also updates [docs/user-guide.md](docs/user-guide.md), and has an acceptance criterion saying so. Mark a step not built yet as `planned (TASK-n)` and change it when that task lands.
 
 ## Tools
 
@@ -36,6 +37,7 @@ It is also its own workspace (`footprint: full`): research and ideas in `knowled
 The factory CLI is a C# native AOT binary (`tools/factory/Factory.Cli`, [decision-6](backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). In a checkout, `tools/factory/factory` is a shim that picks which build to run; it holds no commands. Working on it needs the .NET SDK (see `TargetFramework` in `tools/factory/Directory.Build.props`) and a C toolchain for AOT.
 
 - Build: `dotnet publish tools/factory/Factory.Cli` writes `tools/factory/.build/factory`, where the shim looks. The shim refuses a build older than its sources (except for `env` and `version`), so publish again after editing. With no build (a fresh worktree) it borrows the installed release's binary, unless that release predates the command.
+- Run your edits: after `factory env`, a bare `factory` is the installed release, not the checkout. For a command whose code you changed, publish, then run `tools/factory/factory <command>`.
 - Test: `dotnet test` from the repo root runs the xUnit unit and end-to-end tests (`tools/factory/Factory.Tests`). Set `FACTORY_BIN` to the published binary to run them against the AOT build. `FACTORY_NETWORK_TESTS=1` adds the real install (network; needs the AOT publish).
 - Release: the `release` workflow builds the platform binaries (Linux x64 and arm64 for now; macOS and Windows are paused until TASK-41) and writes their hashes into `factory.lock.yml` (docs/distribution.md §1.2). Run it with `dry_run` first.
 - Add a command: implement it in `Factory.Cli`, add it to the switch and the `Usage` text in `Program.cs`, and keep code trim-safe (warnings fail the publish).
