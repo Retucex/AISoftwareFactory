@@ -31,7 +31,7 @@ public static partial class ItemContent
                 var store = item.Repo is null ? ws : Path.Combine(ws, "targets", item.Repo);
                 return StripAnsi(LinkCheck.Call(Tool("openspec"), store, "show", item.Id,
                     "--type", item.Kind == ItemKind.Change ? "change" : "spec", "--no-interactive"));
-            case ItemKind.Doc:
+            case ItemKind.Doc or ItemKind.Notice:
                 var file = Path.Combine(ws, "knowledge", item.Id + ".md");
                 return File.Exists(file) ? DocMarkdown(File.ReadAllText(file)) : $"*No file at knowledge/{item.Id}.md.*";
             case ItemKind.Element when item.Status.Length == 0:

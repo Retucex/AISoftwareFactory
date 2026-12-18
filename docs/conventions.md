@@ -207,6 +207,8 @@ A notice is a short, temporary instruction in `knowledge/notices/`. Its **effect
 
 Every session loads every active notice, so index warns, never failing, about a body over 300 characters, more than 10 active notices, and each inactive one (safe to delete; index deletes nothing). `--review` never lists a notice as uncited.
 
+`until` is also a link: `factory links` and `factory view` show the notice under the task or change it names, and that item under the notice.
+
 `factory notices` prints the active ones that apply where it runs: in a registered repo, those whose `repos` is empty or names that repo; in the workspace, all of them, each narrowed one labelled with its repos.
 
 ## 5. Boards

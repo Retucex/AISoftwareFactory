@@ -6,7 +6,7 @@ namespace Factory.Cli.Commands;
 
 /// <summary>
 /// `factory view [--workspace DIR]`: the work view TUI (decision-11).
-/// Lists the workspace's tasks, decisions, changes, specs and knowledge docs
+/// Lists the workspace's tasks, decisions, changes, specs, knowledge docs and notices
 /// and shows the selected item's links from the same join as `factory links`.
 /// Tasks' states in other worktrees and branches show as badges (decision-12).
 /// Updates run through the owning tool's command, never by editing its files.
@@ -53,7 +53,8 @@ public static class ViewCommand
     /// <summary>Runs an owning tool's command in the store it belongs to.</summary>
     static (int Code, string Stdout, string Stderr) Exec(string root, ToolCall call)
     {
-        if (LinkCheck.Find(call.Tool) is not { } tool)
+        // The factory's own commands run from this binary: the one on PATH may be another release, without them.
+        if ((call.Tool == "factory" ? Environment.ProcessPath : LinkCheck.Find(call.Tool)) is not { } tool)
             return (127, "", $"{call.Tool} is not on PATH (run eval \"$(factory env)\")");
         try { return Machine.RunSplit(tool, WorkLoader.StoreOf(root, call.Repo), [.. call.Args]); }
         catch (FactoryException e) { return (126, "", e.Message); }

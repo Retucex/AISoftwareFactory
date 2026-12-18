@@ -409,6 +409,42 @@ public class LinksCommandTests
     }
 
     [Fact]
+    public void A_notice_and_what_ends_it_link_both_ways()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        f.Write("backlog/tasks/t-1 - x.md", "---\nid: T-1\ntitle: Read the IMU\nstatus: To Do\n---\n");
+        f.Write("knowledge/notices/no-motor.md", NoticeTests.Text("Leave the motor off", "Off.", "status: active", "until: T-1"));
+        f.Write("knowledge/notices/frozen.md", NoticeTests.Text("Frozen", "Frozen.", "status: active", "until: change:add-imu"));
+        f.Write("knowledge/notices/past.md", NoticeTests.Text("Past", "Past.", "status: active", "until: T-1", "expires: 2020-01-01"));
+
+        var r = Links(f, "T-1");
+        Assert.Equal("", r.Stderr);
+        Assert.Contains("""
+            notice
+              notice notices/no-motor: Leave the motor off [active]
+                  knowledge/notices/no-motor.md
+              notice notices/past: Past [inactive: expired 2020-01-01]
+                  knowledge/notices/past.md
+            """.Replace("\r\n", "\n"), r.Stdout);
+        Assert.Contains("  notice notices/frozen: Frozen [active]\n", Links(f, "add-imu").Stdout);
+
+        foreach (var name in new[] { "notices/no-motor", "knowledge/notices/no-motor.md", "no-motor", "notice:no-motor", "doc:notices/no-motor" })
+        {
+            r = Links(f, name);
+            Assert.Equal("", r.Stderr);
+            Assert.Contains("task\n  task T-1: Read the IMU [To Do]\n", r.Stdout);
+        }
+        Assert.Contains("change\n  change add-imu (repo pilot) [in-progress]\n", Links(f, "frozen").Stdout);
+        Assert.Equal(1, Links(f, "notice:imu").ExitCode);
+
+        using var doc = JsonDocument.Parse(Links(f, "--json", "past").Stdout);
+        var item = doc.RootElement.GetProperty("item");
+        Assert.Equal(("notice", "inactive", "expired 2020-01-01"),
+            (item.GetProperty("kind").GetString(), item.GetProperty("status").GetString(), item.GetProperty("reason").GetString()));
+    }
+
+    [Fact]
     public void Prints_json_for_a_change()
     {
         if (OperatingSystem.IsWindows()) return;

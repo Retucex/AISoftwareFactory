@@ -1,3 +1,4 @@
+using Factory.Cli.Okf;
 using Factory.Cli.Tui;
 using Factory.Cli.Work;
 
@@ -34,6 +35,30 @@ public class ViewModelTests
         var m = new ViewModel(Graph());
         Assert.Equal(["T-1", "T-2", "T-3"], Ids(m));
         Assert.Equal("T-1", m.Selected!.Id);
+    }
+
+    static WorkDoc N(string id, string? reason = null, string until = "", params string[] repos) =>
+        new("notices/" + id, "notice", "Rule " + id, "active", [], "", repos, new Notice(id, "Rule " + id, "Body.", until, "", repos, reason));
+
+    [Fact]
+    public void Lists_notices_with_their_effective_status_and_reason()
+    {
+        var m = new ViewModel(Graph(N("imu", null, "T-3", "app"), N("old", "T-1 done", "T-1"), N("plain")));
+        m.SetKind(ItemKind.Notice);
+        Assert.Equal(["notices/imu", "notices/old", "notices/plain"], Ids(m));
+        var c = m.RowColumns();
+        Assert.Equal(["notices/imu    active    until T-3  Rule imu", "notices/old    inactive  T-1 done   Rule old", "notices/plain  active               Rule plain"],
+            m.Rows.Select(i => m.RowText(i, c)));
+        Assert.Equal(["notice notices/imu  active  until T-3", "Rule imu", "repos app", "open knowledge/notices/imu.md"], m.Heading());
+        Assert.Equal(["active", "inactive"], m.StatusChoices());
+
+        // From the notice to the task that ends it, which lists it with its reason.
+        m.Select(1);
+        Assert.Null(m.Jump(m.Links.Single().Item));
+        Assert.Equal("T-1", m.Selected!.Id);
+        Assert.Contains(m.Links, l => ViewModel.LinkText(l) == "notice      notice notices/old  inactive (T-1 done)  Rule old");
+        m.SetKind(ItemKind.Doc);
+        Assert.Equal(["research/imu"], Ids(m));
     }
 
     [Theory]

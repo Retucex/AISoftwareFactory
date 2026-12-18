@@ -44,7 +44,7 @@ public static class LinksCommand
         if (found.Count > 1)
             throw new FactoryException($"links: {query} names {found.Count} items: "
                 + string.Join(", ", found.Select(Describe))
-                + "; prefix it with its kind (task:, decision:, change:, spec:, doc:) or pass --repo");
+                + "; prefix it with its kind (task:, decision:, change:, spec:, doc:, notice:) or pass --repo");
 
         var item = found[0];
         var links = graph.Links(item);
@@ -79,7 +79,7 @@ public static class LinksCommand
     }
 
     static string Title(WorkItem i) => i.Title.Length > 0 && i.Title != i.Id ? $": {i.Title}" : "";
-    static string Status(WorkItem i) => i.Status.Length > 0 ? $" [{i.Status}]" : "";
+    static string Status(WorkItem i) => i.Status.Length > 0 ? $" [{i.Status}{(i.Reason is null ? "" : $": {i.Reason}")}]" : "";
 
     static void WriteJson(TextWriter writer, WorkItem item, List<Link> links)
     {
@@ -107,6 +107,7 @@ public static class LinksCommand
         w.WriteString("id", i.Id);
         w.WriteString("title", i.Title);
         w.WriteString("status", i.Status);
+        if (i.Reason is not null) w.WriteString("reason", i.Reason);
         if (i.Repo is null) w.WriteNull("repo"); else w.WriteString("repo", i.Repo);
         w.WriteString("open", i.Open);
         w.WriteEndObject();

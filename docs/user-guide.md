@@ -246,7 +246,7 @@ It also warns about each open task with no acceptance criteria: `tasks: TASK-7 h
 
 ## 6. See how things link
 
-`factory links <id>` shows one item and everything linked to it, each with the command that opens it in its own tool. The item can be a task or decision ID, a change name, a spec id, a knowledge doc (`research/x` or `knowledge/research/x.md`), a repo name or a groma element (`groma:<id>`, or `groma:<repo>/<id>` for a repo's map):
+`factory links <id>` shows one item and everything linked to it, each with the command that opens it in its own tool. The item can be a task or decision ID, a change name, a spec id, a knowledge doc (`research/x` or `knowledge/research/x.md`), a notice (`linux-only`), a repo name or a groma element (`groma:<id>`, or `groma:<repo>/<id>` for a repo's map):
 
 ```sh
 factory links TASK-56            # parent, subtasks, dependencies, its change, repo, docs, references
@@ -273,17 +273,18 @@ Three links need a fixed form, set in [conventions](conventions.md) §5.1: a dec
 }
 ```
 
-- `kind`: `task`, `decision`, `change`, `spec`, `doc`, `element` (a groma element), or `reference` (a task reference that is not a knowledge doc or groma element, such as a URL or a file, or a decision's Related entry that names nothing in the workspace).
-- `relation`, from the item's side: `parent`, `subtask`, `depends-on`, `needed-by`, `change`, `spec`, `task`, `decision`, `repo` (the repo's `repos/` doc), `doc`, `element`, `reference`.
+- `kind`: `task`, `decision`, `change`, `spec`, `doc`, `notice`, `element` (a groma element), or `reference` (a task reference that is not a knowledge doc or groma element, such as a URL or a file, or a decision's Related entry that names nothing in the workspace).
+- `relation`, from the item's side: `parent`, `subtask`, `depends-on`, `needed-by`, `change`, `spec`, `task`, `decision`, `repo` (the repo's `repos/` doc), `doc`, `notice` (one whose `until` names this task or change), `element`, `reference`.
 - `repo`: the `targets/<repo>/` store a change, spec or groma element lives in; `null` for the workspace's own store and for other kinds.
-- `status`: the owning tool's status; `archived` for an archived change, `proposed` for a spec an active change adds, `not found` for a spec an archived change named that is gone or a groma element its map does not have, `no map` or `not checked` for a groma element whose map is missing or groma is not installed, `not on the board` for a task ID that no task has.
+- `reason`: why an inactive notice is inactive (`TASK-41 done`); other items have no such field.
+- `status`: the owning tool's status; `active` or `inactive` for a notice, as it is now rather than as its file says; `archived` for an archived change, `proposed` for a spec an active change adds, `not found` for a spec an archived change named that is gone or a groma element its map does not have, `no map` or `not checked` for a groma element whose map is missing or groma is not installed, `not on the board` for a task ID that no task has.
 - `open`: run it from the workspace root; for a doc it is the file's path, and for an archived change the path of its `proposal.md` (OpenSpec cannot show an archived change).
 
 A new field may be added without changing `schemaVersion`; a renamed or removed one changes it.
 
 ### The work view
 
-`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; notices show what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
@@ -291,7 +292,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
 | `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
 | `Tab`, `Shift+Tab` | Move between the list and the links, and the text when it is longer than its pane |
-| `1` to `5`, `0` | List tasks, decisions, changes, specs or docs; `0` lists all. Each keeps its own filter and sort |
+| `1` to `6`, `0` | List tasks, decisions, changes, specs, docs or notices; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
 | `c` | Clear the filter and both quick filters, and put the sort back to board order |
@@ -319,6 +320,7 @@ Links to tasks that are not on the board are shown but cannot be followed. A ref
 | Task | Archive as wontfix, after a confirmation that names the open tasks it still blocks | `backlog task edit <id> --add-label wontfix`, then `backlog task archive <id>` |
 | Active change | Validate (read-only) | `openspec validate <name> --type change`, in the change's store |
 | Active change | Archive: shown, not run, because `factory tasks-md` comes first (workflow §2.6) | Shows `factory tasks-md <name>` and `openspec archive <name>` to run yourself |
+| Notice | Activate or deactivate. Activating one that has ended is refused, and the view shows why | `factory notices activate\|deactivate <id>` |
 | groma element (selected in the links) | Add a tag | `groma edit <id> --add-tags <tag>`, in the element's store |
 
 Assign takes names separated by commas or spaces, adds the `@` Backlog.md expects, and clears the assignees when left empty. If a command fails, the view shows its error and changes nothing else: when archiving fails, the `wontfix` label it just added is removed again. Decisions, specs, docs, title, description and dependencies are not updated from the view: use their tool or an editor; the detail pane shows the command that opens the item (`open:`).
@@ -371,7 +373,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
-| Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start | Shown in `factory links` and `factory view` (TASK-124) |
+| Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |

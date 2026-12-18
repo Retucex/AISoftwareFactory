@@ -6,7 +6,7 @@ namespace Factory.Cli.Tui;
 public enum Ask { Nothing, Choice, Text, Confirm }
 
 /// <summary>
-/// One command of an owning tool (`backlog`, `openspec`, `groma`), run from the
+/// One command of an owning tool (`backlog`, `openspec`, `groma`, or `factory` itself), run from the
 /// store of <see cref="Repo"/>: targets/&lt;repo&gt;/, or the workspace root when null.
 /// </summary>
 public sealed record ToolCall(string Tool, string? Repo, IReadOnlyList<string> Args)
@@ -96,6 +96,14 @@ public static class Updates
                     + $"factory tasks-md {change.Id}{repo}\nopenspec archive {change.Id}{store}\n\nor ask an agent to use the archive skill.",
             },
         ];
+    }
+
+    /// <summary>A notice's one update: switch it off when it is active, else on. `factory notices` refuses to activate one that has ended.</summary>
+    public static List<Update> ForNotice(WorkItem notice)
+    {
+        var verb = notice.Status == "active" ? "deactivate" : "activate";
+        var id = notice.Id["notices/".Length..];
+        return [new(char.ToUpperInvariant(verb[0]) + verb[1..], Ask.Nothing, _ => [new(new ToolCall("factory", null, ["notices", verb, id]))])];
     }
 
     /// <summary>A groma element's one update: add a tag.</summary>

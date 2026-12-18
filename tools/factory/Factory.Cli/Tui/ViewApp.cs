@@ -19,7 +19,7 @@ public sealed class ViewApp
     static readonly (string Key, string Does)[] Keys =
     [
         ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
-        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-5", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-6", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
     readonly ViewModel model;
@@ -262,7 +262,7 @@ public sealed class ViewApp
                 model.SetKind(null);
                 DrawAll();
                 return true;
-            case >= '1' and <= '5':
+            case >= '1' and <= '6':
                 model.SetKind(ViewModel.Kinds[key.AsRune.Value - '1']);
                 DrawAll();
                 return true;

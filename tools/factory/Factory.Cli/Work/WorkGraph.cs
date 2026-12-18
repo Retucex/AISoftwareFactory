@@ -1,9 +1,10 @@
 using Factory.Cli.Backlog;
+using Factory.Cli.Okf;
 
 namespace Factory.Cli.Work;
 
-/// <summary>What sort of thing an item is, and which tool owns it. An element is a groma map element.</summary>
-public enum ItemKind { Task, Decision, Change, Spec, Doc, Element, Reference }
+/// <summary>What sort of thing an item is, and which tool owns it. An element is a groma map element; a notice is a knowledge doc listed on its own.</summary>
+public enum ItemKind { Task, Decision, Change, Spec, Doc, Notice, Element, Reference }
 
 /// <summary>
 /// One item of a workspace. <see cref="Repo"/> names the targets/&lt;repo&gt;/
@@ -13,8 +14,9 @@ public enum ItemKind { Task, Decision, Change, Spec, Doc, Element, Reference }
 /// <summary>
 /// One item. <see cref="Folder"/> is an archived change's folder under
 /// openspec/changes/archive/ (`2026-12-16-name`); null for anything else.
+/// <see cref="Reason"/> says why a notice is inactive; null for anything else.
 /// </summary>
-public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null)
+public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null, string? Reason = null)
 {
     public string KindName => Kind.ToString().ToLowerInvariant();
 
@@ -28,7 +30,7 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
         ItemKind.Change when Status == WorkGraph.Archived => $"openspec list --archived{Store}",
         ItemKind.Change => $"openspec show {Id} --type change{Store}",
         ItemKind.Spec => $"openspec show {Id} --type spec{Store}",
-        ItemKind.Doc => $"knowledge/{Id}.md",
+        ItemKind.Doc or ItemKind.Notice => $"knowledge/{Id}.md",
         ItemKind.Element => Repo is null ? $"groma view {Id} --plain" : $"cd targets/{Repo} && groma view {Id} --plain",
         _ => Id,
     };
@@ -83,15 +85,18 @@ public sealed record WorkChange(string Name, string Status, bool Archived, strin
 
 public sealed record WorkSpec(string Id, string? Repo);
 
-/// <summary>A knowledge doc; <see cref="Id"/> is its OKF ID, the path under knowledge/ without .md.</summary>
+/// <summary>
+/// A knowledge doc; <see cref="Id"/> is its OKF ID, the path under knowledge/ without .md.
+/// <see cref="Notice"/> is what a doc in knowledge/notices/ says, with its effective status; null for any other.
+/// </summary>
 public sealed record WorkDoc(string Id, string Type, string Title, string Status,
-    IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos);
+    IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos, Notice? Notice = null);
 
 /// <summary>
 /// A workspace's tasks, decisions, changes, specs and knowledge docs, and the
 /// links between them that today's data holds (knowledge/research/unified-work-view.md §3):
 /// change-name and repo labels, parents and dependencies, task references and
-/// doc `tasks:`, doc `change:` and `repos:`, an active change's spec deltas, an
+/// doc `tasks:`, doc `change:` and `repos:`, a notice's `until:`, an active change's spec deltas, an
 /// archived change's specs/ folders, a decision's Related list, and a task's
 /// `groma:` references (docs/conventions.md §5.1). Read-only: it never changes an item.
 /// </summary>
@@ -101,7 +106,7 @@ public sealed class WorkGraph
 
     /// <summary>Relations in the order they are listed.</summary>
     public static readonly string[] Relations =
-        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "decision", "repo", "doc", "element", "reference"];
+        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "decision", "repo", "doc", "notice", "element", "reference"];
 
     public required IReadOnlyList<WorkTask> Tasks { get; init; }
     public required IReadOnlyList<WorkDecision> Decisions { get; init; }
@@ -196,7 +201,10 @@ public sealed class WorkGraph
     public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status);
     public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo, c.Archived ? c.Folder : null);
     public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo);
-    public WorkItem Item(WorkDoc d) => new(ItemKind.Doc, d.Id, d.Title, d.Status);
+    /// <summary>A notice's status is its effective one, whatever its file says.</summary>
+    public WorkItem Item(WorkDoc d) => d.Notice is { } n
+        ? new(ItemKind.Notice, d.Id, d.Title, n.Active ? "active" : "inactive", Reason: n.Reason)
+        : new(ItemKind.Doc, d.Id, d.Title, d.Status);
 
     /// <summary>Every item, tasks first, in a stable order.</summary>
     public IEnumerable<WorkItem> All() =>
@@ -205,8 +213,8 @@ public sealed class WorkGraph
     /// <summary>
     /// The items <paramref name="query"/> names: a task or decision ID, a change
     /// name, a spec id, or a doc's ID or path (`research/x`, `knowledge/research/x.md`),
-    /// or a repo name for its repos/ doc. A `kind:` prefix (task, decision, change,
-    /// spec, doc) narrows it; <paramref name="repo"/> narrows changes and specs to
+    /// or a repo name for its repos/ doc, or a notice's name. A `kind:` prefix (task, decision, change,
+    /// spec, doc, notice) narrows it; <paramref name="repo"/> narrows changes and specs to
     /// one store ("." for the workspace's own).
     /// </summary>
     public List<WorkItem> Find(string query, string? repo = null)
@@ -232,12 +240,16 @@ public sealed class WorkGraph
         if (kind is null or ItemKind.Decision) found.AddRange(Decisions.Where(d => Cmp.Equals(d.Id, q)).Select(Item));
         if (kind is null or ItemKind.Change) found.AddRange(Changes.Where(c => Cmp.Equals(c.Name, q) && In(c.Repo)).Select(Item));
         if (kind is null or ItemKind.Spec) found.AddRange(Specs.Where(s => Cmp.Equals(s.Id, q) && In(s.Repo)).Select(Item));
-        if (kind is null or ItemKind.Doc)
+        if (kind is null or ItemKind.Doc or ItemKind.Notice)
         {
             var docs = Docs.Where(d => Cmp.Equals(d.Id, docId ?? q)).ToList();
             // A bare repo name means its repos/ doc, unless something else has that name.
             if (docs.Count == 0 && (found.Count == 0 || kind == ItemKind.Doc))
                 docs = Docs.Where(d => d.Type == "repo" && Cmp.Equals(d.Id, "repos/" + q)).ToList();
+            // So does a bare notice id, as `factory notices list` shows it.
+            if (docs.Count == 0 && (found.Count == 0 || kind == ItemKind.Notice))
+                docs = Docs.Where(d => d.Notice is not null && Cmp.Equals(d.Id, "notices/" + q)).ToList();
+            if (kind == ItemKind.Notice) docs.RemoveAll(d => d.Notice is null);
             found.AddRange(docs.Select(Item));
         }
         // A change that is both active and archived is listed once, as active.
@@ -267,7 +279,7 @@ public sealed class WorkGraph
             ItemKind.Task => TaskLinks(item.Id),
             ItemKind.Change => ChangeLinks(item),
             ItemKind.Spec => SpecLinks(item),
-            ItemKind.Doc => DocLinks(item.Id),
+            ItemKind.Doc or ItemKind.Notice => DocLinks(item.Id),
             ItemKind.Decision => DecisionLinks(item.Id),
             ItemKind.Element => ElementLinks(item),
             _ => [],
@@ -313,6 +325,7 @@ public sealed class WorkGraph
             links.Add(doc is null ? new("reference", new(ItemKind.Reference, r, r, "")) : new("doc", Item(doc)));
         }
         links.AddRange(Docs.Where(d => d.Tasks.Contains(t.Id, Cmp)).Select(d => new Link("doc", Item(d))));
+        links.AddRange(EndedBy(t.Id));
         return links;
     }
 
@@ -331,6 +344,7 @@ public sealed class WorkGraph
                 : new(ItemKind.Spec, spec, spec, change.Archived ? "not found" : "proposed", item.Repo)));
         }
         links.AddRange(Docs.Where(d => Cmp.Equals(d.Change, item.Id)).Select(d => new Link("doc", Item(d))));
+        links.AddRange(EndedBy(Notices.ChangePrefix + item.Id));
         if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
         return links;
     }
@@ -364,13 +378,9 @@ public sealed class WorkGraph
         links.AddRange(doc.Tasks.Select(t => new Link("task", TaskOrMissing(t))));
         links.AddRange(Tasks.Where(t => t.References.Any(r => DocId(r) is { } did && Cmp.Equals(did, doc.Id)))
             .Select(t => new Link("task", Item(t))));
-        if (doc.Change.Length > 0)
-        {
-            var changes = Changes.Where(c => Cmp.Equals(c.Name, doc.Change)).ToList();
-            links.AddRange(changes.Count > 0
-                ? changes.Select(c => new Link("change", Item(c)))
-                : [new("change", new(ItemKind.Change, doc.Change, doc.Change, "not found"))]);
-        }
+        if (doc.Change.Length > 0) links.AddRange(ChangeOrMissing(doc.Change));
+        if (doc.Notice is { Until.Length: > 0 } n)
+            links.AddRange(Notices.ChangeName(n.Until) is { } change ? ChangeOrMissing(change) : [new("task", TaskOrMissing(n.Until))]);
         links.AddRange(doc.Repos.SelectMany(RepoDocs).Select(d => new Link("repo", Item(d))));
 
         if (doc.Type == "repo" && doc.Id.StartsWith("repos/", StringComparison.Ordinal))
@@ -381,6 +391,18 @@ public sealed class WorkGraph
             links.AddRange(Specs.Where(s => Cmp.Equals(s.Repo, name)).Select(s => new Link("spec", Item(s))));
         }
         return links;
+    }
+
+    /// <summary>The notices whose `until:` is <paramref name="until"/>, a task ID or `change:&lt;name&gt;`.</summary>
+    IEnumerable<Link> EndedBy(string until) =>
+        Docs.Where(d => Cmp.Equals(d.Notice?.Until, until)).Select(d => new Link("notice", Item(d)));
+
+    IEnumerable<Link> ChangeOrMissing(string name)
+    {
+        var changes = Changes.Where(c => Cmp.Equals(c.Name, name)).ToList();
+        return changes.Count > 0
+            ? changes.Select(c => new Link("change", Item(c)))
+            : [new("change", new(ItemKind.Change, name, name, "not found"))];
     }
 
     IEnumerable<WorkDoc> RepoDocs(string name) =>

@@ -6,5 +6,5 @@
 - [x] TASK-121 Session-start hook prints active notices in repo and workspace sessions
 - [x] TASK-122 factory notices add, activate, deactivate and rm
 - [x] TASK-123 factory index checks notices
-- [ ] TASK-124 Notices in factory links and factory view
+- [x] TASK-124 Notices in factory links and factory view
 - [ ] TASK-125 Move the Linux-only rule from CLAUDE.md into the first notice

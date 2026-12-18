@@ -64,7 +64,7 @@ public static partial class Notices
         var until = Until(fm);
         var expires = fm.Get("expires");
         var title = fm.Get("title");
-        var change = until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? until[ChangePrefix.Length..] : null;
+        var change = ChangeName(until);
 
         string? reason = null;
         if (fm.Get("status") != "active") reason = "switched off";
@@ -96,9 +96,13 @@ public static partial class Notices
         return notices.Count(n => n.UntilMissing);
     }
 
+    /// <summary>The change an until names, or null when it names a task.</summary>
+    public static string? ChangeName(string until) =>
+        until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? until[ChangePrefix.Length..] : null;
+
     /// <summary>What to say of a notice whose until names nothing.</summary>
     public static string MissingMessage(Notice n) =>
-        $"until names {n.Until}, which is {(n.Until.StartsWith(ChangePrefix, StringComparison.OrdinalIgnoreCase) ? "no change in the workspace's stores" : "no task on the board")}";
+        $"until names {n.Until}, which is {(ChangeName(n.Until) is not null ? "no change in the workspace's stores" : "no task on the board")}";
 
     /// <summary>What to say of a body over <see cref="MaxBody"/>, or null.</summary>
     public static string? LengthWarning(Notice n) => n.Body.EnumerateRunes().Count() is var length && length > MaxBody

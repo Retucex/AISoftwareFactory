@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Factory.Cli.Backlog;
+using Factory.Cli.Okf;
 using Factory.Cli.Work;
 
 namespace Factory.Cli.Tui;
@@ -14,8 +15,8 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewModel
 {
-    /// <summary>The kinds the list shows, in the order of their number keys (1 to 5).</summary>
-    public static readonly ItemKind[] Kinds = [ItemKind.Task, ItemKind.Decision, ItemKind.Change, ItemKind.Spec, ItemKind.Doc];
+    /// <summary>The kinds the list shows, in the order of their number keys (1 to 6).</summary>
+    public static readonly ItemKind[] Kinds = [ItemKind.Task, ItemKind.Decision, ItemKind.Change, ItemKind.Spec, ItemKind.Doc, ItemKind.Notice];
 
     static readonly string[] Priorities = ["high", "medium", "low"];
 
@@ -206,7 +207,7 @@ public sealed class ViewModel
 
     /// <summary>
     /// The updates the view offers for <paramref name="item"/>: a task's, an
-    /// active change's, or a groma element's (from the links); none for others,
+    /// active change's, a notice's, or a groma element's (from the links); none for others,
     /// nor for a task that is only in another worktree or branch (its board is not this one).
     /// </summary>
     public List<Update> UpdatesFor(WorkItem item)
@@ -220,6 +221,8 @@ public sealed class ViewModel
                 return Updates.ForTask(t, graph.TaskStatuses.Count > 0 ? graph.TaskStatuses : StatusChoices(), dependents);
             case ItemKind.Change:
                 return Updates.ForChange(item);
+            case ItemKind.Notice:
+                return Updates.ForNotice(item);
             case ItemKind.Element:
                 return Updates.ForElement(item);
             default:
@@ -288,6 +291,16 @@ public sealed class ViewModel
     static bool Same(WorkItem a, WorkItem b) =>
         a.Kind == b.Kind && a.Repo == b.Repo && string.Equals(a.Id, b.Id, StringComparison.OrdinalIgnoreCase);
 
+    Notice? NoticeOf(WorkItem i) => i.Kind == ItemKind.Notice ? graph.Docs.FirstOrDefault(d => d.Id == i.Id)?.Notice : null;
+
+    /// <summary>Why a notice is inactive, or what ends an active one; "" when nothing does, and for other items.</summary>
+    string NoticeNote(WorkItem i) => NoticeOf(i) switch
+    {
+        { Reason: { } reason } => reason,
+        { WaitsOn: not "none" } n => $"until {n.WaitsOn}",
+        _ => "",
+    };
+
     WorkTask? TaskOf(WorkItem i) => i.Kind == ItemKind.Task ? tasks.GetValueOrDefault(i.Id) : null;
 
     IReadOnlyList<string> LabelsOf(WorkItem i) => TaskOf(i)?.Labels ?? [];
@@ -316,9 +329,11 @@ public sealed class ViewModel
     /// The badges after a task's status: its state in each other worktree or
     /// branch that differs from here (`wa: Done`), or just the place's name when
     /// the name holds the task's ID. A task only elsewhere starts with `only`.
+    /// A notice has one: why it is inactive, or what ends it.
     /// </summary>
     public List<Span> BadgeSpans(WorkItem i)
     {
+        if (NoticeNote(i) is { Length: > 0 } note) return [new(note, Tone.Subtle)];
         if (i.Kind != ItemKind.Task) return [];
         var spans = new List<Span>();
         if (TaskOf(i) is { OnlyIn: not null }) spans.Add(new("only ", Tone.Medium));
@@ -381,6 +396,7 @@ public sealed class ViewModel
         spans.Add(new(i.Id, Tone.Id));
         if (i.Repo is not null) spans.Add(new($" ({i.Repo})", Tone.Subtle));
         if (i.Status.Length > 0) spans.Add(new($"  {i.Status}", StatusTone(i.Status)));
+        if (i.Reason is not null) spans.Add(new($" ({i.Reason})", Tone.Subtle));
         if (i.Title.Length > 0 && i.Title != i.Id) spans.Add(new($"  {i.Title}", Finished(i.Status) ? Tone.Muted : Tone.Text));
         return spans;
     }
@@ -394,9 +410,11 @@ public sealed class ViewModel
         var first = new List<Span> { new($"{i.KindName} ", Tone.Kind), new(i.Id, Tone.Id) };
         if (i.Repo is not null) first.Add(new($" (repo {i.Repo})", Tone.Subtle));
         if (i.Status.Length > 0) first.Add(new($"  {i.Status}", StatusTone(i.Status)));
+        if (NoticeNote(i) is { Length: > 0 } note) first.Add(new($"  {note}", Tone.Subtle));
         if (TaskOf(i) is { Priority.Length: > 0 } t) first.Add(new($"  {t.Priority}", PriorityTone(t.Priority)));
         var lines = new List<List<Span>> { first };
         if (i.Title != i.Id && i.Title.Length > 0) lines.Add([new(i.Title, Tone.Title)]);
+        if (NoticeOf(i) is { Repos.Count: > 0 } n) lines.Add([new("repos ", Tone.Muted), new(string.Join(", ", n.Repos), Tone.Label)]);
         if (LabelsOf(i) is { Count: > 0 } labels) lines.Add([new("labels ", Tone.Muted), new(string.Join(", ", labels), Tone.Label)]);
         if (TaskOf(i) is { OnlyIn: { } only }) lines.Add([new($"not on this board; read from {only}", Tone.Medium)]);
         if (i.Kind == ItemKind.Task)
@@ -420,7 +438,7 @@ public sealed class ViewModel
         "inprogress" or "active" or "review" or "inreview" => Tone.Doing,
         "done" or "complete" or "accepted" or "stable" or "promoted" => Tone.Done,
         "notontheboard" or "notfound" or "rejected" => Tone.Problem,
-        "archived" or "superseded" or "deprecated" => Tone.Muted,
+        "archived" or "superseded" or "deprecated" or "inactive" => Tone.Muted,
         _ => Tone.Subtle,
     };
 

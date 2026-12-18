@@ -150,6 +150,7 @@ public static partial class WorkLoader
         var root = Path.Combine(ws, "knowledge");
         if (!Directory.Exists(root)) return [];
         var docs = new List<WorkDoc>();
+        var notices = Notices.Load(ws, ResearchStatus.Today()).ToDictionary(n => "notices/" + n.Id, StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var id = Path.GetRelativePath(root, file).Replace('\\', '/')[..^3];
@@ -157,7 +158,7 @@ public static partial class WorkLoader
             var fm = Frontmatter.Parse(File.ReadAllText(file));
             var title = fm.Get("title");
             docs.Add(new WorkDoc(id, fm.Get("type"), title.Length > 0 ? title : Path.GetFileName(id), fm.Get("status"),
-                fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos")));
+                fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos"), notices.GetValueOrDefault(id)));
         }
         return docs;
     }

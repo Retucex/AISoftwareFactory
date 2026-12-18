@@ -106,6 +106,19 @@ public class UpdatesTests
     }
 
     [Fact]
+    public void A_notice_is_switched_through_factory_notices()
+    {
+        static string Call(string status, string name)
+        {
+            var u = Assert.Single(Updates.ForNotice(new WorkItem(ItemKind.Notice, "notices/linux-only", "Linux only", status)));
+            Assert.Equal((name, Ask.Nothing, true), (u.Name, u.Ask, u.Writes));
+            return Assert.Single(u.Steps("")).Do.Text;
+        }
+        Assert.Equal("factory notices deactivate linux-only", Call("active", "Deactivate"));
+        Assert.Equal("factory notices activate linux-only", Call("inactive", "Activate"));
+    }
+
+    [Fact]
     public void A_choice_must_be_one_of_the_choices()
     {
         var status = Named(Updates.ForTask(T("T-1"), Statuses, []), "Set status");
