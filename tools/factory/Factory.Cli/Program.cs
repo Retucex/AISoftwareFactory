@@ -25,6 +25,7 @@ public static class Program
                 "init" => InitCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "notices" => NoticesCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "links" => LinksCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "map" => MapCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "view" => ViewCommand.Run(rest, Directory.GetCurrentDirectory()),
@@ -79,6 +80,8 @@ public static class Program
                                               an item (task, decision, change, spec, doc) and what links to it
           factory next [--label L] [--limit N] [--workspace DIR]
                                               what to work on: tasks in progress, then ready by priority
+          factory notices [list [--all]] [--workspace DIR]
+                                              the temporary instructions a session here loads; list shows what ends each
           factory tasks-md [--repo NAME] [--workspace DIR] <change>
                                               rewrite a change's tasks.md from its Backlog.md tasks
           factory usage [SESSION] [--rows] [--from-rows FILE]

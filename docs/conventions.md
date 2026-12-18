@@ -58,7 +58,7 @@ workspace/
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
-    ideas/  research/  questions/  retros/
+    ideas/  research/  questions/  retros/  notices/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
   backlog/            Backlog.md: tasks, maps, decisions (labelled by repo);
@@ -114,6 +114,7 @@ Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is i
 | Requirements | Shared constraints (APIs, compliance) | OpenSpec, in a team or org store | that workspace's `openspec/` |
 | Research | Research note | factory (OKF) | `knowledge/research/` |
 | Any | Retrospective | factory (OKF) | `knowledge/retros/` |
+| Any | Notice (temporary instruction) | factory (OKF) | `knowledge/notices/` |
 | Any | Ask sent to people outside the workspace | factory (OKF), tracking only | `knowledge/questions/` |
 | Any | Open question inside an effort | Backlog.md decision task | `backlog/` |
 | Design | Design for one change | OpenSpec | `openspec/changes/<name>/design.md` |
@@ -129,14 +130,14 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 
 | Key | Types | Values | Purpose |
 |---|---|---|---|
-| `type` | all | `idea`, `research`, `retrospective`, `question`, `repo`, `system`, `interface` | OKF required field |
+| `type` | all | `idea`, `research`, `retrospective`, `notice`, `question`, `repo`, `system`, `interface` | OKF required field |
 | `title` | all | short text | Human name |
-| `description` | all | one line, ≤ 120 chars | What agents read instead of the body |
+| `description` | all; optional on a notice | one line, ≤ 120 chars | What agents read instead of the body |
 | `status` | all | per type, below | Filtering |
 | `stage` | all but repo | `ideation`, `requirements`, `research`, `design`, `build`, `test`, `release`, `operate` | What kind of work; a label, not a gate |
 | `priority` | idea, question | `high`, `medium`, `low` | Same words Backlog.md uses |
 | `tags` | all | list | OKF core field |
-| `repos` | idea, research, question | list of `repos/` doc names | Which product repos it targets or reads |
+| `repos` | idea, research, question, notice | list of `repos/` doc names | Which product repos it targets or reads; on a notice, the only repos it applies in (empty: all) |
 | `resource` | any | URL or relative path | The thing itself: repo URL, issue, sent ask, contract file |
 | `footprint` | repo | `none`, `specs`, `full` | Where that repo's factory files live (§2.3) |
 | `store` | repo | OpenSpec store id | Store holding its specs at `none` |
@@ -146,6 +147,8 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 | `stale_after` | research | `YYYY-MM-DD` | When findings need re-checking |
 | `superseded_by` | research | relative path | The note that replaces a `deprecated` one; empty while that research is not done yet |
 | `sources` | research | OKF source list | Provenance (the one allowed nested key) |
+| `until` | notice | a task ID, or `change:<name>` | What ends it: the task is Done, or the change is archived (§4.3) |
+| `expires` | notice | `YYYY-MM-DD` | The last day it applies (§4.3) |
 | `answer` | question | one line | Lets blocked work resume without reading the body |
 | `team`, `domain` | repo, system, any optional | short slugs | Only when a project has teams or domains |
 | `owner` | interface | `system` doc name | Who provides it |
@@ -158,6 +161,7 @@ Statuses, per type:
 - **idea:** `new`, `exploring`, `promoted` (became an OpenSpec change), `dropped`
 - **research:** OKF's own `draft`, `stable`, `deprecated` (when each applies: §4.1)
 - **retrospective:** `open`, `closed`
+- **notice:** `active`, `inactive` (an ended one is inactive whatever its file says: §4.3)
 - **question:** `open`, `answered`, `moot`
 - **repo:** `active`, `archived`
 - **system, interface:** `planned`, `live`, `retired`
@@ -171,6 +175,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | idea | Problem, Idea, Why now |
 | research | Question, Findings, Recommendation (sources go in frontmatter) |
 | retrospective | Findings, Follow-ups (under the title, one line says what work it looks back on) |
+| notice | none: the whole body is the instruction, written as §7 says |
 | question | Question, Context, Answer |
 | repo | What it is, Owner and contacts, How to get context |
 
@@ -188,13 +193,19 @@ A research note's status says whether its findings can be relied on:
 
 A note is cited by a decision or task whose text holds its path (`knowledge/research/<name>.md`, as a link, a reference or plain text), and by each task in its own `tasks` key. `factory index` reads these links where they already are and warns when a status no longer matches them: a `draft` that looks stable, a note past or missing `stale_after`, a `deprecated` note with no `superseded_by`, or `superseded_by` on a live note. The warnings never fail `--check`, because the status change is a judgement; `factory next` shows how many there are. Whoever records a decision, closes a task or writes a replacement note settles them.
 
-`factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI. Both also check that task labels and OpenSpec changes agree ([workflow.md](workflow.md) §4). Its tables live in [`Registry.cs`](../tools/factory/Factory.Cli/Okf/Registry.cs); change it with this section.
+`factory index` enforces this section: it checks every doc in `knowledge/` and `architecture/` (keys allowed for the type, required `type`, `description` (but on a notice, which needs a `title` and a body) and `status`, values from the lists above, kebab-case file names, the folder each type lives in) and, only when all pass, rebuilds `knowledge/index.md` from their frontmatter. `factory index --check` changes nothing and also fails when the index is out of date, for CI. Both also check that task labels and OpenSpec changes agree ([workflow.md](workflow.md) §4). Its tables live in [`Registry.cs`](../tools/factory/Factory.Cli/Okf/Registry.cs); change it with this section.
 
 ### 4.2 Retrospective follow-ups
 
 Each finding in a retrospective's Findings table has a number, and each number has a bullet under Follow-ups: `- F<n>: ` then a task ID, a decision ID (either may be a link, and a note may follow it) or `no action: <why>`. `factory index` fails, with or without `--check`, on a finding with no follow-up, a follow-up of any other form, and a task or decision ID that names nothing in the workspace.
 
 A retrospective is **settled** once every finding has a follow-up that exists. Index warns, never failing, when a settled one is still `open`: set `status: closed`. Whether its tasks are Done is the board's business and does not count.
+
+### 4.3 Notices
+
+A notice is a short, temporary instruction in `knowledge/notices/`. Its **effective status** is `active` only when its `status` is `active`, its `until` task is not Done, its `until` change is not archived and its `expires` day has not passed (days are UTC). Otherwise it is `inactive`, with a reason: switched off, task done, change archived or expired. With neither key it stays active until its `status` changes. An `until` that names no task or change in the workspace leaves it active.
+
+`factory notices` prints the active ones that apply where it runs: in a registered repo, those whose `repos` is empty or names that repo; in the workspace, all of them, each narrowed one labelled with its repos.
 
 ## 5. Boards
 
@@ -243,6 +254,7 @@ These reads go to a tool's files because no command gives the data, or none give
 | Reader | Reads | Why |
 |---|---|---|
 | `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml` | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
+| `factory notices` | The task files and config `factory next` reads, and the folder names under each store's `openspec/changes/` and its `archive/` | It is made to run at every session start, so it needs no Node start-up |
 | `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
 | `factory links`, `factory view` | Folder names under an archived change's `specs/` | `openspec show` does not find archived changes |
 | `factory index` | Each active and archived change's `proposal.md`, for its `Decisions:` line (§5.1) and, under `--review`, its text | No command shows a proposal's text, and `openspec show` does not find archived changes |

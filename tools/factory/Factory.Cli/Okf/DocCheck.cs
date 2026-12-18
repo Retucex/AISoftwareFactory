@@ -39,7 +39,11 @@ public static partial class DocCheck
         }
 
         var description = fm.Get("description");
-        if (description == "") errors.Add("missing description");
+        if (description == "")
+        {
+            // A notice's title and body say it all, and its body is always loaded.
+            if (type != "notice") errors.Add("missing description");
+        }
         else if (description.EnumerateRunes().Count() > MaxDescription)
             errors.Add($"description is over {MaxDescription} characters");
 
@@ -77,6 +81,7 @@ public static partial class DocCheck
         if (type == "retrospective" && !DatedName().IsMatch(path[(path.LastIndexOf('/') + 1)..]))
             errors.Add("a retrospective's file name must be <YYYY-MM-DD>-<topic>.md");
         if (type == "retrospective") errors.AddRange(Retrospective.Parse(text).Errors());
+        if (type == "notice") errors.AddRange(Notices.Errors(fm, text));
 
         var entry = new IndexEntry(Array.IndexOf(Registry.Types, type) + 1, path, type,
             Clean(status), Clean(fm.Get("title")), Clean(description));

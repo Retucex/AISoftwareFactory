@@ -34,7 +34,7 @@ public class VersionTests
         var r = f.Run(args);
         Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
         foreach (var cmd in new[] { "install", "doctor", "index", "init", "register", "map", "refresh", "adapter", "hook",
-                     "links", "next", "tasks-md", "usage", "view", "env", "version", "help" })
+                     "links", "next", "notices", "tasks-md", "usage", "view", "env", "version", "help" })
             Assert.Contains($"  factory {cmd}", r.Stdout);
     }
 

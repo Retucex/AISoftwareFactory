@@ -6,13 +6,13 @@ namespace Factory.Cli.Okf;
 public static class Registry
 {
     /// <summary>Doc types, in the order the index lists them.</summary>
-    public static readonly string[] Types = ["idea", "question", "research", "retrospective", "repo", "system", "interface"];
+    public static readonly string[] Types = ["idea", "question", "research", "retrospective", "notice", "repo", "system", "interface"];
 
     /// <summary>Heading for each type's section of knowledge/index.md.</summary>
     public static readonly Dictionary<string, string> Headings = new()
     {
         ["idea"] = "Ideas", ["question"] = "Questions", ["research"] = "Research",
-        ["retrospective"] = "Retrospectives",
+        ["retrospective"] = "Retrospectives", ["notice"] = "Notices",
         ["repo"] = "Repos", ["system"] = "Systems", ["interface"] = "Interfaces",
     };
 
@@ -24,9 +24,10 @@ public static class Registry
     {
         ["type"] = AllTypes, ["title"] = AllTypes, ["description"] = AllTypes, ["status"] = AllTypes,
         ["stage"] = AllButRepo, ["priority"] = "idea question", ["tags"] = AllTypes,
-        ["repos"] = "idea research question", ["resource"] = AllTypes, ["footprint"] = "repo",
+        ["repos"] = "idea research question notice", ["resource"] = AllTypes, ["footprint"] = "repo",
         ["store"] = "repo", ["ai_disclosure"] = "repo", ["change"] = AllTypes, ["tasks"] = AllTypes,
         ["stale_after"] = "research", ["superseded_by"] = "research", ["sources"] = "research", ["answer"] = "question",
+        ["until"] = "notice", ["expires"] = "notice",
         ["team"] = AllTypes, ["domain"] = AllTypes, ["owner"] = "interface",
         ["consumers"] = "interface", ["kind"] = "interface", ["version"] = "interface",
     };
@@ -36,6 +37,7 @@ public static class Registry
         ["idea"] = "new exploring promoted dropped",
         ["research"] = "draft stable deprecated",
         ["retrospective"] = "open closed",
+        ["notice"] = "active inactive",
         ["question"] = "open answered moot",
         ["repo"] = "active archived",
         ["system"] = "planned live retired",
@@ -54,7 +56,7 @@ public static class Registry
     public static readonly Dictionary<string, string> Folders = new()
     {
         ["idea"] = "knowledge/ideas/", ["research"] = "knowledge/research/",
-        ["retrospective"] = "knowledge/retros/",
+        ["retrospective"] = "knowledge/retros/", ["notice"] = "knowledge/notices/",
         ["question"] = "knowledge/questions/", ["repo"] = "knowledge/repos/",
         ["system"] = "architecture/", ["interface"] = "architecture/",
     };
