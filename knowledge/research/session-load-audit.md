@@ -1,0 +1,101 @@
+---
+type: research
+title: What a fresh session loads and how agents find their way (TASK-141)
+description: Measured start context of 63 sessions in this repo, what fills it, which docs agents then read and how, and where tokens or steps can be saved.
+status: draft
+stage: research
+tags: [workflow, context, tokens, retrospective]
+repos: []
+stale_after: 2027-03-17
+sources:
+  - title: TASK-141, the audit this answers
+    resource: ../../backlog/tasks/task-141%20-%20Audit-what-a-fresh-session-loads-and-how-agents-navigate-the-docs.md
+  - title: What one small session loaded and did (TASK-143), the first sample
+    resource: session-load-task-143.md
+  - title: Benchmarking the factory and token usage
+    resource: benchmarking-token-usage.md
+  - title: factory usage report
+    resource: ../../docs/usage-report.md
+---
+
+## Question
+
+What does an agent have in context when a session starts in this repo, how does it then find its way through the docs, and where can tokens or steps be saved?
+
+> [!note] Method
+> On 2026-12-17 the owner cleared the context and asked "what's loaded?" (session `3a7d6745`). The agent's answer is the qualitative sample. The numbers come from a throwaway script over the 63 main-session transcripts Claude Code keeps for this repo on the desktop (subagent turns left out):
+> - **Start context:** the input tokens of each session's first model call (fresh + cache write + cache read).
+> - **Doc reads:** `Read` calls, plus shell segments that start with `cat`, `head`, `tail`, `sed -n` or `awk` and name a `.md` file. A read counts as partial when it has an offset or limit, or goes through `sed -n`, `head`, `tail` or `grep`.
+>
+> All of this is about the Claude Code harness on one machine. Another harness loads other things.
+
+## Findings
+
+### Start context is about 37.5k tokens, and the repo's share is about 5%
+
+| Measure | Value |
+|---|---|
+| First-call input, median of 62 sessions | 37.2k tokens (range 37.2k to 38.3k) |
+| This session | 37.5k tokens |
+| `CLAUDE.md` | 7,258 bytes, about 1.8k tokens |
+| Read from cache on the first call | 16.6k to 19.0k |
+| Written to cache on the first call | 18.5k to 21.3k |
+
+The size barely moves between sessions, so nearly all of it is fixed. In this session it held:
+
+| Source | Used for repo work? |
+|---|---|
+| Harness instructions (tools, permissions, safety, memory rules, git attribution) | Partly |
+| Full tool schemas, plus about 110 deferred tool names (Gmail, Docs, Artifacts, scheduling) | Only shell, file and agent tools |
+| Connector instructions (Artifacts, Docs: several paragraphs each; Gmail, easel: one line) | No |
+| About 40 skill descriptions: the pinned `mattpocock-skills:*`, review, document formats (docx, pdf, pptx, xlsx), widgets, browser | Rarely: mattpocock skills, `code-review` |
+| Agent type descriptions | Rarely |
+| Project `CLAUDE.md` | Yes |
+| Git snapshot (branch, status, last five commits) | Yes |
+| Memory | Folder instructions only. No `MEMORY.md` index loaded: the folder is empty since TASK-144 |
+| Factory hook output | None. Expected: the session hook prints only in a product repo that a workspace's `knowledge/repos/` lists, and this repo lists none |
+
+> [!question] Guess
+> The cache split suggests a shared prefix of about 17k to 19k tokens (the harness's own prompt) and a per-session part of about 19k (tools, connectors, skills, `CLAUDE.md`, git snapshot). Only a session with connectors turned off would show how much of the per-session part is connectors and skills.
+
+None of the files `CLAUDE.md` links to is loaded at start. That works: they are read when a task needs them (next section).
+
+### Agents read docs by section, not whole
+
+Docs read in the most sessions (63 in all):
+
+| Doc | Size | Sessions | Whole reads | Partial reads |
+|---|---|---|---|---|
+| `docs/conventions.md` | 24.9 KB | 26 | 2 | 122 |
+| `docs/workflow.md` | 18.2 KB | 25 | 2 | 94 |
+| `docs/user-guide.md` | 31.9 KB | 20 | 2 | 90 |
+| `docs/distribution.md` | 18.4 KB | 18 | 4 | 68 |
+| `GLOSSARY.md` | 4.7 KB | 11 | 8 | 47 |
+| `README.md` | 6.2 KB | 8 | 3 | 51 |
+| `templates/research.md` | small | 10 | | |
+| `knowledge/index.md` | 4.6 KB | 7 | | |
+
+Agents grep for a word or heading and read a few lines around it, as conventions §6 asks. The large docs are almost never read whole, so splitting them would save little. What a grep-first agent pays for is rounds: one call to find the section, a second to read it.
+
+### Resuming works
+
+Of the 21 sessions that opened with "continue", 19 ran a status command (`factory next`, `backlog task list` or the board) as their first tool call, one as its fourth, and one never. Rule 4 is followed.
+
+### The knowledge index is seldom the starting point
+
+Conventions §6 says to start from `knowledge/index.md`, but only 7 sessions read it. `CLAUDE.md` names `knowledge/` without naming the index. Sessions that needed earlier research mostly reached it by grep or a link from a task.
+
+### Memory and hooks add nothing here
+
+Memory is empty on this machine after TASK-144, and its rules now live in `CLAUDE.md`. No hook output is expected in this repo (see the table above). So the start context is harness plus `CLAUDE.md` plus git, and only `CLAUDE.md` is the factory's to change.
+
+## Recommendation
+
+> [!question] Guess
+> The agent's suggestions; the owner has not confirmed them.
+
+1. **The biggest saving is outside the repo.** Connectors and general skills this repo never uses (Gmail, Docs, Artifacts, widget and office-format skills) make up much of the roughly 35k tokens that are not the repo's. Try one session with them turned off and compare the first-call input. That is a harness setting, so it belongs in the user guide as advice, not in the factory.
+2. **Don't trim `CLAUDE.md` for size.** At about 1.8k tokens it is about 5% of the start, and it is the part that gets used.
+3. **Give `CLAUDE.md` a short "where to look" line** naming `knowledge/index.md` and the sections agents grep for most: conventions §2 (where things live), §4 (frontmatter keys), §7 (writing for agents), and workflow §2 (fast lane) and §9 (what you type). It costs about 100 tokens and saves a find-then-read round each time. Measure the doc reads again some weeks after adding it.
+4. **Keep the large docs whole.** Agents already read them by section.
+5. **Make the measurement repeatable.** The two numbers here (start context per session, doc reads per session) could become a `factory usage` option, so a later audit takes one command. That would be a new requirement, so it needs a change first (rule 9).
