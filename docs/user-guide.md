@@ -11,7 +11,7 @@ tags: [guide, install, workspace, sessions]
 This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
 
 > [!note] Early days
-> The toolkit is at 0.3.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
+> The toolkit is at 0.4.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
 
 ## The idea in one minute
 
@@ -24,9 +24,9 @@ This guide is for people who use the factory on their own products. It says what
 Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit at a release tag and run the bootstrap: it downloads the factory binary for your machine, checks its sha256 against the lockfile, and installs the pinned tools.
 
 ```sh
-git clone --depth 1 --branch v0.3.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
+git clone --depth 1 --branch v0.4.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
 sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
-eval "$(~/.local/share/factory/0.2.1/bin/factory env)"
+eval "$(~/.local/share/factory/0.4.0/bin/factory env)"
 factory doctor
 ```
 
@@ -213,9 +213,6 @@ factory notices list --all   # the inactive ones too, with the reason
 It never deletes a notice.
 
 ## 5. Take an idea to a merged PR
-
-> [!note] Needs the release after 0.3.0
-> The `/factory` skills were written after 0.3.0. Until the next release, try them from a toolkit checkout with `claude --plugin-dir <toolkit>/skills`.
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 

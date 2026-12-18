@@ -7,4 +7,4 @@
 - [x] TASK-122 factory notices add, activate, deactivate and rm
 - [x] TASK-123 factory index checks notices
 - [x] TASK-124 Notices in factory links and factory view
-- [ ] TASK-125 Move the Linux-only rule from CLAUDE.md into the first notice
+- [x] TASK-125 Move the Linux-only rule from CLAUDE.md into the first notice

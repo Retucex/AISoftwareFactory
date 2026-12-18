@@ -40,3 +40,9 @@
 | Doc | Status | Description |
 |---|---|---|
 | [Notices session, idea to slices](retros/2026-12-17-notices-session.md) | closed | What an agent lacked taking notices from idea through grilling and promotion to slices. |
+
+## Notices
+
+| Doc | Status | Description |
+|---|---|---|
+| [Build for Linux only](notices/build-for-linux-only.md) | active |  |
