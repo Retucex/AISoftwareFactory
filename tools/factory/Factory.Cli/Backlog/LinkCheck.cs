@@ -10,7 +10,8 @@ namespace Factory.Cli.Backlog;
 /// (1) a task label that names no change, active or archived, and is no other
 /// known label (a typo or a renamed change); (2) an archived change with slice
 /// tasks still open. It also reports (3) a spec or change that `openspec validate`
-/// rejects, in any store. Run by `factory index`.
+/// rejects, in any store, and warns about (4) open tasks with no acceptance
+/// criteria. Run by `factory index`.
 /// </summary>
 public static partial class LinkCheck
 {
@@ -18,8 +19,11 @@ public static partial class LinkCheck
     static readonly string[] WorkflowLabels =
         ["ready-for-agent", "ready-for-human", "needs-triage", "needs-info", "wontfix", "map", "research", "prototype", "grilling", "task"];
 
-    /// <summary>One task as `backlog task list --json` gives it.</summary>
-    public sealed record TaskRow(string Id, string Status, IReadOnlyList<string> Labels);
+    /// <summary>Labels of tasks whose shape the tracker doc's wayfinding section sets, or that nobody has triaged yet: they need no criteria.</summary>
+    static readonly string[] NoCriteriaLabels = ["map", "research", "prototype", "grilling", "task", "needs-triage"];
+
+    /// <summary>One task as `backlog task list --json` gives it; Criteria is null when it gives no count.</summary>
+    public sealed record TaskRow(string Id, string Status, IReadOnlyList<string> Labels, int? Criteria = null);
 
     /// <summary>One change as `openspec list --all --json` gives it, its date prefix removed when archived.</summary>
     public sealed record ChangeRow(string Name, bool Archived);
@@ -69,6 +73,8 @@ public static partial class LinkCheck
 
         // A change may wait for its release on purpose, so this never fails --check.
         foreach (var p in Finished(tasks, done, changes)) output.Warn("openspec: " + p);
+        // A warning even with --check, so a board with older tasks does not start failing CI.
+        foreach (var p in NoCriteria(tasks, done)) output.Warn("tasks: " + p);
         return problems.Count + invalid.Count;
     }
 
@@ -83,6 +89,16 @@ public static partial class LinkCheck
             .Select(c => (Name: c, Slices: tasks.Where(t => t.Labels.Contains(c, cmp)).ToList()))
             .Where(c => c.Slices.Count > 0 && c.Slices.All(t => string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)))
             .Select(c => $"change {c.Name} has all {c.Slices.Count} slice(s) {done}: release it with factory tasks-md {c.Name}, then openspec archive {c.Name}")
+            .ToList();
+    }
+
+    /// <summary>Open tasks with no acceptance criteria (templates/task.md), one message each, in board order.</summary>
+    public static List<string> NoCriteria(IReadOnlyList<TaskRow> tasks, string done)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        return tasks.Where(t => t.Criteria == 0 && !cmp.Equals(t.Status, done) && !t.Labels.Any(l => NoCriteriaLabels.Contains(l, cmp)))
+            .Select(t => t.Id).Order(Comparer<string>.Create((a, b) => IdOrder.Compare(a, b)))
+            .Select(id => $"{id} has no acceptance criteria; add one with backlog task edit {id} --ac \"<criterion>\"")
             .ToList();
     }
 
@@ -200,7 +216,8 @@ public static partial class LinkCheck
                     t.GetProperty("id").GetString() ?? "",
                     t.TryGetProperty("status", out var s) ? s.GetString() ?? "" : "",
                     t.TryGetProperty("labels", out var l) && l.ValueKind == JsonValueKind.Array
-                        ? l.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList() : []))
+                        ? l.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList() : [],
+                    t.TryGetProperty("acceptanceCriteriaCount", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null))
                 .ToList();
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)

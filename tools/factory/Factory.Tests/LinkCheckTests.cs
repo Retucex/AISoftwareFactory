@@ -205,6 +205,33 @@ public class IndexLinksTests
         Assert.Contains("  FAIL  openspec: spec motor in targets/pilot", check.Stdout);
     }
 
+    // Each scenario of the index spec's "Tasks with no acceptance criteria reported".
+    [Fact]
+    public void Warns_about_open_tasks_with_no_criteria_and_passes_check()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace("""
+            {"tasks":[{"id":"TASK-10","status":"In Progress","labels":["pilot"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-7","status":"To Do","labels":[],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-8","status":"To Do","labels":[],"acceptanceCriteriaCount":2},
+                      {"id":"TASK-9","status":"Done","labels":[],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-11","status":"To Do","labels":["map"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-12","status":"To Do","labels":["research"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-13","status":"To Do","labels":["prototype"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-14","status":"To Do","labels":["pilot","grilling"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-15","status":"To Do","labels":["task"],"acceptanceCriteriaCount":0},
+                      {"id":"TASK-16","status":"To Do","labels":["needs-triage"],"acceptanceCriteriaCount":0}]}
+            """);
+        Assert.Equal(0, Index(f).ExitCode); // writes the index
+
+        var r = Index(f, "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal([
+            "  warn  tasks: TASK-7 has no acceptance criteria; add one with backlog task edit TASK-7 --ac \"<criterion>\"",
+            "  warn  tasks: TASK-10 has no acceptance criteria; add one with backlog task edit TASK-10 --ac \"<criterion>\"",
+        ], r.Stdout.Split('\n').Where(l => l.Contains("acceptance criteria")));
+    }
+
     [Fact]
     public void Warns_and_passes_when_backlog_is_missing()
     {

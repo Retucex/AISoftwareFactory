@@ -1,9 +1,10 @@
 ---
 id: TASK-153
 title: factory index warns about open tasks with no acceptance criteria
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T04:37:58Z'
+updated_date: '2026-12-18T04:46:29Z'
 labels:
   - build
   - task-template
@@ -25,9 +26,15 @@ Slice of change task-template. The template and instructions say every task has 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 factory index names each open task with no acceptance criteria and the command that adds one
-- [ ] #2 factory index --check still passes when that is the only warning
-- [ ] #3 Done tasks and the labels the spec lists are skipped
-- [ ] #4 An end-to-end test on a fixture board covers each scenario of the delta spec
-- [ ] #5 docs/workflow.md §4 and docs/user-guide.md describe the warning
+- [x] #1 factory index names each open task with no acceptance criteria and the command that adds one
+- [x] #2 factory index --check still passes when that is the only warning
+- [x] #3 Done tasks and the labels the spec lists are skipped
+- [x] #4 An end-to-end test on a fixture board covers each scenario of the delta spec
+- [x] #5 docs/workflow.md §4 and docs/user-guide.md describe the warning
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+factory index warns about each open task with no acceptance criteria and names the command that adds one; --check still passes. Done tasks, maps, decision tasks and needs-triage tasks are skipped. Covered by an end-to-end test, and tried on a scratch board with the real Backlog.md.
+<!-- SECTION:FINAL_SUMMARY:END -->
