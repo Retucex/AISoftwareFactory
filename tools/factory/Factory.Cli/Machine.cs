@@ -89,7 +89,17 @@ public static class Machine
     }
 
     /// <summary>Runs a program and returns its exit code, standard output and standard error apart.</summary>
-    public static (int Code, string Stdout, string Stderr) RunSplit(string file, string cwd, params string[] args)
+    public static (int Code, string Stdout, string Stderr) RunSplit(string file, string cwd, params string[] args) =>
+        Captured(file, cwd, null, args);
+
+    /// <summary>
+    /// <see cref="RunSplit"/> for a release's tool (<see cref="Tool"/>) that starts other tools itself: its own
+    /// folder comes first on its PATH, so it finds the release's pinned ones whatever the caller's shell has.
+    /// </summary>
+    public static (int Code, string Stdout, string Stderr) RunTool(string tool, string cwd, params string[] args) =>
+        Captured(tool, cwd, Path.GetDirectoryName(tool), args);
+
+    static (int Code, string Stdout, string Stderr) Captured(string file, string cwd, string? pathFirst, string[] args)
     {
         var psi = new ProcessStartInfo(file)
         {
@@ -100,6 +110,8 @@ public static class Machine
             StandardOutputEncoding = Output.Utf8,
             StandardErrorEncoding = Output.Utf8,
         };
+        if (!string.IsNullOrEmpty(pathFirst))
+            psi.Environment["PATH"] = pathFirst + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
         foreach (var a in args) psi.ArgumentList.Add(a);
         Process p;
         try { p = Process.Start(psi) ?? throw new FactoryException($"cannot start {file}"); }

@@ -14,3 +14,10 @@
 #### Scenario: Board in the workspace
 - **WHEN** a person registers a repo at footprint `none` or `specs`
 - **THEN** its map lists no work source
+
+### Requirement: groma finds the release's tools
+`factory map` and `factory register` SHALL run groma with the release's own tools first on its PATH, because groma installs the latest Backlog.md globally when it finds no `backlog`.
+
+#### Scenario: No backlog on the caller's PATH
+- **WHEN** a person whose shell has no `backlog` on PATH runs `factory map .` at the root of a workspace that holds code
+- **THEN** the map lists the work source at the release's pinned Backlog.md version, and nothing is installed globally

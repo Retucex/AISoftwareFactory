@@ -110,6 +110,8 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 
 **The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma would move a scanner to a newer release in the background after each scan, so register turns that off (`automaticUpdates: false` in the map's `config.json`) and sets back any scanner already moved. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
 
+**Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
+
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
 **In Claude Code:** `/factory-register <path>` looks at the repo, asks who its team is, which workspace it belongs in and what footprint the team agreed to, then runs `factory register` and completes the repo doc. Use it when you are unsure of any of those; the command alone does the same writing.
@@ -131,9 +133,10 @@ It sets up the map if the repo has none (as register would), turns off groma's a
 ```text
   warn  map: teensypilot: no groma map; run: factory map teensypilot
   warn  map: teensypilot: map scanner csharp is @groma/scanner-csharp@0.2.4, not the lockfile's @groma/scanner-csharp@0.2.3; run: factory map teensypilot
+  warn  map: teensypilot: the map lists no work source, so it shows no tasks; run in /home/me/src/TeensyPilot: groma plugin add backlog
 ```
 
-These are warnings: `factory index --check` still passes. A map does not record when it was last scanned, so index cannot tell a stale map; refresh it with `factory map` when the repo's structure changes.
+The last is given only where the board is in the map's repo (footprint `full`, and the workspace's own map), for a map set up before the factory added the work source or one it was removed from. These are warnings: `factory index --check` still passes. A map does not record when it was last scanned, so index cannot tell a stale map; refresh it with `factory map` when the repo's structure changes.
 
 ### Map the workspace's own code
 
@@ -143,7 +146,7 @@ A workspace usually holds only knowledge, backlog and specs, so it has no map. W
 factory map .                # at the workspace's root
 ```
 
-It sets up `groma/` at the root as for a repo (pinned scanners, `automaticUpdates: false`, a first scan) when `groma scanner discover` recommends a scanner, and leaves out the block `groma init` adds to `AGENTS.md` or `CLAUDE.md`, since the workspace's `CLAUDE.md` already says how to use maps. When groma recommends no scanner, it says the workspace has no code groma can scan and writes nothing. After that, `factory map` with no repo rescans the workspace's map along with the repos', and `factory index` warns about its off-pin scanners (`map: workspace: ...`); a workspace with no map gets no warning. Commit `groma/` with the workspace; groma keeps `groma/.groma-state/` out of git itself. Name its elements `groma:<element-id>` in tasks.
+It sets up `groma/` at the root as for a repo (pinned scanners, the Backlog.md work source so your tasks show on the map, `automaticUpdates: false`, a first scan) when `groma scanner discover` recommends a scanner, and leaves out the block `groma init` adds to `AGENTS.md` or `CLAUDE.md`, since the workspace's `CLAUDE.md` already says how to use maps. When groma recommends no scanner, it says the workspace has no code groma can scan and writes nothing. After that, `factory map` with no repo rescans the workspace's map along with the repos', and `factory index` warns about its off-pin scanners and a missing work source (`map: workspace: ...`); a workspace with no map gets no warning. Commit `groma/` with the workspace; groma keeps `groma/.groma-state/` out of git itself. Name its elements `groma:<element-id>` in tasks.
 
 ## 4. Start a session
 
@@ -389,7 +392,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
-| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
+| Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |

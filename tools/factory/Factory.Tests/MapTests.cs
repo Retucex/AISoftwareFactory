@@ -270,6 +270,95 @@ public sealed class MapTests : RepoTestBase
         Assert.Contains($"warn  map: workspace: map scanner csharp is @groma/scanner-csharp@9.9.9, not the lockfile's {CSharpPin}; run: factory map {run.Workspace}", r.Stdout);
     }
 
+    const string AddBacklog = "groma plugin add backlog";
+
+    /// <summary>Registers the repo at <paramref name="footprint"/> with groma.</summary>
+    void RegisteredAt(string footprint)
+    {
+        StubGroma();
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", footprint, repo);
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+    }
+
+    [Theory]
+    [InlineData("none", false)]
+    [InlineData("specs", false)]
+    [InlineData("full", true)]
+    public void Register_adds_the_work_source_only_where_the_board_is_in_the_repo(string footprint, bool added)
+    {
+        if (Skip) return;
+        RegisteredAt(footprint);
+
+        Assert.Equal(added, GromaCalls().Contains(AddBacklog));
+        Assert.DoesNotContain("no work source", Index("--check").Stdout);
+    }
+
+    [Theory]
+    [InlineData("none", false)]
+    [InlineData("specs", false)]
+    [InlineData("full", true)]
+    public void Map_adds_the_work_source_when_it_sets_up_a_map_whose_board_is_in_the_repo(string footprint, bool added)
+    {
+        if (Skip) return;
+        // Registered before groma was installed: factory map sets the map up.
+        Assert.Equal(0, Register(null, "--workspace", run.Workspace, "--footprint", footprint, repo).ExitCode);
+        StubGroma();
+
+        var r = Map("teensypilot");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains(GromaCalls(), c => c.StartsWith("groma init"));
+        Assert.Equal(added, GromaCalls().Contains(AddBacklog));
+    }
+
+    [Fact]
+    public void Workspace_map_gets_the_work_source_and_a_refresh_never_adds_it_back()
+    {
+        if (Skip) return;
+        StubGroma();
+        Assert.Contains("ok    map: work source backlog", MapWorkspace().Stdout);
+        Assert.Contains(AddBacklog, GromaCalls());
+        File.Delete(Path.Combine(OwnMap, "worksources"));
+        File.Delete(calls);
+
+        Assert.Equal(0, MapWorkspace().ExitCode);
+
+        Assert.DoesNotContain(GromaCalls(), c => c.StartsWith("groma plugin add"));
+        Assert.Equal(0, Index().ExitCode);
+        var r = Index("--check");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"warn  map: workspace: the map lists no work source, so it shows no tasks; run in {run.Workspace}: {AddBacklog}", r.Stdout);
+    }
+
+    [Fact]
+    public void Refresh_at_full_leaves_a_removed_work_source_out_and_index_warns()
+    {
+        if (Skip) return;
+        RegisteredAt("full");
+        File.Delete(Path.Combine(repo, "groma", "worksources"));
+        File.Delete(calls);
+
+        Assert.Equal(0, Map("teensypilot").ExitCode);
+
+        Assert.DoesNotContain(AddBacklog, GromaCalls());
+        var r = Index("--check");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"warn  map: teensypilot: the map lists no work source, so it shows no tasks; run in {repo}: {AddBacklog}", r.Stdout);
+    }
+
+    [Fact]
+    public void A_work_source_that_cannot_be_added_is_named_and_the_map_still_scans()
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = MapWorkspace(("GROMA_NO_BACKLOG", "1"));
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains($"warn  map: {AddBacklog} failed, so the map shows no tasks; run it again in {run.Workspace}", r.Stdout);
+        Assert.Contains("ok    map: scanned", r.Stdout);
+    }
+
     [Fact]
     public void Without_groma_it_fails_and_says_so()
     {

@@ -157,7 +157,7 @@ public static partial class RegisterCommand
             output.Ok($"map: {(footprint == "none" ? dir : "groma/ in the repo")} already there, kept; factory map {id} rescans it");
             return;
         }
-        if (!new GromaMap(groma, repo, dir, footprint == "none", toolkit.Lock().Scanners, output).SetUp(title))
+        if (!new GromaMap(groma, repo, dir, footprint == "none", toolkit.Lock().Scanners, output).SetUp(title, boardInRepo: footprint == "full"))
             output.Warn($"map: not set up; fix the above, then run: factory map {id}");
     }
 

@@ -93,7 +93,7 @@ public static class MapCommand
             output.Say("The workspace has no code groma can scan (groma recommends no scanner), so it gets no map; nothing written.");
             return true;
         }
-        return map.SetUp(Path.GetFileName(ws), recommended);
+        return map.SetUp(Path.GetFileName(ws), boardInRepo: true, recommended);
     }
 
     static string? Found(string ws, Repos.RepoDoc doc) => Repos.Checkout(ws, doc);
@@ -111,6 +111,6 @@ public static class MapCommand
             if (none && !Path.Exists(Path.Combine(top, GromaMap.Link))) File.CreateSymbolicLink(Path.Combine(top, GromaMap.Link), dir);
             return map.Refresh();
         }
-        return map.SetUp(doc.Title);
+        return map.SetUp(doc.Title, boardInRepo: doc.Footprint == "full");
     }
 }

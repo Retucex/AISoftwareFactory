@@ -2,8 +2,9 @@ namespace Factory.Cli;
 
 /// <summary>
 /// The health of each registered repo's groma map, for `factory index`
-/// (change groma-maps): a repo with no map, and a scanner the map lists at a
-/// version other than the lockfile's. Warnings only, never a --check failure:
+/// (change groma-maps): a repo with no map, a scanner the map lists at a
+/// version other than the lockfile's, and no work source where the board is in
+/// the map's repo (footprint full and the workspace's own map). Warnings only, never a --check failure:
 /// a map is refreshed by `factory map`, not fixed by hand. A map records no
 /// scan point, so staleness is not checked (TASK-105). The workspace's own map
 /// is checked only when it exists: a workspace with no code has none (decision-16).
@@ -24,22 +25,26 @@ public static class MapHealth
             else if (Repos.Checkout(ws, doc) is { } top) cwd = top;
             else continue;
             if (!Directory.Exists(cwd)) continue;
-            var fix = $"run: factory map {doc.Id}";
             if (!GromaMap.Exists(Path.Combine(cwd, "groma")))
             {
-                warnings.Add($"{doc.Id}: no groma map; {fix}");
+                warnings.Add($"{doc.Id}: no groma map; run: factory map {doc.Id}");
                 continue;
             }
-            if (groma is null || GromaMap.TryListed(groma, cwd) is not { } listed) continue;
-            foreach (var (id, source) in listed.OrderBy(l => l.Key, StringComparer.Ordinal))
-                if (pins.FirstOrDefault(p => p.Id == id) is { } pin && source != pin.Source)
-                    warnings.Add($"{doc.Id}: map scanner {id} is {source}, not the lockfile's {pin.Source}; {fix}");
+            if (groma is not null) Plugins(doc.Id, cwd, doc.Id, boardInRepo: doc.Footprint == "full");
         }
-        if (groma is not null && GromaMap.Exists(Path.Combine(ws, "groma")) && GromaMap.TryListed(groma, ws) is { } own)
-            foreach (var (id, source) in own.OrderBy(l => l.Key, StringComparer.Ordinal))
-                if (pins.FirstOrDefault(p => p.Id == id) is { } pin && source != pin.Source)
-                    warnings.Add($"workspace: map scanner {id} is {source}, not the lockfile's {pin.Source}; run: factory map {ws}");
+        if (groma is not null && GromaMap.Exists(Path.Combine(ws, "groma"))) Plugins("workspace", ws, ws, boardInRepo: true);
         return warnings;
+
+        // The map groma finds in cwd; target is what `factory map` takes for it.
+        void Plugins(string name, string cwd, string target, bool boardInRepo)
+        {
+            if (GromaMap.TryListed(groma, cwd) is not { } listed) return;
+            foreach (var (id, source) in listed.Scanners.OrderBy(l => l.Key, StringComparer.Ordinal))
+                if (pins.FirstOrDefault(p => p.Id == id) is { } pin && source != pin.Source)
+                    warnings.Add($"{name}: map scanner {id} is {source}, not the lockfile's {pin.Source}; run: factory map {target}");
+            if (boardInRepo && !listed.HasWorkSource)
+                warnings.Add($"{name}: the map lists no work source, so it shows no tasks; run in {cwd}: {GromaMap.AddBacklog}");
+        }
     }
 
     /// <summary>Prints each warning; returns how many there were.</summary>

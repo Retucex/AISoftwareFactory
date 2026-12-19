@@ -103,6 +103,8 @@ public abstract class RepoTestBase : IDisposable
     /// A stub groma in the release: records its calls, and keeps a map's
     /// scanners in a `plugins` file in the map folder (.groma, else groma).
     /// GROMA_DISCOVER replaces discover's answer; GROMA_SCAN_ERROR adds a scanner error to the scan's output;
+    /// the Backlog.md work source is a `worksources` file, and GROMA_NO_BACKLOG makes adding it fail,
+    /// as does a `backlog` first on PATH that is not the release's (real groma installs one globally when it finds none);
     /// GROMA_DRIFT (`&lt;id&gt; &lt;source&gt;`) moves a scanner during the scan, as real groma sometimes does.
     /// </summary>
     protected void StubGroma() => Stub(Path.Combine(bin, "groma"), $$"""
@@ -114,9 +116,15 @@ public abstract class RepoTestBase : IDisposable
                 printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> "$f" ;;
           scanner) if [ -n "$GROMA_DISCOVER" ]; then echo "$GROMA_DISCOVER"; else echo '{{Discover}}'; fi ;;
           plugin) case "$2" in
-              add) id=$(echo "$3" | sed 's|^@groma/scanner-||; s|@.*||'); echo "$id $3" >> "$d/plugins" ;;
+              add) if [ "$3" = backlog ]; then
+                     if [ -n "$GROMA_NO_BACKLOG" ]; then echo 'no backlog'; exit 1; fi
+                     if [ "$(command -v backlog)" != "$(dirname "$0")/backlog" ]; then echo 'groma would install backlog globally'; exit 1; fi
+                     echo backlog > "$d/worksources"; exit 0
+                   fi
+                   id=$(echo "$3" | sed 's|^@groma/scanner-||; s|@.*||'); echo "$id $3" >> "$d/plugins" ;;
               update) grep -v "^$3 " "$d/plugins" > "$d/next"; echo "$3 $4" >> "$d/next"; mv "$d/next" "$d/plugins" ;;
-              list) while read id src; do printf 'scanner\t%s\tfound\t%s\n' "$id" "$src"; done < "$d/plugins" ;;
+              list) while read id src; do printf 'scanner\t%s\tfound\t%s\n' "$id" "$src"; done < "$d/plugins"
+                    if [ -e "$d/worksources" ]; then printf 'workSource\tbacklog\tfound\t1.0.0\n'; fi ;;
             esac ;;
           scan) echo ok; echo 'created 2, refreshed 0, matched 0'
                 if [ -n "$GROMA_SCAN_ERROR" ]; then echo "$GROMA_SCAN_ERROR"; fi
