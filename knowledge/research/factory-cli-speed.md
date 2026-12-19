@@ -81,19 +81,24 @@ Measured the same day, but with the laptop **on battery**, where the unchanged o
 
 ## Targets
 
-Agreed with the owner on 2026-12-19, for the baseline machine and fixture on mains power. Measured there the same day at `821a074` (medians of 3 runs): all are met, by the slowest run too.
+Set on 2026-12-19, for the median of a run on the baseline machine and fixture, on mains power. The owner first agreed looser ones (such as `index` 1.5 s, `links` 0.5 s, view reload 2 s); once all were met they asked for lower ones, to notice a slowdown early. The bench checks them and fails on a miss ([benchmarks](../../docs/benchmarks.md) §5).
 
-| What | Target | Measured | Slowest run |
+| What | Measured at `821a074` | Slowest run | Target |
 |---|---|---|---|
-| `next` | 50 ms | 23 ms | 27 ms |
-| `notices` | 50 ms | 14 ms | 15 ms |
-| `hook session-start`, `hook notices` | 50 ms | 8 ms, 9 ms | 10 ms |
-| `links` | 0.5 s | 0.32 s | 0.33 s |
-| `index` | 1.5 s | 1.06 s | 1.08 s |
-| `index --review` | 5 s | 2.06 s | 2.10 s |
-| view: first screen | 1.5 s | 0.27 s | 0.27 s |
-| view: move one row | 100 ms | 42 ms | 79 ms |
-| view: open an item | 0.5 s | 0.24 s | 0.44 s |
-| view: reload after a change | 2 s | 0.66 s | 0.66 s |
+| `index` | 1.06 s | 1.08 s | 1.3 s |
+| `index --review` | 2.06 s | 2.10 s | 2.6 s |
+| `links` | 324 ms | 328 ms | 400 ms |
+| `next` | 23 ms | 27 ms | 40 ms |
+| `notices` | 14 ms | 15 ms | 25 ms |
+| `hook session-start`, `hook notices` | 8 ms, 9 ms | 10 ms | 15 ms |
+| view: first screen | 267 ms | 268 ms | 350 ms |
+| view: first item, with its links and text | 633 ms | 640 ms | 800 ms |
+| view: move one row | 42 ms | 79 ms | 60 ms |
+| view: open an item | 241 ms | 438 ms | 300 ms |
+| view: reload after a change | 661 ms | 663 ms | 800 ms |
+
+Two more runs after the bench learned to rest between heavy runs met every target: `index` 1.06 and 1.07 s, `index --review` 2.01 s twice, `links` 304 and 293 ms. Without the rests, `index --review` and `links` came out up to 1.6 times slower in some runs, because the processor had used up its short burst of top speed. The tables above this section were measured without rests, so their absolute times may be high; old and new took turns, so the comparison holds.
+
+The commands under 50 ms get more room, since a few milliseconds of noise is a large share of them.
 
 What is left in `index` is mostly `openspec show`, once per spec.

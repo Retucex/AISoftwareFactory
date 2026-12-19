@@ -26,6 +26,19 @@ export const COMMANDS = [
 ];
 const VIEW = "view";
 
+/**
+ * The most each median may take, in ms, on the machine named here and on mains power
+ * (knowledge/research/factory-cli-speed.md). Lower one when its command gets faster.
+ */
+export const TARGET_CPU = "i7-1185G7";
+export const TARGETS = {
+  "index": 1300, "index --review": 2600, "links": 400, "next": 40, "notices": 25, "hook session-start": 15, "hook notices": 15,
+  "view: first screen": 350, "view: first item": 800, "view: move one row": 60, "view: open an item": 300, "view: reload after a change": 800,
+};
+
+/** The names in `times` whose median is over its target. */
+export const over = (times) => Object.keys(times).filter((n) => median(times[n]) > TARGETS[n]);
+
 const USAGE = `usage: node tools/bench/speed/run.mjs [--ref REF]... [--bin FILE]... [--runs N] [--only TEXT] [--json] [--trace]
   --ref REF    time the CLI of this tag, branch or commit (built once, then kept in the temp folder)
   --bin FILE   time this factory binary
@@ -94,6 +107,12 @@ export function buildFixture(dir, release) {
   };
   return { ws, product, env };
 }
+
+/**
+ * Lets the processor rest after `ms` of work. A laptop keeps its top speed for a few seconds of full load only,
+ * so back to back the later commands would look up to 1.6 times slower than they are on their own.
+ */
+const rest = (ms) => new Promise((done) => setTimeout(done, ms > 200 ? Math.min(8000, 3 * ms) : 0));
 
 /** One run of a command: how long it took and what it said. */
 function time(bin, c, fx) {
@@ -200,12 +219,14 @@ async function main() {
     const results = versions.map((v) => ({ ...v, times: {}, said: {} }));
     // Not counted: puts the binaries, the tools and the fixture in the disk cache.
     for (const r of results) time(r.bin, COMMANDS.find((c) => c.name === "links"), fx);
+    await rest(2500);
     for (const c of commands)
       for (let run = 0; run < o.runs; run++)
         for (const r of results) {
           const { ms, said } = time(r.bin, c, fx);
           r.said[c.name] = said;
           (r.times[c.name] ??= []).push(ms);
+          await rest(ms);
         }
     if (view && process.platform !== "linux") console.error("view: not timed; it needs the script command of util-linux");
     else if (view)
@@ -214,17 +235,23 @@ async function main() {
           for (const [step, ms] of Object.entries(await viewSession(r.bin, fx)))
             (r.times[`view: ${step}`] ??= []).push(...ms);
 
-    const machine = `${cpus()[0].model.trim()}, ${cpus().length} threads, ${process.platform} ${kernel()} ${process.arch}; release ${basename(release)}${onBattery() ? "; ON BATTERY: slower than the targets assume" : ""}`;
+    const battery = onBattery(), counts = cpus()[0].model.includes(TARGET_CPU) && !battery;
+    const machine = `${cpus()[0].model.trim()}, ${cpus().length} threads, ${process.platform} ${kernel()} ${process.arch}; release ${basename(release)}${battery ? "; ON BATTERY: slower than the targets assume" : ""}`;
+    // The last version given is the one under test: the ones before it are there to compare with.
+    const missed = over(results.at(-1).times);
+    if (counts && missed.length > 0) process.exitCode = 1;
     if (o.json) {
       console.log(JSON.stringify({ machine, fixture: FIXTURE, versions: results.map((r) => ({ label: r.label, times: r.times })) }, null, 2));
       return;
     }
     console.log(`${machine}\nfixture ${FIXTURE.slice(0, 7)}; median (fastest to slowest, runs)`);
     for (const name of Object.keys(results[0].times)) {
-      console.log(`\n${name}`);
-      for (const r of results) console.log(`  ${summary(r.times[name])}  ${r.label}`);
+      console.log(`\n${name}  (target ${TARGETS[name]} ms)`);
+      for (const r of results) console.log(`  ${summary(r.times[name])}  ${r.label}${over(r.times).includes(name) ? "  OVER TARGET" : ""}`);
       if (results.some((r) => r.said[name] !== results[0].said[name])) console.log("  ! the versions' output differs");
     }
+    console.log(`\n${results.at(-1).label}: ${missed.length === 0 ? "every target met" : `over target: ${missed.join(", ")}`}`
+      + (counts ? "" : `; the targets are for an ${TARGET_CPU} on mains power, so this does not count`));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

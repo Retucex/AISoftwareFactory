@@ -234,7 +234,7 @@ Every task closed in every run, so pass^k is 1 on all three. Closing costs a few
 TASK-161. How long the commands that read a workspace take: `index`, `index --review`, `links`, `next`, `notices`, the two session-start hooks, and `factory view`. It runs no agent. It needs an installed release (the pinned tools) and this repo's full history.
 
 ```sh
-dotnet publish tools/factory/Factory.Cli && node tools/bench/speed/run.mjs   # the checkout's build, under a minute
+dotnet publish tools/factory/Factory.Cli && node tools/bench/speed/run.mjs   # the checkout's build, about a minute
 node tools/bench/speed/run.mjs --ref v0.5.0 --ref HEAD     # compare two versions, each built natively once
 node tools/bench/speed/run.mjs --bin old/factory --bin tools/factory/.build/factory   # compare two binaries
 node tools/bench/speed/run.mjs --only view --runs 5        # only what has "view" in its name, more runs
@@ -246,6 +246,8 @@ Each line gives the median, the fastest, the slowest and the number of runs. `--
 - **The fixture** is this repo at the commit named in `FIXTURE` in `run.mjs`, cloned afresh: a real board, changes, specs, docs and groma map. Times on two fixtures do not compare, so move it only together with a new baseline.
 - **Comparing versions.** They take turns, run by run, so a slow moment hits both. A difference inside the spread is not one. The report says when two versions print different output: a change meant only to make a command faster must not.
 - **`factory view`** runs in a real terminal (`script` from util-linux, so Linux only) with keys sent to it. The times are what a person waits for: the first screen with the list, the first item with its links and text, one row down until the item's heading shows, an item opened until its links and text show, and a task file changed on disk until the list shows it (300 ms of that is the view waiting for writes to stop).
-- Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower. On battery it is much slower (1.6 times on the baseline machine); the report says so. The targets are for mains power.
+- **Rests.** A laptop holds its top speed for a few seconds of full load only, so the bench pauses after each heavy run; without that, later commands looked up to 1.6 times slower.
+- Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower. On battery it is much slower (1.6 times on the baseline machine); the report says so. 
+- **Targets** are in `TARGETS` in `run.mjs`, about a quarter above the last measured medians, so a slowdown shows early. A median over its target is marked `OVER TARGET`, and the run exits 1 when the last version given misses one. They are for the baseline machine on mains power; anywhere else they are shown but do not fail the run. On a miss, run it again, then compare with `--ref` to find the commit. Raise a target only with the owner's word and the reason in the doc below; lower it when a command gets faster.
 
 Baseline, where the time goes and the targets: [factory-cli-speed](../knowledge/research/factory-cli-speed.md).

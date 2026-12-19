@@ -4,7 +4,7 @@ title: The factory CLI's speed is benchmarked and its slowest commands are faste
 status: Done
 assignee: []
 created_date: '2026-12-19T18:11:49Z'
-updated_date: '2026-12-19T19:30:59Z'
+updated_date: '2026-12-19T19:38:00Z'
 labels:
   - ready-for-agent
 dependencies: []
@@ -72,4 +72,6 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 2026-12-19, later: the owner agreed the targets and that decision files are read directly (conventions 5.2). Done: links 5.52 s to 0.56 s, index 9.50 s to 1.83 s, view reload 5.80 s to 0.82 s, all on battery, where everything is about 1.6 times slower. Next: run node tools/bench/speed/run.mjs once on mains power, record it in the Targets table of knowledge/research/factory-cli-speed.md, then check AC 3 and 6 and close.
 
 2026-12-19: measured on mains power at 821a074: every target met, by the slowest run too (index 1.06 s, index --review 2.06 s, links 0.32 s, view first screen 0.27 s, reload 0.66 s). Closed.
+
+2026-12-19, after closing: the owner asked for lower targets, to keep a close eye on performance. tools/bench/speed now holds them (about a quarter above the measured medians), marks a miss and exits 1; it rests between heavy runs so the processor's burst speed does not skew them. Two full runs met all.
 <!-- SECTION:NOTES:END -->

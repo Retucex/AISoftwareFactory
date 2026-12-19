@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { parse } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
 import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, taskStatus } from "./compare.mjs";
-import { parseArgs as speedArgs, summary } from "./speed/run.mjs";
+import { COMMANDS, over, parseArgs as speedArgs, summary, TARGETS } from "./speed/run.mjs";
 import { open, Screen } from "./speed/terminal.mjs";
 import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
 
@@ -236,6 +236,12 @@ test("speed: reads options, with the checkout's build and 3 runs by default", ()
   assert.ok(speedArgs([]).versions[0].bin.endsWith(join("tools", "factory", ".build", "factory")));
   assert.equal(speedArgs([]).runs, 3);
   assert.throws(() => speedArgs(["--runs", "0"]), /at least 1/);
+});
+
+test("speed: every command has a target, and a median over it is named", () => {
+  for (const c of COMMANDS) assert.ok(TARGETS[c.name] > 0, c.name);
+  const t = TARGETS.links;
+  assert.deepEqual(over({ links: [t + 1, t + 1, 1], next: [1, 1, 9999] }), ["links"]);
 });
 
 test("speed: says the median, the spread and the count", () => {
