@@ -572,11 +572,13 @@ public class ViewContentTests
 // `factory view` end to end: only what runs without a terminal.
 public class ViewCommandTests
 {
-    [Fact]
-    public void Refuses_to_start_without_a_terminal()
+    [Theory]
+    [InlineData]
+    [InlineData("--list")]
+    public void Refuses_to_start_without_a_terminal(params string[] args)
     {
         using var f = new FactoryRun();
-        var r = f.Run("view");
+        var r = f.Run(["view", .. args]);
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("needs an interactive terminal", r.Stderr);
         Assert.Equal("", r.Stdout);

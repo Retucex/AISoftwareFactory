@@ -283,10 +283,13 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 `factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; docs show what suits their type (below), and notices what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
+`v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `6`, `/`, `s`, `o` and the like) closes the popup first.
+
 | Key | Does |
 |---|---|
 | `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list (it stops at the ends), or scroll the text (`Space` pages too) |
-| `Enter` | On an item: move to its links (or its text if it has none). On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
+| `v` | Switch between two panes and the list alone |
+| `Enter` | On an item: move to its links (or its text if it has none); in list-only mode, open its popup. On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
 | `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
 | `Tab`, `Shift+Tab` | Move between the list and the links, and the text when it is longer than its pane |
 | `1` to `6`, `0` | List tasks, decisions, changes, specs, docs or notices; `0` lists all. Each keeps its own filter and sort |
@@ -300,7 +303,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `g` | Open groma's own terminal map of the selected groma element's repo (or the selected item's repo, or the workspace's own map); quit it with Ctrl+C to come back to the same item and link, read again. It opens on the whole map: find the element there. With no map or no groma, the status line says so |
 | `r` | Read the workspace again (the view also does this on its own, see below) |
 | `q` | Quit |
-| `Esc` | Ask before quitting: `Enter`, `Esc` or `y` quits, any other key stays |
+| `Esc` | Close the popup; with none open, ask before quitting: `Enter`, `Esc` or `y` quits, any other key stays |
 
 The view reads the workspace again on its own when its files change: an edit from another session, an editor or a `git checkout` shows up within a second, and the selection, link and scroll stay where they can. It uses the OS's file notifications, not polling, on `backlog/`, `knowledge/` and each store's `openspec/` and groma map, other worktrees' `backlog/` and the board repo's branch refs; nothing else in a target repo is watched. If the OS runs out of watches, `r` still works.
 

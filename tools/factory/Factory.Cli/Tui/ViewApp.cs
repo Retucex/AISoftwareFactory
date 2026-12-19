@@ -9,7 +9,8 @@ namespace Factory.Cli.Tui;
 /// <summary>
 /// The Terminal.Gui screen of `factory view` (decision-11): a filter line, the
 /// list of items on the left, and the selected item with its links on the
-/// right. All state lives in <see cref="ViewModel"/>; this only draws it, and
+/// right, or the list alone with that detail in a popup (`v` switches). All
+/// state of what is listed lives in <see cref="ViewModel"/>; this only draws it, and
 /// runs the updates the model names through the owning tools' commands.
 /// Terminal.Gui code stays in this folder so the view can move to its own
 /// binary later (knowledge/research/unified-work-view.md §6).
@@ -17,9 +18,11 @@ namespace Factory.Cli.Tui;
 public sealed class ViewApp
 {
     // `l` filters tasks only and `t` docs only, so each shows where it works.
-    (string Key, string Does)[] Keys =>
+    (string Key, string Does)[] Keys => popup
+        ? [("Enter", "follow"), ("Bksp", "back"), ("Tab", "links/text"), ("e", "update"), ("g", "groma map"), ("v", "two panes"), ("Esc", "close"), ("q", "quit")]
+        :
     [
-        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), .. QuickKeys,
+        ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), .. QuickKeys,
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-6", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
@@ -34,11 +37,20 @@ public sealed class ViewApp
     // Where `g` asked to run groma's map; Run returns it once the view has stopped.
     HandOffRequest? leaving;
 
-    /// <summary>A request from `g`: run groma's map in <see cref="Cwd"/>, then come back with link <see cref="Link"/> selected.</summary>
-    public sealed record HandOffRequest(string Cwd, int? Link);
+    /// <summary>A request from `g`: run groma's map in <see cref="Cwd"/>, then come back in the same mode with link <see cref="Link"/> selected.</summary>
+    public sealed record HandOffRequest(string Cwd, int? Link, bool ListOnly, bool Popup);
 
     /// <summary>The link to select, and focus, when the view comes back from groma.</summary>
     public int? ResumeLink { get; init; }
+
+    /// <summary>Start with the list alone, at full width.</summary>
+    public bool ListOnly { get => listOnly; init => listOnly = value; }
+
+    /// <summary>Start with the selected item's popup open (list-only mode), when the view comes back from groma.</summary>
+    public bool ResumePopup { get; init; }
+
+    /// <summary>Makes the initialised application to run in; tests give one with no terminal.</summary>
+    public Func<IApplication> Screen { get; init; } = () => Application.Create().Init();
 
     IApplication app = null!;
     Window win = null!;
@@ -48,6 +60,8 @@ public sealed class ViewApp
     Markdown text = null!;
     FrameView left = null!, right = null!;
     bool drawing;
+    // List-only mode: the detail pane is hidden, or drawn over the list while popup is true.
+    bool listOnly, popup;
     // A dialog is open: keys go to it, not to OnKey. An update is running: no second one.
     bool modal, busy;
     // Bumped on every selection; a text read or draw for an older one is dropped.
@@ -82,7 +96,7 @@ public sealed class ViewApp
     /// <summary>Runs the view until it quits (null) or `g` hands off to groma's map.</summary>
     public HandOffRequest? Run()
     {
-        using var application = Application.Create().Init();
+        using var application = Screen();
         app = application;
         using var window = new Window { Title = $"factory view: {name}" };
         win = window;
@@ -93,10 +107,10 @@ public sealed class ViewApp
         // Out of the Tab and arrow-key order: only `/` or a mouse click focuses the filter.
         filter = new TextField { X = Pos.Right(filterLabel) + 1, Y = 0, Width = Dim.Fill(), TabStop = TabBehavior.NoStop };
         kinds = new SpanView { X = 0, Y = 1, Width = Dim.Fill(), Height = 1 };
-        left = new FrameView { X = 0, Y = 2, Width = Dim.Percent(45), Height = Dim.Fill(1) };
+        left = new FrameView { X = 0, Y = 2, Height = Dim.Fill(1) };
         list = new ListView { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Fill() };
         left.Add(list);
-        right = new FrameView { X = Pos.Right(left), Y = 2, Width = Dim.Fill(), Height = Dim.Fill(1), Title = "Links" };
+        right = new FrameView { Title = "Links" };
         heading = new SpanView { X = 0, Y = 0, Width = Dim.Fill(), Height = 1 };
         links = new ListView { X = 0, Y = Pos.Bottom(heading) + 1, Width = Dim.Fill(), Height = 1 };
         // Plain code blocks: no SyntaxHighlighter, so TextMate's native Onigwrap is never needed.
@@ -106,8 +120,17 @@ public sealed class ViewApp
         Say("");
         win.Add(filterLabel, filter, kinds, left, right, status);
 
-        // The heading wraps, so its height follows the pane's width.
-        right.ViewportChanged += (_, _) => FitHeading();
+        Arrange();
+
+        // The heading wraps, so its height follows the pane's width; the links' follows the pane's height.
+        right.ViewportChanged += (_, _) =>
+        {
+            FitHeading();
+            FitLinks();
+        };
+        // A mouse click behind the popup goes back to what it clicked.
+        foreach (var behind in (View[])[list, filter])
+            behind.HasFocusChanged += (_, _) => { if (popup && behind.HasFocus) ClosePopup(behind); };
         filter.TextChanged += (_, _) =>
         {
             if (drawing) return;
@@ -124,8 +147,8 @@ public sealed class ViewApp
         list.Accepting += (_, e) =>
         {
             e.Handled = true;
-            if (model.Links.Count > 0) links.SetFocus();
-            else text.SetFocus();
+            if (listOnly) OpenPopup();
+            else FocusDetail();
         };
         links.Accepting += (_, e) =>
         {
@@ -136,6 +159,7 @@ public sealed class ViewApp
 
         DrawAll();
         list.SetFocus();
+        if (ResumePopup) OpenPopup();
         if (ResumeLink is int at && at < model.Links.Count)
         {
             links.SelectedItem = at;
@@ -157,7 +181,7 @@ public sealed class ViewApp
             Say(result.Message ?? "");
             return;
         }
-        leaving = new(result.Cwd, at);
+        leaving = new(result.Cwd, at, listOnly, popup);
         app.RequestStop(win);
     }
 
@@ -186,16 +210,18 @@ public sealed class ViewApp
         // Tab moves between the list and the links; the text joins only when it scrolls.
         if (key == Key.Tab || key == Key.Tab.WithShift)
         {
-            var panes = new List<View> { list };
-            if (model.Links.Count > 0) panes.Add(links);
-            if (text.LineCount > text.Viewport.Height) panes.Add(text);
+            var panes = new List<View>();
+            if (!popup) panes.Add(list);
+            if (right.Visible && model.Links.Count > 0) panes.Add(links);
+            if (right.Visible && (panes.Count == 0 || text.LineCount > text.Viewport.Height)) panes.Add(text);
             var at = Math.Max(0, panes.FindIndex(p => p.HasFocus));
             panes[(at + (key.IsShift ? panes.Count - 1 : 1)) % panes.Count].SetFocus();
             return true;
         }
         if (key == Key.Esc)
         {
-            ConfirmQuit();
+            if (popup) ClosePopup(list);
+            else ConfirmQuit();
             return true;
         }
         if (text.HasFocus && Scroll(key)) return true;
@@ -217,9 +243,12 @@ public sealed class ViewApp
             }
             Note(model.Back() ? "" : "No earlier item.");
             DrawAll();
+            if (popup) FocusDetail();
             return true;
         }
         if (key.IsCtrl || key.IsAlt) return false;
+        // A key that changes the list shows it.
+        if (popup && key.AsRune.Value is '/' or 's' or 'S' or 'l' or 'L' or 't' or 'T' or 'c' or 'o' or 'O' or >= '0' and <= '6') ClosePopup(list);
         switch (key.AsRune.Value)
         {
             case 'q':
@@ -227,6 +256,13 @@ public sealed class ViewApp
                 return true;
             case '/':
                 filter.SetFocus();
+                return true;
+            case 'v':
+                listOnly = !listOnly;
+                popup = false;
+                Arrange();
+                DrawAll();
+                list.SetFocus();
                 return true;
             case 'e':
                 Update();
@@ -236,7 +272,7 @@ public sealed class ViewApp
                 return true;
             case 'r':
                 pending = false;
-                model.Reload(load());
+                Reread(load());
                 Note("Reloaded.");
                 DrawAll();
                 return true;
@@ -310,7 +346,56 @@ public sealed class ViewApp
         }
         Say("");
         DrawAll();
-        list.SetFocus();
+        if (popup) FocusDetail();
+        else list.SetFocus();
+    }
+
+    /// <summary>Places the panes for the mode: side by side, or the list at full width with the detail hidden or over it.</summary>
+    void Arrange()
+    {
+        left.Width = listOnly ? Dim.Fill() : Dim.Percent(45);
+        right.X = listOnly ? Pos.Center() : Pos.Right(left);
+        right.Y = listOnly ? 3 : 2;
+        right.Width = listOnly ? Dim.Percent(90) : Dim.Fill();
+        right.Height = Dim.Fill(listOnly ? 2 : 1);
+        right.Visible = !listOnly || popup;
+    }
+
+    void OpenPopup()
+    {
+        if (model.Selected is null) return;
+        popup = true;
+        Arrange();
+        DrawStatus();
+        DrawDetail();
+        FocusDetail();
+    }
+
+    void ClosePopup(View focus)
+    {
+        popup = false;
+        focus.SetFocus();
+        Arrange();
+        DrawStatus();
+        DrawDetail();
+    }
+
+    /// <summary>Moves to the selected item's links, or to its text when it has none.</summary>
+    void FocusDetail()
+    {
+        if (model.Links.Count > 0) links.SetFocus();
+        else text.SetFocus();
+    }
+
+    /// <summary>Shows a fresh read of the workspace; returns whether the selected item is still the same. The popup closes when it is not.</summary>
+    bool Reread(WorkGraph fresh)
+    {
+        var before = model.Selected;
+        model.Reload(fresh);
+        var same = before is not null && model.Selected is { } now && now.Kind == before.Kind && now.Repo == before.Repo
+            && string.Equals(now.Id, before.Id, StringComparison.OrdinalIgnoreCase);
+        if (popup && !same) ClosePopup(list);
+        return same;
     }
 
     /// <summary>Shows a link's text in the text pane until Backspace or another selection.</summary>
@@ -425,7 +510,7 @@ public sealed class ViewApp
                 }
                 if (fresh is not null)
                 {
-                    model.Reload(fresh);
+                    Reread(fresh);
                     DrawAll();
                 }
                 var last = outcome.Message.Split('\n')[^1];
@@ -532,14 +617,11 @@ public sealed class ViewApp
 
     void Reload(WorkGraph fresh)
     {
-        var before = model.Selected;
         var (link, scroll, peek) = (links.SelectedItem, text.Viewport.Y, peeked);
-        model.Reload(fresh);
-        var same = before is not null && model.Selected is { } now && now.Kind == before.Kind && now.Repo == before.Repo
-            && string.Equals(now.Id, before.Id, StringComparison.OrdinalIgnoreCase);
-        keepAt = same ? scroll : null;
+        var same = Reread(fresh);
+        keepAt = same && right.Visible ? scroll : null;
         DrawAll();
-        if (!same) return;
+        if (!same || !right.Visible) return;
         if (link is { } l && l < model.Links.Count) links.SelectedItem = l;
         if (peek is not null)
         {
@@ -631,14 +713,20 @@ public sealed class ViewApp
 
     void DrawDetail()
     {
+        if (!right.Visible)
+        {
+            // Nothing to draw, and no item's text to read, until the popup opens.
+            textRequest++;
+            peeked = null;
+            return;
+        }
         heading.Lines = model.HeadingSpans();
         FitHeading();
         var all = model.Links;
         links.Source = new SpanListSource(all.Count == 0 && model.Selected is not null
             ? [[new("No linked items.", Tone.Muted)]]
             : all.Select(ViewModel.LinkSpans).ToList());
-        // Links take up to a third of the pane; the item's text gets the rest.
-        links.Height = Math.Clamp(all.Count, 1, Math.Max(3, right.Viewport.Height / 3));
+        FitLinks();
         // A fresh source selects nothing; start on the first link so focus lands on a row and Enter follows it.
         links.SelectedItem = all.Count > 0 ? 0 : null;
         right.Title = $"Links ({all.Count})";
@@ -692,6 +780,9 @@ public sealed class ViewApp
         var width = right.Viewport.Width;
         heading.Height = width > 0 ? Math.Max(1, heading.RowsAt(width)) : heading.Lines.Count;
     }
+
+    /// <summary>Links take up to a third of the pane; the item's text gets the rest.</summary>
+    void FitLinks() => links.Height = Math.Clamp(model.Links.Count, 1, Math.Max(3, right.Viewport.Height / 3));
 
     static string Plural(ItemKind k) => k.ToString().ToLowerInvariant() + "s";
 }

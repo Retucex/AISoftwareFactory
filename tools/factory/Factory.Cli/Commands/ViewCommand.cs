@@ -5,7 +5,8 @@ using Factory.Cli.Work;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory view [--workspace DIR]`: the work view TUI (decision-11).
+/// `factory view [--list] [--workspace DIR]`: the work view TUI (decision-11).
+/// `--list` starts with the list alone.
 /// Lists the workspace's tasks, decisions, changes, specs, knowledge docs and notices
 /// and shows the selected item's links from the same join as `factory links`.
 /// Tasks' states in other worktrees and branches show as badges (decision-12).
@@ -16,12 +17,16 @@ public static class ViewCommand
     public static int Run(string[] args, string cwd)
     {
         string? workspace = null;
+        var listOnly = false;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
                 case "--workspace":
                     workspace = i + 1 < args.Length ? args[++i] : throw new FactoryException("view: --workspace needs a value");
+                    break;
+                case "--list":
+                    listOnly = true;
                     break;
                 default:
                     throw new FactoryException($"view: unknown argument {args[i]}");
@@ -36,16 +41,17 @@ public static class ViewCommand
         WorkGraph Load() => WorkLoader.Load(root, "view", statuses: true, elsewhere: true);
         var model = new ViewModel(Load(), item => ItemContent.Load(root, item));
         int? link = null;
+        var popup = false;
         while (true)
         {
             var app = new ViewApp(model, Load, call => Exec(root, call), Path.GetFileName(root),
                 [.. BoardWatch.Folders(root), .. Elsewhere.WatchFolders(root)],
                 (selected, l) => GromaHandOff.For(selected, l, LinkCheck.Find("groma") is not null, repo => GromaHandOff.MapFolder(root, repo)))
-            { ResumeLink = link };
+            { ResumeLink = link, ListOnly = listOnly, ResumePopup = popup };
             if (app.Run() is not { } handOff) return 0;
             // groma's map has the terminal until it quits; then the view comes back on the same item, read afresh.
             Machine.RunAttached(LinkCheck.Find("groma")!, handOff.Cwd, "view");
-            link = handOff.Link;
+            (link, listOnly, popup) = (handOff.Link, handOff.ListOnly, handOff.Popup);
             model.Reload(Load());
         }
     }
