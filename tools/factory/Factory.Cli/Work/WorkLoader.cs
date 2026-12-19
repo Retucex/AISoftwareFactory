@@ -87,6 +87,10 @@ public static partial class WorkLoader
             : [];
     }
 
+    /// <summary>Whether <paramref name="store"/> has a groma map folder (groma/ or .groma/).</summary>
+    public static bool HasMap(string store) =>
+        Directory.Exists(Path.Combine(store, "groma")) || Directory.Exists(Path.Combine(store, ".groma"));
+
     /// <summary>
     /// Whether the groma map in <paramref name="store"/> (its groma/ or .groma/
     /// folder) has element <paramref name="id"/>, checked with `groma view &lt;id&gt; --plain`:
@@ -94,7 +98,7 @@ public static partial class WorkLoader
     /// </summary>
     public static string ElementStatus(string store, string id)
     {
-        if (!Directory.Exists(Path.Combine(store, "groma")) && !Directory.Exists(Path.Combine(store, ".groma"))) return "no map";
+        if (!HasMap(store)) return "no map";
         if (LinkCheck.Find("groma") is not { } groma) return "not checked";
         return Machine.RunSplit(groma, store, ["view", id, "--plain"]).Code == 0 ? "" : "not found";
     }

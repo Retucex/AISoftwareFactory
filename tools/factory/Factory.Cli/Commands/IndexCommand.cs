@@ -11,7 +11,8 @@ namespace Factory.Cli.Commands;
 /// A retrospective's follow-up or a notice's until that names nothing always fails it
 /// (<see cref="Retrospective"/>, <see cref="Notices"/>); other notice warnings never do.
 /// Research status warnings (<see cref="ResearchStatus"/>), map warnings
-/// (<see cref="MapHealth"/>) and open tasks with no acceptance criteria never fail it.
+/// (<see cref="MapHealth"/>), specs naming code the map does not hold
+/// (<see cref="Backlog.SpecCode"/>) and open tasks with no acceptance criteria never fail it.
 /// --review then lists candidates for a person or agent to check
 /// (<see cref="Backlog.LinkReview"/>); they never change the exit code.
 /// </summary>
@@ -59,6 +60,7 @@ public static class IndexCommand
         if (Backlog.DecisionLinks.Load(root) is { } data)
         {
             drift += Backlog.DecisionLinks.Run(root, data, output, check);
+            Backlog.SpecCode.Run(root, data.Graph, output);
             broken += Retrospective.Run(root, q => Backlog.DecisionLinks.Exists(root, data.Graph, q), output);
             if (review) Backlog.LinkReview.Report(Backlog.LinkReview.Candidates(root, data), report, json);
         }

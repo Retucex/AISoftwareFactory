@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Factory.Cli.Work;
 
@@ -8,9 +7,8 @@ namespace Factory.Cli.Backlog;
 /// Review candidate 6 (change link-review): a Done task with no change label
 /// whose `TASK-&lt;n&gt;` commits touch a capability's code, a fast-lane test
 /// after the fact. A living spec names its code as `groma:` elements in its
-/// Purpose (conventions §5.1); review reads each spec's Purpose through
-/// `openspec show`, each element's files through `groma view`, and the commits
-/// through `git log`. Reads only.
+/// Purpose (<see cref="SpecCode"/>); review reads each element's files through
+/// `groma view`, and the commits through `git log`. Reads only.
 /// </summary>
 public static partial class LinkReview
 {
@@ -61,15 +59,6 @@ public static partial class LinkReview
         return tasks.Where(t => t.OnlyIn is null && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase) && !t.Labels.Any(names.Contains))
             .ToDictionary(t => t.Id, t => t.Id, StringComparer.OrdinalIgnoreCase);
     }
-
-    /// <summary>
-    /// The elements a spec's Purpose names, as (repo, element id): `groma:&lt;id&gt;`
-    /// in the map of the spec's own store (<paramref name="repo"/>), or
-    /// `groma:&lt;repo&gt;/&lt;id&gt;` in that repo's map.
-    /// </summary>
-    public static IEnumerable<(string? Repo, string Id)> SpecElements(string purpose, string? repo) =>
-        GromaMention().Matches(purpose).Select(m => WorkGraph.GromaRef(m.Value)).OfType<(string? Repo, string Id)>()
-            .Select(r => (r.Repo ?? repo, r.Id)).Distinct();
 
     /// <summary>The code files in an element's markdown (`groma view &lt;id&gt;`): each `file:` entry of its frontmatter.</summary>
     public static IEnumerable<string> ElementFiles(string markdown)
@@ -130,8 +119,8 @@ public static partial class LinkReview
 
         var owners = new Dictionary<(string? Repo, string File), IReadOnlyList<string>>();
         var since = live.Where(s => s.Added is not null).ToDictionary(s => s.Item, s => s.Added!.Value);
-        var specs = live.AsParallel().AsOrdered().Select(s => (s.Spec, s.Item, Purpose: Purpose(openspec, WorkLoader.StoreOf(ws, s.Spec.Repo), s.Spec.Id))).ToList();
-        var named = specs.Select(s => (s.Item, Elements: SpecElements(s.Purpose, s.Spec.Repo).ToList())).ToList();
+        var items = live.ToDictionary(s => s.Spec, s => s.Item);
+        var named = SpecCode.Named(openspec, ws, live.Select(s => s.Spec)).Select(n => (Item: items[n.Spec], n.Elements)).ToList();
         var files = named.SelectMany(n => n.Elements).Distinct().AsParallel().WithDegreeOfParallelism(8)
             .Select(e => (Element: e, Paths: Files(groma, WorkLoader.StoreOf(ws, e.Repo), e.Id, [])))
             .ToDictionary(x => x.Element, x => x.Paths);
@@ -162,19 +151,6 @@ public static partial class LinkReview
         return code == 0 ? ParseLog(stdout, repo).ToList() : [];
     }
 
-    /// <summary>A living spec's Purpose, from `openspec show --json`; empty when openspec cannot show it.</summary>
-    static string Purpose(string openspec, string store, string id)
-    {
-        var (code, stdout, _) = Machine.RunSplit(openspec, store, "show", id, "--type", "spec", "--json", "--no-interactive");
-        if (code != 0) return "";
-        try
-        {
-            using var doc = JsonDocument.Parse(stdout);
-            return doc.RootElement.TryGetProperty("overview", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString() ?? "" : "";
-        }
-        catch (JsonException) { return ""; }
-    }
-
     /// <summary>The code files of an element and its descendants, from the map groma finds in <paramref name="cwd"/>; none when groma does not know it.</summary>
     static List<string> Files(string groma, string cwd, string id, HashSet<string> seen)
     {
@@ -187,6 +163,5 @@ public static partial class LinkReview
         return files;
     }
 
-    [GeneratedRegex(@"groma:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]*[A-Za-z0-9_-])?")] private static partial Regex GromaMention();
     [GeneratedRegex(@"^\s*-?\s*file:\s*(.+)$")] private static partial Regex CodeFile();
 }

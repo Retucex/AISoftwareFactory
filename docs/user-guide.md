@@ -234,6 +234,8 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 
 It also warns about each open task with no acceptance criteria: `tasks: TASK-7 has no acceptance criteria; add one with backlog task edit TASK-7 --ac "<criterion>"`. This one still passes under `--check`. Maps, their decision tasks and tasks labelled `needs-triage` are skipped. What a good criterion looks like is in [templates/task.md](../templates/task.md).
 
+Where there is a groma map, it also looks up the code each living spec names on its `Code:` line (conventions §5.1), and warns about an element the map does not hold: `map: spec:links names groma:workgraph on its Code: line, which is not on the map; run factory map ., or correct the line`. Rescan if the code is new, correct the line if it was renamed or removed. This one passes under `--check` too.
+
 `factory index --review` runs the same checks, then lists **candidates**: items that may be missing a link or be out of date, for you or an agent to check by hand. Candidates never change the exit code, and `--check` never lists them. Each comes with the `factory links` commands that look closer. With `--json` it prints them as one JSON document (`kind`, `items`, `reason`, `look`) and sends the usual lines to stderr. It lists:
 
 - an accepted decision whose Related list names no `change:` and has no `- no change: <why>` bullet. Add the change that builds it, or the bullet saying why none does.

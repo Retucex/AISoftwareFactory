@@ -4,7 +4,7 @@
 
 Check a workspace's content: its knowledge docs, the index built from them, research status, and the links between tasks and OpenSpec changes (docs/conventions.md §4, docs/workflow.md §4).
 
-Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`, `groma:retrospective`.
+Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`, `groma:speccode`, `groma:retrospective`.
 
 ## Requirements
 

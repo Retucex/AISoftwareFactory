@@ -292,14 +292,6 @@ public class LinkReviewFastLaneTests
     }
 
     [Fact]
-    public void Reads_elements_from_a_specs_purpose()
-    {
-        var refs = SpecElements("Check a machine.\n\nCode: `groma:doctorcommand`, groma:pilot/imu-driver, and groma:doctorcommand.", "pilot").ToList();
-        Assert.Equal([("pilot", "doctorcommand"), ("pilot", "imu-driver")], refs);
-        Assert.Equal([((string?)null, "indexcommand")], SpecElements("Code: groma:indexcommand.", null));
-    }
-
-    [Fact]
     public void Reads_an_elements_files_and_children()
     {
         Assert.Equal(["a/B.cs", "a/C.cs"], ElementFiles("---\ntype: C4 Component\ngroma:\n  id: b\n  code:\n    - scanner: csharp\n      file: a/B.cs\n    - scanner: csharp\n      file: a/C.cs\n---\nfile: not/this.cs\n"));
