@@ -4,7 +4,7 @@ title: Old toolkit releases can be removed safely
 status: Done
 assignee: []
 created_date: '2026-12-19T20:51:00Z'
-updated_date: '2026-12-19T21:11:13Z'
+updated_date: '2026-12-19T21:12:22Z'
 labels:
   - ready-for-agent
   - build
@@ -14,7 +14,7 @@ references:
   - knowledge/research/machine-wide-layout.md
   - groma:adaptercommand
 documentation:
-  - openspec/changes/release-cleanup/specs/releases/spec.md
+  - openspec/changes/archive/2026-12-19-release-cleanup/specs/releases/spec.md
 modified_files:
   - tools/factory/Factory.Cli/Releases.cs
   - tools/factory/Factory.Cli/Launcher.cs
