@@ -69,6 +69,10 @@ public class ViewAppTests
     }
 
     [Fact]
+    public void The_top_bar_shows_a_numbered_list_with_no_docs() =>
+        Play(s => View(Model(), s), new Step("6 questions", "", Key.Q));
+
+    [Fact]
     public void V_switches_modes_and_keeps_the_selection()
     {
         var m = Model();

@@ -390,21 +390,22 @@ public class ViewModelTests
     static void ToType(ViewModel m, string type) => m.SetList(Docs(type));
 
     [Fact]
-    public void Each_doc_type_present_is_a_list_of_its_own()
+    public void Each_numbered_list_and_each_other_doc_type_present_is_a_list()
     {
         var notice = D("notices/n", "notice", "active") with { Notice = new("n", "N", "Body", "", "", [], null) };
         var m = DocModel(D("a/new", "playbook", "open"), D("architecture/s", "system", "live"), D("ideas/a", "idea", "new"), notice, D("research/b", "research", "draft"));
-        // The numbered lists, then the registry's order, then a type it does not know. No docs list, and no empty type.
-        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "research", "notices", "systems", "playbooks"], m.Lists().Select(l => l.Title));
+        // Every numbered list, even with no docs; then the registry's order, then a type it does not know. No docs list, and no other empty type.
+        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "questions", "research", "retrospectives", "notices", "systems", "playbooks"], m.Lists().Select(l => l.Title));
         ToType(m, "research");
         Assert.Equal(["research/b"], Ids(m));
         Assert.Equal(["draft"], m.StatusChoices());
-        // A numbered type with no docs opens empty, and shows in the bar while it is open.
+        // A list with no docs opens empty; without a number, it shows in the bar only while it is open.
         ToType(m, "question");
         Assert.Empty(m.Rows);
-        Assert.Contains(Docs("question"), m.Lists());
+        ToType(m, "repo");
+        Assert.Contains(Docs("repo"), m.Lists());
         ToType(m, "idea");
-        Assert.DoesNotContain(Docs("question"), m.Lists());
+        Assert.DoesNotContain(Docs("repo"), m.Lists());
     }
 
     [Fact]
@@ -422,7 +423,7 @@ public class ViewModelTests
             seen.Add(m.List!.Value.Title);
             m.CycleList();
         } while (m.List != new ItemList(ItemKind.Task));
-        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "repos"], seen);
+        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "questions", "research", "retrospectives", "notices", "repos"], seen);
         m.CycleList(-1);
         Assert.Equal(Docs("repo"), m.List);
         m.SetList(null);

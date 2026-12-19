@@ -102,15 +102,15 @@ public sealed class ViewModel
     static (ItemKind, string, string?) Key(WorkItem i) => (i.Kind, i.Id, i.Repo);
 
     /// <summary>
-    /// The lists the top bar shows: the owning tools' four, then each doc type
-    /// with docs (notices among them), numbered ones first, then the registry's
-    /// order, then types it does not know. The list shown stays, even when empty.
+    /// The lists the top bar shows: every numbered one, with or without items,
+    /// then each other doc type with docs, in the registry's order, then types
+    /// it does not know. The list shown stays, even when empty.
     /// </summary>
     public List<ItemList> Lists()
     {
         var present = graph.Docs.Select(d => ListOf(graph.Item(d))).ToHashSet();
         if (List is { } now) present.Add(now);
-        return Numbered.Where(l => l.Kind is not (ItemKind.Doc or ItemKind.Notice) || present.Contains(l))
+        return Numbered
             .Concat(present.Where(l => !Numbered.Contains(l))
                 .OrderBy(l => Array.IndexOf(Registry.Types, l.DocType) is var n && n < 0 ? int.MaxValue : n)
                 .ThenBy(l => l.DocType, StringComparer.Ordinal))
