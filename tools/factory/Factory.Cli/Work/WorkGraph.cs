@@ -42,8 +42,11 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
     public string ArchiveDir => (Repo is null ? "" : $"targets/{Repo}/") + $"openspec/changes/archive/{Folder}";
 }
 
-/// <summary>A neighbour of an item and how it relates, from the item's side.</summary>
-public sealed record Link(string Relation, WorkItem Item);
+/// <summary>
+/// A neighbour of an item and how it relates, from the item's side. <see cref="Via"/> names
+/// the change a spec's task came through; null for a link with no item in between.
+/// </summary>
+public sealed record Link(string Relation, WorkItem Item, string? Via = null);
 
 /// <summary>
 /// A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.
@@ -366,6 +369,7 @@ public sealed partial class WorkGraph
             .ThenBy(l => l.Item.Kind)
             .ThenBy(l => l.Item.Id, Comparer<string>.Create(CompareIds))
             .ThenBy(l => l.Item.Repo ?? "", StringComparer.Ordinal)
+            .ThenBy(l => l.Via ?? "", StringComparer.Ordinal)
             .ToList();
     }
 
@@ -440,8 +444,9 @@ public sealed partial class WorkGraph
 
     List<Link> SpecLinks(WorkItem item)
     {
-        var links = Changes.Where(c => c.Repo == item.Repo && SpecsOf(c).Contains(item.Id, Cmp))
-            .Select(c => new Link("change", Item(c))).ToList();
+        var changes = Changes.Where(c => c.Repo == item.Repo && SpecsOf(c).Contains(item.Id, Cmp)).ToList();
+        var links = changes.Select(c => new Link("change", Item(c))).ToList();
+        links.AddRange(changes.SelectMany(c => Tasks.Where(t => t.Labels.Contains(c.Name, Cmp)).Select(t => new Link("task", Item(t), c.Name))));
         if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
         return links;
     }

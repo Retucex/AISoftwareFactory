@@ -39,6 +39,14 @@ public class ViewModelTests
     static List<string> Ids(ViewModel m) => m.Rows.Select(r => r.Id).ToList();
 
     [Fact]
+    public void A_specs_links_name_the_change_each_task_came_through()
+    {
+        var g = Graph();
+        var lines = g.Links(g.Find("spec:imu").Single()).Select(ViewModel.LinkText).ToList();
+        Assert.Equal(["change      change add-imu  in-progress", "task        task T-3  To Do  via add-imu  Task T-3"], lines);
+    }
+
+    [Fact]
     public void Lists_every_task_with_the_first_selected()
     {
         var m = Whole(Graph());

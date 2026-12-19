@@ -52,6 +52,16 @@ public class WorkGraphTests
         g.Links(g.Find(query).Single()).Select(l => (l.Relation, $"{l.Item.KindName} {l.Item.Id}")).ToList();
 
     [Fact]
+    public void A_spec_lists_the_tasks_of_each_change_that_touches_it()
+    {
+        var g = Graph(archived: c => c.Name == "old-one" ? ["motor"] : []);
+        Assert.Equal(["add-imu ", "old-one ", "T-1 add-imu", "T-2 add-imu", "T-10 old-one", "repos/pilot "],
+            g.Links(g.Find("spec:motor").Single()).Select(l => $"{l.Item.Id} {l.Via}"));
+        // A task reached any other way names no change in between.
+        Assert.All(g.Links(g.Find("change:add-imu").Single()), l => Assert.Null(l.Via));
+    }
+
+    [Fact]
     public void A_task_links_to_its_family_change_repo_and_docs()
     {
         Assert.Equal([
@@ -102,7 +112,7 @@ public class WorkGraphTests
     {
         var asked = 0;
         var g = Graph(c => { asked++; return c.Name == "add-imu" ? ["motor"] : []; });
-        Assert.Equal([("change", "change add-imu"), ("repo", "doc repos/pilot")], Links(g, "motor"));
+        Assert.Equal([("change", "change add-imu"), ("task", "task T-1"), ("task", "task T-2"), ("repo", "doc repos/pilot")], Links(g, "motor"));
         Links(g, "motor");
         Assert.Equal(1, asked); // add-imu only: tidy lives in another store, old-one is archived
     }
@@ -264,7 +274,7 @@ public class WorkGraphTests
             ("repo", "doc repos/pilot"),
         ], Links(g, "old-one"));
         Assert.Equal("not found", g.Links(g.Find("old-one").Single()).First(l => l.Item.Id == "gone").Item.Status);
-        Assert.Equal([("change", "change add-imu"), ("change", "change old-one"), ("repo", "doc repos/pilot")], Links(g, "motor"));
+        Assert.Equal([("change", "change add-imu"), ("change", "change old-one"), ("task", "task T-1"), ("task", "task T-2"), ("task", "task T-10"), ("repo", "doc repos/pilot")], Links(g, "motor"));
     }
 
     [Fact]
@@ -571,6 +581,31 @@ public class LinksCommandTests
                 doc.RootElement.GetProperty("links").EnumerateArray()
                     .Select(l => $"{l.GetProperty("relation").GetString()} {l.GetProperty("id").GetString()}"));
         Assert.Contains("change old-one (repo pilot) [archived]", Links(f, "spec:motor").Stdout);
+    }
+
+    [Fact]
+    public void A_specs_task_follows_the_tasks_label()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        Assert.Contains("via add-imu\n      backlog task view T-1\n", Links(f, "spec:motor").Stdout);
+        using (var doc = JsonDocument.Parse(Links(f, "--json", "spec:motor").Stdout))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("schemaVersion").GetInt32());
+            var links = doc.RootElement.GetProperty("links").EnumerateArray().ToList();
+            var task = Assert.Single(links, l => l.GetProperty("relation").GetString() == "task");
+            Assert.Equal("T-1 add-imu", $"{task.GetProperty("id").GetString()} {task.GetProperty("via").GetString()}");
+            Assert.All(links.Where(l => l.GetProperty("relation").GetString() != "task"), l => Assert.False(l.TryGetProperty("via", out _)));
+        }
+
+        // Only the label changes, and the link moves with it: no file holds a copy.
+        File.WriteAllText(Path.Combine(f.Workspace, "tasks.json"), """
+            {"tasks":[{"id":"T-1","title":"Read the IMU","status":"To Do","labels":[],"dependencies":[],"references":[]},
+                      {"id":"T-2","title":"Other","status":"To Do","labels":["add-imu"],"dependencies":[],"references":[]}]}
+            """);
+        var moved = Links(f, "spec:motor").Stdout;
+        Assert.DoesNotContain("T-1", moved);
+        Assert.Contains("via add-imu\n      backlog task view T-2\n", moved);
     }
 
     [Fact]

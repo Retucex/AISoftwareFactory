@@ -73,7 +73,7 @@ public static class LinksCommand
                 var i = l.Item;
                 output.Say(i.Kind == ItemKind.Reference
                     ? $"  {i.Id}"
-                    : $"  {Describe(i)}{Title(i)}{Status(i)}\n      {i.Open}");
+                    : $"  {Describe(i)}{Title(i)}{Status(i)}{(l.Via is null ? "" : $" via {l.Via}")}\n      {i.Open}");
             }
         }
     }
@@ -92,14 +92,14 @@ public static class LinksCommand
             w.WritePropertyName("item");
             WriteItem(w, item, null);
             w.WriteStartArray("links");
-            foreach (var l in links) WriteItem(w, l.Item, l.Relation);
+            foreach (var l in links) WriteItem(w, l.Item, l.Relation, l.Via);
             w.WriteEndArray();
             w.WriteEndObject();
         }
         writer.Write(Output.Utf8.GetString(stream.ToArray()) + "\n");
     }
 
-    static void WriteItem(Utf8JsonWriter w, WorkItem i, string? relation)
+    static void WriteItem(Utf8JsonWriter w, WorkItem i, string? relation, string? via = null)
     {
         w.WriteStartObject();
         if (relation is not null) w.WriteString("relation", relation);
@@ -110,6 +110,7 @@ public static class LinksCommand
         if (i.Reason is not null) w.WriteString("reason", i.Reason);
         if (i.Repo is null) w.WriteNull("repo"); else w.WriteString("repo", i.Repo);
         w.WriteString("open", i.Open);
+        if (via is not null) w.WriteString("via", via);
         w.WriteEndObject();
     }
 }

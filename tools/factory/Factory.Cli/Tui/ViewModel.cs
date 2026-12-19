@@ -514,6 +514,7 @@ public sealed class ViewModel
         if (i.Repo is not null) spans.Add(new($" ({i.Repo})", Tone.Subtle));
         if (i.Status.Length > 0) spans.Add(new($"  {i.Status}", StatusTone(i.Status)));
         if (i.Reason is not null) spans.Add(new($" ({i.Reason})", Tone.Subtle));
+        if (l.Via is not null) spans.Add(new($"  via {l.Via}", Tone.Subtle));
         if (i.Title.Length > 0 && i.Title != i.Id) spans.Add(new($"  {i.Title}", Finished(i.Status) ? Tone.Muted : Tone.Text));
         return spans;
     }

@@ -263,6 +263,7 @@ factory links TASK-56            # parent, subtasks, dependencies, its change, r
 factory links pilot2-flight-core # the change's tasks, specs, idea doc and repo
 factory links teensypilot        # the repo's tasks, changes and specs
 factory links decision-12        # what the decision's Related list names
+factory links spec:links         # the changes that touch the spec, and their tasks
 factory links groma:teensypilot/imu-driver  # the tasks that name this element
 ```
 
@@ -286,6 +287,7 @@ Some links need a fixed form, set in [conventions](conventions.md) §5.1: a deci
 - `kind`: `task`, `decision`, `change`, `spec`, `doc`, `notice`, `element` (a groma element), or `reference` (a task reference that is not a knowledge doc or groma element, such as a URL or a file, or a decision's Related entry that names nothing in the workspace).
 - `relation`, from the item's side: `parent`, `subtask`, `depends-on`, `needed-by`, `change`, `spec`, `task`, `decision`, `repo` (the repo's `repos/` doc), `doc`, `notice` (one whose `until` names this task or change), `element`, `cites` (an item in this doc's `sources:`), `cited-by` (a doc whose `sources:` name this item), `reference`.
 - `repo`: the `targets/<repo>/` store a change, spec or groma element lives in; `null` for the workspace's own store and for other kinds.
+- `via`: on a spec's `task` links, the change the task came through: the task is labelled with it, and its deltas touch the spec. Worked out on each read; other links have no such field.
 - `reason`: why an inactive notice is inactive (`TASK-41 done`); other items have no such field.
 - `status`: the owning tool's status; `active` or `inactive` for a notice, as it is now rather than as its file says; `archived` for an archived change, `proposed` for a spec an active change adds, `not found` for a spec an archived change named that is gone or a groma element its map does not have, `no map` or `not checked` for a groma element whose map is missing or groma is not installed, `not on the board` for a task ID that no task has.
 - `open`: run it from the workspace root; for a doc it is the file's path, and for an archived change the path of its `proposal.md` (OpenSpec cannot show an archived change).
