@@ -72,7 +72,7 @@ Running it on a folder that is already a workspace (it has `factory.yml`) change
 > [!note] Needs a current install
 > `init` points the workspace `CLAUDE.md` at the release's copy of the toolkit docs, so run `factory install` again if your release predates TASK-21.
 
-A `team` or `org` workspace is also an OpenSpec store: its `openspec/` holds requirements its repos share (API contracts, compliance). `init` sets up that store, lists it in `factory.yml` with `path: .`, and adds an `architecture/` folder for the landscape.
+A `team` or `org` workspace is also an OpenSpec store: its `openspec/` holds requirements its repos share (API contracts, compliance). `init` sets up that store, lists it in `factory.yml` with `path: .`, and adds an `architecture/` folder for the [landscape](#see-the-team-or-org-landscape).
 
 To read another workspace's store (your team's or org's shared requirements), list it in `factory.yml` by its git URL instead of a path:
 
@@ -151,6 +151,16 @@ factory map .                # at the workspace's root
 ```
 
 It sets up `groma/` at the root as for a repo (pinned scanners, the Backlog.md work source so your tasks show on the map, `automaticUpdates: false`, a first scan) when `groma scanner discover` recommends a scanner, and leaves out the block `groma init` adds to `AGENTS.md` or `CLAUDE.md`, since the workspace's `CLAUDE.md` already says how to use maps. When groma recommends no scanner, it says the workspace has no code groma can scan and writes nothing. After that, `factory map` with no repo rescans the workspace's map along with the repos', and `factory index` warns about its off-pin scanners and a missing work source (`map: workspace: ...`); a workspace with no map gets no warning. Commit `groma/` with the workspace; groma keeps `groma/.groma-state/` out of git itself. Name its elements `groma:<element-id>` in tasks.
+
+### See the team or org landscape
+
+In a team or org workspace, type `/factory-landscape` to see which systems use which. It reads the groma map of each registered repo and writes one `system` doc per system in `architecture/`: what it is, what it uses and what uses it. `knowledge/index.md` lists them under Systems. Run it again after maps change.
+
+- **It writes only in the workspace.** Each doc has a generated block between two `landscape` comments, and a new run replaces only that. Your notes outside the block stay, and so does a `title` or `description` you changed.
+- **It shows only what the maps show.** A fresh scan often has no relationships to other systems: add them in the repo's map (`groma add external`, `groma add relation`) and run the skill again. An external system whose name equals a registered system's becomes a link. A near match is marked as a guess: write what it is below the block, and the next run uses it.
+- **It names the repos it skipped** (no map, an empty map, or no checkout on this machine) with the command that fixes each. What those repos' maps said last time stays. A map at footprint `none` is in the workspace, so it needs no checkout.
+
+It also lists systems that are gone from the maps, for you to mark `status: retired`, and relationships with no `interface` doc yet.
 
 ## 4. Start a session
 
@@ -412,6 +422,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
+| See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |

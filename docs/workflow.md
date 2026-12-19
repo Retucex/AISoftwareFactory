@@ -101,7 +101,7 @@ The factory owns the skills that carry its flow: where an upstream skill fits a 
 - **`factory-slice`** (fork of `to-tickets`): cut a change into slice tasks in the board's house style, check each against its spec, then run `factory tasks-md`.
 - **`factory-glossary`** (fork of `domain-modeling`): keep the glossary and decisions current, writing them where the repo's footprint puts them.
 - **`factory-retro`:** look back on the session it runs in, on request only: findings, a follow-up the person agrees for each, and the memories that belong in the workspace, written to `knowledge/retros/`.
-- **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`.
+- **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`: one `system` doc per system, its relationships read through groma, text written by hand kept, and unreadable repos named and skipped.
 
 ## 9. What you type
 

@@ -46,6 +46,7 @@ For work these rows do not cover:
 - An effort too big for one change: `/wayfinder`.
 - Reports to sort: `/triage`.
 - A question for another team: `/to-questionnaire`.
+- Which of the team's or org's systems use which: `/factory-landscape`.
 - Anything else upstream's skills do (a hard bug, a prototype, a review): `/ask-matt` routes among them. Where it names `grill-with-docs`, `to-tickets` or `domain-modeling`, the factory's own are `/factory-grill`, `/factory-slice` and `/factory-glossary`.
 
 ## 3. Answer

@@ -178,6 +178,7 @@ Bodies use fixed H2 headings so an agent can pull one section:
 | notice | none: the whole body is the instruction, written as §7 says |
 | question | Question, Context, Answer |
 | repo | What it is, Owner and contacts, How to get context |
+| system | none fixed: `/factory-landscape` writes Uses and Used by as H3s between its `landscape:begin` and `landscape:end` comments, and everything outside them is yours |
 
 Templates are in `templates/`. Tasks have one too, [`templates/task.md`](../templates/task.md): a guide to the fields of `backlog task create`, not a file to copy, since Backlog.md writes the task file.
 

@@ -50,6 +50,9 @@ Each layer stores **summaries and links only** for the layer below, never copies
 
 ## 4. The aggregator (a factory script, not an agent)
 
+> [!note] Built as a skill
+> `/factory-landscape` (change `landscape-skill`, TASK-82) does steps 1 to 3 as a skill over `groma view`: name matching and gaps need judgement. `knowledge/index.md` serves as the index in step 4, unmatched relationships are guesses in the `system` doc, and reading team workspaces from an org workspace is not built.
+
 For each repo registered in the workspace's `knowledge/repos/`:
 
 1. Find its `groma/` bundle through the repo doc's `footprint` (in the repo, or in the workspace's `targets/<repo>/`), and read only the top-level element (system name, description, outgoing relationships).

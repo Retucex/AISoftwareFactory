@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Landscape"
+  short_description: "Rebuild the team or org view from repo maps"
+policy:
+  allow_implicit_invocation: false
