@@ -22,7 +22,7 @@
 | [Brownfield slice on TeensyPilot](research/brownfield-slice-teensypilot.md) | stable | What broke taking TeensyPilot at footprint none from install to all twelve built slices (TASK-6.1 to 6.7). |
 | [Design review decisions and tool facts (2026-12-10)](research/design-review-2026-12-10.md) | draft | The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them. |
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
-| [How fast the factory CLI is, and where its time goes](research/factory-cli-speed.md) | draft | Baseline times of the factory's reading commands and view, what made them faster, and proposed targets. |
+| [How fast the factory CLI is, and where its time goes](research/factory-cli-speed.md) | draft | Baseline times of the factory's reading commands and view, what made them faster, and the agreed targets. |
 | [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | draft | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | stable | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
 | [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |

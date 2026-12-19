@@ -1,10 +1,10 @@
 ---
 id: TASK-161
 title: The factory CLI's speed is benchmarked and its slowest commands are faster
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-19T18:11:49Z'
-updated_date: '2026-12-19T19:27:59Z'
+updated_date: '2026-12-19T19:30:59Z'
 labels:
   - ready-for-agent
 dependencies: []
@@ -58,10 +58,10 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 <!-- AC:BEGIN -->
 - [x] #1 One command times the factory commands that read the workspace (at least index, index --review, links, next, notices and the session-start hook) on a fixed fixture, with several runs each, and reports the median and spread; it runs no agent and costs nothing
 - [x] #2 A baseline is recorded in a knowledge/ doc with the machine, the toolkit version and where the time goes in the slowest commands
-- [ ] #3 A target time per command is agreed with the owner, and each command meets it or the doc says why it cannot
+- [x] #3 A target time per command is agreed with the owner, and each command meets it or the doc says why it cannot
 - [x] #4 Each improvement is recorded with its before and after times, and command output is unchanged
 - [x] #5 docs/benchmarks.md says how to run it and compare two versions
-- [ ] #6 factory view is profiled and benchmarked too, on the same fixture and without a person at the keyboard: time to the first usable screen, to open an item and its links, to move through the list, and to reload after a workspace file changes; its baseline, targets and improvements are recorded like the other commands'
+- [x] #6 factory view is profiled and benchmarked too, on the same fixture and without a person at the keyboard: time to the first usable screen, to open an item and its links, to move through the list, and to reload after a workspace file changes; its baseline, targets and improvements are recorded like the other commands'
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,4 +70,6 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 2026-12-19: bench in tools/bench/speed, baseline and improvements in knowledge/research/factory-cli-speed.md. index 6.96 s to 2.98 s, index --review 11.18 s to 4.40 s, links 3.42 s to 1.63 s, view first screen 3.29 s to 1.10 s, reload 3.77 s to 1.89 s; output unchanged. Next: the owner agrees the targets (AC 3, which AC 6 also needs) and decides whether links and index may read decision files directly (a row in conventions 5.2), which would bring links to about 0.3 s and index to about 1.1 s.
 
 2026-12-19, later: the owner agreed the targets and that decision files are read directly (conventions 5.2). Done: links 5.52 s to 0.56 s, index 9.50 s to 1.83 s, view reload 5.80 s to 0.82 s, all on battery, where everything is about 1.6 times slower. Next: run node tools/bench/speed/run.mjs once on mains power, record it in the Targets table of knowledge/research/factory-cli-speed.md, then check AC 3 and 6 and close.
+
+2026-12-19: measured on mains power at 821a074: every target met, by the slowest run too (index 1.06 s, index --review 2.06 s, links 0.32 s, view first screen 0.27 s, reload 0.66 s). Closed.
 <!-- SECTION:NOTES:END -->

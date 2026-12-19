@@ -1,7 +1,7 @@
 ---
 type: research
 title: How fast the factory CLI is, and where its time goes
-description: Baseline times of the factory's reading commands and view, what made them faster, and proposed targets.
+description: Baseline times of the factory's reading commands and view, what made them faster, and the agreed targets.
 status: draft
 stage: research
 tags: [benchmark, speed, cli, view]
@@ -81,20 +81,19 @@ Measured the same day, but with the laptop **on battery**, where the unchanged o
 
 ## Targets
 
-Agreed with the owner on 2026-12-19, for the baseline machine and fixture on mains power. Not yet measured there with the decision files read directly (TASK-161 AC 3).
+Agreed with the owner on 2026-12-19, for the baseline machine and fixture on mains power. Measured there the same day at `821a074` (medians of 3 runs): all are met, by the slowest run too.
 
-| What | Target | On battery |
-|---|---|---|
-| `next`, `notices`, hooks | 50 ms | 53 to 55 ms, 36 ms, 20 to 23 ms |
-| `links` | 0.5 s | 0.56 to 0.59 s |
-| `index` | 1.5 s | 1.80 to 1.83 s |
-| `index --review` | 5 s | 3.3 s |
-| view: first screen | 1.5 s | 0.46 s |
-| view: move one row | 100 ms | 45 to 50 ms |
-| view: open an item | 0.5 s | 0.31 to 0.34 s median, 0.63 s slowest |
-| view: reload after a change | 2 s | 0.83 s |
-
-> [!question] Guess
-> All of them are met on mains power: `next` was 29 ms there, and the others that miss on battery miss by less than the 1.6 times battery costs. Confirm with one run of the bench, plugged in.
+| What | Target | Measured | Slowest run |
+|---|---|---|---|
+| `next` | 50 ms | 23 ms | 27 ms |
+| `notices` | 50 ms | 14 ms | 15 ms |
+| `hook session-start`, `hook notices` | 50 ms | 8 ms, 9 ms | 10 ms |
+| `links` | 0.5 s | 0.32 s | 0.33 s |
+| `index` | 1.5 s | 1.06 s | 1.08 s |
+| `index --review` | 5 s | 2.06 s | 2.10 s |
+| view: first screen | 1.5 s | 0.27 s | 0.27 s |
+| view: move one row | 100 ms | 42 ms | 79 ms |
+| view: open an item | 0.5 s | 0.24 s | 0.44 s |
+| view: reload after a change | 2 s | 0.66 s | 0.66 s |
 
 What is left in `index` is mostly `openspec show`, once per spec.
