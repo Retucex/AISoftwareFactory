@@ -8,8 +8,8 @@ namespace Factory.Cli.Work;
 /// <summary>
 /// Loads a <see cref="WorkGraph"/> for a workspace. Backlog.md and OpenSpec are
 /// read only through their JSON commands, and groma through `groma view`, never
-/// their files, with one read-only exception: an archived change's specs/
-/// folder names (docs/conventions.md §5.2). Knowledge docs are the factory's
+/// their files, with two read-only exceptions: decisions' text and an archived
+/// change's specs/ folder names (docs/conventions.md §5.2). Knowledge docs are the factory's
 /// own and are read from disk.
 /// </summary>
 public static partial class WorkLoader
@@ -24,14 +24,16 @@ public static partial class WorkLoader
         List<WorkTask> tasks = [];
         List<WorkDecision> decisions = [];
         List<string> order = [];
+        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
         {
             var backlog = LinkCheck.Find("backlog")
                 ?? throw new FactoryException($"{command}: backlog is not on PATH (run eval \"$(factory env)\")");
             tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
             decisions = ParseDecisions(reads.Call(backlog, ws, "decision", "list", "--json"));
-            // Links read every decision's Related list.
-            foreach (var d in decisions) reads.Start(backlog, ws, "decision", "view", d.Id, "--json");
+            // Links read every decision's Related list: from its file, or side by side from Backlog.md for any file it cannot read.
+            texts = DecisionTexts(ws);
+            foreach (var d in decisions.Where(d => !texts.ContainsKey(d.Id))) reads.Start(backlog, ws, "decision", "view", d.Id, "--json");
             if (statuses) order = LinkCheck.SplitList(reads.Call(backlog, ws, "config", "get", "statuses"));
         }
 
@@ -56,7 +58,6 @@ public static partial class WorkLoader
             }
         }
 
-        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string DecisionText(WorkDecision d) => texts.TryGetValue(d.Id, out var t) ? t
             : texts[d.Id] = ParseDecisionContent(reads.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"));
 
@@ -118,6 +119,34 @@ public static partial class WorkLoader
     /// <summary>Whether <paramref name="store"/> has a groma map folder (groma/ or .groma/).</summary>
     public static bool HasMap(string store) =>
         Directory.Exists(Path.Combine(store, "groma")) || Directory.Exists(Path.Combine(store, ".groma"));
+
+    /// <summary>
+    /// Each decision's body by ID, read from backlog/decisions/: `backlog decision view` gives one
+    /// at a time, and starting it for each took most of a load (docs/conventions.md §5.2). Only a file
+    /// in the shape Backlog.md writes counts, its name and frontmatter giving the same ID; any other
+    /// is left out, for the command to answer.
+    /// </summary>
+    public static Dictionary<string, string> DecisionTexts(string ws)
+    {
+        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var dir = Path.Combine(ws, "backlog", "decisions");
+        if (!Directory.Exists(dir)) return texts;
+        var twice = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(dir, "*.md"))
+        {
+            if (DecisionFile().Match(Path.GetFileName(file)) is not { Success: true } name) continue;
+            string text;
+            try { text = File.ReadAllText(file).Replace("\r\n", "\n"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+            var id = name.Groups[1].Value;
+            if (FrontmatterBlock().Match(text) is not { Success: true } front
+                || !string.Equals(Frontmatter.Parse(text).Get("id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!texts.TryAdd(id, text[front.Length..].Trim())) twice.Add(id);
+        }
+        // Two files with one ID: Backlog.md decides which it shows.
+        foreach (var id in twice) texts.Remove(id);
+        return texts;
+    }
 
     /// <summary>The body of `backlog decision view --json`.</summary>
     public static string ParseDecisionContent(string json) => Parse(json, "backlog decision view --json", root =>
@@ -236,6 +265,8 @@ public static partial class WorkLoader
             ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList()
             : [];
 
+    [GeneratedRegex(@"^(decision-\d+)(?![\w.-]).*\.md$", RegexOptions.IgnoreCase)] private static partial Regex DecisionFile();
+    [GeneratedRegex(@"\A---\n(?:.*\n)*?---(?:\n|\z)")] private static partial Regex FrontmatterBlock();
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-")] private static partial Regex DatePrefix();
     [GeneratedRegex(@"^#{1,6}\s+Related\s*$", RegexOptions.IgnoreCase)] private static partial Regex RelatedHeading();
     [GeneratedRegex(@"^\[([^\]]+)\]\(([^)]+)\)")] private static partial Regex MarkdownLink();

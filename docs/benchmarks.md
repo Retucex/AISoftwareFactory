@@ -246,6 +246,6 @@ Each line gives the median, the fastest, the slowest and the number of runs. `--
 - **The fixture** is this repo at the commit named in `FIXTURE` in `run.mjs`, cloned afresh: a real board, changes, specs, docs and groma map. Times on two fixtures do not compare, so move it only together with a new baseline.
 - **Comparing versions.** They take turns, run by run, so a slow moment hits both. A difference inside the spread is not one. The report says when two versions print different output: a change meant only to make a command faster must not.
 - **`factory view`** runs in a real terminal (`script` from util-linux, so Linux only) with keys sent to it. The times are what a person waits for: the first screen with the list, the first item with its links and text, one row down until the item's heading shows, an item opened until its links and text show, and a task file changed on disk until the list shows it (300 ms of that is the view waiting for writes to stop).
-- Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower.
+- Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower. On battery it is much slower (1.6 times on the baseline machine); the report says so. The targets are for mains power.
 
 Baseline, where the time goes and the targets: [factory-cli-speed](../knowledge/research/factory-cli-speed.md).

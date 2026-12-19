@@ -172,6 +172,15 @@ function trace(v, commands, fx, dir, release) {
   }
 }
 
+/** Whether a laptop runs on its battery, where it slows its processor; false when that cannot be told. */
+function onBattery() {
+  const dir = "/sys/class/power_supply";
+  if (!existsSync(dir)) return false;
+  const read = (d, f) => { try { return readFileSync(join(dir, d, f), "utf8").trim(); } catch { return ""; } };
+  const mains = readdirSync(dir).filter((d) => read(d, "type") === "Mains");
+  return mains.length > 0 && mains.every((d) => read(d, "online") === "0");
+}
+
 async function main() {
   let o;
   try { o = parseArgs(process.argv.slice(2)); }
@@ -205,7 +214,7 @@ async function main() {
           for (const [step, ms] of Object.entries(await viewSession(r.bin, fx)))
             (r.times[`view: ${step}`] ??= []).push(...ms);
 
-    const machine = `${cpus()[0].model.trim()}, ${cpus().length} threads, ${process.platform} ${kernel()} ${process.arch}; release ${basename(release)}`;
+    const machine = `${cpus()[0].model.trim()}, ${cpus().length} threads, ${process.platform} ${kernel()} ${process.arch}; release ${basename(release)}${onBattery() ? "; ON BATTERY: slower than the targets assume" : ""}`;
     if (o.json) {
       console.log(JSON.stringify({ machine, fixture: FIXTURE, versions: results.map((r) => ({ label: r.label, times: r.times })) }, null, 2));
       return;

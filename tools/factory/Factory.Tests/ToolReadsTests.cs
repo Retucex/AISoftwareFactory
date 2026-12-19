@@ -63,6 +63,20 @@ public sealed class ToolReadsTests : IDisposable
         Assert.Equal("0\n", new ToolReads().Call(Script("tool", "echo \"$OPENSPEC_TELEMETRY\""), f.Workspace));
     }
 
+    [Fact]
+    public void Reads_a_decisions_text_from_its_file_only_when_it_has_the_expected_shape()
+    {
+        f.Write("backlog/decisions/decision-1 - Use-it.md", "---\nid: decision-1\ntitle: Use it\n---\n## Context\n\n---\n\n### Related\n- TASK-1\n\n");
+        f.Write("backlog/decisions/decision-12 - Other-ID-inside.md", "---\nid: decision-2\n---\nx\n");
+        f.Write("backlog/decisions/decision-3 - No-frontmatter.md", "## Context\n");
+        f.Write("backlog/decisions/decision-4 - Twice.md", "---\nid: decision-4\n---\na\n");
+        f.Write("backlog/decisions/decision-4 - Twice-again.md", "---\nid: decision-4\n---\nb\n");
+        f.Write("backlog/decisions/readme.md", "---\nid: decision-5\n---\nx\n");
+
+        var only = Assert.Single(WorkLoader.DecisionTexts(f.Workspace));
+        Assert.Equal(("decision-1", "## Context\n\n---\n\n### Related\n- TASK-1"), (only.Key, only.Value));
+    }
+
     const string Top = "Systems\n-------\nshop  system  Shop\n\nExternal systems\n----------------\nnone\n";
     const string Shop = "Element\n-------\nshop  system  Shop\n\nChildren\n--------\ncore  container  core\nrun  component  Run  run.mjs\n\nFlows\n-----\nnone\n";
 

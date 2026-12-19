@@ -63,18 +63,38 @@ Each measured with the rest in place, as the time without it and with it, except
 
 Tried and left out: Node's on-disk compile cache (`NODE_COMPILE_CACHE`) saved about 5% of an `openspec` call.
 
-## What is left
+## Decision files read directly
 
-The machine's processors are now busy the whole time, so more overlap gains nothing. Of `links`' 1.63 s, about 1.35 s is the 17 `backlog decision view` calls (0.2 to 0.34 s of CPU each), and it grows with every decision. Backlog.md has no command that gives every decision's text: `decision list --json` and `search --json` leave the body out. With the decisions taken out of the fixture, `links` took 0.28 s and `index` 1.06 s.
+After those changes, about 1.35 s of `links`' 1.63 s was 17 `backlog decision view` calls, a number that grows with every decision. Backlog.md has no command that gives every decision's text: `decision list --json` and `search --json` leave the body out. The owner agreed on 2026-12-19 to read the files directly, a row in [conventions](../../docs/conventions.md) §5.2. Which decisions exist still comes from Backlog.md, and a file not in the shape it writes is read with its command, so a format change makes these commands slower, not wrong.
 
-Two ways to get there:
+Measured the same day, but with the laptop **on battery**, where the unchanged old version was about 1.6 times slower than in the baseline. "Before" is `f558ca0`, run in turn with the new version; output was the same.
 
-1. **Read the decision files directly**: a new row in [conventions](../../docs/conventions.md) §5.2, like the one `factory next` has for tasks. A change to Backlog.md's file format would then reach `links`, `index` and the view too.
-2. **Ask Backlog.md upstream** for the body in `decision list --json`. No exception, but no date either.
+| What | Before, battery | After, battery |
+|---|---|---|
+| `index` | 9.50 s | 1.83 s |
+| `index --review` | 13.78 s | 3.28 s |
+| `links` | 5.52 s | 0.56 s |
+| view: first screen | 5.71 s | 0.46 s |
+| view: first item, with its links and text | 6.22 s | 1.02 s |
+| view: open an item, slowest | 1.62 s | 0.59 s |
+| view: reload after a change | 5.80 s | 0.82 s |
 
-## Recommendation
+## Targets
 
-Take the first, and retire it if the second lands.
+Agreed with the owner on 2026-12-19, for the baseline machine and fixture on mains power. Not yet measured there with the decision files read directly (TASK-161 AC 3).
+
+| What | Target | On battery |
+|---|---|---|
+| `next`, `notices`, hooks | 50 ms | 53 to 55 ms, 36 ms, 20 to 23 ms |
+| `links` | 0.5 s | 0.56 to 0.59 s |
+| `index` | 1.5 s | 1.80 to 1.83 s |
+| `index --review` | 5 s | 3.3 s |
+| view: first screen | 1.5 s | 0.46 s |
+| view: move one row | 100 ms | 45 to 50 ms |
+| view: open an item | 0.5 s | 0.31 to 0.34 s median, 0.63 s slowest |
+| view: reload after a change | 2 s | 0.83 s |
 
 > [!question] Guess
-> Targets, not yet agreed with the owner (TASK-161 AC 3), on this machine and fixture. Session-start commands (`next`, `notices`, hooks): 50 ms, met. View: first screen 1.5 s, move one row 100 ms, open an item 500 ms, reload 2 s, all met. `links` 0.5 s and `index` 1.5 s: met only by reading decision files directly. `index --review` 5 s: met; it is run now and then.
+> All of them are met on mains power: `next` was 29 ms there, and the others that miss on battery miss by less than the 1.6 times battery costs. Confirm with one run of the bench, plugged in.
+
+What is left in `index` is mostly `openspec show`, once per spec.

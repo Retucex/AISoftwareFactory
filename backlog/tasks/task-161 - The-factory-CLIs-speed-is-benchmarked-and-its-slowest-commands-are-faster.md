@@ -4,7 +4,7 @@ title: The factory CLI's speed is benchmarked and its slowest commands are faste
 status: In Progress
 assignee: []
 created_date: '2026-12-19T18:11:49Z'
-updated_date: '2026-12-19T18:34:24Z'
+updated_date: '2026-12-19T19:27:59Z'
 labels:
   - ready-for-agent
 dependencies: []
@@ -20,7 +20,11 @@ references:
   - groma:toolreads
   - groma:mapelements
 modified_files:
+  - docs/benchmarks.md
+  - knowledge/research/factory-cli-speed.md
   - tools/bench/bench.test.mjs
+  - tools/bench/speed/run.mjs
+  - tools/bench/speed/terminal.mjs
   - tools/factory/Factory.Cli/Backlog/DecisionLinks.cs
   - tools/factory/Factory.Cli/Backlog/FastLaneReview.cs
   - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
@@ -28,15 +32,12 @@ modified_files:
   - tools/factory/Factory.Cli/Backlog/SpecCode.cs
   - tools/factory/Factory.Cli/Commands/IndexCommand.cs
   - tools/factory/Factory.Cli/Machine.cs
-  - tools/factory/Factory.Cli/Work/WorkGraph.cs
-  - tools/factory/Factory.Cli/Work/WorkLoader.cs
-  - tools/bench/speed/run.mjs
-  - tools/bench/speed/terminal.mjs
   - tools/factory/Factory.Cli/ToolReads.cs
   - tools/factory/Factory.Cli/Work/MapElements.cs
+  - tools/factory/Factory.Cli/Work/WorkGraph.cs
+  - tools/factory/Factory.Cli/Work/WorkLoader.cs
   - tools/factory/Factory.Tests/ToolReadsTests.cs
-  - docs/benchmarks.md
-  - knowledge/research/factory-cli-speed.md
+  - docs/conventions.md
 ordinal: 179000
 ---
 
@@ -67,4 +68,6 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-19: bench in tools/bench/speed, baseline and improvements in knowledge/research/factory-cli-speed.md. index 6.96 s to 2.98 s, index --review 11.18 s to 4.40 s, links 3.42 s to 1.63 s, view first screen 3.29 s to 1.10 s, reload 3.77 s to 1.89 s; output unchanged. Next: the owner agrees the targets (AC 3, which AC 6 also needs) and decides whether links and index may read decision files directly (a row in conventions 5.2), which would bring links to about 0.3 s and index to about 1.1 s.
+
+2026-12-19, later: the owner agreed the targets and that decision files are read directly (conventions 5.2). Done: links 5.52 s to 0.56 s, index 9.50 s to 1.83 s, view reload 5.80 s to 0.82 s, all on battery, where everything is about 1.6 times slower. Next: run node tools/bench/speed/run.mjs once on mains power, record it in the Targets table of knowledge/research/factory-cli-speed.md, then check AC 3 and 6 and close.
 <!-- SECTION:NOTES:END -->
