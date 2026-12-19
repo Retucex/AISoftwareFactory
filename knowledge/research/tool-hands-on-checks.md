@@ -47,14 +47,14 @@ Do the tools support what the [design review](design-review-2026-12-10.md) assum
 ### groma 0.8.0
 
 - **The bundle must be `groma/` or `.groma/` in the repo.** `--directory` refuses any other path.
-- **A symlink works around this.** `.groma` → `<workspace>/targets/<repo>/groma`, listed in `.git/info/exclude` (local, never committed). `init` and `scan` then wrote every file into the workspace.
-- **`init` writes an `AGENTS.md`** into the repo (a `<!-- groma:start -->` block telling agents to run `groma agent-instructions`). That breaks zero footprint. Deleting it is safe: `scan` did not recreate it. If the repo already has a tracked `AGENTS.md`, init presumably appends to it instead, which would show up as a change.
+- **A symlink works around this.** `.groma` → `<workspace>/targets/<repo>/groma`, listed in `.git/info/exclude` (local, never committed). `init` and `scan` then wrote every file into the workspace. The [draft issue](../questions/groma-map-outside-the-repo.md) asks groma for a path outside the repo, which would retire this symlink and the `AGENTS.md` undo below.
+- **`init` writes an `AGENTS.md`** into the repo (a `<!-- groma:start -->` block telling agents to run `groma agent-instructions`). That breaks zero footprint. Deleting it is safe: `scan` did not recreate it. If the repo already has a tracked `AGENTS.md`, init appends the block to it, which shows up as a change (checked 2026-12-19).
 - **The bundle is OKF-shaped:** `index.md` has `okf_version: "0.2"`, `project.md` has `type: Groma Project`, and `config.json` lists scanners.
 - **External systems** are declared with `groma add external <name> --overview <md> --technology <text>`, which writes `externals/<id>.md` with `type: C4 System`, `status`, and `groma.id` / `groma.technology`.
 - **Scanning needs scanner plugins.** On a bare Node repo (`package.json` with express and pg), `scanner discover` recommended nothing and `scan` found nothing. Only themes are bundled. Real scanning still needs the trial on a real repo (org-architecture §6).
 
 > [!question] Guess
-> Not tested: how groma behaves when the product repo already tracks an `AGENTS.md`, and whether OpenSpec's "Git: not detected" matters for store sync or remote features.
+> Not tested: whether OpenSpec's "Git: not detected" matters for store sync or remote features.
 
 ### groma 0.8.0 on TeensyPilot, with the pinned scanners (2026-12-16)
 

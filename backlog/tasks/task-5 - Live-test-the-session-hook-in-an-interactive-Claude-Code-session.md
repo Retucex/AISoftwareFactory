@@ -4,10 +4,10 @@ title: 'Live test: the session hook in an interactive Claude Code session'
 status: To Do
 assignee: []
 created_date: '2026-12-11T01:36:32Z'
-updated_date: '2026-12-12T02:31:27Z'
+updated_date: '2026-12-19T20:33:35Z'
 labels:
   - research
-  - ready-for-agent
+  - ready-for-human
 dependencies:
   - TASK-8
 documentation:
@@ -33,6 +33,8 @@ Check decision-5 live once TASK-8 installs it: in an interactive session started
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-11: live evidence from TASK-6.7: a session started in ~/source/repos/personal-factory with --add-dir ~/source/repos/TeensyPilot loaded the workspace context, used factory env and wrote nothing into TeensyPilot across three /implement runs. Still wait for TASK-13 before closing.
+
+2026-12-19: needs a person. An agent drove an interactive session in a throwaway repo; Claude Code 2.1.353 stopped at 'Trust this folder?' (default No), which is the person's to answer, so no hook ran. The 0.5.0 hooks are installed at user level on this machine. Recipe, about five minutes: make a workspace folder with factory.yml, a CLAUDE.md holding a codeword and knowledge/repos/app.md (type: repo, resource: https://example.com/acme/app.git, footprint: none); list its path in <dir>/factory/workspaces; make git repos app and other with origin git@example.com:acme/<name>.git. Run 'XDG_CONFIG_HOME=<dir> claude' in app and trust it: ask for the codeword, again after /clear, again after /compact, then ask it to write docs/adr/0001-x.md (the guard must refuse). In other, ask for the codeword: it must not know it.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

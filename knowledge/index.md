@@ -14,6 +14,17 @@
 | [Notices loaded into every session](ideas/notices.md) | promoted | Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own. |
 | [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | promoted | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
 
+## Questions
+
+| Doc | Status | Description |
+|---|---|---|
+| [Backlog.md: references or labels on decisions](questions/backlog-links-on-decisions.md) | open | Draft issue for Backlog.md: let a decision carry references or labels, as a task does. |
+| [groma: one file the cpp scanner cannot parse empties the scan](questions/groma-cpp-scan-one-bad-file.md) | open | Draft issue for groma: skip a C++ file that does not parse, and let the scan report the failure. |
+| [groma: a map folder outside the repo, and init without AGENTS.md](questions/groma-map-outside-the-repo.md) | open | Draft issue for groma: accept a map path outside the repo, and let init leave AGENTS.md alone. |
+| [groma: turn off automatic scanner updates from a command](questions/groma-turn-off-scanner-updates.md) | open | Draft issue for groma: a non-interactive way to set automaticUpdates, so an exact scanner version holds. |
+| [groma: JSON output for view](questions/groma-view-json.md) | open | Draft issue for groma: view --json, so other tools can read a map without parsing text. |
+| [OpenSpec: show archived changes](questions/openspec-show-archived-changes.md) | open | Draft issue for OpenSpec: let openspec show find a change after it is archived. |
+
 ## Research
 
 | Doc | Status | Description |

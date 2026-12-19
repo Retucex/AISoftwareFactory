@@ -6,12 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T21:36:27Z'
-updated_date: '2026-12-18T04:40:18Z'
+updated_date: '2026-12-19T20:35:49Z'
 labels:
   - ready-for-human
 dependencies: []
 references:
   - TASK-105
+  - knowledge/questions/groma-turn-off-scanner-updates.md
+  - knowledge/questions/groma-cpp-scan-one-bad-file.md
 ordinal: 130000
 ---
 
@@ -23,8 +25,14 @@ From TASK-105 (knowledge/research/tool-hands-on-checks.md, TeensyPilot runs of 2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A draft issue asks for a non-interactive way to turn off automatic scanner updates, and shows a pinned scanner moving after a scan
-- [ ] #2 A second draft asks for per-file skipping and a non-zero exit or --strict, with a minimal X-macro file that reproduces it
+- [x] #1 A draft issue asks for a non-interactive way to turn off automatic scanner updates, and shows a pinned scanner moving after a scan
+- [x] #2 A second draft asks for per-file skipping and a non-zero exit or --strict, with a minimal X-macro file that reproduces it
 - [ ] #3 The owner has sent both, and the task links them
-- [ ] #4 A follow-up task covers removing the factory's automaticUpdates write once groma has the command
+- [x] #4 A follow-up task covers removing the factory's automaticUpdates write once groma has the command
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: the drafts are ready to send, reproduced with groma 0.8.0 where they show output. TASK-164 covers removing the write.
+<!-- SECTION:NOTES:END -->
