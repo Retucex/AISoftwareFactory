@@ -7,7 +7,7 @@ Sessions that start from something other than a task (a change, a decision, a re
 Decisions: none.
 
 - **Workspace `CLAUDE.md` template.** A start-points table: what to run when given nothing (`factory next`), a task, a change (`factory links change:<name>`), a decision or knowledge doc (`factory links`), a topic (`knowledge/index.md`, `backlog search`), or a registered repo's code (`groma view <id> --plain`). `factory refresh` brings it to existing workspaces.
-- The table stays out of the session-start hook's output.
+- The session-start hook adds no table of its own. In a registered repo it prints the workspace `CLAUDE.md`, so the table comes with it (owner, 2026-12-19).
 
 ## Capabilities
 

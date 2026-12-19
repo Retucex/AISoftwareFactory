@@ -496,6 +496,16 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("a description that gives the need and at least one acceptance criterion a reviewer can check", claude);
         Assert.Contains($"{rel}/toolkit/templates/task.md", claude);
         Assert.True(File.Exists(Path.Combine(rel, "toolkit", "templates", "task.md")));
+        // Where to start for each thing a session is given (change start-points-template).
+        var start = claude[claude.IndexOf("\n## Start points\n", StringComparison.Ordinal)..claude.IndexOf("\n## Toolkit\n", StringComparison.Ordinal)];
+        foreach (var row in new[]
+        {
+            "| nothing, or `continue` | `factory next`", "| a task | `backlog task view <id> --plain`",
+            "| a change | `factory links change:<name>`", "| a decision or knowledge doc | `factory links <decision-n or path>`",
+            "| a topic, no item | `knowledge/index.md` (rule 10), `backlog search <words> --plain`",
+            "| a registered repo's code | `groma view --plain` to find the element, then `groma view <element-id> --plain`",
+        })
+            Assert.Contains("\n" + row, start);
         Assert.DoesNotContain("{{", claude);
         foreach (var f in new[] { "knowledge/repos/.gitkeep", "targets/.gitkeep", "GLOSSARY.md", "knowledge/index.md", ".factory/rendered" })
             Assert.True(File.Exists(Path.Combine(n, f)), f);

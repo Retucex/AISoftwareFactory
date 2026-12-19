@@ -20,6 +20,19 @@ This is a factory **workspace** (kind `{{kind}}`, toolkit {{toolkit}}). It holds
 14. **Read a repo's groma map before its code.** For a registered repo's architecture, run `groma view --plain` (systems and relationships) or `groma view <element-id> --plain` (one element, its children and links) in the map's folder: `targets/<repo>/` at `none`, the repo otherwise. Then open only the files the elements name. Name the elements a task touches in its references (`backlog task edit <id> --add-ref groma:<repo>/<element-id>`), and link the elements a change alters from its `design.md`. When a slice that adds, moves or removes a project, module or service merges, run `factory map <repo>`. If the workspace holds code of its own, its map is in `groma/` at its root: run groma there, name its elements `groma:<element-id>`, and refresh it with `factory map .` at the root (`factory map` with no repo refreshes it too).
 15. **Record each file you change on its task, where the map reads the board.** This applies in a repo whose `groma plugin list` shows `workSource backlog` (the workspace's own map, or a repo at `full`): groma pins the task to the components that own its modified files. After changing a file, run `backlog task edit <id> --modified-file <path>` with paths from the repo root. The flags replace the whole list, so repeat one for every entry already there (`backlog task view <id> --plain` shows them). Done when the list names every file the task changed.
 
+## Start points
+
+Start from what you are given, read that item, then follow its links. Search or open bodies only when this runs out.
+
+| Given | Start with |
+|---|---|
+| nothing, or `continue` | `factory next` (rule 3) |
+| a task | `backlog task view <id> --plain` |
+| a change | `factory links change:<name>` (its specs and tasks, each with the command that opens it) |
+| a decision or knowledge doc | `factory links <decision-n or path>` |
+| a topic, no item | `knowledge/index.md` (rule 10), `backlog search <words> --plain` (tasks) |
+| a registered repo's code | `groma view --plain` to find the element, then `groma view <element-id> --plain` (rule 14 says in which folder) |
+
 ## Toolkit
 
 Read `{{toolkit_dir}}/docs/workflow.md` before moving work between stages (idea, change, slices, PR), and `{{toolkit_dir}}/docs/conventions.md` before adding a doc, frontmatter key or label. Templates are in `{{toolkit_dir}}/templates/`. The pinned tools (`factory`, `backlog`, `openspec`, `groma`) are normally on PATH already; only if `factory` is not found, run `eval "$({{release}}/bin/factory env)"` in that shell first.
