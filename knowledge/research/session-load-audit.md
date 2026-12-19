@@ -2,7 +2,7 @@
 type: research
 title: What a fresh session loads and how agents find their way (TASK-141)
 description: Start context of 63 sessions, what fills it, how agents read docs and find items, and where to save.
-status: draft
+status: stable
 stage: research
 tags: [workflow, context, tokens, retrospective]
 repos: []
@@ -134,3 +134,35 @@ Grilled with the owner on 2026-12-17; the open points became four changes, built
 | `usage-session-start` | TASK-146, TASK-150 | A `usage` spec (baseline plus `factory usage --starts`, last 20 sessions by default); then a measurement against this baseline |
 
 Also settled: "start point" is not a glossary term; no backlog decision for any of these, as none is hard to reverse; connectors are out of scope.
+
+## Second measurement, 2026-12-19 (TASK-150)
+
+The 20 newest sessions of this repo, all started after its `CLAUDE.md` got the start-points table (23c683e, 2026-12-18 03:25 UTC), against the 63 sessions above. From `tools/factory/factory usage --starts --sessions 20`; the rows about commands come from a throwaway script over the same transcripts. The sample includes the session that measured it, read after its first few calls, and one test prompt that forbade tools.
+
+**Starts without a task number now go straight to the item.**
+
+| Given | Baseline | Now |
+|---|---|---|
+| A change by name | 1 session: `factory next`, then `ls` and `cat` in `openspec/changes/` | 5 sessions; 4 ran `factory links change:<name>` in their first call, 1 listed `openspec/changes/` and read from there |
+| A topic ("work on notices") | `grep` over `backlog/tasks` or `knowledge/` | 1 session: `backlog search` in its first call |
+| A bug or question about CLI code | `grep` or `ls` in `Factory.Cli` | Still `grep` first in the one bug report; `groma view` came later or not at all |
+
+**Commands used anywhere in the session.**
+
+| Command | Baseline (63) | Now (20) |
+|---|---|---|
+| `backlog search` | 5 (8%) | 13 (65%) |
+| `factory links` | 29 (46%) | 12 (60%); in the first three calls in 6 |
+| `grep` over `backlog/tasks` | 26 (41%) | 8 (40%) |
+| `grep` over `knowledge/` | 30 (48%) | 11 (55%) |
+| reading `knowledge/index.md` | 7 (11%) | 1 (5%) |
+| `groma view` | not counted | 12 (60%) |
+
+**Doc reads look the same.** The same four docs lead, still read by section: `docs/conventions.md` in 16 sessions (2 whole reads, 47 by section), `docs/workflow.md` 16 (4, 34), `docs/user-guide.md` 15 (1, 66), `README.md` 11 (0, 25). A larger share of sessions opens each of them than before (conventions: 80% against 41%).
+
+**Start context** is 39.6k tokens at the median, leaving out the no-tools test (25.1k), against 37.2k. This measurement does not split the growth between `CLAUDE.md` and the harness.
+
+> [!question] Guess
+> The table caused the change in how sessions start. Nothing else aimed at it landed in between, but the work was different (more sessions were given a change by name), the sample is small, and the script and the original one do not match commands in exactly the same way. The larger share of sessions reading conventions and workflow probably comes from longer sessions that promote and archive changes.
+
+**Outcome:** keep the table. The `knowledge/index.md` row is the one agents do not follow: they search instead, which works. No follow-up task.

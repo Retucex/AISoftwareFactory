@@ -1,15 +1,18 @@
 ---
 id: TASK-160
 title: The role of decisions in the workflow is reviewed and settled
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-19T18:10:05Z'
+updated_date: '2026-12-19T21:03:04Z'
 labels:
   - ready-for-human
 dependencies: []
 references:
   - docs/workflow.md
   - docs/conventions.md
+documentation:
+  - knowledge/research/role-of-decisions.md
 ordinal: 178000
 ---
 
@@ -24,7 +27,13 @@ The owner asked for this review on 2026-12-19. Decisions touch most steps of the
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A doc in knowledge/ says, for each workflow step that writes, reads or checks decisions, what the decision is used for there and whether to keep, change or drop that use
-- [ ] #2 It says when something is recorded as a decision rather than a spec requirement, a proposal bullet, a convention or a CLAUDE.md rule
+- [x] #1 A doc in knowledge/ says, for each workflow step that writes, reads or checks decisions, what the decision is used for there and whether to keep, change or drop that use
+- [x] #2 It says when something is recorded as a decision rather than a spec requirement, a proposal bullet, a convention or a CLAUDE.md rule
 - [ ] #3 The owner has agreed the outcome, and each agreed change is a task on the board or an idea doc
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: the review is in knowledge/research/role-of-decisions.md. It recommends keeping decisions and cutting three pieces of upkeep. Waiting for the owner's agreement; then its Recommendation becomes one change and one docs task.
+<!-- SECTION:NOTES:END -->
