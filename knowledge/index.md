@@ -47,4 +47,5 @@
 | Doc | Status | Description |
 |---|---|---|
 | [Build for Linux only](notices/build-for-linux-only.md) | active |  |
+| [Cut a release only when a story needs it](notices/no-unneeded-releases.md) | active |  |
 | [Use this repo's own factory](notices/use-the-checkout-factory.md) | active |  |
