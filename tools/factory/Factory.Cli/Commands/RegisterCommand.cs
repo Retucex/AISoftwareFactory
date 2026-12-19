@@ -127,7 +127,7 @@ public static partial class RegisterCommand
                 }
                 WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
             }
-            WriteAgents(templates, agents, fill, output);
+            WriteAgents(templates, agents, footprint, fill, output);
         }
         Machine.RecordCheckout(ws, id, repo);
         SetUpMap(toolkit, ws, id, title, footprint, repo, output);
@@ -208,9 +208,9 @@ public static partial class RegisterCommand
     static string Render(string templates, string file, Dictionary<string, string> fill) => Rendered.Fill(templates, file, fill);
 
     /// <summary>The skills' docs in the product repo (footprint specs and full), for the team to keep.</summary>
-    static void WriteAgents(string templates, string agents, Dictionary<string, string> fill, Output output)
+    static void WriteAgents(string templates, string agents, string footprint, Dictionary<string, string> fill, Output output)
     {
-        foreach (var (file, template) in new[] { ("triage-labels.md", "triage-labels.md"), ("domain.md", "domain-repo.md"), ("standards.md", "standards.md") })
+        foreach (var (file, template) in new[] { ("triage-labels.md", "triage-labels.md"), ("domain.md", $"domain-{footprint}.md"), ("standards.md", "standards.md") })
             WriteNew(Path.Combine(agents, file), Render(templates, Path.Combine("agents", template), fill), output, "product repo: docs/agents/" + file);
     }
 

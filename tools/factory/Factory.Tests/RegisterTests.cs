@@ -228,6 +228,10 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Contains("footprint: specs\n", doc);
         Assert.DoesNotContain("store:", doc);
         Assert.Equal("kind: personal\ntoolkit: 0.1.1\nstores: []   # stores\n", Read(run.Workspace, "factory.yml"));
+        var domain = Read(repo, "docs/agents/domain.md");
+        Assert.Contains("A decision goes on the workspace's board: `backlog decision create \"teensypilot: ...\"`", domain);
+        Assert.DoesNotContain(run.Root, domain);
+        Assert.DoesNotContain("{{", domain);
     }
 
     [Fact]
@@ -243,6 +247,11 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain(run.Workspace, tracker);
         Assert.DoesNotContain("<workspace>", tracker);
         AssertTaskTemplate(tracker, "teensypilot");
+        var domain = Read(repo, "docs/agents/domain.md");
+        Assert.Contains("`backlog decision list --plain`", domain);
+        Assert.Contains("A decision goes on this repo's board", domain);
+        Assert.DoesNotContain("docs/adr", domain);
+        Assert.DoesNotContain("{{", domain);
     }
 
     /// <summary>The tracker doc names the task template, and its create command stands without the toolkit (change task-template).</summary>
