@@ -1,9 +1,10 @@
 ---
 id: TASK-156
 title: The register tests pass with the pinned tools on PATH
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T00:10:40Z'
+updated_date: '2026-12-19T17:42:32Z'
 labels:
   - ready-for-agent
   - cli
@@ -21,6 +22,12 @@ Fast lane: changes no requirement unless register itself is at fault. Anyone who
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 dotnet test passes both with and without the pinned backlog and openspec on PATH
-- [ ] #2 The task records whether the fault was in the test or in register; if in register, the spec says what it does with a store that has no OpenSpec root
+- [x] #1 dotnet test passes both with and without the pinned backlog and openspec on PATH
+- [x] #2 The task records whether the fault was in the test or in register; if in register, the spec says what it does with a store that has no OpenSpec root
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fixed by TASK-159. The fault was in the test, not in register: the link check looks for its tools on PATH first, and the test passed the developer's PATH through, so the real openspec ran in place of the stub. No spec change. Verified 2026-12-19 at 51c70b3: dotnet test passes all 582 tests in a shell without factory env and in one with it loaded.
+<!-- SECTION:FINAL_SUMMARY:END -->

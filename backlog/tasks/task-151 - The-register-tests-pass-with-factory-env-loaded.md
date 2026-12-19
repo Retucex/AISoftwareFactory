@@ -1,9 +1,10 @@
 ---
 id: TASK-151
 title: The register tests pass with factory env loaded
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T04:29:07Z'
+updated_date: '2026-12-19T17:42:32Z'
 labels:
   - build
 dependencies: []
@@ -19,5 +20,11 @@ RegisterTests.The_tracker_doc_uses_the_workspace_task_prefix fails every time wh
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 dotnet test passes in a shell with factory env loaded and in one without it
+- [x] #1 dotnet test passes in a shell with factory env loaded and in one without it
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fixed by TASK-159, which found the same bug: the tests now run the CLI with a PATH that holds no factory tools. Verified 2026-12-19 at 51c70b3: dotnet test passes all 582 tests in a shell without factory env and in one with it loaded.
+<!-- SECTION:FINAL_SUMMARY:END -->
