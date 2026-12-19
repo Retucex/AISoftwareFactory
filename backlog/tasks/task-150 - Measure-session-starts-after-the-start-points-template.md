@@ -30,5 +30,5 @@ Slice of change usage-session-start. Once start-points-template has landed and 2
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-2026-12-19: not ready. The report is built (TASK-146). On this machine 12 sessions of this repo have started since its own CLAUDE.md got the table (23c683e, 2026-12-18 03:25 UTC), and 2 since the template got it (aa49625, 2026-12-19 16:03 UTC); no other workspace is listed here. Run tools/factory/factory usage --starts --since 2026-12-18 once it lists 20 after 03:25 UTC. Compare with care: the audit's script and this report do not pick out shell reads in exactly the same way.
+2026-12-19: not ready. The report is built (TASK-146). On this machine 13 sessions of this repo (12 with tool calls) have started since its own CLAUDE.md got the table (23c683e, 2026-12-18 03:25 UTC), and 2 since the template got it (aa49625, 2026-12-19 16:03 UTC); no other workspace is listed here. Run tools/factory/factory usage --starts --since 2026-12-18 once it lists 20 after 03:25 UTC. Compare with care: the audit's script and this report do not pick out shell reads in exactly the same way.
 <!-- SECTION:NOTES:END -->
