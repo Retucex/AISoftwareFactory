@@ -16,11 +16,14 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewApp
 {
-    static readonly (string Key, string Does)[] Keys =
+    // `l` filters tasks only and `t` docs only, so each shows where it works.
+    (string Key, string Does)[] Keys =>
     [
-        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), ("l/L", "label"),
+        ("Enter", "links/follow"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), .. QuickKeys,
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-6", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
+
+    (string, string)[] QuickKeys => model.Kind switch { ItemKind.Task => [("l/L", "label")], ItemKind.Doc => [("t/T", "type")], _ => [] };
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -244,6 +247,11 @@ public sealed class ViewApp
             case 'l' or 'L':
                 if (model.LabelChoices().Count == 0) Note("Only tasks have labels.");
                 model.CycleLabel(key.AsRune.Value == 'l' ? 1 : -1);
+                DrawAll();
+                return true;
+            case 't' or 'T':
+                if (model.TypeChoices().Count == 0) Note("Only docs have types.");
+                model.CycleType(key.AsRune.Value == 't' ? 1 : -1);
                 DrawAll();
                 return true;
             case 'c':
@@ -587,12 +595,19 @@ public sealed class ViewApp
                 bar.Add(new("label ", Tone.Muted));
                 bar.Add(new((model.LabelFilter ?? "any") + "   ", model.LabelFilter is null ? Tone.Subtle : Tone.Label));
             }
+            if (model.Kind is ItemKind.Doc)
+            {
+                bar.Add(new("type ", Tone.Muted));
+                bar.Add(new((model.TypeFilter ?? "any") + "   ", model.TypeFilter is null ? Tone.Subtle : Tone.Label));
+            }
             bar.Add(new("sort ", Tone.Muted));
             bar.Add(new(model.Sort.ToString().ToLowerInvariant() + (model.Reversed ? " (reversed)" : ""),
                 model.Sort == SortBy.Board && !model.Reversed ? Tone.Subtle : Tone.Doing));
             kinds.Lines = [bar];
         }
         finally { drawing = false; }
+        // The legend depends on the kind listed.
+        DrawStatus();
         DrawList();
     }
 

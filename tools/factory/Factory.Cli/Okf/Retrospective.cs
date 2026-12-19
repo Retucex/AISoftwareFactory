@@ -20,6 +20,9 @@ public sealed partial class Retrospective
     public List<int> Findings { get; } = [];
     public List<FollowUp> FollowUps { get; } = [];
 
+    /// <summary>The findings with no follow-up bullet, or only one that names nothing usable.</summary>
+    public List<int> Unanswered => Findings.Where(n => FollowUps.All(f => f.Finding != n)).ToList();
+
     readonly List<string> malformed = [];
     bool hasTable;
 
@@ -57,8 +60,7 @@ public sealed partial class Retrospective
     public List<string> Errors()
     {
         if (!hasTable) return ["no table under a Findings heading"];
-        var missing = Findings.Where(n => FollowUps.All(f => f.Finding != n)
-            && !malformed.Any(m => m.StartsWith($"F{n}'s ", StringComparison.Ordinal)));
+        var missing = Unanswered.Where(n => !malformed.Any(m => m.StartsWith($"F{n}'s ", StringComparison.Ordinal)));
         return [.. malformed, .. missing.Select(n => $"finding F{n} has no follow-up")];
     }
 

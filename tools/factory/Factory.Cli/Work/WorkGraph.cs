@@ -88,9 +88,12 @@ public sealed record WorkSpec(string Id, string? Repo);
 /// <summary>
 /// A knowledge doc; <see cref="Id"/> is its OKF ID, the path under knowledge/ without .md.
 /// <see cref="Notice"/> is what a doc in knowledge/notices/ says, with its effective status; null for any other.
+/// <see cref="Keys"/> is its whole frontmatter, lists joined with commas, for showing.
+/// <see cref="Retro"/> is a retrospective's findings and follow-ups; null for any other type.
 /// </summary>
 public sealed record WorkDoc(string Id, string Type, string Title, string Status,
-    IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos, Notice? Notice = null);
+    IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos, Notice? Notice = null,
+    IReadOnlyDictionary<string, string>? Keys = null, Retrospective? Retro = null);
 
 /// <summary>
 /// A workspace's tasks, decisions, changes, specs and knowledge docs, and the

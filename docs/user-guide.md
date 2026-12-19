@@ -281,7 +281,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; notices show what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; docs show what suits their type (below), and notices what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 | Key | Does |
 |---|---|
@@ -292,7 +292,8 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `1` to `6`, `0` | List tasks, decisions, changes, specs, docs or notices; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
-| `c` | Clear the filter and both quick filters, and put the sort back to board order |
+| `t` / `T` | Quick type filter, for docs: step through the doc types present, then back to any |
+| `c` | Clear the filter and the quick filters, and put the sort back to board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
@@ -304,6 +305,21 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 The view reads the workspace again on its own when its files change: an edit from another session, an editor or a `git checkout` shows up within a second, and the selection, link and scroll stay where they can. It uses the OS's file notifications, not polling, on `backlog/`, `knowledge/` and each store's `openspec/` and groma map, other worktrees' `backlog/` and the board repo's branch refs; nothing else in a target repo is watched. If the OS runs out of watches, `r` still works.
 
 The view also shows tasks from other worktrees and branches of the repo that holds the board (the product repo at footprint `full`, the workspace repo at `none` and `specs`). It reads each other worktree's files, uncommitted edits included, and each local or already fetched branch not yet merged into your checkout; it never fetches. Only the task files a worktree or branch changed since it split from your checkout count, so an old branch does not show old states. When a task's status there differs from yours, a badge after its status says so (`wa: Done`, where `wa` is the worktree's folder or the branch's name). A task that exists only elsewhere is listed with its status there and an `only` badge; it has no updates, since it is not on your board, and its text comes from its file. A branch or worktree whose name holds a task's ID (`build/task-65-view`), here or in a target repo, shows as a badge on that task with no status; nothing depends on that naming. The detail pane lists each place in full. `factory next` and `factory links` still read only your checkout's board. A worktree added while the view is open shows on the next read; edits in it are watched from the next start. What collides when you work in parallel, and opt-in ways around it, are in [workflow.md](workflow.md) §10.
+
+A knowledge doc's heading shows its description and the facts of its type that have a value. With `t` on one type, the rows drop the folder from the name and show that type's columns:
+
+| Type | Columns | Heading |
+|---|---|---|
+| idea | priority, stage | priority, stage, change |
+| question | priority | priority, stage, answer |
+| research | `until` its `stale_after` date | `stale_after`, `superseded_by` |
+| retrospective | findings, findings without a follow-up | the same counts, stage |
+| repo | footprint | footprint, store, resource, AI disclosure |
+| system | none | resource, team, domain |
+| interface | kind, version | owner, consumers, kind, version, resource |
+| any other | none | stage |
+
+A research note past its `stale_after` shows the date in love, unless it is deprecated. Notices are listed on their own (`6`), not among the docs.
 
 The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
 

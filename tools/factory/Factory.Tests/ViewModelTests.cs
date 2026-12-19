@@ -261,6 +261,142 @@ public class ViewModelTests
         Assert.Equal(("label:cli", "T-2"), (m.Filter, m.Selected!.Id));
     }
 
+    static WorkDoc D(string id, string type, string status, params (string Key, string Value)[] keys) =>
+        new(id, type, $"Doc {id}", status, [], "", [], Keys: keys.ToDictionary(k => k.Key, k => k.Value));
+
+    static ViewModel DocModel(params WorkDoc[] docs)
+    {
+        var m = new ViewModel(new WorkGraph { Tasks = [T("T-1", refs: ["knowledge/ideas/a.md"])], Decisions = [], Changes = [], Specs = [], Docs = docs, DeltaSpecs = _ => [] },
+            today: () => new DateOnly(2026, 12, 18));
+        m.SetKind(ItemKind.Doc);
+        return m;
+    }
+
+    static void ToType(ViewModel m, string type)
+    {
+        while (m.TypeFilter != type) m.CycleType();
+    }
+
+    [Fact]
+    public void The_type_filter_steps_through_the_doc_types_present_and_clears()
+    {
+        var m = DocModel(D("a/new", "playbook", "open"), D("ideas/a", "idea", "new"), D("research/b", "research", "draft"));
+        // The registry's order, then a type it does not know.
+        Assert.Equal(["idea", "research", "playbook"], m.TypeChoices());
+        m.CycleType(-1);
+        Assert.Equal("playbook", m.TypeFilter);
+        m.CycleType();
+        Assert.Null(m.TypeFilter);
+        ToType(m, "research");
+        Assert.Equal(["research/b"], Ids(m));
+        Assert.Equal(["draft"], m.StatusChoices());
+        // A status the next type has none of would leave the list empty.
+        m.CycleStatus();
+        ToType(m, "idea");
+        Assert.Null(m.StatusFilter);
+        Assert.Equal(["ideas/a"], Ids(m));
+        m.ClearFilters();
+        Assert.Equal(3, m.Rows.Count);
+        m.SetKind(ItemKind.Task);
+        m.CycleType();
+        Assert.Null(m.TypeFilter);
+    }
+
+    [Fact]
+    public void Following_a_link_to_a_doc_the_type_hides_clears_it_and_back_restores_it()
+    {
+        var m = DocModel(D("ideas/a", "idea", "new"), D("research/b", "research", "draft"));
+        ToType(m, "research");
+        m.SetKind(ItemKind.Task);
+        Assert.Null(m.Jump(m.Links.Single().Item));
+        Assert.Equal("ideas/a", m.Selected!.Id);
+        Assert.Null(m.TypeFilter);
+        ToType(m, "research");
+        Assert.True(m.Back());
+        Assert.Equal("T-1", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void One_doc_type_shows_its_own_columns_and_no_folder()
+    {
+        var m = DocModel(
+            D("ideas/offline", "idea", "new", ("priority", "high"), ("stage", "requirements")),
+            D("ideas/b", "idea", "dropped"),
+            D("research/old", "research", "stable", ("stale_after", "2026-12-17")),
+            D("research/gone", "research", "deprecated", ("stale_after", "2026-12-17")),
+            D("repos/app", "repo", "active"));
+        Assert.Equal("ideas/offline  new         Doc ideas/offline", m.RowText(m.Rows[0], m.RowColumns()));
+        ToType(m, "idea");
+        Assert.Equal("offline  new      high  requirements  Doc ideas/offline", m.RowText(m.Rows[0], m.RowColumns()));
+        Assert.Equal("b        dropped                      Doc ideas/b", m.RowText(m.Rows[1], m.RowColumns()));
+        ToType(m, "research");
+        Assert.Equal("old   stable      until 2026-12-17  Doc research/old", m.RowText(m.Rows[0], m.RowColumns()));
+        Assert.Contains(new Span("2026-12-17", Tone.Problem), m.RowSpans(m.Rows[0], m.RowColumns()));
+        Assert.DoesNotContain(m.RowSpans(m.Rows[1], m.RowColumns()), s => s.Tone == Tone.Problem);
+        // No listed repo has a footprint: no column.
+        ToType(m, "repo");
+        Assert.Equal("app  active  Doc repos/app", m.RowText(m.Rows[0], m.RowColumns()));
+    }
+
+    [Fact]
+    public void A_docs_heading_shows_its_description_and_its_types_facts()
+    {
+        var m = DocModel(
+            D("ideas/a", "idea", "promoted", ("description", "Work offline."), ("priority", "high"), ("stage", "design"), ("change", "offline")),
+            D("questions/q", "question", "answered", ("priority", "low"), ("answer", "Yes, from v2")),
+            D("research/r", "research", "stable", ("stale_after", "2026-12-17"), ("stage", "research")),
+            D("research/s", "research", "stable", ("stale_after", "2026-12-18")),
+            D("playbooks/x", "playbook", "open", ("description", "A look back."), ("stage", "build")));
+        List<string> Heading(int row)
+        {
+            m.Select(row);
+            return m.Heading();
+        }
+        Assert.Equal(["doc ideas/a  promoted", "Doc ideas/a", "Work offline.", "priority high  stage design  change offline", "open knowledge/ideas/a.md"], Heading(0));
+        Assert.Equal(["priority low", "answer Yes, from v2"], Heading(1)[2..4]);
+        Assert.Equal("stale after 2026-12-17 (past: re-check its findings)", Heading(2)[2]);
+        Assert.Equal("stale after 2026-12-18", Heading(3)[2]);
+        Assert.Equal(["A look back.", "stage build"], Heading(4)[2..4]);
+    }
+
+    [Fact]
+    public void A_retrospective_shows_its_findings_and_those_without_a_follow_up()
+    {
+        static WorkDoc Retro(string id, string body) => D(id, "retrospective", "open") with { Retro = Factory.Cli.Okf.Retrospective.Parse(body) };
+        const string table = "## Findings\n\n| # | Gap |\n|---|---|\n| 1 | a |\n| 2 | b |\n\n## Follow-ups\n\n- F1: TASK-1\n";
+        var m = DocModel(Retro("retros/a", table), Retro("retros/b", table + "- F2: no action: rare\n"), Retro("retros/empty", "# Nothing yet\n"));
+        ToType(m, "retrospective");
+        Assert.Equal("a      open  2 findings  1 without follow-up  Doc retros/a", m.RowText(m.Rows[0], m.RowColumns()));
+        Assert.Equal("b      open  2 findings                       Doc retros/b", m.RowText(m.Rows[1], m.RowColumns()));
+        Assert.Contains("findings 2  without follow-up 1", m.Heading());
+        // No Findings section: nothing to count, and the doc still opens.
+        m.Select(2);
+        Assert.Equal(["doc retros/empty  open", "Doc retros/empty", "open knowledge/retros/empty.md"], m.Heading());
+    }
+
+    [Fact]
+    public void Notices_are_their_own_kind_so_the_type_filter_leaves_them_out()
+    {
+        var notice = D("notices/n", "notice", "active") with { Notice = new("n", "N", "Body", "", "", [], null) };
+        Assert.Equal(["idea"], DocModel(D("ideas/a", "idea", "new"), notice).TypeChoices());
+    }
+
+    [Fact]
+    public void Docs_are_read_with_their_whole_frontmatter()
+    {
+        var dir = Directory.CreateTempSubdirectory("factory-docs").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "knowledge", "architecture"));
+            File.WriteAllText(Path.Combine(dir, "knowledge", "architecture", "orders.md"),
+                "---\ntype: interface\ntitle: Orders\nstatus: live\nversion: \"2\"\nconsumers:\n  - web\n  - app\n---\n");
+            var keys = Factory.Cli.Work.WorkLoader.LoadDocs(dir).Single().Keys!;
+            Assert.Equal("2", keys["version"]);
+            Assert.Equal("web, app", keys["consumers"]);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     [Fact]
     public void Long_ids_are_cut_so_every_row_lines_up()
     {

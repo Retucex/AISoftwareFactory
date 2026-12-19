@@ -155,10 +155,13 @@ public static partial class WorkLoader
         {
             var id = Path.GetRelativePath(root, file).Replace('\\', '/')[..^3];
             if (id == "index") continue;
-            var fm = Frontmatter.Parse(File.ReadAllText(file));
+            var text = File.ReadAllText(file);
+            var fm = Frontmatter.Parse(text);
             var title = fm.Get("title");
             docs.Add(new WorkDoc(id, fm.Get("type"), title.Length > 0 ? title : Path.GetFileName(id), fm.Get("status"),
-                fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos"), notices.GetValueOrDefault(id)));
+                fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos"), notices.GetValueOrDefault(id),
+                fm.Keys.ToDictionary(k => k, k => string.Join(", ", fm.GetList(k))),
+                fm.Get("type") == "retrospective" ? Retrospective.Parse(text) : null));
         }
         return docs;
     }
