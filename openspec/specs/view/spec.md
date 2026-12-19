@@ -149,3 +149,10 @@ In list-only mode, `Enter` on an item SHALL open a popup over most of the screen
 #### Scenario: Item gone
 - **WHEN** the popup is open and the workspace is read again without the item it shows
 - **THEN** the popup closes
+
+### Requirement: Cites links shown
+`factory view` SHALL show cites and cited-by links as `factory links` does.
+
+#### Scenario: Doc in view
+- **WHEN** a person selects a research doc whose sources cite TASK-7
+- **THEN** its links pane lists TASK-7 under cites
