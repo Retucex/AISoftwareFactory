@@ -148,7 +148,7 @@ public sealed class MachineCommandTests : IDisposable
     [
         ("FACTORY_TOOLKIT_DIR", toolkit), ("FACTORY_HOME", factoryHome), ("FACTORY_BIN", binary),
         ("CALLS", calls), ("STUBS", Path.Combine(run.Root, "stubs")),
-        ("PATH", fakeBin + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH")),
+        ("PATH", ToolFreePath.After(fakeBin)),
     ], args);
 
     string WorkspacesList => Path.Combine(run.Home, ".config", "factory", "workspaces");

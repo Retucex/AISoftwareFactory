@@ -76,7 +76,7 @@ public class IndexReviewTests
     }
 
     static RunResult Index(FactoryRun f, params string[] args) =>
-        f.RunWith(f.Workspace, null, [("PATH", Path.Combine(f.Workspace, "bin") + ":/usr/bin:/bin")], ["index", .. args]);
+        f.RunWith(f.Workspace, null, [("PATH", ToolFreePath.After(Path.Combine(f.Workspace, "bin")))], ["index", .. args]);
 
     [Fact]
     public void Lists_candidates_and_exits_zero_while_check_stays_quiet()

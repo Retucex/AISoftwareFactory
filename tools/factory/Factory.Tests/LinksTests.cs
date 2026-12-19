@@ -410,7 +410,7 @@ public class LinksCommandTests
     }
 
     static RunResult Links(FactoryRun f, params string[] args) =>
-        f.RunWith(f.Workspace, null, [("PATH", Path.Combine(f.Workspace, "bin") + ":/usr/bin:/bin")], ["links", .. args]);
+        f.RunWith(f.Workspace, null, [("PATH", ToolFreePath.After(Path.Combine(f.Workspace, "bin")))], ["links", .. args]);
 
     [Fact]
     public void Prints_a_task_and_its_links_with_the_commands_that_open_them()

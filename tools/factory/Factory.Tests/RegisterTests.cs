@@ -254,6 +254,21 @@ public sealed class RegisterTests : RepoTestBase
     }
 
     [Fact]
+    public void A_stub_that_cannot_start_is_named()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        Directory.CreateDirectory(Path.Combine(run.Workspace, "backlog"));
+        File.WriteAllText(Path.Combine(run.Workspace, "backlog", "config.yml"), "project_name: \"pf\"\ntask_prefix: \"pf\"\n");
+        var stub = Path.Combine(bin, "backlog");
+        File.SetUnixFileMode(stub, UnixFileMode.UserRead);
+
+        var r = Register(null, "--workspace", run.Workspace, repo);
+
+        Assert.NotEqual(0, r.ExitCode);
+        Assert.Contains($"cannot start {stub}", r.Stdout + r.Stderr);
+    }
+
+    [Fact]
     public void The_tracker_doc_uses_the_workspace_task_prefix()
     {
         if (Skip) return;

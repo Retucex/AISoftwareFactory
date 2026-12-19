@@ -117,7 +117,7 @@ public class IndexDecisionLinksTests
     }
 
     static RunResult Index(FactoryRun f, params string[] args) =>
-        f.RunWith(f.Workspace, null, [("PATH", Path.Combine(f.Workspace, "bin") + ":/usr/bin:/bin")], ["index", .. args]);
+        f.RunWith(f.Workspace, null, [("PATH", ToolFreePath.After(Path.Combine(f.Workspace, "bin")))], ["index", .. args]);
 
     [Fact]
     public void A_one_sided_link_fails_check()
