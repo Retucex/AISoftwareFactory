@@ -7,8 +7,9 @@ namespace Factory.Cli.Commands;
 /// `factory next [--label L] [--limit N] [--workspace DIR]`: what to work on.
 /// Tasks in progress first (resume these), each with its latest note and what
 /// still blocks it; then To Do tasks whose dependencies are all done, by
-/// priority. For a fresh session and for `continue` (workflow.md §1). Ends
-/// with a count of research status warnings, when there are any.
+/// priority; then active changes with every slice done (to archive) and those
+/// with no slices yet. For a fresh session and for `continue` (workflow.md §1).
+/// Ends with a count of research status warnings, when there are any.
 /// </summary>
 public static class NextCommand
 {
@@ -70,6 +71,7 @@ public static class NextCommand
             foreach (var t in shown) output.Say(Line(t));
         }
         output.Say("");
+        Changes(root, board, label, scope, output);
         int research;
         try { research = Okf.ResearchStatus.Check(root, Okf.ResearchStatus.Today()).Count; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { research = 0; }
@@ -80,6 +82,48 @@ public static class NextCommand
         }
         output.Say("Details: backlog task view <id>. Start one: backlog task edit <id> -s \"In Progress\".");
         return 0;
+    }
+
+    /// <summary>
+    /// The active changes no open task points at: every slice done, or no slice
+    /// yet. With a label, only the change it names, the changes with a slice that
+    /// carries it, and those in the store of the repo it names.
+    /// </summary>
+    static void Changes(string root, Board board, string? label, string scope, Output output)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        List<string> finished = [], unsliced = [];
+        try
+        {
+            foreach (var store in LinkCheck.Stores(root))
+            {
+                var repo = store == root ? null : Path.GetFileName(store);
+                foreach (var change in LinkCheck.ActiveChanges(store))
+                {
+                    if (label is not null && !cmp.Equals(label, change) && !cmp.Equals(label, repo)
+                        && !board.Tasks.Any(t => t.Labels.Contains(change, cmp) && t.Labels.Contains(label, cmp))) continue;
+                    var slices = LinkCheck.SliceStatuses(change, board.Tasks.Select(t => (t.Status, t.Labels)));
+                    if (slices.Count == 0) unsliced.Add($"  {change}{(repo is null ? "" : $"  [{repo}]")}");
+                    else if (LinkCheck.AllDone(slices, board.Done))
+                        finished.Add($"  {change}: factory tasks-md {change}{(repo is null ? "" : $" --repo {repo}")}, "
+                            + $"then openspec archive {change}{(repo is null ? "" : $" --store {repo}")}");
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException("next: reading openspec/changes/ failed");
+        }
+        Section($"Changes ready to archive{scope}, all slices {board.Done}", finished);
+        Section($"Changes with no slices yet{scope}", unsliced);
+
+        void Section(string title, List<string> lines)
+        {
+            if (lines.Count == 0) return;
+            output.Say($"{title} ({lines.Count})");
+            foreach (var l in lines) output.Say(l);
+            output.Say("");
+        }
     }
 
     static string Line(BacklogTask t)

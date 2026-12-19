@@ -8,6 +8,7 @@ Decisions: none.
 
 - **Ready to archive.** `next` lists each active change that index would report as finished (at least one slice task, all Done), naming `openspec archive <change>`.
 - **No slices yet.** `next` lists each active change with no task labelled with its name.
+- **`--label`.** It limits both sections too: to the change it names, changes with a slice carrying it, and changes in the store of the repo it names.
 - Both are short sections after the tasks. `next` stays task-centric: a change with open slices shows through its tasks' labels, as now.
 
 ## Capabilities

@@ -158,9 +158,8 @@ public static partial class Notices
         }
         foreach (var store in LinkCheck.Stores(ws))
         {
-            var changes = Path.Combine(store, "openspec", "changes");
-            active.UnionWith(Folders(changes).Where(n => n != "archive"));
-            archived.UnionWith(Folders(Path.Combine(changes, "archive")).Select(n => DatePrefix().Replace(n, "")));
+            active.UnionWith(LinkCheck.ActiveChanges(store));
+            archived.UnionWith(Folders(Path.Combine(store, "openspec", "changes", "archive")).Select(n => DatePrefix().Replace(n, "")));
         }
         // Archived once and open again under the same name: not archived.
         archived.ExceptWith(active);

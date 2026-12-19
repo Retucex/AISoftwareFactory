@@ -80,7 +80,7 @@ public static class Program
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it
           factory next [--label L] [--limit N] [--workspace DIR]
-                                              what to work on: tasks in progress, then ready by priority
+                                              what to work on: tasks in progress, ready tasks, changes to archive or slice
           factory notices [list [--all]] [--workspace DIR]
                                               the temporary instructions a session here loads; list shows what ends each
           factory notices add [options] <title> <body>

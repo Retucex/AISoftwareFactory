@@ -82,15 +82,20 @@ public static partial class LinkCheck
     /// Active changes with at least one slice task, every one of them done: ready
     /// for release (workflow.md §2.6). One message each, by name.
     /// </summary>
-    public static List<string> Finished(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<ChangeRow> changes)
-    {
-        var cmp = StringComparer.OrdinalIgnoreCase;
-        return changes.Where(c => !c.Archived).Select(c => c.Name).Distinct(cmp).Order(StringComparer.Ordinal)
-            .Select(c => (Name: c, Slices: tasks.Where(t => t.Labels.Contains(c, cmp)).ToList()))
-            .Where(c => c.Slices.Count > 0 && c.Slices.All(t => string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)))
+    public static List<string> Finished(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<ChangeRow> changes) =>
+        changes.Where(c => !c.Archived).Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal)
+            .Select(c => (Name: c, Slices: SliceStatuses(c, tasks.Select(t => (t.Status, t.Labels)))))
+            .Where(c => AllDone(c.Slices, done))
             .Select(c => $"change {c.Name} has all {c.Slices.Count} slice(s) {done}: release it with factory tasks-md {c.Name}, then openspec archive {c.Name}")
             .ToList();
-    }
+
+    /// <summary>The status of each slice task of a change: the tasks labelled with its name.</summary>
+    internal static List<string> SliceStatuses(string change, IEnumerable<(string Status, IReadOnlyList<string> Labels)> tasks) =>
+        tasks.Where(t => t.Labels.Contains(change, StringComparer.OrdinalIgnoreCase)).Select(t => t.Status).ToList();
+
+    /// <summary>The finished-change rule: at least one slice, and every one done.</summary>
+    internal static bool AllDone(IReadOnlyList<string> slices, string done) =>
+        slices.Count > 0 && slices.All(s => string.Equals(s, done, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Open tasks with no acceptance criteria (templates/task.md), one message each, in board order.</summary>
     public static List<string> NoCriteria(IReadOnlyList<TaskRow> tasks, string done)
@@ -193,6 +198,18 @@ public static partial class LinkCheck
         if (Directory.Exists(targets))
             stores.AddRange(Directory.EnumerateDirectories(targets).Where(d => Directory.Exists(Path.Combine(d, "openspec"))).Order(StringComparer.Ordinal));
         return stores;
+    }
+
+    /// <summary>
+    /// A store's active changes, by name: the folders under openspec/changes/ but
+    /// archive/, as `openspec list` finds them, read with no Node start-up.
+    /// </summary>
+    internal static List<string> ActiveChanges(string store)
+    {
+        var dir = Path.Combine(store, "openspec", "changes");
+        if (!Directory.Exists(dir)) return [];
+        return Directory.EnumerateDirectories(dir).Select(Path.GetFileName).OfType<string>()
+            .Where(n => n != "archive").Order(StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Registered repos: knowledge/repos/&lt;name&gt;.md and its footprint.</summary>

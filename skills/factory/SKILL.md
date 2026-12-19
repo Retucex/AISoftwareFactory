@@ -12,7 +12,7 @@ The front door: read the state, say where the person is, and name the one comman
 
 Find the workspace: the folder with `factory.yml` here or above, or the one the session's start context names. Then, from the workspace:
 
-- `factory next`: tasks in progress with their latest note, then ready tasks by priority.
+- `factory next`: tasks in progress with their latest note, then ready tasks by priority, then changes ready to archive and changes with no slices yet.
 - `openspec list` for the workspace's own changes, and once per store under `targets/` with `--store <repo>`. For a repo at footprint `specs` or `full`, run it in the repo when that is where the session is.
 - The Ideas table in `knowledge/index.md`.
 

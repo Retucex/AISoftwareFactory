@@ -129,6 +129,50 @@ public class NextCommandTests
     }
 
     [Fact]
+    public void Lists_changes_ready_to_archive_and_changes_with_no_slices()
+    {
+        using var f = Board(
+            ("T-1", Task("T-1", "Done", labels: "[login]")),
+            ("T-2", Task("T-2", "done", labels: "[Login]")),
+            ("T-3", Task("T-3", "Done", labels: "[billing]")),
+            ("T-4", Task("T-4", "In Progress", labels: "[billing]")),
+            ("T-5", Task("T-5", "Done", labels: "[pay, shop]")),
+            ("T-6", Task("T-6", "Done", labels: "[old]")));
+        foreach (var c in new[] { "login", "billing", "search", "archive/2026-12-01-old" })
+            f.Write($"openspec/changes/{c}/proposal.md", "## Why\n");
+        foreach (var c in new[] { "pay", "cart" }) f.Write($"targets/shop/openspec/changes/{c}/proposal.md", "## Why\n");
+
+        var r = f.Run("next");
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("""
+            Changes ready to archive, all slices Done (2)
+              login: factory tasks-md login, then openspec archive login
+              pay: factory tasks-md pay --repo shop, then openspec archive pay --store shop
+
+            Changes with no slices yet (2)
+              search
+              cart  [shop]
+
+            Details:
+            """, r.Stdout);
+
+        // --label: a repo's own changes, or the change it names.
+        var shop = f.Run("next", "--label", "shop").Stdout;
+        Assert.Contains("Changes ready to archive labelled shop, all slices Done (1)\n  pay:", shop);
+        Assert.Contains("Changes with no slices yet labelled shop (1)\n  cart", shop);
+        Assert.Contains("(1)\n  search\n", f.Run("next", "--label", "search").Stdout);
+    }
+
+    [Fact]
+    public void Leaves_out_the_change_sections_when_every_change_has_an_open_slice()
+    {
+        using var f = Board(("T-1", Task("T-1", "In Progress", labels: "[login]")));
+        f.Write("openspec/changes/login/proposal.md", "## Why\n");
+        Assert.DoesNotContain("Changes ", f.Run("next").Stdout);
+    }
+
+    [Fact]
     public void Refuses_bad_options_and_a_workspace_without_a_board()
     {
         using var f = new FactoryRun();
