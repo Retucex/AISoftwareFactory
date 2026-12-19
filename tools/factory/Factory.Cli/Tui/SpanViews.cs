@@ -100,6 +100,11 @@ public sealed class SpanView : View
         return true;
     }
 
+    const char NoBreak = '\u00A0';
+
+    /// <summary>Text that <see cref="Wrap"/> keeps on one row; its spaces show as plain ones.</summary>
+    public static string Whole(string text) => text.Replace(' ', NoBreak);
+
     /// <summary>Breaks one line of spans into rows no wider than <paramref name="width"/>, at spaces where it can.</summary>
     public static List<List<(string Text, Tone Tone)>> Wrap(List<Span> line, int width)
     {
@@ -135,7 +140,7 @@ public sealed class SpanView : View
                 sb.Clear();
             }
             tone = chars[i].Tone;
-            sb.Append(chars[i].c);
+            sb.Append(chars[i].c == NoBreak ? ' ' : chars[i].c);
         }
         if (tone is { } last) runs.Add((sb.ToString(), last));
         return runs;

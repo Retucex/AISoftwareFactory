@@ -44,10 +44,10 @@ public class ViewModelTests
     public void Lists_notices_with_their_effective_status_and_reason()
     {
         var m = new ViewModel(Graph(N("imu", null, "T-3", "app"), N("old", "T-1 done", "T-1"), N("plain")));
-        m.SetKind(ItemKind.Notice);
+        m.SetList(new(ItemKind.Notice));
         Assert.Equal(["notices/imu", "notices/old", "notices/plain"], Ids(m));
         var c = m.RowColumns();
-        Assert.Equal(["notices/imu    active    until T-3  Rule imu", "notices/old    inactive  T-1 done   Rule old", "notices/plain  active               Rule plain"],
+        Assert.Equal(["imu    active    until T-3  Rule imu", "old    inactive  T-1 done   Rule old", "plain  active               Rule plain"],
             m.Rows.Select(i => m.RowText(i, c)));
         Assert.Equal(["notice notices/imu  active  until T-3", "Rule imu", "repos app", "open knowledge/notices/imu.md"], m.Heading());
         Assert.Equal(["active", "inactive"], m.StatusChoices());
@@ -57,7 +57,7 @@ public class ViewModelTests
         Assert.Null(m.Jump(m.Links.Single().Item));
         Assert.Equal("T-1", m.Selected!.Id);
         Assert.Contains(m.Links, l => ViewModel.LinkText(l) == "notice      notice notices/old  inactive (T-1 done)  Rule old");
-        m.SetKind(ItemKind.Doc);
+        m.SetList(Docs("research"));
         Assert.Equal(["research/imu"], Ids(m));
     }
 
@@ -143,11 +143,11 @@ public class ViewModelTests
         var m = new ViewModel(Graph());
         m.SetFilter("label:cli");
         m.CycleSort();
-        m.SetKind(ItemKind.Decision);
+        m.SetList(new(ItemKind.Decision));
         Assert.Equal(("", SortBy.Board), (m.Filter, m.Sort));
         Assert.Equal(["decision-1"], Ids(m));
         Assert.Equal([SortBy.Board, SortBy.Id, SortBy.Status, SortBy.Title], m.SortChoices());
-        m.SetKind(ItemKind.Task);
+        m.SetList(new(ItemKind.Task));
         Assert.Equal(("label:cli", SortBy.Id), (m.Filter, m.Sort));
     }
 
@@ -158,7 +158,7 @@ public class ViewModelTests
         var c = m.RowColumns();
         Assert.Equal([Tone.Id, Tone.Done, Tone.Low, Tone.Muted], m.RowSpans(m.Rows[0], c).Select(s => s.Tone));
         Assert.Equal([Tone.Id, Tone.Doing, Tone.High, Tone.Text], m.RowSpans(m.Rows[1], c).Select(s => s.Tone));
-        m.SetKind(ItemKind.Decision);
+        m.SetList(new(ItemKind.Decision));
         Assert.Equal(0, m.RowColumns().Priority);
         Assert.Equal(Tone.Done, ViewModel.StatusTone("accepted"));
         Assert.Equal(Tone.Problem, ViewModel.StatusTone("not on the board"));
@@ -188,9 +188,9 @@ public class ViewModelTests
     public void Switching_kind_lists_that_kind_and_null_lists_all()
     {
         var m = new ViewModel(Graph());
-        m.SetKind(ItemKind.Decision);
+        m.SetList(new(ItemKind.Decision));
         Assert.Equal(["decision-1"], Ids(m));
-        m.SetKind(null);
+        m.SetList(null);
         Assert.Equal(7, m.Rows.Count);
     }
 
@@ -268,52 +268,89 @@ public class ViewModelTests
     {
         var m = new ViewModel(new WorkGraph { Tasks = [T("T-1", refs: ["knowledge/ideas/a.md"])], Decisions = [], Changes = [], Specs = [], Docs = docs, DeltaSpecs = _ => [] },
             today: () => new DateOnly(2026, 12, 18));
-        m.SetKind(ItemKind.Doc);
         return m;
     }
 
-    static void ToType(ViewModel m, string type)
-    {
-        while (m.TypeFilter != type) m.CycleType();
-    }
+    static ItemList Docs(string type) => new(ItemKind.Doc, type);
+
+    static void ToType(ViewModel m, string type) => m.SetList(Docs(type));
 
     [Fact]
-    public void The_type_filter_steps_through_the_doc_types_present_and_clears()
+    public void Each_doc_type_present_is_a_list_of_its_own()
     {
-        var m = DocModel(D("a/new", "playbook", "open"), D("ideas/a", "idea", "new"), D("research/b", "research", "draft"));
-        // The registry's order, then a type it does not know.
-        Assert.Equal(["idea", "research", "playbook"], m.TypeChoices());
-        m.CycleType(-1);
-        Assert.Equal("playbook", m.TypeFilter);
-        m.CycleType();
-        Assert.Null(m.TypeFilter);
+        var notice = D("notices/n", "notice", "active") with { Notice = new("n", "N", "Body", "", "", [], null) };
+        var m = DocModel(D("a/new", "playbook", "open"), D("architecture/s", "system", "live"), D("ideas/a", "idea", "new"), notice, D("research/b", "research", "draft"));
+        // The numbered lists, then the registry's order, then a type it does not know. No docs list, and no empty type.
+        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "research", "notices", "systems", "playbooks"], m.Lists().Select(l => l.Title));
         ToType(m, "research");
         Assert.Equal(["research/b"], Ids(m));
         Assert.Equal(["draft"], m.StatusChoices());
-        // A status the next type has none of would leave the list empty.
-        m.CycleStatus();
+        // A numbered type with no docs opens empty, and shows in the bar while it is open.
+        ToType(m, "question");
+        Assert.Empty(m.Rows);
+        Assert.Contains(Docs("question"), m.Lists());
         ToType(m, "idea");
-        Assert.Null(m.StatusFilter);
-        Assert.Equal(["ideas/a"], Ids(m));
-        m.ClearFilters();
-        Assert.Equal(3, m.Rows.Count);
-        m.SetKind(ItemKind.Task);
-        m.CycleType();
-        Assert.Null(m.TypeFilter);
+        Assert.DoesNotContain(Docs("question"), m.Lists());
     }
 
     [Fact]
-    public void Following_a_link_to_a_doc_the_type_hides_clears_it_and_back_restores_it()
+    public void Number_keys_hold_the_same_lists_in_every_workspace() =>
+        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "questions", "research", "retrospectives", "notices"],
+            ViewModel.Numbered.Select(l => l.Title));
+
+    [Fact]
+    public void Stepping_through_the_lists_reaches_each_and_goes_around()
+    {
+        var m = DocModel(D("repos/app", "repo", "active"), D("ideas/a", "idea", "new"));
+        var seen = new List<string>();
+        do
+        {
+            seen.Add(m.List!.Value.Title);
+            m.CycleList();
+        } while (m.List != new ItemList(ItemKind.Task));
+        Assert.Equal(["tasks", "decisions", "changes", "specs", "ideas", "repos"], seen);
+        m.CycleList(-1);
+        Assert.Equal(Docs("repo"), m.List);
+        m.SetList(null);
+        m.CycleList();
+        Assert.Equal(new ItemList(ItemKind.Task), m.List);
+        m.SetList(null);
+        m.CycleList(-1);
+        Assert.Equal(Docs("repo"), m.List);
+    }
+
+    [Fact]
+    public void Each_doc_types_list_keeps_its_own_filters()
+    {
+        var m = DocModel(D("ideas/a", "idea", "new"), D("ideas/b", "idea", "dropped"), D("research/b", "research", "draft"));
+        ToType(m, "idea");
+        m.SetFilter("a");
+        m.CycleSort();
+        ToType(m, "research");
+        Assert.Equal(("", SortBy.Board), (m.Filter, m.Sort));
+        Assert.Equal(["research/b"], Ids(m));
+        ToType(m, "idea");
+        Assert.Equal(("a", SortBy.Id), (m.Filter, m.Sort));
+    }
+
+    [Fact]
+    public void Following_a_link_to_a_doc_opens_its_types_list_and_back_returns()
     {
         var m = DocModel(D("ideas/a", "idea", "new"), D("research/b", "research", "draft"));
-        ToType(m, "research");
-        m.SetKind(ItemKind.Task);
         Assert.Null(m.Jump(m.Links.Single().Item));
-        Assert.Equal("ideas/a", m.Selected!.Id);
-        Assert.Null(m.TypeFilter);
-        ToType(m, "research");
+        Assert.Equal((Docs("idea"), "ideas/a"), (m.List!.Value, m.Selected!.Id));
         Assert.True(m.Back());
-        Assert.Equal("T-1", m.Selected!.Id);
+        Assert.Equal((new ItemList(ItemKind.Task), "T-1"), (m.List!.Value, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void Everything_names_each_doc_by_its_type()
+    {
+        var m = DocModel(D("retros/a", "retrospective", "open"));
+        m.SetList(null);
+        var c = m.RowColumns();
+        Assert.StartsWith("task           T-1", m.RowText(m.Rows[0], c));
+        Assert.StartsWith("retrospective  retros/a", m.RowText(m.Rows[1], c));
     }
 
     [Fact]
@@ -325,7 +362,6 @@ public class ViewModelTests
             D("research/old", "research", "stable", ("stale_after", "2026-12-17")),
             D("research/gone", "research", "deprecated", ("stale_after", "2026-12-17")),
             D("repos/app", "repo", "active"));
-        Assert.Equal("ideas/offline  new         Doc ideas/offline", m.RowText(m.Rows[0], m.RowColumns()));
         ToType(m, "idea");
         Assert.Equal("offline  new      high  requirements  Doc ideas/offline", m.RowText(m.Rows[0], m.RowColumns()));
         Assert.Equal("b        dropped                      Doc ideas/b", m.RowText(m.Rows[1], m.RowColumns()));
@@ -347,12 +383,13 @@ public class ViewModelTests
             D("research/r", "research", "stable", ("stale_after", "2026-12-17"), ("stage", "research")),
             D("research/s", "research", "stable", ("stale_after", "2026-12-18")),
             D("playbooks/x", "playbook", "open", ("description", "A look back."), ("stage", "build")));
+        m.SetList(null);
         List<string> Heading(int row)
         {
-            m.Select(row);
+            m.Select(row + 1); // after the task
             return m.Heading();
         }
-        Assert.Equal(["doc ideas/a  promoted", "Doc ideas/a", "Work offline.", "priority high  stage design  change offline", "open knowledge/ideas/a.md"], Heading(0));
+        Assert.Equal(["idea ideas/a  promoted", "Doc ideas/a", "Work offline.", "priority high  stage design  change offline", "open knowledge/ideas/a.md"], Heading(0));
         Assert.Equal(["priority low", "answer Yes, from v2"], Heading(1)[2..4]);
         Assert.Equal("stale after 2026-12-17 (past: re-check its findings)", Heading(2)[2]);
         Assert.Equal("stale after 2026-12-18", Heading(3)[2]);
@@ -371,14 +408,7 @@ public class ViewModelTests
         Assert.Contains("findings 2  without follow-up 1", m.Heading());
         // No Findings section: nothing to count, and the doc still opens.
         m.Select(2);
-        Assert.Equal(["doc retros/empty  open", "Doc retros/empty", "open knowledge/retros/empty.md"], m.Heading());
-    }
-
-    [Fact]
-    public void Notices_are_their_own_kind_so_the_type_filter_leaves_them_out()
-    {
-        var notice = D("notices/n", "notice", "active") with { Notice = new("n", "N", "Body", "", "", [], null) };
-        Assert.Equal(["idea"], DocModel(D("ideas/a", "idea", "new"), notice).TypeChoices());
+        Assert.Equal(["retrospective retros/empty  open", "Doc retros/empty", "open knowledge/retros/empty.md"], m.Heading());
     }
 
     [Fact]
@@ -401,17 +431,17 @@ public class ViewModelTests
     public void Long_ids_are_cut_so_every_row_lines_up()
     {
         var m = new ViewModel(Graph(new WorkDoc("research/brownfield-slice-teensypilot", "research", "Brownfield slice", "draft", [], "", [])));
-        m.SetKind(null);
+        m.SetList(null);
         var c = m.RowColumns();
         Assert.Equal(24, c.Id);
         var rows = m.Rows.Select(i => m.RowSpans(i, c)).ToList();
         // Kind, ID: every status starts at the same column.
-        Assert.All(rows, r => Assert.Equal(9 + 24 + 2, r[0].Text.Length + r[1].Text.Length));
+        Assert.All(rows, r => Assert.Equal("decision".Length + 2 + 24 + 2, r[0].Text.Length + r[1].Text.Length));
         var doc = m.Rows.ToList().FindIndex(i => i.Id == "research/brownfield-slice-teensypilot");
         Assert.Equal("research/brownfield-sli…  ", rows[doc][1].Text);
         Assert.Equal("T-1".PadRight(24) + "  ", rows[0][1].Text);
         m.Select(doc);
-        Assert.Equal("doc research/brownfield-slice-teensypilot  draft", m.Heading()[0]);
+        Assert.Equal("research research/brownfield-slice-teensypilot  draft", m.Heading()[0]);
     }
 
     [Fact]

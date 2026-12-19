@@ -4,10 +4,10 @@ namespace Factory.Cli.Tui;
 
 /// <summary>
 /// What `factory view` shows of a knowledge doc beside its text, by doc type:
-/// the list's columns when only that type is listed, and the facts in the
+/// the columns of that type's list, and the facts in the
 /// heading. A type not in the tables (one new to the registry) gets no columns
 /// and shows its stage. Values are frontmatter keys, but for a retrospective's
-/// counts, read from its body. Notices are listed as their own kind, not here.
+/// counts, read from its body. Notices have their own columns in <see cref="ViewModel"/>.
 /// </summary>
 public static class DocView
 {
@@ -34,7 +34,7 @@ public static class DocView
         ["interface"] = ["owner", "consumers", "kind", "version", "resource"],
     };
 
-    /// <summary>What is shown as columns when only docs of <paramref name="type"/> are listed.</summary>
+    /// <summary>What is shown as columns in the list of <paramref name="type"/>.</summary>
     public static IReadOnlyList<string> ColumnsOf(string type) => Columns.GetValueOrDefault(type, []);
 
     /// <summary>One key's cell in the list; empty when the doc has no value for it.</summary>

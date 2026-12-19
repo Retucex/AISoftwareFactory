@@ -6,17 +6,23 @@ using Factory.Cli.Work;
 namespace Factory.Cli.Tui;
 
 /// <summary>
-/// What `factory view` shows, without Terminal.Gui: the items of one kind that
-/// pass the filter, sorted, the selected item, its links, and the jumps taken
-/// so far. Each kind keeps its own filter text, quick filters and sort.
+/// What `factory view` shows, without Terminal.Gui: the items of one list (a
+/// kind, or one type of doc) that pass the filter, sorted, the selected item,
+/// its links, and the jumps taken so far. Each list keeps its own filter text,
+/// quick filters and sort.
 /// The screen code in <see cref="ViewApp"/> only draws this and passes keys on.
 /// It never changes an item: <see cref="UpdatesFor"/> names the owning tools'
 /// commands, and the screen runs them.
 /// </summary>
 public sealed class ViewModel
 {
-    /// <summary>The kinds the list shows, in the order of their number keys (1 to 6).</summary>
-    public static readonly ItemKind[] Kinds = [ItemKind.Task, ItemKind.Decision, ItemKind.Change, ItemKind.Spec, ItemKind.Doc, ItemKind.Notice];
+    /// <summary>The lists with a number key (1 to 9), in that order. Fixed, so a number means the same in every workspace.</summary>
+    public static readonly ItemList[] Numbered =
+    [
+        new(ItemKind.Task), new(ItemKind.Decision), new(ItemKind.Change), new(ItemKind.Spec),
+        new(ItemKind.Doc, "idea"), new(ItemKind.Doc, "question"), new(ItemKind.Doc, "research"), new(ItemKind.Doc, "retrospective"),
+        new(ItemKind.Notice),
+    ];
 
     static readonly string[] Priorities = ["high", "medium", "low"];
 
@@ -29,11 +35,11 @@ public sealed class ViewModel
     readonly ConcurrentDictionary<(ItemKind, string, string?), string> contents = new();
     int generation;
     readonly Stack<(State State, WorkItem Item)> history = new();
-    // Each kind keeps its own filter, quick filters and sort; "all" is keyed as Reference.
-    readonly Dictionary<ItemKind, State> states = [];
+    // Each list keeps its own filter, quick filters and sort; "all" is keyed as Reference.
+    readonly Dictionary<ItemList, State> states = [];
 
-    /// <summary>What decides the rows: kind, filter text, quick filters and sort.</summary>
-    readonly record struct State(ItemKind? Kind, string Filter, string? Status, string? Label, string? DocType, SortBy Sort, bool Reversed);
+    /// <summary>What decides the rows: the list, filter text, quick filters and sort.</summary>
+    readonly record struct State(ItemList? List, string Filter, string? Status, string? Label, SortBy Sort, bool Reversed);
 
     /// <param name="content">An item's full text as Markdown (<see cref="ItemContent"/>); asked once per item, then kept.</param>
     /// <param name="today">The date research goes stale against; the real one by default.</param>
@@ -46,8 +52,11 @@ public sealed class ViewModel
         Refresh(null);
     }
 
+    /// <summary>The list shown; null lists everything.</summary>
+    public ItemList? List { get; private set; } = new(ItemKind.Task);
+
     /// <summary>The kind listed; null lists every kind.</summary>
-    public ItemKind? Kind { get; private set; } = ItemKind.Task;
+    public ItemKind? Kind => List?.Kind;
 
     public string Filter { get; private set; } = "";
 
@@ -56,9 +65,6 @@ public sealed class ViewModel
 
     /// <summary>The quick label filter (tasks only): this label, or null for any.</summary>
     public string? LabelFilter { get; private set; }
-
-    /// <summary>The quick doc type filter (docs only): this type, or null for any.</summary>
-    public string? TypeFilter { get; private set; }
 
     public SortBy Sort { get; private set; } = SortBy.Board;
     public bool Reversed { get; private set; }
@@ -90,15 +96,43 @@ public sealed class ViewModel
 
     static (ItemKind, string, string?) Key(WorkItem i) => (i.Kind, i.Id, i.Repo);
 
-    /// <summary>Lists another kind, with the filters and sort it had when last listed.</summary>
-    public void SetKind(ItemKind? kind)
+    /// <summary>
+    /// The lists the top bar shows: the owning tools' four, then each doc type
+    /// with docs (notices among them), numbered ones first, then the registry's
+    /// order, then types it does not know. The list shown stays, even when empty.
+    /// </summary>
+    public List<ItemList> Lists()
     {
-        states[Kind ?? ItemKind.Reference] = Now;
-        Kind = kind;
-        (_, Filter, StatusFilter, LabelFilter, TypeFilter, Sort, Reversed) =
-            states.GetValueOrDefault(kind ?? ItemKind.Reference, new State(kind, "", null, null, null, SortBy.Board, false));
+        var present = graph.Docs.Select(d => ListOf(graph.Item(d))).ToHashSet();
+        if (List is { } now) present.Add(now);
+        return Numbered.Where(l => l.Kind is not (ItemKind.Doc or ItemKind.Notice) || present.Contains(l))
+            .Concat(present.Where(l => !Numbered.Contains(l))
+                .OrderBy(l => Array.IndexOf(Registry.Types, l.DocType) is var n && n < 0 ? int.MaxValue : n)
+                .ThenBy(l => l.DocType, StringComparer.Ordinal))
+            .ToList();
+    }
+
+    /// <summary>Shows another list (null: everything), with the filters and sort it had when last shown.</summary>
+    public void SetList(ItemList? next)
+    {
+        states[List ?? All] = Now;
+        (List, Filter, StatusFilter, LabelFilter, Sort, Reversed) =
+            states.GetValueOrDefault(next ?? All, new State(next, "", null, null, SortBy.Board, false));
         Refresh(Selected);
     }
+
+    static readonly ItemList All = new(ItemKind.Reference);
+
+    /// <summary>Steps through <see cref="Lists"/>, around at the ends; from everything, to the first or last.</summary>
+    public void CycleList(int step = 1)
+    {
+        var lists = Lists();
+        var at = List is { } now ? lists.IndexOf(now) + step : step > 0 ? 0 : -1;
+        SetList(lists[(at + lists.Count) % lists.Count]);
+    }
+
+    /// <summary>The list an item is in.</summary>
+    ItemList ListOf(WorkItem i) => new(i.Kind, DocOf(i)?.Type ?? "");
 
     public void SetFilter(string filter)
     {
@@ -110,16 +144,16 @@ public sealed class ViewModel
     public void ClearFilters()
     {
         Filter = "";
-        StatusFilter = LabelFilter = TypeFilter = null;
+        StatusFilter = LabelFilter = null;
         Sort = SortBy.Board;
         Reversed = false;
         Refresh(Selected);
     }
 
-    /// <summary>The statuses of the listed kind (and doc type): the board's order for tasks, then the rest by name.</summary>
+    /// <summary>The statuses of the list shown: the board's order for tasks, then the rest by name.</summary>
     public List<string> StatusChoices()
     {
-        var present = graph.All().Where(i => (Kind is null || i.Kind == Kind) && OfType(i)).Select(i => i.Status)
+        var present = graph.All().Where(i => InList(i)).Select(i => i.Status)
             .Where(st => st.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var order = Kind is null or ItemKind.Task ? graph.TaskStatuses : [];
         return order.Where(present.Contains).Concat(present.Where(st => !order.Contains(st)).Order(StringComparer.OrdinalIgnoreCase)).ToList();
@@ -141,20 +175,6 @@ public sealed class ViewModel
     public void CycleLabel(int step = 1)
     {
         LabelFilter = Cycle(LabelChoices(), LabelFilter, step);
-        Refresh(Selected);
-    }
-
-    /// <summary>The types of the docs, in the registry's order, then any it does not know; other kinds (notices are their own) have none.</summary>
-    public List<string> TypeChoices() => Kind is ItemKind.Doc
-        ? graph.Docs.Where(d => graph.Item(d).Kind == ItemKind.Doc).Select(d => d.Type).Where(t => t.Length > 0).Distinct()
-            .OrderBy(t => Array.IndexOf(Registry.Types, t) is var n && n < 0 ? int.MaxValue : n).ThenBy(t => t, StringComparer.Ordinal).ToList()
-        : [];
-
-    /// <summary>Steps the quick doc type filter through <see cref="TypeChoices"/> and back to any; a status the new type has none of goes.</summary>
-    public void CycleType(int step = 1)
-    {
-        TypeFilter = Cycle(TypeChoices(), TypeFilter, step);
-        if (StatusFilter is { } st && !StatusChoices().Contains(st, StringComparer.OrdinalIgnoreCase)) StatusFilter = null;
         Refresh(Selected);
     }
 
@@ -187,7 +207,7 @@ public sealed class ViewModel
 
     public void Select(int index) => Selected = index >= 0 && index < Rows.Count ? Rows[index] : null;
 
-    /// <summary>A fresh read of the workspace; the kind, filters, sort and selection stay where they can.</summary>
+    /// <summary>A fresh read of the workspace; the list, filters, sort and selection stay where they can.</summary>
     public void Reload(WorkGraph fresh)
     {
         graph = fresh;
@@ -198,7 +218,7 @@ public sealed class ViewModel
     }
 
     /// <summary>
-    /// Selects <paramref name="target"/>, switching to its kind and clearing
+    /// Selects <paramref name="target"/>, switching to its list and clearing
     /// the filters when they hide it. Returns why it cannot, or null.
     /// </summary>
     public string? Jump(WorkItem target)
@@ -220,7 +240,7 @@ public sealed class ViewModel
     {
         if (history.Count == 0) return false;
         var (state, item) = history.Pop();
-        (Kind, Filter, StatusFilter, LabelFilter, TypeFilter, Sort, Reversed) = state;
+        (List, Filter, StatusFilter, LabelFilter, Sort, Reversed) = state;
         Refresh(item);
         if (Selected is null || !Same(Selected, item)) Show(item);
         return true;
@@ -251,14 +271,14 @@ public sealed class ViewModel
         }
     }
 
-    State Now => new(Kind, Filter, StatusFilter, LabelFilter, TypeFilter, Sort, Reversed);
+    State Now => new(List, Filter, StatusFilter, LabelFilter, Sort, Reversed);
 
     void Show(WorkItem item)
     {
-        if (Kind is { } k && k != item.Kind) SetKind(item.Kind);
+        if (List is { } l && l != ListOf(item)) SetList(ListOf(item));
         Refresh(item);
         // Filters that hide the target go; the sort stays.
-        if (IndexOf(item) < 0) (Filter, StatusFilter, LabelFilter, TypeFilter) = ("", null, null, null);
+        if (IndexOf(item) < 0) (Filter, StatusFilter, LabelFilter) = ("", null, null);
         Refresh(item);
     }
 
@@ -272,10 +292,9 @@ public sealed class ViewModel
     void Refresh(WorkItem? keep)
     {
         var query = Query.Parse(Filter);
-        var rows = graph.All().Where(i => (Kind is null || i.Kind == Kind)
+        var rows = graph.All().Where(i => InList(i)
             && (StatusFilter is null || string.Equals(i.Status, StatusFilter, StringComparison.OrdinalIgnoreCase))
             && (LabelFilter is null || LabelsOf(i).Contains(LabelFilter, StringComparer.OrdinalIgnoreCase))
-            && OfType(i)
             && query.Matches(i, LabelsOf(i)));
         Rows = Sorted(rows.ToList());
         var at = keep is null ? -1 : IndexOf(keep);
@@ -331,20 +350,23 @@ public sealed class ViewModel
 
     WorkDoc? DocOf(WorkItem i) => i.Kind == ItemKind.Doc ? docs.GetValueOrDefault(i.Id) : null;
 
-    bool OfType(WorkItem i) => TypeFilter is null || DocOf(i)?.Type == TypeFilter;
+    bool InList(WorkItem i) => List is null || ListOf(i) == List;
 
-    /// <summary>An item's ID as the list shows it; with one doc type listed, its folder says nothing, so it goes.</summary>
-    string ShownId(WorkItem i) => (TypeFilter is null ? i.Id : i.Id[(i.Id.LastIndexOf('/') + 1)..]) + (i.Repo is null ? "" : $" ({i.Repo})");
+    /// <summary>What an item is called: a doc by its type, any other by its kind.</summary>
+    string NameOf(WorkItem i) => ListOf(i).Name;
+
+    /// <summary>An item's ID as the list shows it; in a doc type's own list its folder says nothing, so it goes.</summary>
+    string ShownId(WorkItem i) => (Kind is ItemKind.Doc or ItemKind.Notice ? i.Id[(i.Id.LastIndexOf('/') + 1)..] : i.Id) + (i.Repo is null ? "" : $" ({i.Repo})");
 
     IReadOnlyList<string> LabelsOf(WorkItem i) => TaskOf(i)?.Labels ?? [];
 
     // ---------------------------------------------------------------- text
 
-    /// <summary>One list row: ID, status and (for tasks) priority or (for one doc type) its own facts in columns, then the title.</summary>
+    /// <summary>One list row: ID, status and (for tasks) priority or (in a doc type's list) its own facts in columns, then the title.</summary>
     public List<Span> RowSpans(WorkItem i, Columns c)
     {
         var spans = new List<Span>();
-        if (Kind is null) spans.Add(new(i.KindName.PadRight(9), Tone.Kind));
+        if (Kind is null) spans.Add(new(NameOf(i).PadRight(c.Name) + "  ", Tone.Kind));
         spans.Add(new(Fit(ShownId(i), c.Id) + "  ", Tone.Id));
         if (c.Status > 0) spans.Add(new(i.Status.PadRight(c.Status) + "  ", StatusTone(i.Status)));
         if (c.Badges > 0) spans.AddRange(FitSpans(BadgeSpans(i), c.Badges));
@@ -414,16 +436,17 @@ public sealed class ViewModel
     /// badges column 32; longer text is cut to fit (<see cref="RowSpans"/>).
     /// <see cref="Facts"/> are the listed doc type's columns that hold a value.
     /// </summary>
-    public readonly record struct Columns(int Id, int Status, int Priority, int Badges = 0, IReadOnlyList<(string Key, int Width)>? Facts = null);
+    public readonly record struct Columns(int Id, int Status, int Priority, int Badges = 0, IReadOnlyList<(string Key, int Width)>? Facts = null, int Name = 0);
 
     public Columns RowColumns() => new(
         Math.Min(24, Rows.Select(i => ShownId(i).Length).DefaultIfEmpty(0).Max()),
         Rows.Select(i => i.Status.Length).DefaultIfEmpty(0).Max(),
         Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0,
         Math.Min(32, Rows.Select(i => Length(BadgeSpans(i))).DefaultIfEmpty(0).Max()),
-        FactColumns());
+        FactColumns(),
+        Kind is null ? Rows.Select(i => NameOf(i).Length).DefaultIfEmpty(0).Max() : 0);
 
-    List<(string, int)> FactColumns() => TypeFilter is null ? [] : DocView.ColumnsOf(TypeFilter)
+    List<(string, int)> FactColumns() => List is not { Kind: ItemKind.Doc } l ? [] : DocView.ColumnsOf(l.DocType)
         .Select(key => (key, Math.Min(24, Rows.Select(i => DocOf(i) is { } d ? Length(DocView.Cell(d, key, today())) : 0).DefaultIfEmpty(0).Max())))
         .Where(c => c.Item2 > 0).ToList();
 
@@ -447,7 +470,7 @@ public sealed class ViewModel
     public List<List<Span>> HeadingSpans()
     {
         if (Selected is not { } i) return [[new(Rows.Count == 0 ? "Nothing matches." : "", Tone.Muted)]];
-        var first = new List<Span> { new($"{i.KindName} ", Tone.Kind), new(i.Id, Tone.Id) };
+        var first = new List<Span> { new($"{NameOf(i)} ", Tone.Kind), new(i.Id, Tone.Id) };
         if (i.Repo is not null) first.Add(new($" (repo {i.Repo})", Tone.Subtle));
         if (i.Status.Length > 0) first.Add(new($"  {i.Status}", StatusTone(i.Status)));
         if (NoticeNote(i) is { Length: > 0 } note) first.Add(new($"  {note}", Tone.Subtle));
@@ -494,6 +517,16 @@ public sealed class ViewModel
     static bool Finished(string status) => StatusTone(status) is Tone.Done or Tone.Muted;
 
     static string Squash(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+}
+
+/// <summary>One list of the view: a kind, or for knowledge docs one type ("" for a doc without one).</summary>
+public readonly record struct ItemList(ItemKind Kind, string DocType = "")
+{
+    /// <summary>What one of its items is called.</summary>
+    public string Name => DocType.Length > 0 ? DocType : Kind.ToString().ToLowerInvariant();
+
+    /// <summary>What the list is called.</summary>
+    public string Title => Registry.Headings.TryGetValue(Name, out var heading) ? heading.ToLowerInvariant() : Name + "s";
 }
 
 /// <summary>A run of text and its colour role; the screen maps roles to a palette.</summary>

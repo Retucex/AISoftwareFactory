@@ -22,7 +22,9 @@ public class ViewAppTests
     sealed record Step(string Shows, string Hides, Key Press);
 
     /// <summary>Runs the view through the steps; a screen that never comes fails with the last one seen. Returns what Run does.</summary>
-    static ViewApp.HandOffRequest? Play(Func<Func<IApplication>, ViewApp> make, params Step[] steps)
+    static ViewApp.HandOffRequest? Play(Func<Func<IApplication>, ViewApp> make, params Step[] steps) => PlayAt(120, make, steps);
+
+    static ViewApp.HandOffRequest? PlayAt(int width, Func<Func<IApplication>, ViewApp> make, params Step[] steps)
     {
         var at = 0;
         var last = "";
@@ -30,7 +32,7 @@ public class ViewAppTests
         IApplication Screen()
         {
             var app = Application.Create().Init("ansi");
-            app.Driver!.SetScreenSize(120, 30);
+            app.Driver!.SetScreenSize(width, 30);
             app.AddTimeout(TimeSpan.FromMilliseconds(20), () =>
             {
                 last = app.Driver!.ToString() ?? "";
@@ -109,6 +111,27 @@ public class ViewAppTests
             new("specs (1)", Popup, Key.Enter),
             new(Popup, "", new Key('o')),
             new("sort id", Popup, Key.Q));
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(80)]
+    public void On_a_narrow_terminal_the_top_bar_and_the_legend_wrap_whole(int width)
+    {
+        // The last of the top bar, then the last of the legend, in both modes and the popup.
+        PlayAt(width, s => View(Model(), s),
+            new("sort board", "", Key.F1),
+            new("q/Esc quit", "", Key.V),
+            new("Enter open", "Links (", Key.Enter),
+            new("q quit", "Enter open", Key.Esc),
+            new("q/Esc quit", "Links (", Key.Q));
+    }
+
+    [Fact]
+    public void Wrapped_text_marked_whole_stays_on_one_row()
+    {
+        var rows = SpanView.Wrap([new("ab ", Tone.Text), new(SpanView.Whole("cd ef"), Tone.Text)], 6);
+        Assert.Equal(["ab", "cd ef"], rows.Select(r => string.Concat(r.Select(x => x.Text)).TrimEnd()));
     }
 
     [Fact]

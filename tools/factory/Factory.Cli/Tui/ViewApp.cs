@@ -17,16 +17,16 @@ namespace Factory.Cli.Tui;
 /// </summary>
 public sealed class ViewApp
 {
-    // `l` filters tasks only and `t` docs only, so each shows where it works.
+    // `l` filters tasks only, so it shows where it works.
     (string Key, string Does)[] Keys => popup
         ? [("Enter", "follow"), ("Bksp", "back"), ("Tab", "links/text"), ("e", "update"), ("g", "groma map"), ("v", "two panes"), ("Esc", "close"), ("q", "quit")]
         :
     [
         ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), .. QuickKeys,
-        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-6", "kind"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
+        ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-9", "list"), ("t/T", "next/previous list"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
-    (string, string)[] QuickKeys => model.Kind switch { ItemKind.Task => [("l/L", "label")], ItemKind.Doc => [("t/T", "type")], _ => [] };
+    (string, string)[] QuickKeys => model.Kind switch { ItemKind.Task => [("l/L", "label")], _ => [] };
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -107,7 +107,7 @@ public sealed class ViewApp
         // Out of the Tab and arrow-key order: only `/` or a mouse click focuses the filter.
         filter = new TextField { X = Pos.Right(filterLabel) + 1, Y = 0, Width = Dim.Fill(), TabStop = TabBehavior.NoStop };
         kinds = new SpanView { X = 0, Y = 1, Width = Dim.Fill(), Height = 1 };
-        left = new FrameView { X = 0, Y = 2, Height = Dim.Fill(1) };
+        left = new FrameView { X = 0, Y = Pos.Bottom(kinds), Height = Dim.Fill(1) };
         list = new ListView { X = 0, Y = 0, Width = Dim.Fill(), Height = Dim.Fill() };
         left.Add(list);
         right = new FrameView { Title = "Links" };
@@ -122,6 +122,7 @@ public sealed class ViewApp
 
         Arrange();
 
+        win.ViewportChanged += (_, _) => FitBars();
         // The heading wraps, so its height follows the pane's width; the links' follows the pane's height.
         right.ViewportChanged += (_, _) =>
         {
@@ -248,7 +249,7 @@ public sealed class ViewApp
         }
         if (key.IsCtrl || key.IsAlt) return false;
         // A key that changes the list shows it.
-        if (popup && key.AsRune.Value is '/' or 's' or 'S' or 'l' or 'L' or 't' or 'T' or 'c' or 'o' or 'O' or >= '0' and <= '6') ClosePopup(list);
+        if (popup && key.AsRune.Value is '/' or 's' or 'S' or 'l' or 'L' or 't' or 'T' or 'c' or 'o' or 'O' or >= '0' and <= '9') ClosePopup(list);
         switch (key.AsRune.Value)
         {
             case 'q':
@@ -286,8 +287,7 @@ public sealed class ViewApp
                 DrawAll();
                 return true;
             case 't' or 'T':
-                if (model.TypeChoices().Count == 0) Note("Only docs have types.");
-                model.CycleType(key.AsRune.Value == 't' ? 1 : -1);
+                model.CycleList(key.AsRune.Value == 't' ? 1 : -1);
                 DrawAll();
                 return true;
             case 'c':
@@ -303,11 +303,11 @@ public sealed class ViewApp
                 DrawAll();
                 return true;
             case '0':
-                model.SetKind(null);
+                model.SetList(null);
                 DrawAll();
                 return true;
-            case >= '1' and <= '6':
-                model.SetKind(ViewModel.Kinds[key.AsRune.Value - '1']);
+            case >= '1' and <= '9':
+                model.SetList(ViewModel.Numbered[key.AsRune.Value - '1']);
                 DrawAll();
                 return true;
         }
@@ -355,10 +355,10 @@ public sealed class ViewApp
     {
         left.Width = listOnly ? Dim.Fill() : Dim.Percent(45);
         right.X = listOnly ? Pos.Center() : Pos.Right(left);
-        right.Y = listOnly ? 3 : 2;
+        right.Y = Pos.Bottom(kinds) + (listOnly ? 1 : 0);
         right.Width = listOnly ? Dim.Percent(90) : Dim.Fill();
-        right.Height = Dim.Fill(listOnly ? 2 : 1);
         right.Visible = !listOnly || popup;
+        FitBars();
     }
 
     void OpenPopup()
@@ -652,9 +652,13 @@ public sealed class ViewApp
         return number;
     }
 
-    void DrawStatus() => status.Lines = said.Message.Length > 0
-        ? [[new(said.Message, Tone.Text)]]
-        : [Keys.SelectMany(k => new Span[] { new(k.Key, Tone.Key), new($" {k.Does}   ", Tone.Muted) }).ToList()];
+    void DrawStatus()
+    {
+        status.Lines = said.Message.Length > 0 ? [[new(said.Message, Tone.Text)]] : [Legend()];
+        FitBars();
+    }
+
+    List<Span> Legend() => Keys.SelectMany(k => new Span[] { new(SpanView.Whole(k.Key), Tone.Key), new(SpanView.Whole($" {k.Does}") + "   ", Tone.Muted) }).ToList();
 
     void DrawAll()
     {
@@ -663,32 +667,29 @@ public sealed class ViewApp
         {
             if (filter.Text != model.Filter) filter.Text = model.Filter;
             var bar = new List<Span>();
-            foreach (var (k, n) in ViewModel.Kinds.Select((k, i) => ((ItemKind?)k, (i + 1).ToString())).Append((null, "0")))
+            foreach (var l in model.Lists().Select(l => (ItemList?)l).Append(null))
             {
-                var on = model.Kind == k;
-                bar.Add(new($"{n} ", on ? Tone.Key : Tone.Muted));
-                bar.Add(new((k is { } kind ? Plural(kind) : "all") + "   ", on ? Tone.Title : Tone.Subtle));
+                var on = model.List == l;
+                // A list without a number is reached with `t`.
+                var n = l is { } some ? Array.IndexOf(ViewModel.Numbered, some) + 1 : 0;
+                if (l is null || n > 0) bar.Add(new(SpanView.Whole($"{n} "), on ? Tone.Key : Tone.Muted));
+                bar.Add(new((l?.Title ?? "all") + "   ", on ? Tone.Title : Tone.Subtle));
             }
-            bar.Add(new("│  ", Tone.Muted));
-            bar.Add(new("status ", Tone.Muted));
-            bar.Add(new((model.StatusFilter ?? "any") + "   ", model.StatusFilter is { } st ? ViewModel.StatusTone(st) : Tone.Subtle));
+            bar.Add(new(SpanView.Whole("│  "), Tone.Muted));
+            bar.Add(new(SpanView.Whole("status "), Tone.Muted));
+            bar.Add(new(SpanView.Whole(model.StatusFilter ?? "any") + "   ", model.StatusFilter is { } st ? ViewModel.StatusTone(st) : Tone.Subtle));
             if (model.Kind is ItemKind.Task)
             {
-                bar.Add(new("label ", Tone.Muted));
+                bar.Add(new(SpanView.Whole("label "), Tone.Muted));
                 bar.Add(new((model.LabelFilter ?? "any") + "   ", model.LabelFilter is null ? Tone.Subtle : Tone.Label));
             }
-            if (model.Kind is ItemKind.Doc)
-            {
-                bar.Add(new("type ", Tone.Muted));
-                bar.Add(new((model.TypeFilter ?? "any") + "   ", model.TypeFilter is null ? Tone.Subtle : Tone.Label));
-            }
-            bar.Add(new("sort ", Tone.Muted));
+            bar.Add(new(SpanView.Whole("sort "), Tone.Muted));
             bar.Add(new(model.Sort.ToString().ToLowerInvariant() + (model.Reversed ? " (reversed)" : ""),
                 model.Sort == SortBy.Board && !model.Reversed ? Tone.Subtle : Tone.Doing));
             kinds.Lines = [bar];
         }
         finally { drawing = false; }
-        // The legend depends on the kind listed.
+        // The legend depends on the list shown.
         DrawStatus();
         DrawList();
     }
@@ -700,7 +701,7 @@ public sealed class ViewApp
         {
             var columns = model.RowColumns();
             list.Source = new SpanListSource(model.Rows.Select(i => model.RowSpans(i, columns)).ToList());
-            left.Title = $"{(model.Kind is { } k ? Plural(k) : "all")} ({model.Rows.Count})";
+            left.Title = $"{model.List?.Title ?? "all"} ({model.Rows.Count})";
             if (model.SelectedIndex >= 0)
             {
                 list.SelectedItem = model.SelectedIndex;
@@ -775,6 +776,20 @@ public sealed class ViewApp
         text.Viewport = text.Viewport with { Y = y };
     }
 
+    /// <summary>The top bar and the key legend wrap when the terminal is too narrow for them; the panes take what is left between.</summary>
+    void FitBars()
+    {
+        var width = win.Viewport.Width;
+        if (width <= 0) return;
+        kinds.Height = Math.Max(1, kinds.RowsAt(width));
+        // A short message keeps the legend's height, so the panes do not jump when it comes and goes.
+        var below = Math.Max(status.RowsAt(width), SpanView.Wrap(Legend(), width).Count);
+        status.Height = below;
+        status.Y = Pos.AnchorEnd(below);
+        left.Height = Dim.Fill(below);
+        right.Height = Dim.Fill(below + (listOnly ? 1 : 0));
+    }
+
     void FitHeading()
     {
         var width = right.Viewport.Width;
@@ -783,6 +798,4 @@ public sealed class ViewApp
 
     /// <summary>Links take up to a third of the pane; the item's text gets the rest.</summary>
     void FitLinks() => links.Height = Math.Clamp(model.Links.Count, 1, Math.Max(3, right.Viewport.Height / 3));
-
-    static string Plural(ItemKind k) => k.ToString().ToLowerInvariant() + "s";
 }

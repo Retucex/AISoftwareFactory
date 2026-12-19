@@ -283,7 +283,9 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 `factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; docs show what suits their type (below), and notices what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
-`v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `6`, `/`, `s`, `o` and the like) closes the popup first.
+`v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `9`, `t`, `/`, `s`, `o` and the like) closes the popup first.
+
+On a narrow terminal the top bar and the key legend wrap onto more rows.
 
 | Key | Does |
 |---|---|
@@ -292,10 +294,10 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 | `Enter` | On an item: move to its links (or its text if it has none); in list-only mode, open its popup. On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
 | `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
 | `Tab`, `Shift+Tab` | Move between the list and the links, and the text when it is longer than its pane |
-| `1` to `6`, `0` | List tasks, decisions, changes, specs, docs or notices; `0` lists all. Each keeps its own filter and sort |
+| `1` to `9`, `0` | List tasks, decisions, changes, specs, ideas, questions, research, retrospectives or notices; `0` lists all. Each keeps its own filter and sort |
 | `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
-| `t` / `T` | Quick type filter, for docs: step through the doc types present, then back to any |
+| `t` / `T` | Next or previous list. It also reaches the lists with no number: repos, systems, interfaces and any other doc type |
 | `c` | Clear the filter and the quick filters, and put the sort back to board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
@@ -309,7 +311,7 @@ The view reads the workspace again on its own when its files change: an edit fro
 
 The view also shows tasks from other worktrees and branches of the repo that holds the board (the product repo at footprint `full`, the workspace repo at `none` and `specs`). It reads each other worktree's files, uncommitted edits included, and each local or already fetched branch not yet merged into your checkout; it never fetches. Only the task files a worktree or branch changed since it split from your checkout count, so an old branch does not show old states. When a task's status there differs from yours, a badge after its status says so (`wa: Done`, where `wa` is the worktree's folder or the branch's name). A task that exists only elsewhere is listed with its status there and an `only` badge; it has no updates, since it is not on your board, and its text comes from its file. A branch or worktree whose name holds a task's ID (`build/task-65-view`), here or in a target repo, shows as a badge on that task with no status; nothing depends on that naming. The detail pane lists each place in full. `factory next` and `factory links` still read only your checkout's board. A worktree added while the view is open shows on the next read; edits in it are watched from the next start. What collides when you work in parallel, and opt-in ways around it, are in [workflow.md](workflow.md) §10.
 
-A knowledge doc's heading shows its description and the facts of its type that have a value. With `t` on one type, the rows drop the folder from the name and show that type's columns:
+Each type of knowledge doc has its own list, shown in the top bar when the workspace has docs of that type; the number keys stay the same either way. The rows leave out the doc's folder and show the type's columns, and a doc's heading shows its description and the facts of its type that have a value. The columns and facts:
 
 | Type | Columns | Heading |
 |---|---|---|

@@ -6,10 +6,11 @@
 
 Decisions: none.
 
-- **A type filter.** In the docs list, `t` / `T` steps through the doc types present, then back to any, as `s` and `l` do for status and label. `c` clears it.
-- **Columns per type.** With one type listed, the rows drop the folder from the ID and show that type's columns: priority and stage for ideas, priority for questions, the stale date for research, how many findings a retrospective has and how many lack a follow-up, footprint for repos, and kind and version for interfaces.
+- **A list per type.** Each doc type with docs is a list of its own in the top bar, beside tasks and notices; the docs list goes. `1` to `9` open tasks, decisions, changes, specs, ideas, questions, research, retrospectives and notices, the same in every workspace; `t` / `T` step through the lists, which also reaches repos, systems, interfaces and unknown types.
+- **Bars that wrap.** More lists make a longer top bar, so it and the key legend wrap on a narrow terminal instead of being cut off.
+- **Columns per type.** In a type's list, the rows drop the folder from the ID and show that type's columns: priority and stage for ideas, priority for questions, the stale date for research, how many findings a retrospective has and how many lack a follow-up, footprint for repos, and kind and version for interfaces.
 - **Heading per type.** A selected doc's heading shows its `description`, then the facts that suit its type, leaving out empty ones. A question's answer is among them. A research note past its `stale_after` is marked.
-- **Types without columns.** `system` has only heading facts, because its status and title say the rest. A type added to the registry later is listed and filtered the same way and shows its description and stage. Notices already have a list of their own (`6`), so the docs list and this filter leave them out.
+- **Types without columns.** `system` has only heading facts, because its status and title say the rest. A type added to the registry later gets a list the same way and shows its description and stage. Notices already have a list of their own.
 
 Each type shows what a person looks for when scanning that type:
 
@@ -23,8 +24,11 @@ Each type shows what a person looks for when scanning that type:
 | system | Where it is and whose it is |
 | interface | Who provides and uses it, and which version |
 
+> [!note]
+> TASK-142 first built this as a type filter inside one docs list. The owner asked for top-level lists instead on 2026-12-19 (TASK-157).
+
 > [!question] Guess
-> TASK-142 does not say what "a view that suits each one" holds. The owner has not confirmed these columns and facts, nor that a view means a filter, columns and a heading rather than a separate screen per type.
+> The owner has not confirmed the columns and facts each type shows, nor the number keys and `t` / `T` for the lists.
 
 ## Capabilities
 
@@ -32,7 +36,7 @@ Each type shows what a person looks for when scanning that type:
 
 ### Modified Capabilities
 
-- `view`: a doc type filter, and list columns and a heading that depend on the doc's type.
+- `view`: a list per doc type, bars that wrap, and list columns and a heading that depend on the doc's type.
 
 ## Impact
 
