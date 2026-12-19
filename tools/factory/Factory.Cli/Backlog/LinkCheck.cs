@@ -34,20 +34,23 @@ public static partial class LinkCheck
     /// <summary>
     /// Checks the workspace's board against its stores and prints what drifted.
     /// Returns the number of drifts; 0 when there is no board or a tool is missing.
+    /// <paramref name="repo"/> is set when <paramref name="ws"/> is the checkout of a repo at
+    /// footprint full, whose own board and store these are: each line then names it.
     /// </summary>
-    public static int Run(string ws, Output output, bool strict, ToolReads reads)
+    public static int Run(string ws, Output output, bool strict, ToolReads reads, string? repo = null)
     {
+        var of = repo is null ? "" : repo + ": ";
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
         if (Find("backlog") is not { } backlog)
         {
-            output.Warn("links: not checked, backlog is not on PATH (run eval \"$(factory env)\")");
+            output.Warn($"links: {of}not checked, backlog is not on PATH (run eval \"$(factory env)\")");
             return 0;
         }
         var stores = Stores(ws);
         string? openspec = null;
         if (stores.Count > 0 && (openspec = Find("openspec")) is null)
         {
-            output.Warn("links: not checked, openspec is not on PATH (run eval \"$(factory env)\")");
+            output.Warn($"links: {of}not checked, openspec is not on PATH (run eval \"$(factory env)\")");
             return 0;
         }
 
@@ -68,23 +71,23 @@ public static partial class LinkCheck
         var changes = stores.SelectMany(s => ParseChanges(reads.Call(openspec!, s, "list", "--all", "--json"))).ToList();
         var repos = Repos(ws);
 
-        var problems = Check(tasks, done, changes, configured, repos.Select(r => r.Name).ToList(),
+        var problems = Check(tasks, done, changes, configured, [.. repos.Select(r => r.Name), .. repo is null ? Array.Empty<string>() : [repo]],
             repos.Where(r => r.Footprint == "specs").Select(r => r.Name).ToList());
         foreach (var p in problems)
-            if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
+            if (strict) output.Bad($"links: {of}{p}"); else output.Warn($"links: {of}{p}");
         if (problems.Count == 0)
-            output.Ok($"links: {tasks.Count} task(s) and {changes.Count} change(s) agree");
+            output.Ok($"links: {of}{tasks.Count} task(s) and {changes.Count} change(s) agree");
 
-        var invalid = stores.SelectMany(s => Invalid(StoreName(ws, s), ParseValidation(Validate(openspec!, s, reads)))).ToList();
+        var invalid = stores.SelectMany(s => Invalid(repo is null ? StoreName(ws, s) : "its store", ParseValidation(Validate(openspec!, s, reads)))).ToList();
         foreach (var p in invalid)
-            if (strict) output.Bad("openspec: " + p); else output.Warn("openspec: " + p);
+            if (strict) output.Bad($"openspec: {of}{p}"); else output.Warn($"openspec: {of}{p}");
         if (stores.Count > 0 && invalid.Count == 0)
-            output.Ok($"openspec: {stores.Count} store(s) validate");
+            output.Ok($"openspec: {of}{stores.Count} store(s) validate");
 
         // A change may wait for its release on purpose, so this never fails --check.
-        foreach (var p in Finished(tasks, done, changes)) output.Warn("openspec: " + p);
+        foreach (var p in Finished(tasks, done, changes)) output.Warn($"openspec: {of}{p}{(repo is null ? "" : $" (in {ws})")}");
         // A warning even with --check, so a board with older tasks does not start failing CI.
-        foreach (var p in NoCriteria(tasks, done)) output.Warn("tasks: " + p);
+        foreach (var p in NoCriteria(tasks, done)) output.Warn($"tasks: {of}{p}");
         return problems.Count + invalid.Count;
     }
 

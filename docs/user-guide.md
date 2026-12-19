@@ -234,6 +234,8 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 
 It also warns about each open task with no acceptance criteria: `tasks: TASK-7 has no acceptance criteria; add one with backlog task edit TASK-7 --ac "<criterion>"`. This one still passes under `--check`. Maps, their decision tasks and tasks labelled `needs-triage` are skipped. What a good criterion looks like is in [templates/task.md](../templates/task.md).
 
+**Repos at `full`** keep their own board and changes, so index also runs these checks there, in the checkout this machine has recorded (`factory register` and `factory map <path>` record it), and starts each line with the repo's name (`links: pilot: ...`). A repo it has no checkout of is named as skipped. You can run `factory index` in the repo too: it checks the workspace that registered it. An idea whose `change:` names no change, in the workspace or in those repos, is a warning, and a failure under `--check`.
+
 And it warns, passing under `--check`, about a task whose documentation names a file that does not exist. The usual cause is an archived change, whose folder moved; the warning then names the fix:
 
 ```text

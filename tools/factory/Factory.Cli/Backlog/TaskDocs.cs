@@ -10,21 +10,22 @@ namespace Factory.Cli.Backlog;
 /// </summary>
 public static partial class TaskDocs
 {
-    /// <summary>Prints a warning per documentation path on the workspace's board that names nothing; never a --check failure.</summary>
-    public static void Run(string ws, Output output)
+    /// <summary>Prints a warning per documentation path on the workspace's board that names nothing; never a --check failure.
+    /// With <paramref name="repo"/>, <paramref name="ws"/> is that repo's checkout (footprint full) and a path may also name a file of its <paramref name="workspace"/>.</summary>
+    public static void Run(string ws, Output output, string? repo = null, string? workspace = null)
     {
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return;
         List<string> missing;
-        try { missing = Missing(ws, Board.Load(ws, "index").Tasks, Repos.Registered(ws), r => Repos.Checkout(ws, r)); }
+        try { missing = Missing(ws, Board.Load(ws, "index").Tasks, Repos.Registered(ws), r => Repos.Checkout(ws, r), workspace); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new FactoryException("index: reading backlog/ failed");
         }
-        foreach (var m in missing) output.Warn("tasks: " + m);
+        foreach (var m in missing) output.Warn($"tasks: {(repo is null ? "" : repo + ": ")}{m}");
     }
 
     /// <summary>One message per documentation path that names nothing, in board order.</summary>
-    public static List<string> Missing(string ws, IReadOnlyList<BacklogTask> tasks, IReadOnlyList<Repos.RepoDoc> repos, Func<Repos.RepoDoc, string?> checkout)
+    public static List<string> Missing(string ws, IReadOnlyList<BacklogTask> tasks, IReadOnlyList<Repos.RepoDoc> repos, Func<Repos.RepoDoc, string?> checkout, string? workspace = null)
     {
         var messages = new List<string>();
         foreach (var t in tasks.Order(IdOrder.Instance))
@@ -35,7 +36,7 @@ public static partial class TaskDocs
                 if (LocalPath(doc) is not { } path || Exists(ws, path)) continue;
                 if (roots is null)
                 {
-                    roots = [ws];
+                    roots = workspace is null ? [ws] : [ws, workspace];
                     foreach (var r in repos.Where(r => t.Labels.Contains(r.Id, StringComparer.OrdinalIgnoreCase)))
                     {
                         roots.Add(Path.Combine(ws, "targets", r.Id));

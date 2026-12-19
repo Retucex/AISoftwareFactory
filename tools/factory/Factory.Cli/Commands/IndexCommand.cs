@@ -39,7 +39,7 @@ public static class IndexCommand
         }
         if (json && !review) throw new FactoryException("index: --json needs --review");
         if (check && review) throw new FactoryException("index: --check lists no candidates; use --review or --check, not both");
-        var root = Workspace.Resolve("index", workspace, cwd);
+        var (root, here) = Locate(workspace, cwd);
         var report = output;
         // With --json, stdout carries only the candidates; the usual lines go to stderr.
         if (json) output = new Output(Console.Error);
@@ -61,6 +61,7 @@ public static class IndexCommand
         }
         var drift = Backlog.LinkCheck.Run(root, output, check, reads);
         Backlog.TaskDocs.Run(root, output);
+        drift += Backlog.RepoBoards.Run(root, here, output, check, reads);
         if (links.GetAwaiter().GetResult() is { } data)
         {
             drift += Backlog.DecisionLinks.Run(root, data, output, check);
@@ -70,6 +71,17 @@ public static class IndexCommand
         }
         else if (review && json) Backlog.LinkReview.Report([], report, json);
         return broken > 0 || (check && drift > 0) ? 1 : code;
+    }
+
+    /// <summary>
+    /// The workspace to check, and the registered repo's checkout index was run from, if any: with no
+    /// factory.yml here or above, the workspace is the one that registered the repo here.
+    /// </summary>
+    static (string Workspace, string? Checkout) Locate(string? given, string cwd)
+    {
+        if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null
+            && Repos.Origin(cwd) is { } origin && Repos.Find(origin.Url) is { } reg) return (reg.Workspace, origin.Top);
+        return (Workspace.Resolve("index", given, cwd), null);
     }
 
     /// <summary>Checks the docs and rebuilds knowledge/index.md, with none of the board and link checks.</summary>
