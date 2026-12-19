@@ -4,9 +4,10 @@ title: 'Skill: /factory-footprint, move a repo between footprints'
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-18T00:16:06Z'
+updated_date: '2026-12-19T20:37:02Z'
 labels:
   - build
+  - needs-info
 dependencies:
   - TASK-135
 documentation:
@@ -36,6 +37,15 @@ created: 2026-12-17T19:44:42Z
 ---
 
 From TASK-12's hand move of TeensyPilot (knowledge/research/onboarding-slice-teensypilot.md part 1): the step list in finding 1 is this skill's spec; reuse Rendered.Tracker, WriteAgents and RepoDoc. Settle in the proposal: task renumbering across boards (finding 2), whether the move writes groma's agent block (finding 5), rendering from the workspace's last-refresh templates (finding 7).
+
+---
+
+author: claude
+created: 2026-12-19T20:37:02Z
+
+---
+
+Q: Backlog.md cannot move a task to another board, so how should tasks move at full? (a) the skill copies the task files and rewrites their IDs, as TASK-12 did by hand: keeps notes, comments and dates, but needs an exception to conventions §5.2, which allows no writes to a tool's files; (b) it recreates each task with backlog task create and archives the old one: no exception, but dates are lost and IDs change; (c) only open tasks move, and finished ones stay on the workspace's board. Claude recommends (c) with (b). Also confirm: keep the repo board's own prefix (onboarding finding 2's guess), and let the move write groma's agent block once the team has opted in (finding 5).
 
 ---
 <!-- COMMENTS:END -->

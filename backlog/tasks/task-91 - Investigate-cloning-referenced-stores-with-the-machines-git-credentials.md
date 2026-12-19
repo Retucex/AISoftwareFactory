@@ -4,10 +4,13 @@ title: Investigate cloning referenced stores with the machine's git credentials
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:47:38Z'
-updated_date: '2026-12-18T04:40:19Z'
+updated_date: '2026-12-19T20:36:45Z'
 labels:
   - decision
+  - ready-for-human
 dependencies: []
+references:
+  - knowledge/research/cloning-referenced-stores.md
 priority: low
 ordinal: 109000
 ---
@@ -20,8 +23,14 @@ Doctor clones a referenced store with whatever git credentials the machine has (
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A research note states when doctor clones today, with and without --yes
-- [ ] #2 The note compares never cloning under --yes, always asking, and only printing the command, including for employer code
-- [ ] #3 The note says where requirements gathering records the team's rule
+- [x] #1 A research note states when doctor clones today, with and without --yes
+- [x] #2 The note compares never cloning under --yes, always asking, and only printing the command, including for employer code
+- [x] #3 The note says where requirements gathering records the team's rule
 - [ ] #4 The owner's choice is an accepted decision, and any behaviour change has a task or change
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: the research is done, with a recommendation: knowledge/research/cloning-referenced-stores.md. Next step: the owner decides, then record the decision and put the follow-up work on the board.
+<!-- SECTION:NOTES:END -->

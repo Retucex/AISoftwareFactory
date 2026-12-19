@@ -15,7 +15,7 @@ Work in the factory workspace: the folder with `factory.yml`, or the one the ses
 
 The argument names the change; without one, take it from `openspec list`, asking when several have no tasks.
 
-- `factory links change:<change>`: the store that holds it, and any tasks already labelled with it. Slices that exist are kept: add what is missing.
+- `factory links change:<change>`: the store that holds it, and any tasks already labelled with it. Slices that exist are kept: add what is missing. A task on the board that asked for this change becomes one of its slices: give it the label. Slicing itself is recorded by the slices, with no task of its own.
 - Its `proposal.md`, each delta `spec.md`, and `design.md` if there is one, read in full. Every `openspec` command on a repo at footprint `none` takes `--store <repo>`; at `specs` or `full`, run it in the repo.
 - The board's tracker doc, which rules wherever it differs from the commands below: `targets/<repo>/agents/issue-tracker.md` at `none`, `docs/agents/issue-tracker.md` in the repo otherwise. The workspace's own changes need none.
 

@@ -4,10 +4,13 @@ title: Design the machine-wide factory layout
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:47:37Z'
-updated_date: '2026-12-18T04:40:19Z'
+updated_date: '2026-12-19T20:36:45Z'
 labels:
   - decision
+  - ready-for-human
 dependencies: []
+references:
+  - knowledge/research/machine-wide-layout.md
 priority: medium
 ordinal: 107000
 ---
@@ -20,8 +23,14 @@ Decision-14 places referenced store clones in a machine-wide folder, ${FACTORY_H
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A research note compares options for where pinned tools live, how factory gets on PATH for shells and agents, where shared store clones live, and what factory view shows with several workspaces
-- [ ] #2 The note says what each option means for existing installs and for decision-14
+- [x] #1 A research note compares options for where pinned tools live, how factory gets on PATH for shells and agents, where shared store clones live, and what factory view shows with several workspaces
+- [x] #2 The note says what each option means for existing installs and for decision-14
 - [ ] #3 The owner's choice is an accepted decision that cites the note
 - [ ] #4 Follow-up work is on the board
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: the research is done, with a recommendation: knowledge/research/machine-wide-layout.md. Next step: the owner decides, then record the decision and put the follow-up work on the board.
+<!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Factory Promote
 
-Turn a shaped idea into an OpenSpec change: a proposal and its delta specs. The idea doc is the source, and the change must stand without this conversation.
+Turn a shaped idea into an OpenSpec change: a proposal and its delta specs. The idea doc is the source, and the change must stand without this conversation. The idea doc and the change's folder are the record of this step, so the board gets its first tasks from `/factory-slice`.
 
 Work in the factory workspace: the folder with `factory.yml`, or the one the session's start context names.
 

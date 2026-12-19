@@ -4,10 +4,13 @@ title: Investigate store id clashes across workspaces
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:47:37Z'
-updated_date: '2026-12-18T04:40:19Z'
+updated_date: '2026-12-19T20:36:45Z'
 labels:
   - decision
+  - ready-for-human
 dependencies: []
+references:
+  - knowledge/research/store-id-clashes.md
 priority: low
 ordinal: 108000
 ---
@@ -20,8 +23,14 @@ OpenSpec's store registry is machine-wide, so two workspaces can give the same i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A reproduced clash between two workspaces shows what OpenSpec and doctor do today
-- [ ] #2 The options are compared: error or warning, and with or without a local alias
+- [x] #1 A reproduced clash between two workspaces shows what OpenSpec and doctor do today
+- [x] #2 The options are compared: error or warning, and with or without a local alias
 - [ ] #3 The owner's choice is an accepted decision linked to decision-14
 - [ ] #4 If it changes doctor's behaviour, a task or change exists for it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: the research is done, with a recommendation: knowledge/research/store-id-clashes.md. Next step: the owner decides, then record the decision and put the follow-up work on the board.
+<!-- SECTION:NOTES:END -->
