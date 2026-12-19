@@ -107,7 +107,7 @@ What is left in `index` is mostly `openspec show`, once per spec.
 
 ## The check in CI and its margin
 
-CI times each pushed version against a fixed reference version on the same machine ([benchmarks](../../docs/benchmarks.md) §5, TASK-162). To set the margin, six jobs on 2026-12-19 timed one version (`bbacd33`) against a second build of itself, 3 runs of each command and 15 of those under 100 ms. The jobs got three kinds of processor, and their absolute times differed by up to 1.9 times, which is why the targets above cannot be used there.
+CI times the CLI weekly against a fixed reference version on the same machine ([benchmarks](../../docs/benchmarks.md) §5, TASK-162). To set the margin, six jobs on 2026-12-19 timed one version (`bbacd33`) against a second build of itself, 3 runs of each command and 15 of those under 100 ms. The jobs got three kinds of processor, and their absolute times differed by up to 1.9 times, which is why the targets above cannot be used there.
 
 | What | Reference median, over the jobs | Largest difference between the two medians |
 |---|---|---|

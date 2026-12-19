@@ -253,15 +253,15 @@ Each line gives the median, the fastest, the slowest and the number of runs. `--
 
 ### The check in CI
 
-The `speed` workflow ([`.github/workflows/speed.yml`](../.github/workflows/speed.yml)) runs `--check` on every push that changes the CLI or the speed bench, on Linux x64. The targets cannot be used there, since hosted machines differ from run to run. So it times the pushed version and a fixed **reference version** in turn on the same machine, and fails when a median is slower than the reference's by more than `MARGIN` (15% and 5 ms, both). The report, with both medians for each command and view step, is in the job's log and on the run's summary page.
+The `speed` workflow ([`.github/workflows/speed.yml`](../.github/workflows/speed.yml)) runs `--check` weekly (Mondays) and by hand (`gh workflow run speed`), on Linux x64. It does not run on every push, and do not run the speed bench after every change either: the owner found that too slow (2026-12-19). Run it by hand only for a change meant to affect speed, or likely to. The reference is fixed, so the weekly run still sees every slowdown since it. The targets cannot be used there, since hosted machines differ from run to run. So it times the version under test and a fixed **reference version** in turn on the same machine, and fails when a median is slower than the reference's by more than `MARGIN` (15% and 5 ms, both). The report, with both medians for each command and view step, is in the job's log and on the run's summary page.
 
 **When it fails**, the last line names what is slower.
 
 1. Run `--check --only <name>` on your machine. If it passes there, run the job again: noise reached about half the margin at most in the runs measured, but a hosted machine can have a bad moment.
-2. Find the cause: `--trace --only <name>` lists the tools the command starts, and `--ref <commit>` times the commits in between. The slowdown may come from several small ones since the reference, not only from the last push.
+2. Find the cause: `--trace --only <name>` lists the tools the command starts, and `--ref <commit>` times the commits in between. The slowdown may come from several small ones since the reference, not only from the last commit.
 3. Fix it, or accept it as below.
 
-**Accepting a slowdown on purpose** needs the owner's word. Commit the change, then set `REFERENCE` in `tools/bench/speed/run.mjs` to that commit in a second one, and add a row with the reason to the reference table in [factory-cli-speed](../knowledge/research/factory-cli-speed.md). Pushed together, they pass. Do not raise `MARGIN` for it.
+**Accepting a slowdown on purpose** needs the owner's word. Commit the change, then set `REFERENCE` in `tools/bench/speed/run.mjs` to that commit in a second one, and add a row with the reason to the reference table in [factory-cli-speed](../knowledge/research/factory-cli-speed.md). Do not raise `MARGIN` for it.
 
 **When the reference moves.** Only then, or when a command got clearly faster, so that the gain is kept (no owner's word needed). Never to a newer commit just because it is newer, nor to a new release: every move forgives what the other commands lost since the last one. So before moving it, run `--check` and put each command's change in the table; one that lost more than noise (about 8%) is accepted or fixed first. Moving `FIXTURE` needs no new reference, unless the reference cannot read the new fixture.
 

@@ -1,17 +1,13 @@
-# Time the pushed factory CLI against a fixed reference version, in turn on one
+# Weekly and by hand, not on every push (the owner found that too slow): time the
+# factory CLI on main against a fixed reference version, in turn on one
 # machine, and fail when a reading command or a step of `factory view` is clearly
 # slower. It runs no agent. Linux x64 only: what makes the CLI slow (the tools it
 # starts) is the same everywhere. What to do when it fails: docs/benchmarks.md §5.
 name: speed
 
 on:
-  push:
-    paths:
-      - tools/factory/Factory.Cli/**
-      - tools/factory/Directory.Build.props
-      - tools/bench/speed/**
-      - tools/bench/lib.mjs
-      - .github/workflows/speed.yml
+  schedule:
+    - cron: "47 6 * * 1"   # Mondays 06:47 UTC
   workflow_dispatch:
 
 permissions:
@@ -42,7 +38,7 @@ jobs:
           node-version: 22
       - name: Install the pinned tools
         run: sh tools/factory/bootstrap.sh
-      - name: Publish the pushed version
+      - name: Publish the version under test
         run: dotnet publish tools/factory/Factory.Cli -nologo -v q
       - name: Find the reference version
         id: reference
