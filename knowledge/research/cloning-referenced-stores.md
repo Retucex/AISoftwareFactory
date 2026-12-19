@@ -2,7 +2,7 @@
 type: research
 title: Cloning referenced stores with the machine's git credentials
 description: When doctor clones or contacts a store's remote today, and whether it should ask, only print, or never clone.
-status: draft
+status: stable
 stage: design
 tags: [doctor, stores, security, employer-code]
 repos: []
@@ -15,6 +15,9 @@ sources:
   - title: This checkout's doctor, run with an isolated HOME on 2026-12-19
     resource: https://github.com/Retucex/AISoftwareFactory
 ---
+
+> [!note] Decided
+> The owner accepted the recommendation on 2026-12-19: [decision-20](../../backlog/decisions/decision-20%20-%20Doctor-clones-a-referenced-store-only-when-a-person-agrees-to-that-clone-and-check-contacts-no-remote.md). "Today" below is before that change.
 
 ## Question
 

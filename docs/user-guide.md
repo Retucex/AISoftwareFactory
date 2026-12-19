@@ -74,12 +74,12 @@ To read another workspace's store (your team's or org's shared requirements), li
 
 ```yaml
 stores:
-  - id: org-platform
+  - id: acme-platform      # name the organisation: an id can mean only one repo per machine
     git: git@host:org/platform-workspace.git
     ref: v2        # optional: a branch or tag
 ```
 
-Each teammate keeps their own clone wherever they like. `factory doctor` finds it through OpenSpec's registration of the id. If the id is not registered, doctor offers to clone it into the factory's `stores/` folder (at `ref:` when given) and register it, so a new teammate gets every referenced store from one `factory doctor --yes`. If you already have a clone, decline and register it instead: `openspec store register <folder> --id org-platform`. A clone whose `origin` is another URL gets a warning. Doctor also fetches each clone and tells you how many commits it is behind; it never pulls, so you update the clone yourself when you are ready. The layout is in [distribution.md](distribution.md) §3.
+Each teammate keeps their own clone wherever they like. `factory doctor` finds it through OpenSpec's registration of the id. If the id is not registered, run `factory doctor` in a terminal: it asks before cloning each store into the factory's `stores/` folder (at `ref:` when given) and registers the clone. `--yes` never clones, since a clone uses your git credentials; it prints the commands instead. If you already have a clone, decline and register it: `openspec store register <folder> --id acme-platform`. Doctor fails when the id is registered to a clone of another repo, because agents would read that repo's specs; it names the fixes. It also fetches each clone (not under `--check`) and tells you how many commits it is behind; it never pulls, so you update the clone yourself when you are ready. The layout is in [distribution.md](distribution.md) §3.
 
 The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace gets a remote is your choice; without one, you cannot use it from a second machine.
 

@@ -2,7 +2,7 @@
 type: research
 title: What the factory keeps on a machine
 description: Options for where pinned tools live, how factory reaches PATH, where store clones go, and several workspaces.
-status: draft
+status: stable
 stage: design
 tags: [install, path, stores, factory-view]
 repos: []
@@ -15,6 +15,9 @@ sources:
   - title: The owner's machine, measured 2026-12-19
     resource: https://github.com/Retucex/AISoftwareFactory
 ---
+
+> [!note] Decided
+> The owner accepted the recommendation on 2026-12-19: [decision-18](../../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md).
 
 ## Question
 

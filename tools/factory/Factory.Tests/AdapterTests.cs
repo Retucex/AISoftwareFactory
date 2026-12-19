@@ -12,6 +12,7 @@ public class RepoUrlTests
     [InlineData("git@github.com:Acme/TeensyPilot.git", "github.com/acme/teensypilot")]
     [InlineData("ssh://git@github.com/Acme/TeensyPilot", "github.com/acme/teensypilot")]
     [InlineData("https://github.com/Acme/TeensyPilot/", "github.com/acme/teensypilot")]
+    [InlineData("https://github.com/Acme/TeensyPilot.git/", "github.com/acme/teensypilot")]
     public void Ssh_and_https_forms_compare_equal(string url, string normal) =>
         Assert.Equal(normal, Repos.NormalizeUrl(url));
 

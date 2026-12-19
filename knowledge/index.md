@@ -31,12 +31,12 @@
 |---|---|---|
 | [Benchmarking the factory and token usage](research/benchmarking-token-usage.md) | draft | What to measure in a factory run, where token numbers come from, how to compare versions, when to clear. |
 | [Brownfield slice on TeensyPilot](research/brownfield-slice-teensypilot.md) | stable | What broke taking TeensyPilot at footprint none from install to all twelve built slices (TASK-6.1 to 6.7). |
-| [Cloning referenced stores with the machine's git credentials](research/cloning-referenced-stores.md) | draft | When doctor clones or contacts a store's remote today, and whether it should ask, only print, or never clone. |
+| [Cloning referenced stores with the machine's git credentials](research/cloning-referenced-stores.md) | stable | When doctor clones or contacts a store's remote today, and whether it should ask, only print, or never clone. |
 | [Design review decisions and tool facts (2026-12-10)](research/design-review-2026-12-10.md) | draft | The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them. |
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
 | [How fast the factory CLI is, and where its time goes](research/factory-cli-speed.md) | stable | Baseline times of the factory's reading commands and view, what made them faster, the targets and CI's margin. |
 | [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | draft | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
-| [What the factory keeps on a machine](research/machine-wide-layout.md) | draft | Options for where pinned tools live, how factory reaches PATH, where store clones go, and several workspaces. |
+| [What the factory keeps on a machine](research/machine-wide-layout.md) | stable | Options for where pinned tools live, how factory reaches PATH, where store clones go, and several workspaces. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | stable | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
 | [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
@@ -45,7 +45,7 @@
 | [What a fresh session loads and how agents find their way (TASK-141)](research/session-load-audit.md) | draft | Start context of 63 sessions, what fills it, how agents read docs and find items, and where to save. |
 | [What one small session loaded and did (TASK-143)](research/session-load-task-143.md) | stable | Context loaded at start, steps taken and result for a session that added one task, with the waste it showed. |
 | [Session start folder](research/session-start-folder.md) | stable | Getting workspace context in sessions started in the product repo, zero footprint; five leads tried hands-on. |
-| [Store id clashes across workspaces](research/store-id-clashes.md) | draft | What OpenSpec and doctor do when two workspaces give one store id to different repos, and the options. |
+| [Store id clashes across workspaces](research/store-id-clashes.md) | stable | What OpenSpec and doctor do when two workspaces give one store id to different repos, and the options. |
 | [Hands-on checks of Backlog.md, OpenSpec stores and groma](research/tool-hands-on-checks.md) | stable | What the installed CLIs do for zero-footprint workspaces, maps, frontier queries, questions and architecture maps. |
 | [A unified view over Backlog.md, OpenSpec, groma and trackers](research/unified-work-view.md) | stable | Should the factory build one TUI or local page over tasks, decisions, specs, maps and issues? Options, links, updates. |
 | [Writing for agents across the factory](research/writing-for-agents.md) | stable | What writing-for-agents prescribes, each agent-facing factory file checked against it, and what to change. |

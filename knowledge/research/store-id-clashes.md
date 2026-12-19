@@ -2,7 +2,7 @@
 type: research
 title: Store id clashes across workspaces
 description: What OpenSpec and doctor do when two workspaces give one store id to different repos, and the options.
-status: draft
+status: stable
 stage: design
 tags: [openspec, doctor, stores]
 repos: []
@@ -13,6 +13,9 @@ sources:
   - title: How doctor resolves a referenced store
     resource: ../../openspec/specs/doctor/spec.md
 ---
+
+> [!note] Decided
+> The owner accepted the recommendation on 2026-12-19: [decision-19](../../backlog/decisions/decision-19%20-%20A-store-id-registered-to-a-clone-of-another-repo-fails-doctor-and-a-workspace-cannot-give-a-store-a-local-alias.md). "Today" below is before that change.
 
 ## Question
 

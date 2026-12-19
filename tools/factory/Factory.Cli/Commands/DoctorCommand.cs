@@ -6,7 +6,8 @@ namespace Factory.Cli.Commands;
 /// `factory doctor [--yes|--check] [--workspace DIR]`: checks this machine against a workspace:
 /// prerequisites, factory.yml, the release's binary and pinned tools, an AI tool's adapter
 /// setup (Claude Code), and its OpenSpec stores.
-/// Offers each fix; --yes takes them, --check (or no terminal) only reports.
+/// Offers each fix; --yes takes them, except cloning a referenced store, which only a person's
+/// yes does (decision-20); --check (or no terminal) only reports.
 /// </summary>
 public static class DoctorCommand
 {
@@ -29,8 +30,13 @@ public static class DoctorCommand
 
         bool Confirm(string question)
         {
-            if (mode == Mode.Yes) return true;
-            if (mode == Mode.Check || Console.IsInputRedirected) return false;
+            return mode == Mode.Yes || Ask(question);
+        }
+
+        // A person's own yes: --yes does not stand in for it.
+        bool Ask(string question)
+        {
+            if (mode != Mode.Ask || Console.IsInputRedirected) return false;
             output.Writer.Write($"        {question} [y/N] ");
             return input.ReadLine()?.Trim() is "y" or "Y" or "yes";
         }
@@ -117,7 +123,7 @@ public static class DoctorCommand
         if (workspace is not null && config!.Items("stores") is { Count: > 0 } stores)
         {
             output.Say("OpenSpec stores");
-            if (!CheckStores(stores, workspace, toolkit, output, Confirm)) problems = true;
+            if (!CheckStores(stores, workspace, toolkit, output, Confirm, Ask, fetch: mode != Mode.Check)) problems = true;
         }
 
         output.Say("");
@@ -156,7 +162,7 @@ public static class DoctorCommand
 
     /// <summary>Registers each listed store on this machine, or says how.</summary>
     static bool CheckStores(IReadOnlyList<IReadOnlyDictionary<string, string>> stores, string workspace, Toolkit toolkit,
-        Output output, Func<string, bool> confirm)
+        Output output, Func<string, bool> confirm, Func<string, bool> ask, bool fetch)
     {
         if (Machine.Tool(toolkit, "openspec") is not { } openspec)
         {
@@ -172,7 +178,7 @@ public static class DoctorCommand
             {
                 if (store.TryGetValue("git", out var git) && git.Length > 0)
                 {
-                    if (!CheckReferenced(id, git, store.GetValueOrDefault("ref"), registered, openspec, workspace, output, confirm)) ok = false;
+                    if (!CheckReferenced(id, git, store.GetValueOrDefault("ref"), registered, openspec, workspace, output, ask, fetch)) ok = false;
                     continue;
                 }
                 output.Bad($"store {id} has neither path nor git"); ok = false; continue;
@@ -216,11 +222,11 @@ public static class DoctorCommand
     /// <summary>
     /// A referenced store (listed with git: and no path:, decision-14): its
     /// local path is the folder OpenSpec has registered for its id. A clone of
-    /// another origin is a warning (TASK-90 decides whether it becomes an error).
-    /// One not registered is offered a clone into the stores folder, then registered.
+    /// another repo is a problem (decision-19). One not registered is cloned into the
+    /// stores folder and registered, only on a person's yes (decision-20).
     /// </summary>
     static bool CheckReferenced(string id, string git, string? gitRef, Dictionary<string, string> registered,
-        string openspec, string workspace, Output output, Func<string, bool> confirm)
+        string openspec, string workspace, Output output, Func<string, bool> ask, bool fetch)
     {
         if (registered.TryGetValue(id, out var root))
         {
@@ -230,16 +236,24 @@ public static class DoctorCommand
                 output.Say($"        fix: openspec store unregister {id}, then run doctor again");
                 return false;
             }
-            output.Ok($"{id} registered at {root}");
             var (code, origin, _) = Machine.RunSplit("git", root, "remote", "get-url", "origin");
+            if (code == 0 && Repos.NormalizeUrl(origin) != Repos.NormalizeUrl(git))
+            {
+                output.Bad($"{id} is registered at {root}, a clone of {origin.Trim()}, but factory.yml lists {git}");
+                output.Say("        fix: if that clone is the right one (a fork, or the repo moved), list its URL in factory.yml");
+                output.Say("        or, if another workspace uses it: give this store another id in factory.yml, and in its own repo if .openspec-store/store.yaml is committed there");
+                output.Say($"        or, if nothing uses it: openspec store unregister {id}, then run doctor again");
+                return false;
+            }
+            output.Ok($"{id} registered at {root}");
             if (code != 0) output.Warn($"{id}: {root} has no origin remote; factory.yml lists {git}");
-            else if (!SameUrl(origin.Trim(), git)) output.Warn($"{id}: the clone at {root} has origin {origin.Trim()}, but factory.yml lists {git}");
-            if (code == 0) Freshness(id, root, gitRef, output);
+            else if (fetch) Freshness(id, root, gitRef, output);
+            else output.Say($"        {id}: freshness not checked (--check contacts no remote)");
             return true;
         }
         var dir = Machine.StoreDir(id);
         var branch = gitRef is { Length: > 0 } ? $" at {gitRef}" : "";
-        if (confirm($"Clone OpenSpec store {id} from {git}{branch} into {dir} and register it?"))
+        if (ask($"Clone OpenSpec store {id} from {git}{branch} into {dir} and register it?"))
             return Clone(id, git, gitRef, dir, openspec, workspace, output);
         output.Bad($"{id} not registered");
         output.Say($"        fix: git clone{(gitRef is { Length: > 0 } r ? $" --branch {r}" : "")} {git} {dir}, then openspec store register {dir} --id {id}");
@@ -313,13 +327,6 @@ public static class DoctorCommand
         var (rc, text, _) = Machine.RunSplit("git", root, "ls-remote", "--symref", "origin", "HEAD");
         var line = rc == 0 ? text.Split('\n').FirstOrDefault(l => l.StartsWith("ref: refs/heads/", StringComparison.Ordinal)) : null;
         return line?["ref: refs/heads/".Length..].Split('\t')[0].Trim();
-    }
-
-    /// <summary>Two git URLs name the same remote, a trailing slash or .git aside.</summary>
-    static bool SameUrl(string a, string b)
-    {
-        static string N(string u) { u = u.Trim().TrimEnd('/'); return u.EndsWith(".git", StringComparison.Ordinal) ? u[..^4] : u; }
-        return N(a) == N(b);
     }
 
     /// <summary>The stores openspec has registered on this machine: id to root folder.</summary>

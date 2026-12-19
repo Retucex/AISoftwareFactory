@@ -1,13 +1,12 @@
 ---
 id: TASK-91
 title: Investigate cloning referenced stores with the machine's git credentials
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T18:47:38Z'
-updated_date: '2026-12-19T20:36:45Z'
+updated_date: '2026-12-19T20:51:04Z'
 labels:
   - decision
-  - ready-for-human
 dependencies: []
 references:
   - knowledge/research/cloning-referenced-stores.md
@@ -26,11 +25,13 @@ Doctor clones a referenced store with whatever git credentials the machine has (
 - [x] #1 A research note states when doctor clones today, with and without --yes
 - [x] #2 The note compares never cloning under --yes, always asking, and only printing the command, including for employer code
 - [x] #3 The note says where requirements gathering records the team's rule
-- [ ] #4 The owner's choice is an accepted decision, and any behaviour change has a task or change
+- [x] #4 The owner's choice is an accepted decision, and any behaviour change has a task or change
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-19: the research is done, with a recommendation: knowledge/research/cloning-referenced-stores.md. Next step: the owner decides, then record the decision and put the follow-up work on the board.
+
+The owner accepted the recommendation on 2026-12-19: decision-20, built by TASK-165.
 <!-- SECTION:NOTES:END -->

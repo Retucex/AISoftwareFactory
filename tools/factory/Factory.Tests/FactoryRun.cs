@@ -77,6 +77,19 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunWith(string cwd, string? stdin, (string Key, string Value)[] env, params string[] args) =>
         Exec(Binary, args, cwd, stdin, env);
 
+    const string ScriptTool = "/usr/bin/script";
+
+    /// <summary>Whether util-linux's script is here to give a command a terminal.</summary>
+    public static bool HasTerminal => OperatingSystem.IsLinux() && File.Exists(ScriptTool);
+
+    /// <summary>Runs the CLI in a terminal of its own, typing <paramref name="typed"/>; line ends come back as \n.</summary>
+    public RunResult RunInTerminal(string typed, (string Key, string Value)[] env, params string[] args)
+    {
+        var command = string.Join(' ', args.Prepend(Binary).Select(a => "'" + a.Replace("'", "'\\''") + "'"));
+        var r = Exec(ScriptTool, ["-qec", command, "/dev/null"], null, typed, [("SHELL", "/bin/sh"), .. env]);
+        return r with { Stdout = r.Stdout.Replace("\r\n", "\n") };
+    }
+
     RunResult Exec(string file, string[] args, string? cwd = null, params (string Key, string Value)[] env) =>
         Exec(file, args, cwd, null, env);
 

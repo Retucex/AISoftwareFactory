@@ -138,7 +138,7 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - once `factory adapter claude-code` has been run (its hooks or the `factory` marketplace are in the settings): fails when the factory skills are missing from the release or registered from another release's folder, or when a fork the lockfile lists has no deny rule, naming the fix (`factory install`, `factory adapter claude-code`); and names an upstream skills plugin also installed from another marketplace (such as `mattpocock-skills@claude-plugins-official`) as information only, never removing it or offering to;
 - stops with a clear message when the workspace asks for another toolkit version.
 
-It asks before each fix. `--yes` fixes without asking, `--check` only reports (for CI), and without a terminal it only reports. It exits non-zero while a problem remains.
+It asks before each fix. `--yes` fixes without asking (except cloning a referenced store, below), `--check` only reports (for CI), and without a terminal it only reports. It exits non-zero while a problem remains.
 
 `factory.yml` in the workspace root:
 
@@ -150,17 +150,20 @@ stores:                 # OpenSpec stores to register on each machine
     path: .                       # a team or org workspace's own store
   - id: billing-api
     path: targets/billing-api     # relative to the workspace, or absolute
-  - id: org-platform              # another workspace's store, read-only context
+  - id: acme-platform             # another workspace's store, read-only context
     git: git@host:org/platform-workspace.git
     ref: v2                       # optional; the remote's default branch when left out
 ```
 
-A store with `git:` and no `path:` is a **referenced store** ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)). Its local path is the folder OpenSpec has registered for its id (`openspec store list`), so each teammate keeps their clone where they like. `doctor` accepts it when that folder exists, and warns, without failing, when the clone's `origin` is not the `git:` URL. When the id is not registered, it offers to clone the URL into `stores/<id>` under the factory data folder, at `ref:` when given, and registers the clone; `--yes` clones without asking. Declined, under `--check` or with no terminal, it clones nothing and names both fixes: that clone, or registering a clone you already have (`openspec store register <folder> --id <id>`).
+A store with `git:` and no `path:` is a **referenced store** ([decision-14](../backlog/decisions/decision-14%20-%20A-referenced-store-is-a-git-URL-OpenSpecs-registry-holds-its-local-path-and-doctor-clones-it-when-missing.md)). Its local path is the folder OpenSpec has registered for its id (`openspec store list`), so each teammate keeps their clone where they like. `doctor` accepts it when that folder exists and its `origin` is the same repo as the `git:` URL (the SSH and HTTPS forms are the same).
 
-For each registered `git:` store, `doctor` fetches the clone and warns when it is behind its ref (`ref:`, else the remote's default branch), naming the count. It never pulls, checks out or otherwise changes a clone after cloning it: you pull when you are ready. A failed fetch (offline) is a warning too.
+**A clone of another repo fails** ([decision-19](../backlog/decisions/decision-19%20-%20A-store-id-registered-to-a-clone-of-another-repo-fails-doctor-and-a-workspace-cannot-give-a-store-a-local-alias.md)): OpenSpec registers one clone per id on a machine, so two workspaces that give one id to different repos would read each other's specs. `doctor` names both URLs and the fixes. Give a store an id that names its organisation (`acme-platform`, not `org-platform`) to avoid the clash. A fork is another repo: list the fork's URL in `git:`.
 
-> [!question] Guess
-> The stores folder sits next to the release folders under the factory data folder (`FACTORY_HOME`, else `XDG_DATA_HOME/factory`, else `~/.local/share/factory`), as decision-14 says. Where per-machine factory files live as a whole is open in TASK-89, and this folder may move with it.
+**Cloning needs a person's yes** ([decision-20](../backlog/decisions/decision-20%20-%20Doctor-clones-a-referenced-store-only-when-a-person-agrees-to-that-clone-and-check-contacts-no-remote.md)), since it uses the machine's git credentials. When the id is not registered, `doctor` in a terminal asks whether to clone the URL into `stores/<id>` under the factory data folder, at `ref:` when given, and registers the clone. Declined, under `--yes` or `--check`, or with no terminal, it clones nothing and names both fixes: that clone, or registering a clone you already have (`openspec store register <folder> --id <id>`).
+
+For each registered `git:` store, `doctor` fetches the clone and warns when it is behind its ref (`ref:`, else the remote's default branch), naming the count. It never pulls, checks out or otherwise changes a clone after cloning it: you pull when you are ready. A failed fetch (offline) is a warning too. `--check` skips the fetch, so it contacts no store's remote.
+
+The stores folder sits next to the release folders under the factory data folder (`FACTORY_HOME`, else `XDG_DATA_HOME/factory`, else `~/.local/share/factory`). [decision-18](../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md) settles what the factory keeps on a machine.
 
 `factory index` checks a workspace's knowledge docs and rebuilds `knowledge/index.md`; the rules it applies are in [conventions.md](conventions.md) §4.
 

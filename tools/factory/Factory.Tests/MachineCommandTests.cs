@@ -144,12 +144,14 @@ public sealed class MachineCommandTests : IDisposable
 
     RunResult Factory(params string[] args) => FactoryIn(run.Root, args);
 
-    RunResult FactoryIn(string cwd, params string[] args) => run.RunWith(cwd, null,
+    RunResult FactoryIn(string cwd, params string[] args) => run.RunWith(cwd, null, Env, args);
+
+    (string, string)[] Env =>
     [
         ("FACTORY_TOOLKIT_DIR", toolkit), ("FACTORY_HOME", factoryHome), ("FACTORY_BIN", binary),
         ("CALLS", calls), ("STUBS", Path.Combine(run.Root, "stubs")),
         ("PATH", ToolFreePath.After(fakeBin)),
-    ], args);
+    ];
 
     string WorkspacesList => Path.Combine(run.Home, ".config", "factory", "workspaces");
 
@@ -341,11 +343,25 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains($"  ok    org-platform registered at {clone}\n", r.Stdout);
         Assert.DoesNotContain("has origin", r.Stdout);
 
-        // A clone of another origin: a warning naming both URLs, not a failure.
+        // A clone of another repo: a failure naming both URLs and the fixes, with no word on freshness.
         Git(clone, "remote", "set-url", "origin", "https://example.com/other.git");
+        foreach (var mode in new[] { "--check", "--yes" })
+        {
+            r = Factory("doctor", mode, "--workspace", ws);
+            Assert.Equal(1, r.ExitCode);
+            Assert.Contains($"  FAIL  org-platform is registered at {clone}, a clone of https://example.com/other.git, but factory.yml lists {origin}\n", r.Stdout);
+            Assert.Contains("give this store another id in factory.yml", r.Stdout);
+            Assert.Contains("openspec store unregister org-platform, then run doctor again\n", r.Stdout);
+            Assert.DoesNotContain("freshness", r.Stdout);
+            Assert.DoesNotContain("ok    org-platform", r.Stdout);
+        }
+
+        // The SSH and HTTPS forms of one repo are the same.
+        File.WriteAllText(Path.Combine(ws, "factory.yml"),
+            $"kind: team\ntoolkit: {Version}\nstores:\n  - id: org-platform\n    git: git@example.com:other.git\n");
         r = Factory("doctor", "--check", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
-        Assert.Contains($"  warn  org-platform: the clone at {clone} has origin https://example.com/other.git, but factory.yml lists {origin}\n", r.Stdout);
+        Assert.Contains($"  ok    org-platform registered at {clone}\n", r.Stdout);
     }
 
     [Fact]
@@ -382,9 +398,21 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("        or, for a clone you already have:", r.Stdout);
         Assert.False(Directory.Exists(dir));
 
-        // --yes: cloned at v2, registered, and fine from then on.
+        // --yes is no one's agreement to a clone: the same.
         r = Factory("doctor", "--yes", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("  FAIL  org-platform not registered\n", r.Stdout);
+        Assert.Contains($"        fix: git clone --branch v2 {origin} {dir}", r.Stdout);
+        Assert.False(Directory.Exists(dir));
+
+        // A person's yes in a terminal: cloned at v2, registered, and fine from then on.
+        if (!FactoryRun.HasTerminal) return;
+        r = run.RunInTerminal("n\n", Env, "doctor", "--workspace", ws);
+        Assert.Equal(1, r.ExitCode);
+        Assert.False(Directory.Exists(dir));
+        r = run.RunInTerminal("y\n", Env, "doctor", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"Clone OpenSpec store org-platform from {origin} at v2 into {dir} and register it? [y/N]", r.Stdout);
         Assert.Contains($"  ok    org-platform cloned into {dir} and registered\n", r.Stdout);
         Assert.Equal(v2, Git(dir, "rev-parse", "HEAD").Trim());
         Assert.Contains($"openspec store register {dir} --id org-platform --yes", File.ReadAllText(calls));
@@ -419,21 +447,29 @@ public sealed class MachineCommandTests : IDisposable
         Directory.CreateDirectory(ws);
         File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: team\ntoolkit: {Version}\nstores:\n  - id: org-platform\n    git: {origin}\n");
 
-        var r = Factory("doctor", "--check", "--workspace", ws);
+        var r = Factory("doctor", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  ok    org-platform is up to date with main\n", r.Stdout);
 
         Commit("two"); Commit("three"); Commit("four");
-        r = Factory("doctor", "--check", "--workspace", ws);
+        r = Factory("doctor", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"  warn  org-platform is 3 commit(s) behind main: pull in {clone} when you are ready (doctor never changes the clone)\n", r.Stdout);
         Assert.Equal(head, Git(clone, "rev-parse", "HEAD").Trim());
         Assert.Equal("main", Git(clone, "rev-parse", "--abbrev-ref", "HEAD").Trim());
         Assert.Equal("", Git(clone, "status", "--porcelain").Trim());
 
+        // --check contacts no remote: a commit it has not fetched stays unfetched.
+        Commit("five");
+        var fetched = Git(clone, "rev-parse", "origin/main").Trim();
+        r = Factory("doctor", "--check", "--workspace", ws);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("org-platform: freshness not checked (--check contacts no remote)\n", r.Stdout);
+        Assert.Equal(fetched, Git(clone, "rev-parse", "origin/main").Trim());
+
         // Offline: the remote is gone. A warning, not a failure.
         Directory.Move(origin, origin + ".away");
-        r = Factory("doctor", "--check", "--workspace", ws);
+        r = Factory("doctor", "--workspace", ws);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  warn  org-platform: freshness not checked: git fetch from origin failed\n", r.Stdout);
     }

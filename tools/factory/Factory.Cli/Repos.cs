@@ -23,6 +23,7 @@ public static class Repos
         if (at > 0 && u.IndexOf('/') is var slash && (slash < 0 || at < slash)) u = u[(at + 1)..];
         var colon = u.IndexOf(':');
         if (colon >= 0) u = u[..colon] + "/" + u[(colon + 1)..];
+        u = u.TrimEnd('/');
         if (u.EndsWith(".git", StringComparison.Ordinal)) u = u[..^4];
         return u.TrimEnd('/').ToLowerInvariant();
     }
