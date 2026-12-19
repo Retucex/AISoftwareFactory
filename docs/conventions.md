@@ -103,7 +103,8 @@ Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is i
 ### 2.6 Adapters and bridges
 
 - An **adapter** (`adapters/<tool>/`) makes the toolkit run on one AI tool or stack: installing skills, getting the workspace context into a session. See [distribution.md](distribution.md).
-- A **bridge** (`bridges/<tool>/`) connects the factory to a team's own issue tracker or wiki. Bridges v1 are **link only**: the task holds the issue URL in `references`, and agents read live status through that tracker's CLI or API. Nothing is synced.
+- A **bridge** (`bridges/<tool>/`) connects the factory to a team's own issue tracker or wiki. Bridges v1 are **link only**: the task holds the issue URL in `references`, and agents read live status through that tracker's CLI or API. Nothing is synced. A bridge has one command, `node "$(factory path bridges/<tool>/read.mjs)" <url>`, which prints an issue or pull request as JSON in the same fields for every tool; the contract and how to add a tool are in [bridges/README.md](../bridges/README.md). GitHub Issues is the first.
+- A repo's **tracker** is the tool that owns the status of its work: Backlog.md unless its repo doc names another (`tracker:`, §4), which `factory register --tracker <tool>` sets at `none` and `specs`. The skills reach it through its tracker doc, filled in from `templates/agents/issue-tracker-<tool>.md`.
 
 ## 3. Who owns what
 
@@ -141,6 +142,8 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 | `resource` | any | URL or relative path | The thing itself: repo URL, issue, sent ask, contract file |
 | `footprint` | repo | `none`, `specs`, `full` | Where that repo's factory files live (§2.3) |
 | `store` | repo | OpenSpec store id | Store holding its specs at `none` |
+| `tracker` | repo | a tool with a `templates/agents/issue-tracker-<tool>.md`, such as `github` | The team's issue tracker that owns the status of its work (§2.6); absent: Backlog.md |
+| `tracker_project` | repo | `<host>/<owner>/<repo>` | The project in `tracker` that holds the issues |
 | `ai_disclosure` | repo | one line | Overrides the default PR note; a team that forbids AI work is never worked on |
 | `change` | any | OpenSpec change name | Link to the spec side |
 | `tasks` | any | list of Backlog.md task IDs | Link to the work side |

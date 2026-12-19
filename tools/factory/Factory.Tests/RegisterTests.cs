@@ -254,6 +254,100 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("{{", domain);
     }
 
+    // GitHub is the first team tracker; nothing in the CLI names it, only its template (change github-issues-bridge).
+    [Fact]
+    public void A_team_tracker_at_none_gets_its_doc_and_is_recorded()
+    {
+        if (Skip) return;
+        Git(repo, "remote", "set-url", "origin", "git@github.com:Acme/TeensyPilot.git");
+
+        var r = Register(null, "--workspace", run.Workspace, "--tracker", "github", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("Issue tracker: github, issues in github.com/Acme/TeensyPilot", r.Stdout);
+        var tracker = Read(run.Workspace, "targets/teensypilot/agents/issue-tracker.md");
+        Assert.StartsWith("# Issue tracker: GitHub Issues\n", tracker);
+        AssertGitHubDoc(tracker, "github.com/Acme/TeensyPilot");
+        Assert.Contains($"the factory workspace at `{run.Workspace}`", tracker);
+        Assert.Contains("Given a task (`TASK-7` or `task-7`)", tracker);
+        var doc = Read(run.Workspace, "knowledge/repos/teensypilot.md");
+        Assert.Contains("\ntracker: github\ntracker_project: github.com/Acme/TeensyPilot\n", doc);
+        Assert.Contains("the team's issue tracker (`github`, `github.com/Acme/TeensyPilot`) owns the status", doc);
+        Assert.Equal("", Git(repo, "status", "--porcelain", "--ignored"));
+    }
+
+    [Fact]
+    public void A_team_tracker_at_specs_goes_in_the_repo_without_this_machines_paths()
+    {
+        if (Skip) return;
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", "specs", "--tracker", "github",
+            "--tracker-project", "github.com/upstream/api", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        var tracker = Read(repo, "docs/agents/issue-tracker.md");
+        AssertGitHubDoc(tracker, "github.com/upstream/api");
+        Assert.DoesNotContain(run.Root, tracker);
+        Assert.Contains("the factory workspace that registers this repo", tracker);
+        Assert.Contains("tracker_project: github.com/upstream/api\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
+    }
+
+    /// <summary>The GitHub doc's command for each operation, the link to the issue, the closing keyword and the fast-lane test.</summary>
+    static void AssertGitHubDoc(string tracker, string project)
+    {
+        foreach (var command in new[] { "issue create", "issue list", "issue view <n>", "issue comment <n>", "issue close <n>", "issue edit <n>" })
+            Assert.Contains($"gh {command} --repo {project} ", tracker);
+        Assert.Contains($"gh issue edit <n> --repo {project} --add-label", tracker);
+        Assert.Contains("-l teensypilot,ready-for-agent --ref <issue URL>", tracker);
+        Assert.Contains("a working copy carries only `ready-for-agent` or `ready-for-human`", tracker);
+        Assert.Contains("`Fixes #<n>`", tracker);
+        Assert.Contains("apply the fast-lane test", tracker);
+        Assert.Contains("factory path bridges/github/read.mjs", tracker);
+        foreach (var left in new[] { "<!--", "<workspace>", "<repo>", "<project>", "<PREFIX>", "<prefix>" })
+            Assert.DoesNotContain(left, tracker);
+    }
+
+    [Fact]
+    public void Backlog_is_the_default_tracker_and_records_no_key()
+    {
+        if (Skip) return;
+        var r = Register(null, "--workspace", run.Workspace, "--tracker", "backlog", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.StartsWith("# Issue tracker: Backlog.md\n", Read(run.Workspace, "targets/teensypilot/agents/issue-tracker.md"));
+        Assert.DoesNotContain("tracker", Read(run.Workspace, "knowledge/repos/teensypilot.md").Split("---")[1]);
+    }
+
+    [Theory]
+    [InlineData("no tracker trello; this toolkit has: backlog, github", "--tracker", "trello")]
+    [InlineData("no tracker ../agents/domain; this toolkit has", "--tracker", "../agents/domain")]
+    [InlineData("at footprint full the repo's own backlog/ owns status", "--tracker", "github", "--footprint", "full")]
+    [InlineData("'github.com/a/b;id' cannot be the project", "--tracker", "github", "--tracker-project", "github.com/a/b;id")]
+    [InlineData("cannot be the project", "--tracker", "github", "--tracker-project", "--web/a")]
+    [InlineData("--tracker-project needs --tracker", "--tracker-project", "github.com/a/b")]
+    public void A_tracker_it_cannot_use_is_refused_before_anything_is_written(string message, params string[] args)
+    {
+        if (Skip) return;
+        var r = Register(null, ["--workspace", run.Workspace, .. args, repo]);
+
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains(message, r.Stderr);
+        Assert.False(File.Exists(calls));
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "targets")));
+    }
+
+    [Fact]
+    public void A_team_tracker_without_an_origin_asks_for_its_project()
+    {
+        if (Skip) return;
+        Git(repo, "remote", "remove", "origin");
+
+        var r = Register(null, "--workspace", run.Workspace, "--tracker", "github", repo);
+
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("no project for the github issues; give --tracker-project", r.Stderr);
+        Assert.False(File.Exists(calls));
+    }
+
     /// <summary>The tracker doc names the task template, and its create command stands without the toolkit (change task-template).</summary>
     static void AssertTaskTemplate(string tracker, string label)
     {

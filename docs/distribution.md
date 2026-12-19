@@ -64,8 +64,8 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 
 | Workflow | When | Runs |
 |---|---|---|
-| `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test tools/bench` |
-| `ci-other-os` | pushes that change `tools/factory/`, and weekly (Mondays) | macOS and Windows: `dotnet test` and `node --test tools/bench` |
+| `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test` on `tools/bench` and `bridges` |
+| `ci-other-os` | pushes that change `tools/factory/` or `bridges/`, and weekly (Mondays) | macOS and Windows: `dotnet test`, and `node --test` on `tools/bench` and `bridges` |
 | `speed` | pushes that change `tools/factory/Factory.Cli/` or the speed bench, and by hand; nobody waits for it | Linux x64: times the CLI against a fixed reference version and fails when a command is clearly slower ([benchmarks.md](benchmarks.md) §5) |
 | `bootstrap` | pushes to `main` that change the bootstrap, checkout shim, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
 | `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor |
@@ -117,7 +117,7 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
     bin/        factory, backlog, openspec, groma (links)
     npm/        the pinned npm packages
     skills/     each skills repo, checked out at its pinned sha
-    toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/,
+    toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/, bridges/,
                 skills/ (the factory skills) and GLOSSARY.md, so the release keeps working when the toolkit
                 checkout moves on; `factory path` prints where a file here is
   ```

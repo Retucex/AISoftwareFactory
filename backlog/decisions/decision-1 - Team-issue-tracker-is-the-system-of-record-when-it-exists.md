@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:15Z'
+updated_date: '2026-12-19T21:04:35Z'
 id: decision-1
 title: Team issue tracker is the system of record when it exists
 date: '2026-12-11T01:36:19Z'
@@ -12,7 +12,7 @@ Adopters work in repos whose teams keep their own issue tracker. Two copies of s
 
 ### Related
 
-- no change: a principle for how the factory treats a team's tracker; tasks and docs carry it, not one change
+- change:github-issues-bridge: the first tracker, GitHub Issues: the bridges' read contract, `factory register --tracker` and the GitHub tracker doc
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

@@ -27,7 +27,7 @@ public static class Registry
         ["repos"] = "idea research question notice", ["resource"] = AllTypes, ["footprint"] = "repo",
         ["store"] = "repo", ["ai_disclosure"] = "repo", ["change"] = AllTypes, ["tasks"] = AllTypes,
         ["stale_after"] = "research", ["superseded_by"] = "research", ["sources"] = "research", ["answer"] = "question",
-        ["until"] = "notice", ["expires"] = "notice",
+        ["until"] = "notice", ["expires"] = "notice", ["tracker"] = "repo", ["tracker_project"] = "repo",
         ["team"] = AllTypes, ["domain"] = AllTypes, ["owner"] = "interface",
         ["consumers"] = "interface", ["kind"] = "interface", ["version"] = "interface",
     };

@@ -1,13 +1,50 @@
 ---
 id: TASK-74
 title: 'Trial a team tracker: GitHub Issues'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-15T22:24:13Z'
-updated_date: '2026-12-15T22:25:06Z'
+updated_date: '2026-12-19T21:11:47Z'
 labels:
   - build
+  - github-issues-bridge
 dependencies: []
+references:
+  - knowledge/research/github-issues-trial.md
+  - groma:registercommand
+  - groma:rendered
+documentation:
+  - openspec/changes/github-issues-bridge/proposal.md
+  - openspec/changes/github-issues-bridge/specs/bridges/spec.md
+  - openspec/changes/github-issues-bridge/specs/register/spec.md
+  - openspec/changes/github-issues-bridge/specs/refresh/spec.md
+  - openspec/changes/github-issues-bridge/specs/install/spec.md
+modified_files:
+  - bridges/README.md
+  - bridges/github/read.mjs
+  - bridges/github/read.test.mjs
+  - knowledge/research/github-issues-trial.md
+  - templates/agents/issue-tracker-github.md
+  - tools/factory/Factory.Cli/TeamTracker.cs
+  - .github/workflows/ci-other-os.yml
+  - .github/workflows/ci.yml
+  - GLOSSARY.md
+  - README.md
+  - docs/conventions.md
+  - docs/distribution.md
+  - docs/user-guide.md
+  - docs/workflow.md
+  - skills/factory-register/SKILL.md
+  - templates/repo.md
+  - tools/factory/Factory.Cli/Commands/InstallCommand.cs
+  - tools/factory/Factory.Cli/Commands/RegisterCommand.cs
+  - tools/factory/Factory.Cli/Okf/Registry.cs
+  - tools/factory/Factory.Cli/Program.cs
+  - tools/factory/Factory.Cli/Rendered.cs
+  - tools/factory/Factory.Cli/Repos.cs
+  - tools/factory/Factory.Tests/MachineCommandTests.cs
+  - tools/factory/Factory.Tests/RefreshTests.cs
+  - tools/factory/Factory.Tests/RegisterTests.cs
 priority: medium
 ordinal: 82000
 ---
@@ -20,10 +57,30 @@ First tracker trial, and the one the others reuse. Register a sandbox repo whose
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 bridges/github/ returns title, state and labels for an issue URL, and links it from a task's references
-- [ ] #2 factory register can set GitHub Issues as a repo's tracker, and the skills' tracker doc for it drives create, list, label, comment and close through gh
+- [x] #1 bridges/github/ returns title, state and labels for an issue URL, and links it from a task's references
+- [x] #2 factory register can set GitHub Issues as a repo's tracker, and the skills' tracker doc for it drives create, list, label, comment and close through gh
 - [ ] #3 One slice on the sandbox repo goes from an issue to a merged PR, with the issue's state owned by GitHub throughout
 - [ ] #4 Findings recorded: what changed in the bridge contract, register and docs, and what ADO and Jira trials should reuse
-- [ ] #5 The bridge also reads a PR URL: title, state (open, merged, closed), review state and the issues it links
+- [x] #5 The bridge also reads a PR URL: title, state (open, merged, closed), review state and the issues it links
 - [ ] #6 The slice's PR links its issue with a closing keyword (Fixes #n), so merging closes the issue in GitHub, not the factory
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: built all but the live slice, as change github-issues-bridge. Nothing was written to GitHub: the owner has not agreed to a sandbox repo yet, so criteria 3 and 6 wait for that.
+
+Done: bridges/github/read.mjs (issue and pull request, contract in bridges/README.md), `factory register --tracker github [--tracker-project <host>/<owner>/<repo>]`, the GitHub tracker doc, refresh, bridges/ in the release, docs, the factory-register skill. Checked with a fake gh, read-only on public cli/cli items, and once with the real openspec, backlog and groma in a throwaway workspace. Criterion 2 is ticked on that: the doc's write commands were checked against gh 2.108.0's help, not run. Criterion 4 stays open because the live slice will add to knowledge/research/github-issues-trial.md.
+
+Steps for the live trial (each `gh` line that writes needs the owner's yes first):
+1. Build this checkout (`dotnet publish tools/factory/Factory.Cli`) or install a release that has the change. Below, F is tools/factory/factory of that checkout.
+2. Make the sandbox, private: `gh repo create <login>/factory-sandbox --private --add-readme --clone`. Then create the labels: `gh label create ready-for-agent --repo <login>/factory-sandbox`, and the same for ready-for-human, needs-triage, needs-info (wontfix and bug exist by default).
+3. In a throwaway workspace (`F init <folder>`, then commit it): `F register --workspace <folder> --tracker github <path to factory-sandbox>`. Check that the project printed is github.com/<login>/factory-sandbox and `git -C <factory-sandbox> status --short` is empty.
+4. Start an agent in that workspace with the sandbox added. Have it, from targets/factory-sandbox/agents/issue-tracker.md alone: create an issue for a small feature (a script that prints a greeting, with a test), list it, comment on it, add and remove a label, and run /triage on it until it is ready-for-agent.
+5. Have it make the working copy (a task with --ref <issue URL>, labels factory-sandbox and ready-for-agent), then /implement it: assign the issue, branch, commit, push, and open a pull request whose description has `Fixes #<n>`.
+6. Before merging, `node "$(F path bridges/github/read.mjs)" <PR URL>` must print "state":"open" and the issue's URL in `issues`; the same on the issue must print "state":"open".
+7. The owner merges on GitHub. The bridge must then print "merged" for the pull request and "closed" for the issue, with no `gh issue close` run by anyone (criterion 6). `gh api repos/<login>/factory-sandbox/issues/<n>/timeline` shows what closed it. Only then does the agent close the working copy (criterion 3).
+8. Second issue, rejected: close it with --reason "not planned", and archive its working copy.
+9. Write what differed into the research note (its "Untested live" list), correct the tracker doc and contract, tick criteria 3, 4 and 6, and remove the Guess callout in docs/user-guide.md section 3.
+10. Delete the sandbox repo and the workspace if the owner wants them gone.
+<!-- SECTION:NOTES:END -->

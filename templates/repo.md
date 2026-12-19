@@ -6,6 +6,8 @@ resource:
 status: active
 footprint: none
 store:
+tracker:
+tracker_project:
 ai_disclosure:
 tags: []
 ---

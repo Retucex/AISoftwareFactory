@@ -14,7 +14,10 @@ public static class Repos
     /// A URL reduced to host/path, lowercase, so the ssh and https forms of one
     /// remote compare equal: `git@host:a/b.git` and `https://host/a/b` are `host/a/b`.
     /// </summary>
-    public static string NormalizeUrl(string url)
+    public static string NormalizeUrl(string url) => HostPath(url).ToLowerInvariant();
+
+    /// <summary>A URL's host/path, as <see cref="NormalizeUrl"/> but in the case it is written in.</summary>
+    public static string HostPath(string url)
     {
         var u = url.Trim();
         var scheme = u.IndexOf("://", StringComparison.Ordinal);
@@ -25,7 +28,7 @@ public static class Repos
         if (colon >= 0) u = u[..colon] + "/" + u[(colon + 1)..];
         u = u.TrimEnd('/');
         if (u.EndsWith(".git", StringComparison.Ordinal)) u = u[..^4];
-        return u.TrimEnd('/').ToLowerInvariant();
+        return u.TrimEnd('/');
     }
 
     /// <summary>The git working tree holding <paramref name="dir"/> and its origin URL, or null.</summary>

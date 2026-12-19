@@ -12,6 +12,7 @@ Settle where a repo belongs and how much of the factory its team lets in, then r
 ## 1. Look before asking
 
 - The repo: the argument, or the git repo the session is in. Read its `origin` (`git -C <repo> remote get-url origin`), its README's opening, and who commits to it (`git -C <repo> shortlog -sn --since="1 year ago" HEAD`).
+- Where the team tracks work: open issues and who writes them, issue numbers in recent commits and PRs, links in the README or contributing guide. The toolkit has a tracker doc for each `issue-tracker-<tool>.md` in the folder `factory path templates/agents` prints.
 - What the team already has: `openspec/`, `backlog/`, `groma/`, `docs/adr/`, `GLOSSARY.md`, a contributing guide, any rule on AI use.
 - The workspaces on this machine: `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, one path per line, the first being the default. Each one's `factory.yml` gives its `kind`, and its `knowledge/repos/` the repos it has.
 
@@ -28,24 +29,27 @@ Ask these together, each with what you found and a recommended answer:
    - `specs`: the team keeps specs, glossary and map beside the code; tasks stay in the workspace or their own tracker.
    - `full`: the team also keeps its tasks in the repo. Recommend this for a repo the person works on alone.
 
-`specs` and `full` write files into the repo, so take them only on a clear yes from whoever can speak for the team.
+   `specs` and `full` write files into the repo, so take them only on a clear yes from whoever can speak for the team.
+4. **Tracker**, at `none` and `specs`. Which tool owns the status of the team's work. Recommend the team's own issue tracker where it has one in use, and Backlog.md for a repo the person works on alone. For another tool than Backlog.md, settle the project that holds the issues too: the one in `origin`, unless the repo is a fork or its issues live elsewhere. A tool the toolkit has no tracker doc for is registered as Backlog.md, with the team's tracker named in the repo doc.
 
-Done when all three have the person's answer.
+Done when every question has the person's answer.
 
 ## 3. Register
 
 ```sh
-factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] <repo>
+factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] <repo>
 ```
 
-Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included.
+Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included.
 
 Then complete `knowledge/repos/<id>.md`: *What it is*, *Owner and contacts* and *How to get context* from steps 1 and 2, linking the team's existing docs, ADRs and tracker by URL; `ai_disclosure` if there is one.
 
-At `specs`, register writes no tracker doc: record in the repo doc where the team's tasks live.
+At `specs` without `--tracker`, register writes no tracker doc: record in the repo doc where the team's tasks live.
 
 ## 4. Check
 
 Run `factory index --workspace <workspace>` and fix what it reports about the repo. At `none`, `git -C <repo> status --short` shows nothing new.
 
-You are done when both hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review. Name the next step: `/factory-grill` with an idea for the repo.
+With a team tracker, run its bridge on one existing issue, `node "$(factory path bridges/<tool>/read.mjs)" <issue URL>`: it prints the issue's title and state. If it fails, pass on what it says, usually a login the person must do.
+
+You are done when these hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review. Name the next step: `/factory-grill` with an idea for the repo.

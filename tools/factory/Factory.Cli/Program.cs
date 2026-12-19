@@ -73,8 +73,9 @@ public static class Program
                                               check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
           factory init [--kind K] [--name N] [--prefix P] <folder>
                                               create a workspace, or list an existing one
-          factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] <repo>
-                                              add a product repo to a workspace
+          factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID]
+                           [--tracker TOOL [--tracker-project HOST/PATH]] <repo>
+                                              add a product repo to a workspace; --tracker: the team's issue tracker
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

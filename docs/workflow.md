@@ -47,7 +47,7 @@ backlog task list --parent <map-id> --ready --plain
 
 A decision task is claimed by setting its assignee.
 
-The skills reach Backlog.md through one tracker doc, [issue-tracker-backlog.md](../templates/agents/issue-tracker-backlog.md): it maps their operations (create, list, label, comment, close, and wayfinder's map, frontier, claim and resolve) to `backlog` commands. `factory register` writes a filled-in copy for each repo whose tasks live in Backlog.md.
+The skills reach Backlog.md through one tracker doc, [issue-tracker-backlog.md](../templates/agents/issue-tracker-backlog.md): it maps their operations (create, list, label, comment, close, and wayfinder's map, frontier, claim and resolve) to `backlog` commands. `factory register` writes a filled-in copy for each repo whose tasks live in Backlog.md. Where a team's own tracker owns status, register writes that tool's doc instead ([issue-tracker-github.md](../templates/agents/issue-tracker-github.md) for GitHub Issues): issues are created, labelled and closed there, the board holds a working copy linked to each issue being built, and the pull request closes the issue with a closing keyword. Maps stay on the workspace's board.
 
 ## 4. Labels
 

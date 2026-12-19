@@ -111,5 +111,5 @@ Stack-specific setup that makes the toolkit run on a given AI tool or stack.
 _Avoid_: plugin, integration (for this meaning)
 
 **Bridge**:
-A sync that mirrors items between the factory and a team's existing tracker or wiki.
+What connects the factory to a team's own issue tracker or wiki: it reads an item there by its URL, and keeps no copy of it.
 _Avoid_: adapter, connector

@@ -73,6 +73,37 @@ public sealed class RefreshTests : IDisposable
     }
 
     [Fact]
+    public void Keeps_the_tracker_the_repo_doc_names()
+    {
+        if (Skip) return;
+        run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "title: TeensyPilot", "footprint: none",
+            "tracker: github", "tracker_project: github.com/acme/api"));
+        run.Write("knowledge/repos/other.md", FactoryRun.Doc("type: repo", "title: Other", "footprint: none"));
+        Directory.CreateDirectory(Path.Combine(ws, "targets", "other"));
+
+        MakeCurrent();
+
+        Assert.Contains("gh issue create --repo github.com/acme/api", Read("targets/teensypilot/agents/issue-tracker.md"));
+        Assert.StartsWith("# Issue tracker: Backlog.md", Read("targets/other/agents/issue-tracker.md"));
+        Assert.Equal(0, Refresh(null, "--check").ExitCode);
+    }
+
+    [Theory]
+    [InlineData("tracker: trello", "no tracker trello; this toolkit has: backlog, github")]
+    [InlineData("tracker: github", "no project for the github issues")]
+    public void A_tracker_it_cannot_render_stops_refresh_before_any_change(string key, string message)
+    {
+        if (Skip) return;
+        run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "title: TeensyPilot", "footprint: none", key));
+
+        var r = Refresh(null, "--yes");
+
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains($"knowledge/repos/teensypilot.md: {message}", r.Stderr);
+        Assert.False(File.Exists(Path.Combine(ws, "CLAUDE.md")));
+    }
+
+    [Fact]
     public void Check_lists_missing_files_and_yes_creates_them()
     {
         if (Skip) return;

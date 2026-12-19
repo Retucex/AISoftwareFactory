@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - "tools/factory/**"
+      - "bridges/**"
       - ".github/workflows/ci-other-os.yml"
   schedule:
     - cron: "17 6 * * 1"   # Mondays 06:17 UTC
@@ -47,3 +48,5 @@ jobs:
         run: dotnet test --nologo -v q --logger "console;verbosity=normal"
       - name: node --test tools/bench
         run: node --test "tools/bench/**/*.test.mjs"   # Node 22 takes no folder here
+      - name: node --test bridges
+        run: node --test "bridges/**/*.test.mjs"

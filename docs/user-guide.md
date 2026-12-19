@@ -106,11 +106,30 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 | Footprint | What `register` writes |
 |---|---|
 | `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed. |
-| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). Tasks stay in your workspace or the team's tracker, so the tracker doc is the team's choice. |
+| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). Tasks stay in your workspace, so there is a tracker doc only when the team has its own tracker (`--tracker`, below). |
 | `full` | As `specs`, plus the repo's own `backlog/` and a tracker doc for it. |
 
+**The team's issue tracker.** If the team keeps its work in GitHub Issues, say so when you register:
+
+```sh
+factory register --tracker github ~/source/repos/my-product
+```
+
+GitHub then owns the status of that repo's work. The skills' tracker doc tells agents to create, list, label, comment on and close issues with `gh`, and your workspace's board holds only working copies: a task per issue being built, with the issue's URL in its references. The pull request says `Fixes #12`, so merging it closes the issue. Everything agents do there appears under your GitHub login, and teammates see ordinary issues, comments and pull requests.
+
+- You need [gh](https://cli.github.com), logged in (`gh auth login`). The factory neither installs nor checks it. For GitHub Enterprise, set `GH_HOST` to your host.
+- The issues are taken to be in the repo `origin` names. For a fork, or an SSH host alias, name the project: `--tracker-project github.com/upstream/my-product`. Register prints the one it uses.
+- At `none` the tracker doc goes in your workspace; at `specs` it goes in the repo's `docs/agents/`. At `full` the repo's own `backlog/` owns status, so register refuses another tracker.
+- The repo doc records the choice as `tracker:` and `tracker_project:`. To change it at `none`, edit those two keys, commit, then run `factory refresh`.
+- To see what GitHub says about an issue or pull request: `node "$(factory path bridges/github/read.mjs)" <url>` prints its title and state as JSON, with an issue's labels, or a pull request's review and the issues it closes.
+
 > [!question] Guess
-> At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
+> This has been checked against a fake `gh` and by reading public issues and pull requests, not yet on a real repo from issue to merge (TASK-74).
+
+Azure DevOps Boards, Jira and GitLab Issues are planned (TASK-75, TASK-76, TASK-77).
+
+> [!question] Guess
+> At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs` without `--tracker`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
 
 **The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma would move a scanner to a newer release in the background after each scan, so register turns that off (`automaticUpdates: false` in the map's `config.json`) and sets back any scanner already moved. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
 
@@ -447,6 +466,7 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-41) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
+| Use the team's issue tracker | `factory register --tracker github`: the tracker doc and the GitHub bridge | A live trial (TASK-74); Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |

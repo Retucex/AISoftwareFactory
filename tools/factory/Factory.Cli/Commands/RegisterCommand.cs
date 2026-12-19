@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--description TEXT] &lt;repo&gt;`:
+/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] &lt;repo&gt;`:
 /// add a product repo to a workspace (conventions §2.3). Without --workspace it
 /// lists this machine's workspaces and asks which one, suggesting the default
 /// (the first in the machine list); --yes takes the default without asking.
@@ -14,14 +14,16 @@ namespace Factory.Cli.Commands;
 /// targets/&lt;id&gt;/GLOSSARY.md, agents/ docs and groma map; in the product repo
 /// only .git/info/exclude and the .groma symlink it lists change. specs and full write the repo doc in the
 /// workspace and the factory files in the repo, uncommitted, for the team's PR.
+///
+/// --tracker names the team's issue tracker, when it has one that owns status (decision-1).
 /// </summary>
 public static partial class RegisterCommand
 {
-    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] <repo>";
+    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] <repo>";
 
     public static int Run(string[] args, string cwd, Output output, TextReader input)
     {
-        string? workspace = null, repo = null, name = null, description = null;
+        string? workspace = null, repo = null, name = null, description = null, tracker = null, project = null;
         var footprint = "none";
         var yes = false;
         for (var i = 0; i < args.Length; i++)
@@ -33,6 +35,8 @@ public static partial class RegisterCommand
                 case "--footprint": footprint = Value(); break;
                 case "--name": name = Value(); break;
                 case "--description": description = Value(); break;
+                case "--tracker": tracker = Value(); break;
+                case "--tracker-project": project = Value(); break;
                 case "--yes": yes = true; break;
                 case var a when a.StartsWith('-'): throw new FactoryException($"register: unknown option {a}");
                 default:
@@ -61,6 +65,11 @@ public static partial class RegisterCommand
         if (urlCode != 0) url = "";
 
         var toolkit = Toolkit.Locate();
+        var templates = Path.Combine(toolkit.Dir, "templates");
+        var team = TeamTracker.Of(templates, tracker, project ?? Repos.HostPath(url), "register");
+        if (team is null && project is not null) throw new FactoryException("register: --tracker-project needs --tracker <tool>");
+        if (team is not null && footprint == "full")
+            throw new FactoryException($"register: at footprint full the repo's own backlog/ owns status; for {team.Tool}, register at none or specs");
         var ws = workspace is not null ? Workspace.Resolve("register", workspace, cwd) : Choose(title, yes, output, input);
         if (IsUnder(repo, ws) || IsUnder(ws, repo))
             throw new FactoryException("register: the repo and the workspace must not contain each other");
@@ -85,7 +94,7 @@ public static partial class RegisterCommand
 
         output.Say($"Registering {title} as {id} in {ws} (footprint {footprint})");
         var fill = new Dictionary<string, string> { ["repo"] = id, ["title"] = title, ["workspace"] = ws };
-        var templates = Path.Combine(toolkit.Dir, "templates");
+        if (team is not null) output.Say($"Issue tracker: {team.Tool}, issues in {team.Project} (--tracker-project names another)");
 
         if (footprint == "none")
         {
@@ -97,7 +106,7 @@ public static partial class RegisterCommand
             output.Ok($"factory.yml lists store {id}");
             WriteNew(Path.Combine(target, "GLOSSARY.md"), Render(templates, "repo-glossary.md", fill), output, $"targets/{id}/GLOSSARY.md");
             // The agents/ docs follow the templates (factory refresh), so their renders are recorded.
-            var written = Rendered.AgentDocs(templates, id, ws)
+            var written = Rendered.AgentDocs(templates, id, ws, team)
                 .Where(f => WriteNew(Path.Combine(ws, f.Rel), f.Text, output, f.Rel)).ToList();
             if (!Rendered.Record(ws, written))
                 output.Warn("the workspace is not a git repository: factory refresh will not be able to merge edits to these docs");
@@ -127,12 +136,14 @@ public static partial class RegisterCommand
                 }
                 WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
             }
+            if (team is not null)
+                WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, team, ws, inRepo: true), output, "product repo: docs/agents/issue-tracker.md");
             WriteAgents(templates, agents, footprint, fill, output);
         }
         Machine.RecordCheckout(ws, id, repo);
         SetUpMap(toolkit, ws, id, title, footprint, repo, output);
 
-        WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description), output, docRel);
+        WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description, team), output, docRel);
         if (url.Length == 0) output.Warn($"no origin remote: set resource: in {docRel} once the repo has one (sessions find the workspace by it)");
         if (IndexCommand.Run(["--workspace", ws], cwd, output) != 0) throw new FactoryException("register: factory index failed");
 
@@ -214,7 +225,7 @@ public static partial class RegisterCommand
             WriteNew(Path.Combine(agents, file), Render(templates, Path.Combine("agents", template), fill), output, "product repo: docs/agents/" + file);
     }
 
-    static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description)
+    static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description, TeamTracker? team)
     {
         description ??= $"{title}: product repo, footprint {footprint}.";
         if (description.Length > 120) throw new FactoryException("register: --description must be at most 120 characters");
@@ -229,13 +240,18 @@ public static partial class RegisterCommand
                 "resource:" => url.Length > 0 ? $"resource: {url}" : "resource:",
                 "footprint: none" => $"footprint: {footprint}",
                 "store:" => footprint == "none" ? $"store: {id}" : "",
+                "tracker:" => team is null ? "" : $"tracker: {team.Tool}",
+                "tracker_project:" => team is null ? "" : $"tracker_project: {team.Project}",
                 var l => l,
             };
         }
+        var tasks = team is null
+            ? $"tasks are in this workspace's `backlog/`, labelled `{id}`"
+            : $"the team's issue tracker (`{team.Tool}`, `{team.Project}`) owns the status of its work, and the working copies are in this workspace's `backlog/`, labelled `{id}`";
         var where = footprint == "none"
-            ? $"Specs (OpenSpec store `{id}`), glossary and the skills' config are in this workspace's `targets/{id}/`; tasks are in this workspace's `backlog/`, labelled `{id}`."
+            ? $"Specs (OpenSpec store `{id}`), glossary and the skills' config are in this workspace's `targets/{id}/`; {tasks}."
             : footprint == "specs"
-                ? $"Specs, glossary and the skills' config (`docs/agents/`) are in the repo; tasks are in this workspace's `backlog/`, labelled `{id}`, or the team's tracker."
+                ? $"Specs, glossary and the skills' config (`docs/agents/`) are in the repo; {tasks}."
                 : "Specs, glossary, tasks and the skills' config (`docs/agents/`) are in the repo.";
         var text = string.Join('\n', lines.Where((l, i) => !(i < end && l.Length == 0)));
         return text.Replace("## How to get context\n", $"## How to get context\n\n{where}\n");

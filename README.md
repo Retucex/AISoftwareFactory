@@ -67,14 +67,14 @@ tools/            The factory CLI (tools/factory/) and the benchmark harness (to
 adapters/         One folder per AI tool (adapters/<tool>/); claude-code so far
 boards/           Obsidian views over the board
 skills/           The factory's own skills, as a Claude Code plugin (more planned: TASK-81, TASK-82, TASK-139)
-bridges/          Planned: one folder per team issue tracker or wiki (TASK-74 first)
+bridges/          One folder per team issue tracker or wiki; GitHub Issues first (on trial, TASK-74)
 ```
 
 This repo is also its own workspace (`footprint: full`): its ideas and research are in `knowledge/`, its tasks and decisions in `backlog/`, its specs in `openspec/`. It never holds other projects' work.
 
 ## Status
 
-Version 0.3.0, Linux only. Working today: the pinned install and `factory doctor`, the factory's own skills from idea to slices (`/factory`, `/factory-register`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`), `/factory-retro` to look back on a session and `/factory-landscape` for the team and org view (all in the release after 0.3.0), workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. Building and the rest of the flow run on the upstream skills. `/factory-footprint`, team tracker bridges, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
+Version 0.5.0, Linux only. Working today: the pinned install and `factory doctor`, the factory's own skills from idea to slices (`/factory`, `/factory-register`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`) and `/factory-retro` to look back on a session, workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, and the benchmark harness. In the release after 0.5.0: `/factory-landscape` for the team and org view, `factory releases` to remove old releases, model tiers, and GitHub Issues as a repo's tracker (on trial). Building and the rest of the flow run on the upstream skills. `/factory-footprint`, bridges for other trackers, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
 
 To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 

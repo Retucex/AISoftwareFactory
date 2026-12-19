@@ -144,6 +144,7 @@ public static class InstallCommand
             File.Copy(srcBin, Path.Combine(tools, ".build", Release.BinaryName));
             CopyDir(Path.Combine(toolkit.Dir, "docs"), Path.Combine(next, "docs"));
             CopyDir(Path.Combine(toolkit.Dir, "templates"), Path.Combine(next, "templates"));
+            CopyDir(Path.Combine(toolkit.Dir, "bridges"), Path.Combine(next, "bridges"));
             CopyDir(Path.Combine(here, "npm"), Path.Combine(tools, "npm"));
             File.Copy(Path.Combine(toolkit.Dir, "GLOSSARY.md"), Path.Combine(next, "GLOSSARY.md"));
             // The factory skills carry the toolkit's version: no pin of their own (decision-17).
