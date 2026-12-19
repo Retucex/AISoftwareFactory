@@ -4,14 +4,14 @@ title: 'Skill: /factory-landscape, the team and org view'
 status: Done
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-19T21:06:47Z'
+updated_date: '2026-12-19T21:07:12Z'
 labels:
   - build
   - landscape-skill
 dependencies:
   - TASK-135
 documentation:
-  - openspec/changes/landscape-skill/proposal.md
+  - openspec/changes/archive/2026-12-19-landscape-skill/proposal.md
 modified_files:
   - skills/factory-landscape/SKILL.md
   - skills/factory-landscape/agents/openai.yaml
