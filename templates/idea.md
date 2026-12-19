@@ -1,7 +1,9 @@
 ---
 type: idea
 title:
+# description: one line, at most 120 characters
 description:
+# status: new, exploring, promoted, dropped
 status: new
 stage: ideation
 priority: medium
