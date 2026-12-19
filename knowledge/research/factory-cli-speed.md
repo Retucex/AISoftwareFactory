@@ -2,7 +2,7 @@
 type: research
 title: How fast the factory CLI is, and where its time goes
 description: Baseline times of the factory's reading commands and view, what made them faster, and the agreed targets.
-status: draft
+status: stable
 stage: research
 tags: [benchmark, speed, cli, view]
 repos: []
