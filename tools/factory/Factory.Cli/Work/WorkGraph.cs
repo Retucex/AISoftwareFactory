@@ -1,5 +1,6 @@
 using Factory.Cli.Backlog;
 using Factory.Cli.Okf;
+using System.Text.RegularExpressions;
 
 namespace Factory.Cli.Work;
 
@@ -90,26 +91,27 @@ public sealed record WorkSpec(string Id, string? Repo);
 /// <see cref="Notice"/> is what a doc in knowledge/notices/ says, with its effective status; null for any other.
 /// <see cref="Keys"/> is its whole frontmatter, lists joined with commas, for showing.
 /// <see cref="Retro"/> is a retrospective's findings and follow-ups; null for any other type.
+/// <see cref="Sources"/> is the `resource` of each `sources:` entry, as written.
 /// </summary>
 public sealed record WorkDoc(string Id, string Type, string Title, string Status,
     IReadOnlyList<string> Tasks, string Change, IReadOnlyList<string> Repos, Notice? Notice = null,
-    IReadOnlyDictionary<string, string>? Keys = null, Retrospective? Retro = null);
+    IReadOnlyDictionary<string, string>? Keys = null, Retrospective? Retro = null, IReadOnlyList<string>? Sources = null);
 
 /// <summary>
 /// A workspace's tasks, decisions, changes, specs and knowledge docs, and the
 /// links between them that today's data holds (knowledge/research/unified-work-view.md §3):
 /// change-name and repo labels, parents and dependencies, task references and
 /// doc `tasks:`, doc `change:` and `repos:`, a notice's `until:`, an active change's spec deltas, an
-/// archived change's specs/ folders, a decision's Related list, and a task's
+/// archived change's specs/ folders, a decision's Related list, a doc's `sources:`, and a task's
 /// `groma:` references (docs/conventions.md §5.1). Read-only: it never changes an item.
 /// </summary>
-public sealed class WorkGraph
+public sealed partial class WorkGraph
 {
     public const string Archived = "archived";
 
     /// <summary>Relations in the order they are listed.</summary>
     public static readonly string[] Relations =
-        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "decision", "repo", "doc", "notice", "element", "reference"];
+        ["parent", "subtask", "depends-on", "needed-by", "change", "spec", "task", "decision", "repo", "doc", "notice", "element", "cites", "cited-by", "reference"];
 
     public required IReadOnlyList<WorkTask> Tasks { get; init; }
     public required IReadOnlyList<WorkDecision> Decisions { get; init; }
@@ -151,6 +153,7 @@ public sealed class WorkGraph
     readonly Dictionary<WorkChange, IReadOnlyList<string>> deltas = [];
     readonly Dictionary<string, List<WorkItem>> related = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<(string?, string), string> elements = [];
+    readonly Dictionary<string, List<WorkItem>> cites = new(StringComparer.OrdinalIgnoreCase);
 
     static readonly StringComparer Cmp = StringComparer.OrdinalIgnoreCase;
 
@@ -199,6 +202,70 @@ public sealed class WorkGraph
         }
         return related[d.Id] = items;
     }
+
+    /// <summary>
+    /// The items a doc cites: each `sources:` resource that is the path of a task,
+    /// decision, change, spec or knowledge doc of the workspace (docs/conventions.md §5.1),
+    /// relative to the doc or to the workspace root. URLs and other files are
+    /// provenance only, and a doc does not cite itself.
+    /// </summary>
+    public List<WorkItem> Cites(WorkDoc doc)
+    {
+        if (cites.TryGetValue(doc.Id, out var items)) return items;
+        var folder = "knowledge/" + doc.Id[..(doc.Id.LastIndexOf('/') + 1)];
+        return cites[doc.Id] = (doc.Sources ?? [])
+            .Select(s => AtPath(SourcePath(folder, s)) ?? AtPath(SourcePath("", s)))
+            .OfType<WorkItem>().Where(i => !Same(i, Item(doc))).Distinct().ToList();
+    }
+
+    /// <summary>A source's resource as a workspace path, read from <paramref name="folder"/>; null for a URL or a path outside the workspace.</summary>
+    static string? SourcePath(string folder, string resource)
+    {
+        if (resource.Contains("://", StringComparison.Ordinal) || resource.StartsWith('/')) return null;
+        var parts = new List<string>();
+        foreach (var seg in (folder + Uri.UnescapeDataString(resource.Split('#')[0])).Replace('\\', '/').Split('/'))
+        {
+            if (seg is "" or ".") continue;
+            if (seg != "..") parts.Add(seg);
+            else if (parts.Count == 0) return null;
+            else parts.RemoveAt(parts.Count - 1);
+        }
+        return string.Join('/', parts);
+    }
+
+    /// <summary>
+    /// The item whose file or folder <paramref name="path"/> is, or null. A task or
+    /// decision is found by the ID its file name starts with, so a renamed title
+    /// still resolves; any file in a change's or spec's folder means that change or spec.
+    /// </summary>
+    WorkItem? AtPath(string? path)
+    {
+        if (path is null) return null;
+        if (BoardFile().Match(path) is { Success: true } b)
+        {
+            var id = b.Groups[2].Value;
+            return b.Groups[1].Value == "decisions"
+                ? Decisions.FirstOrDefault(d => Cmp.Equals(d.Id, id)) is { } d ? Item(d) : null
+                : Tasks.FirstOrDefault(t => Cmp.Equals(t.Id, id)) is { } t ? Item(t) : null;
+        }
+        if (StoreFile().Match(path) is { Success: true } m)
+        {
+            var repo = m.Groups["repo"] is { Success: true } r ? r.Value : null;
+            var name = m.Groups["name"].Value;
+            if (m.Groups["kind"].Value == "specs")
+                return Specs.FirstOrDefault(s => Cmp.Equals(s.Id, name) && Cmp.Equals(s.Repo, repo)) is { } s ? Item(s) : null;
+            var changes = Changes.Where(c => Cmp.Equals(c.Repo, repo));
+            // A change archived since the source was written is still the same change.
+            return (m.Groups["kind"].Value == "changes"
+                ? changes.Where(c => Cmp.Equals(c.Name, name)).OrderBy(c => c.Archived).FirstOrDefault()
+                : changes.FirstOrDefault(c => c.Archived && Cmp.Equals(c.Folder, name))) is { } c ? Item(c) : null;
+        }
+        return path.StartsWith("knowledge/", StringComparison.Ordinal) && path.EndsWith(".md", StringComparison.Ordinal)
+            && Docs.FirstOrDefault(x => Cmp.Equals(x.Id, path["knowledge/".Length..^3])) is { } doc ? Item(doc) : null;
+    }
+
+    [GeneratedRegex(@"^backlog/(tasks|completed|decisions)/([A-Za-z]+-\d+(?:\.\d+)*)(?![\w.-])[^/]*\.md$")] private static partial Regex BoardFile();
+    [GeneratedRegex(@"^(?:targets/(?<repo>[^/]+)/)?openspec/(?<kind>changes/archive|changes|specs)/(?<name>[^/]+)(?:/|$)")] private static partial Regex StoreFile();
 
     public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status);
     public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status);
@@ -290,6 +357,7 @@ public sealed class WorkGraph
         if (item.Kind != ItemKind.Reference)
             links.AddRange(Decisions.Where(d => !Cmp.Equals(d.Id, item.Id) && Related(d).Any(r => Same(r, item)))
                 .Select(d => new Link("decision", Item(d))));
+        links.AddRange(Docs.Where(d => Cites(d).Any(c => Same(c, item))).Select(d => new Link("cited-by", Item(d))));
         return links.Distinct()
             .OrderBy(l => Array.IndexOf(Relations, l.Relation))
             .ThenBy(l => l.Item.Kind)
@@ -385,6 +453,7 @@ public sealed class WorkGraph
         if (doc.Notice is { Until.Length: > 0 } n)
             links.AddRange(Notices.ChangeName(n.Until) is { } change ? ChangeOrMissing(change) : [new("task", TaskOrMissing(n.Until))]);
         links.AddRange(doc.Repos.SelectMany(RepoDocs).Select(d => new Link("repo", Item(d))));
+        links.AddRange(Cites(doc).Select(i => new Link("cites", i)));
 
         if (doc.Type == "repo" && doc.Id.StartsWith("repos/", StringComparison.Ordinal))
         {

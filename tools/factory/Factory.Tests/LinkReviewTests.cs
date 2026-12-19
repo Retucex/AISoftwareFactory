@@ -98,6 +98,28 @@ public class IndexReviewTests
     }
 
     [Fact]
+    public void A_doc_cited_only_in_sources_is_not_uncited_and_needs_no_reverse_link()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        f.Write("knowledge/research/a.md", FactoryRun.Doc("type: research", "title: A", "description: x.", "status: stable", "stale_after: 2099-01-01",
+            "sources:", "  - title: B", "    resource: b.md", "  - title: The task", "    resource: ../../backlog/tasks/t-1%20-%20x.md",
+            "  - title: A page", "    resource: https://example.com/c.md"));
+        foreach (var name in new[] { "b", "c" })
+            f.Write($"knowledge/research/{name}.md", FactoryRun.Doc("type: research", "title: N", "description: x.", "status: stable", "stale_after: 2099-01-01"));
+
+        var r = Index(f, "--review");
+        Assert.Equal(0, r.ExitCode);
+        Assert.DoesNotContain("uncited-doc: knowledge/research/b.md", r.Stdout);
+        Assert.Contains("uncited-doc: knowledge/research/c.md", r.Stdout); // only a URL ends in its name
+
+        var check = Index(f, "--check");
+        Assert.Equal(0, check.ExitCode);
+        Assert.DoesNotContain("warn", check.Stdout);
+        Assert.DoesNotContain("T-1", check.Stdout);
+    }
+
+    [Fact]
     public void Prints_json_with_kind_items_reason_and_look()
     {
         if (OperatingSystem.IsWindows()) return;
@@ -197,6 +219,9 @@ public class LinkReviewDocTests
         Assert.Equal(["knowledge/research/by-self.md", "knowledge/research/old-note.md"], found.SelectMany(c => c.Items));
         Assert.Equal("uncited-doc", found[0].Kind);
         Assert.Equal(["factory links knowledge/research/by-self.md"], found[0].Look);
+
+        // A doc named only in another doc's sources is cited.
+        Assert.Empty(UncitedDocs([D("research/old-note")], [], [new(ItemKind.Doc, "research/old-note", "x", "draft")]));
     }
 }
 

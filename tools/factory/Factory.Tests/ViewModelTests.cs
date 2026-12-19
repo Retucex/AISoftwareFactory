@@ -37,6 +37,19 @@ public class ViewModelTests
         Assert.Equal("T-1", m.Selected!.Id);
     }
 
+    [Fact]
+    public void A_docs_sources_are_in_its_links_and_jump_there_and_back()
+    {
+        var m = new ViewModel(Graph(new WorkDoc("research/audit", "research", "Audit", "draft", [], "", [],
+            Sources: ["../../backlog/tasks/t-1%20-%20x.md", "https://example.com/4"])));
+        m.SetList(Docs("research"));
+        m.Select(Ids(m).IndexOf("research/audit"));
+        Assert.Equal("research/audit", m.Selected!.Id);
+        Assert.Equal(["cites       task T-1  Done  Task T-1"], m.Links.Select(ViewModel.LinkText));
+        Assert.Null(m.Jump(m.Links[0].Item));
+        Assert.Contains("cited by    doc research/audit  draft  Audit", m.Links.Select(ViewModel.LinkText));
+    }
+
     static WorkDoc N(string id, string? reason = null, string until = "", params string[] repos) =>
         new("notices/" + id, "notice", "Rule " + id, "active", [], "", repos, new Notice(id, "Rule " + id, "Body.", until, "", repos, reason));
 

@@ -161,7 +161,7 @@ public static partial class WorkLoader
             docs.Add(new WorkDoc(id, fm.Get("type"), title.Length > 0 ? title : Path.GetFileName(id), fm.Get("status"),
                 fm.GetList("tasks"), fm.Get("change"), fm.GetList("repos"), notices.GetValueOrDefault(id),
                 fm.Keys.ToDictionary(k => k, k => string.Join(", ", fm.GetList(k))),
-                fm.Get("type") == "retrospective" ? Retrospective.Parse(text) : null));
+                fm.Get("type") == "retrospective" ? Retrospective.Parse(text) : null, fm.SourceResources));
         }
         return docs;
     }

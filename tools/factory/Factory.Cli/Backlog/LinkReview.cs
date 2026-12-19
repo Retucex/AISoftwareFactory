@@ -37,7 +37,7 @@ public static partial class LinkReview
             .. ProposalsWithNoLine(data.Lines, g.Changes),
             .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
-            .. UncitedDocs(g.Docs, Citers(ws)),
+            .. UncitedDocs(g.Docs, Citers(ws), g.Docs.SelectMany(g.Cites)),
             .. FastLaneCode(ws, g, done),
             .. RelatedPairs(
                 g.Decisions.Select(d => (d.Id, d.Title + "\n" + g.DecisionText(d))).ToList(),
@@ -131,12 +131,14 @@ public static partial class LinkReview
 
     /// <summary>
     /// A knowledge doc that no citer names by path (`knowledge/&lt;id&gt;.md`, or a
-    /// relative link that resolves to it), and that names no task or change in
+    /// relative link that resolves to it) or in its sources (<paramref name="sources"/>, the
+    /// items docs cite there as `factory links` shows them), and that names no task or change in
     /// its own frontmatter. Repo docs are registrations, linked by label, and notices are loaded, not cited: both are skipped.
     /// </summary>
-    public static IEnumerable<Candidate> UncitedDocs(IReadOnlyList<WorkDoc> docs, IEnumerable<(string Path, string Text)> citers)
+    public static IEnumerable<Candidate> UncitedDocs(IReadOnlyList<WorkDoc> docs, IEnumerable<(string Path, string Text)> citers,
+        IEnumerable<WorkItem>? sources = null)
     {
-        var cited = new HashSet<string>(StringComparer.Ordinal);
+        var cited = (sources ?? []).Where(i => i.Kind == ItemKind.Doc).Select(i => i.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var (path, text) in citers)
         {
             var dir = Path.GetDirectoryName(path)?.Replace('\\', '/') ?? "";

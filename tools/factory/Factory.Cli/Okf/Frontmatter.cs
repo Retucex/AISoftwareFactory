@@ -23,6 +23,9 @@ public sealed partial class Frontmatter
 
     public string Get(string key) => Values.GetValueOrDefault(key, "");
 
+    /// <summary>The `resource` of each `sources` entry that has one, in order.</summary>
+    public List<string> SourceResources { get; } = [];
+
     /// <summary>Items of a block list under each key, in order.</summary>
     readonly Dictionary<string, List<string>> items = [];
 
@@ -42,6 +45,15 @@ public sealed partial class Frontmatter
 
     static string Unquote(string v) =>
         v.Length >= 2 && v[0] is '"' or '\'' && v[^1] == v[0] ? v[1..^1] : v;
+
+    /// <summary>A one-line value: the text inside its quotes, or the plain text without a trailing comment.</summary>
+    static string Scalar(string text)
+    {
+        var value = text.TrimStart(' ', '\t');
+        if (value.Length == 0 || value[0] is not ('"' or '\'')) return TrailingComment().Replace(value, "", 1).TrimEnd(' ', '\t');
+        var end = value.IndexOf(value[0], 1);
+        return end < 0 ? value[1..] : value[1..end];
+    }
 
     public static Frontmatter Parse(string text)
     {
@@ -64,18 +76,7 @@ public sealed partial class Frontmatter
             {
                 var colon = line.IndexOf(':');
                 var key = line[..colon];
-                var value = line[(colon + 1)..].TrimStart(' ', '\t');
-                if (value.Length > 0 && value[0] is '"' or '\'')
-                {
-                    var quote = value[0];
-                    value = value[1..];
-                    var end = value.IndexOf(quote);
-                    if (end >= 0) value = value[..end];
-                }
-                else
-                {
-                    value = TrailingComment().Replace(value, "", 1).TrimEnd(' ', '\t');
-                }
+                var value = Scalar(line[(colon + 1)..]);
                 block = value.Length > 0 && value[0] is '|' or '>';
                 if (block)
                 {
@@ -92,7 +93,12 @@ public sealed partial class Frontmatter
             if (line[0] is ' ' or '\t')
             {
                 if (cur == "") { fm.Errors.Add($"indented line before any key: {line}"); continue; }
-                if (cur == "sources" || block) continue;
+                if (block) continue;
+                if (cur == "sources")
+                {
+                    if (Resource().Match(line) is { Success: true } m && Scalar(m.Groups[1].Value) is { Length: > 0 } r) fm.SourceResources.Add(r);
+                    continue;
+                }
                 if (EmptyItem().IsMatch(line) || NestedKey().IsMatch(line))
                 {
                     fm.Errors.Add($"nested map under {cur} (only sources may nest)");
@@ -120,5 +126,6 @@ public sealed partial class Frontmatter
     [GeneratedRegex(@"[ \t]+#.*$")] private static partial Regex TrailingComment();
     [GeneratedRegex(@"^[ \t]*-[ \t]*$")] private static partial Regex EmptyItem();
     [GeneratedRegex(@"^[ \t]*(-[ \t]+)?[A-Za-z_][A-Za-z0-9_-]*:([ \t]|$)")] private static partial Regex NestedKey();
+    [GeneratedRegex(@"^[ \t]+(?:-[ \t]+)?resource:(?:[ \t]+(.*))?$")] private static partial Regex Resource();
     [GeneratedRegex(@"^[ \t]*-[ \t]")] private static partial Regex ListItem();
 }

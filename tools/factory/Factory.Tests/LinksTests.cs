@@ -16,7 +16,8 @@ public class WorkGraphTests
         Func<WorkDecision, IReadOnlyList<RelatedEntry>>? related = null,
         Func<WorkChange, IReadOnlyList<string>>? archived = null,
         Func<string?, string, string>? elements = null,
-        WorkTask[]? more = null) => new()
+        WorkTask[]? more = null,
+        WorkDoc[]? docs = null) => new()
     {
         Tasks =
         [
@@ -39,6 +40,7 @@ public class WorkGraphTests
             new("research/imu", "research", "IMU choice", "draft", ["T-1"], "", ["pilot"]),
             new("ideas/imu", "idea", "Add an IMU", "promoted", [], "add-imu", []),
             new("repos/pilot", "repo", "Pilot", "active", [], "", []),
+            .. docs ?? [],
         ],
         DeltaSpecs = deltas ?? (c => c.Name == "add-imu" ? ["imu", "motor"] : []),
         DecisionRelated = related ?? (_ => []),
@@ -162,6 +164,36 @@ public class WorkGraphTests
         Assert.DoesNotContain(("decision", "decision decision-1"), Links(g, "T-1"));
         Assert.Equal(1, asked);
     }
+
+    static WorkDoc Citing(params string[] sources) =>
+        new("research/audit", "research", "Audit", "draft", [], "", [], Sources: sources);
+
+    [Fact]
+    public void A_docs_sources_are_cites_links_both_ways()
+    {
+        var g = Graph(docs: [Citing("../../backlog/tasks/t-1%20-%20Any%20title.md", "imu.md#findings", "https://example.com/knowledge/ideas/imu.md",
+            "../../docs/guide.md", "../../backlog/tasks", "audit.md")]);
+        Assert.Equal([("cites", "task T-1"), ("cites", "doc research/imu")], Links(g, "research/audit"));
+        Assert.Contains(("cited-by", "doc research/audit"), Links(g, "T-1"));
+        Assert.Contains(("cited-by", "doc research/audit"), Links(g, "research/imu"));
+        Assert.DoesNotContain(Links(g, "ideas/imu"), l => l.Item1 == "cited-by");
+    }
+
+    [Theory]
+    [InlineData("../../backlog/completed/t-10 - Task.md", "task T-10")]
+    [InlineData("../../backlog/decisions/decision-1%20-%20Use-the-BNO055.md", "decision decision-1")]
+    [InlineData("../../targets/pilot/openspec/changes/add-imu/design.md", "change add-imu")]
+    [InlineData("../../targets/pilot/openspec/changes/old-one/proposal.md", "change old-one")] // archived since
+    [InlineData("../../openspec/changes/tidy", "change tidy")]
+    [InlineData("../../targets/pilot/openspec/specs/motor/spec.md", "spec motor")]
+    [InlineData("../ideas/imu.md", "doc ideas/imu")]
+    [InlineData("knowledge/ideas/imu.md", "doc ideas/imu")] // from the workspace root
+    [InlineData("../../openspec/specs/motor/spec.md", null)] // another store's spec
+    [InlineData("../../backlog/tasks/t-99 - Gone.md", null)]
+    [InlineData("../../../backlog/tasks/t-1 - Outside.md", null)]
+    [InlineData("../ideas/gone.md", null)]
+    public void A_source_resolves_to_the_item_its_path_names(string resource, string? item) =>
+        Assert.Equal(item is null ? [] : [("cites", item)], Links(Graph(docs: [Citing(resource)]), "research/audit"));
 
     [Fact]
     public void A_task_names_groma_elements_and_each_is_checked_once()
@@ -442,6 +474,41 @@ public class LinksCommandTests
         var item = doc.RootElement.GetProperty("item");
         Assert.Equal(("notice", "inactive", "expired 2020-01-01"),
             (item.GetProperty("kind").GetString(), item.GetProperty("status").GetString(), item.GetProperty("reason").GetString()));
+    }
+
+    [Fact]
+    public void A_docs_sources_show_as_cites_and_cited_by_but_urls_do_not()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace();
+        f.Write("knowledge/research/audit.md", FactoryRun.Doc("type: research", "title: Audit", "description: x.", "status: stable", "stale_after: 2099-01-01",
+            "sources:", "  - title: The task", "    resource: ../../backlog/tasks/t-2%20-%20Tune.md", "  - title: A page", "    resource: https://example.com/x",
+            "  - title: Other note", "    resource: other.md"));
+        f.Write("knowledge/research/other.md", FactoryRun.Doc("type: research", "title: Other", "description: x.", "status: stable", "stale_after: 2099-01-01",
+            "sources:", "  - title: A page", "    resource: https://example.com/x"));
+
+        var r = Links(f, "knowledge/research/audit.md");
+        Assert.Equal("", r.Stderr);
+        Assert.Equal("""
+            doc research/audit: Audit [stable]
+              knowledge/research/audit.md
+
+            cites
+              task T-2: Tune [To Do]
+                  backlog task view T-2
+              doc research/other: Other [stable]
+                  knowledge/research/other.md
+
+            """.Replace("\r\n", "\n"), r.Stdout);
+        Assert.Contains("cited by\n  doc research/audit: Audit [stable]\n", Links(f, "T-2").Stdout);
+        var other = Links(f, "research/other").Stdout;
+        Assert.Contains("cited by\n  doc research/audit", other);
+        Assert.DoesNotContain("example.com", other);
+        Assert.DoesNotContain("cites\n", other);
+
+        using var doc = JsonDocument.Parse(Links(f, "--json", "T-2").Stdout);
+        Assert.Equal(["depends-on T-1", "cited-by research/audit"], doc.RootElement.GetProperty("links").EnumerateArray()
+            .Select(l => $"{l.GetProperty("relation").GetString()} {l.GetProperty("id").GetString()}"));
     }
 
     [Fact]

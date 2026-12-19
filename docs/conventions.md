@@ -217,7 +217,7 @@ The board is **Backlog.md's own board** (terminal and web UI), with its default 
 
 ### 5.1 Links between items
 
-`factory links` and `factory view` join items through data their owning tools already hold (labels, dependencies, `references`, `tasks:`, `change:`, spec deltas). Four links need a fixed form, set here.
+`factory links` and `factory view` join items through data their owning tools already hold (labels, dependencies, `references`, `tasks:`, `change:`, spec deltas, `sources:`). Five links need a fixed form, set here.
 
 **Decision to tasks, changes and docs.** A decision lists what it relates to in a Related list: a `### Related` heading at the end of its Context section, followed by bullets. Write it with `backlog decision edit <id> --context` (the whole Context, list included), since that command writes only Context, Decision, Consequences and Alternatives. Each bullet starts with one item as `factory links` takes it, and the rest of the line is a note:
 
@@ -250,6 +250,8 @@ A decision mentioned anywhere else in the proposal is background. A decision tha
 **Spec to groma element.** A living spec names the code that builds it in its Purpose, on a line of its own: ``Code: `groma:<element-id>`, `groma:<element-id>`.`` An element is named as for a task, with `groma:<repo>/<element-id>` for a repo's map; a bare `groma:<element-id>` in a target repo's spec means that repo's map. A container or system covers its children's code. Name the elements a spec's requirements describe, not shared helpers every command uses. `factory index --review` reads these lines to find fast-lane tasks that touched a spec's code ([user-guide.md](user-guide.md) §5 lists the candidates); a spec with no `Code:` line is skipped. When a change adds a capability, add its `Code:` line once the slice that builds it merges and `factory map` has added its elements.
 
 **Archived change to the specs it changed.** OpenSpec shows no archived change, so `factory links` reads the folder names under `openspec/changes/archive/<date>-<name>/specs/` (see §5.2). A spec named there that no longer exists has the status `not found`.
+
+**Doc to the items it cites.** A knowledge doc **cites** an item when a `sources:` entry's `resource` is the path of a task, decision, change, spec or knowledge doc in the workspace, relative to the doc or to the workspace root, with spaces as `%20`. A task or decision is found by the ID in its file name, and any file in a change's or spec's folder means that change or spec. URLs and other files are provenance only. `factory links` and `factory view` show the item under the doc as `cites` and the doc under the item as `cited by`, and `factory index --review` counts a doc cited this way as cited. The link is one-way: the item need not name the doc, and index does not ask it to. A doc's sources never change a note's research status, which follows only the decisions and tasks that rely on it (§4.1).
 
 ### 5.2 Exceptions to rule 4
 

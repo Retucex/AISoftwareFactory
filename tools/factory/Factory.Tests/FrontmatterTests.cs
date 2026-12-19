@@ -45,6 +45,16 @@ public class FrontmatterTests
     public void Reports_lines_outside_the_subset(string body, string expected) =>
         Assert.Equal([expected], Frontmatter.Parse($"---\n{body}\n---\n").Errors);
 
+    [Fact]
+    public void Reads_the_resource_of_each_source()
+    {
+        var fm = Frontmatter.Parse("---\nsources:\n  - title: one\n    resource: a.md # note\n  - resource: \"b c.md\"\n"
+            + "  - title: none\n    resource:\n  - title: url\n    resource: https://example.com/x#y\nresource: not-a-source.md\n---\n");
+        Assert.Equal(["a.md", "b c.md", "https://example.com/x#y"], fm.SourceResources);
+        Assert.Equal("not-a-source.md", fm.Get("resource"));
+        Assert.Empty(fm.Errors);
+    }
+
     [Theory]
     [InlineData("tags:\n  - a\n  - b")]
     [InlineData("sources:\n  - title: t\n    resource: r")]

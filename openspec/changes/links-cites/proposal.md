@@ -8,7 +8,7 @@ Decisions: none.
 
 - **Cites.** A `sources:` entry whose `resource` resolves to a workspace item (a task, decision, change, spec or `knowledge/` path) is a one-way **cites** link from the doc to that item. URLs and files outside the workspace stay plain provenance.
 - **links and view** show cites in both directions: on the doc ("cites") and on the cited item ("cited by").
-- **index** uses the same definition for its research status warnings and its uncited-docs review. A cites link has no reverse to check, so no reciprocity warning.
+- **index** uses the same definition for its uncited-docs review. Its research status warnings do not change: they follow the decisions and tasks that rely on a note, and those have no `sources:`. A cites link has no reverse to check, so no reciprocity warning.
 - **Conventions §5** gets one paragraph defining cites.
 
 ## Capabilities
