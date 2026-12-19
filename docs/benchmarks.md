@@ -118,7 +118,7 @@ An adapter exports `run(options)` and returns one run result. It is the only cod
 | `toolCalls`, `denials` | All tool calls, and how many the read-only fence denied. |
 | `raw` | The tool's own output, saved as `run-N.raw`. |
 
-The runner checks and reports on these fields only. To support another tool, add `adapters/<tool>.mjs` and set `"adapter"` in `agent.json`.
+The adapter also exports `tiers`, its tool's model for `fast` and `deep` (§4.6). The runner checks and reports on these fields only. To support another tool, add `adapters/<tool>.mjs` and set `"adapter"` in `agent.json`.
 
 ### 3.1 Claude Code
 
@@ -142,6 +142,7 @@ node tools/bench/compare.mjs --solution                        # no agent: each 
 node tools/bench/compare.mjs --trials 1                        # smoke: one session per task against HEAD
 node tools/bench/compare.mjs --ref v0.1.1 --ref HEAD           # compare: 3 trials per task per ref (the default)
 node tools/bench/compare.mjs --ref HEAD~3 --ref HEAD --tasks research --trials 5
+node tools/bench/compare.mjs --tier default --tier fast        # compare two model tiers at one ref (§4.6)
 node tools/bench/compare.mjs --dry-run --keep --out d          # build the folders only, to look at them
 ```
 
@@ -228,6 +229,25 @@ The weighted medians are 7 to 15% lower at HEAD, inside the spread; with pass^k 
 | vertical-slice | 3/3 | 1.00 | $0.0107 | 88.2k (84.5k-92.5k) | 9/0/0 | 197 |
 
 Every task closed in every run, so pass^k is 1 on all three. Closing costs a few turns: medians are 8 to 28% above `586c004` and 3 to 12% above `9ee5eb4`, which closed most tasks unprompted. Two of the three slices also ran `factory tasks-md`. The research agent still reads most docs whole (median 10 whole-file reads, about 1.8k avoidable tokens a run): the index-first rule is the next thing this bench can test. Rule 10 (`a48c6cc`, "Index first, then bodies") made no difference in a one-trial smoke run: the agent read the index in the same batch as every doc (13 whole reads, 1.9k avoidable). Measured over 3 trials (TASK-46, `4c96b0a`, $0.030): 3/3 pass, pass^k 1; whole-file reads 5, 7 and 11 (median 7, down from 10), avoidable 1.4k (from 1.8k), weighted median 80.6k (74.8k-85.7k, against 80.2k). Every run read the index; two of three still opened every knowledge doc. The drop is inside the spread, and the bodies at stake are under 2% of a run's weighted tokens, so this fixture cannot show a cost saving either way. The rule stays: it costs one line and nothing measured got worse ([writing for agents](../knowledge/research/writing-for-agents.md) §4).
+
+### 4.6 Model tiers
+
+TASK-86, [conventions.md](conventions.md) §4.4. Before a skill asks for `fast` or `deep`, measure the kind of work it does on that tier.
+
+```sh
+node tools/bench/compare.mjs --tier fast --trials 1            # smoke: one session per task on the fast model
+node tools/bench/compare.mjs --tier default --tier fast        # compare: 3 trials per task per tier
+node tools/bench/compare.mjs --tier default --tier fast --dry-run   # no agent: shows the two models
+```
+
+- **Which model.** `fast` and `deep` come from the adapter's mapping (for Claude Code, `adapters/claude-code/tiers.json`), so the bench measures what people get. `tiers` in `agent.json` wins over it. It must name `default`, the session's own model, since a bench run has no session to take it from: `opus`, what Claude Code [defaults to](https://code.claude.com/docs/en/model-config) on most accounts. Without `--tier`, runs use `model` as before.
+- **What it varies.** The whole session runs on the tier's model, not one step of it. So it answers "can this model do work of this kind", not what a skill with a tier costs.
+- **The verdict goes by cost.** A token of one model is not worth a token of another, so two tiers are compared by median $ and pass^k. The weighted column only compares runs of one model.
+- **Two refs or two tiers**, not both at once.
+- **The cap.** Each session stops at `budget_usd` in `agent.json` ($0.25), so 18 sessions cost at most about $4.50. A session that reaches it counts as failed: raise `budget_usd` in a copy given with `--agent` if that happens, rather than read it as poor quality.
+
+> [!note] Not run yet
+> `fast` against `default` has not been measured: it costs money, so the owner decides (TASK-86 AC 4). Until it is, no skill asks for `fast` or `deep`.
 
 ## 5. The CLI's speed
 

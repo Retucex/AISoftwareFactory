@@ -55,6 +55,20 @@ It writes your user-level Claude Code settings (the old file is kept as `setting
 > [!note] Needs a current install
 > The hooks run the launcher, so they follow the newest installed release. Set up before the launcher existed, they name one release's folder: `factory doctor` says so, and `factory adapter claude-code` moves them.
 
+### Model tiers
+
+You pick the model of your session, and the factory never changes it. A factory skill or subagent whose work runs apart from your session can ask for a **tier** instead of a model: `fast` for cheap work such as searching, `deep` for hard reasoning. `default` is your session's model. None of today's factory skills asks for `fast` or `deep`, so for now this changes nothing.
+
+With Claude Code, `fast` is Haiku and `deep` is Opus. To use other models, add this to the `factory.yml` of your default workspace, then run `factory adapter claude-code` again:
+
+```yaml
+tiers:
+  claude-code:
+    fast: sonnet        # an alias or a full model name; a tier you leave out keeps its model
+```
+
+The skills are installed once per machine, so only your default workspace's `tiers:` counts; the command warns when another workspace's differs. `factory doctor` warns when the mapping changed and the adapter has not run since, as after reinstalling a release.
+
 ## 2. Set up your workspace
 
 ```sh
@@ -470,6 +484,7 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |
+| Model tiers | `tiers:` in `factory.yml`, applied by `factory adapter claude-code` | Skills that ask for a tier, once measured; Codex's models (TASK-85) |
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |

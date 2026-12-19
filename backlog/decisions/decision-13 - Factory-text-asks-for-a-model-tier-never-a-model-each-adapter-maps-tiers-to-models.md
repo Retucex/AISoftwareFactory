@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T16:06:36Z'
+updated_date: '2026-12-19T21:05:04Z'
 id: decision-13
 title: >-
   Factory text asks for a model tier, never a model; each adapter maps tiers to
@@ -11,6 +11,10 @@ status: accepted
 
 <!-- SECTION:CONTEXT:BEGIN -->
 Today the factory never chooses a model for work: every step runs on the model the person picked in their AI tool, and only tools/bench/agent.json names one (Haiku, for the benchmark). Steps differ in what they need: sweeping files or summarizing a log is cheap work, design review and grilling are not. CLAUDE.md rule 1 forbids naming a model or vendor in shared prompts, skills or templates, and a second adapter (TASK-85) will bring another vendor's models.
+
+### Related
+
+- change:model-tiers: the tier key, the Claude Code mapping with its factory.yml override, and bench runs at a tier
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

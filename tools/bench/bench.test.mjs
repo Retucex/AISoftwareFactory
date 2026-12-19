@@ -6,9 +6,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { parse } from "./adapters/claude-code.mjs";
+import { parse, tiers } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
-import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, taskStatus } from "./compare.mjs";
+import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, summarise, taskStatus, tierModel } from "./compare.mjs";
 import { buildFixture, COMMANDS, FIXTURE, MARGIN, over, parseArgs as speedArgs, REFERENCE, slower, summary, TARGETS } from "./speed/run.mjs";
 import { open, Screen } from "./speed/terminal.mjs";
 import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
@@ -195,6 +195,45 @@ test("compare options", () => {
   assert.throws(() => compareArgs(["--ref", "a", "--ref", "b", "--ref", "c"]), /two to compare/);
   assert.throws(() => compareArgs(["--dry-run", "--solution"]), /do not go together/);
   assert.deepEqual(listTasks(), ["fast-lane-fix", "research", "vertical-slice"]);
+});
+
+test("tiers: one ref at two tiers, or two refs at one", () => {
+  assert.equal(compareArgs([]).tiers, null);
+  assert.deepEqual(compareArgs(["--tier", "default", "--tier", "fast"]).tiers, ["default", "fast"]);
+  assert.deepEqual(compareArgs(["--ref", "a", "--ref", "b", "--tier", "deep"]).tiers, ["deep"]);
+  assert.throws(() => compareArgs(["--tier", "turbo"]), /fast, default or deep/);
+  assert.throws(() => compareArgs(["--tier", "fast", "--tier", "fast"]), /two different tiers/);
+  assert.throws(() => compareArgs(["--tier", "fast", "--tier", "deep", "--tier", "default"]), /two different tiers/);
+  assert.throws(() => compareArgs(["--ref", "a", "--ref", "b", "--tier", "default", "--tier", "fast"]), /two refs or two tiers/);
+  assert.throws(() => compareArgs(["--solution", "--tier", "fast"]), /no agent/);
+});
+
+test("tiers: the agent config wins over the adapter's mapping, and a tier with no model stops the run", () => {
+  const agent = { model: "m", tiers: { default: "session" } };
+  assert.equal(tierModel(null, agent, { fast: "f" }), "m");
+  assert.equal(tierModel("fast", agent, { fast: "f" }), "f");
+  assert.equal(tierModel("default", agent, { fast: "f" }), "session");
+  assert.equal(tierModel("fast", { model: "m", tiers: { fast: "mine" } }, { fast: "f" }), "mine");
+  assert.throws(() => tierModel("default", { model: "m" }, { fast: "f" }), /tier default has no model.*agent config/);
+  assert.throws(() => tierModel("deep", agent, undefined), /tier deep has no model/);
+});
+
+test("tiers: the shipped mapping covers fast and deep, the agent config default, and no task names a model", () => {
+  assert.deepEqual(Object.keys(tiers).sort(), ["deep", "fast"]);
+  const agent = JSON.parse(readFileSync(new URL("./agent.json", import.meta.url), "utf8"));
+  for (const t of ["fast", "default", "deep"]) assert.ok(tierModel(t, agent, tiers));
+  for (const name of listTasks()) assert.equal(loadTask(name).model, undefined);
+});
+
+test("comparison of two tiers goes by cost: a token of one model is not worth one of another", () => {
+  const row = (tier, costUsd, w) => ({ task: "a", ref: "HEAD", variant: tier, pass: true, costUsd, weighted: w,
+    reading: { full: 0, partial: 0, index: 0, avoidableTokens: 0 } });
+  const s = summarise([row("default", 0.1, 100), row("fast", 0.02, 150)]);
+  assert.deepEqual(s.map((x) => x.ref), ["default", "fast"]);
+  const [c] = compare(s, "default", "fast", "costUsd");
+  assert.equal(c.verdict, "cheaper, same quality");
+  assert.equal(c.delta.toFixed(2), "-0.80");
+  assert.equal(compare(s, "default", "fast")[0].verdict, "dearer, same quality"); // by weighted tokens, as between refs
 });
 
 // End to end, no agent: each task's reference solution passes its checks, and an untouched run fails them.

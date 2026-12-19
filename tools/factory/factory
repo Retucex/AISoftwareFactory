@@ -36,7 +36,7 @@ if [ -x "$bin" ]; then
   case $cmd in
     env | version | --version) ;;
     *)
-      if [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" \( -name bin -o -name obj \) -prune \
+      if [ -n "$(find "$here/Factory.Cli" "$here/Directory.Build.props" "$toolkit/adapters/claude-code/tiers.json" \( -name bin -o -name obj \) -prune \
         -o -newer "$bin" -type f -print 2>/dev/null | head -n 1)" ]; then
         say "the CLI build is older than its sources; run: $build"
         exit 1

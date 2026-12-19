@@ -52,7 +52,7 @@ Each repo is registered in **exactly one** workspace: the widest one that works 
 
 ```text
 workspace/
-  factory.yml         kind (personal, team, org), toolkit version, stores: its own
+  factory.yml         kind (personal, team, org), toolkit version, tiers: (§4.4), stores: its own
                       (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
@@ -214,6 +214,34 @@ Every session loads every active notice, so index warns, never failing, about a 
 `until` is also a link: `factory links` and `factory view` show the notice under the task or change it names, and that item under the notice.
 
 `factory notices` prints the active ones that apply where it runs: in a registered repo, those whose `repos` is empty or names that repo; in the workspace, all of them, each narrowed one labelled with its repos.
+
+### 4.4 Model tiers
+
+Factory text never names a model ([decision-13](../backlog/decisions/decision-13%20-%20Factory-text-asks-for-a-model-tier-never-a-model-each-adapter-maps-tiers-to-models.md)). A factory skill or subagent definition that wants a model other than the session's asks for a tier, with one key in its frontmatter:
+
+| Key | Where | Values | Purpose |
+|---|---|---|---|
+| `tier` | a factory skill's `SKILL.md`, a factory subagent definition (`skills/agents/*.md`) | `fast`, `default`, `deep` | What kind of model the work needs; left out, it is `default` |
+
+- **`fast`**: cheap, quick work such as searching, summarizing, mechanical edits.
+- **`default`**: the session's own model.
+- **`deep`**: hard reasoning such as design and review.
+
+A tier is a hint. It never changes the model a person chose for their session, and nothing fails when a tool cannot honor it. Each adapter maps `fast` and `deep` to its tool's models and says where it can apply them ([Claude Code's](../adapters/claude-code/README.md)). Never add a `model` key to a factory definition: the adapter writes it, in the installed copy only. Measure a step on the tier first ([benchmarks.md](benchmarks.md) §4.6).
+
+A workspace changes the mapping in its `factory.yml`, per AI tool, since a model name belongs to one tool:
+
+```yaml
+tiers:
+  claude-code:          # the adapter's name
+    fast: <model>       # a name or alias the tool knows; a tier left out keeps the adapter's model
+    deep: <model>
+```
+
+`default` cannot be mapped.
+
+> [!question] Guess
+> The skills are installed once per machine, so the **default workspace** (the first in the machine's list) sets the mapping for all of them. The adapter and `doctor` warn about another listed workspace that maps tiers differently.
 
 ## 5. Boards
 

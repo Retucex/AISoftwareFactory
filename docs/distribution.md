@@ -141,6 +141,7 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - on Linux, checks that the launcher is there and current, offering to write it, and that `~/.local/bin` is on `PATH`; these only warn;
 - once the adapter is set up, fails when the hooks run a file that does not exist, and warns when they name a release although the launcher is there;
 - once `factory adapter claude-code` has been run (its hooks or the `factory` marketplace are in the settings): fails when the factory skills are missing from the release or registered from another release's folder, or when a fork the lockfile lists has no deny rule, naming the fix (`factory install`, `factory adapter claude-code`); and names an upstream skills plugin also installed from another marketplace (such as `mattpocock-skills@claude-plugins-official`) as information only, never removing it or offering to;
+- warns when a factory skill or subagent in the release does not have the model its tier maps to ([conventions.md](conventions.md) §4.4), as after a reinstall or an edit to `tiers:`, and fails when `tiers:` in the default workspace's `factory.yml` cannot be used;
 - stops with a clear message when the workspace asks for another toolkit version.
 
 It asks before each fix. `--yes` fixes without asking (except cloning a referenced store, below), `--check` only reports (for CI), and without a terminal it only reports. It exits non-zero while a problem remains.
@@ -150,6 +151,9 @@ It asks before each fix. `--yes` fixes without asking (except cloning a referenc
 ```yaml
 kind: team              # personal, team or org
 toolkit: 0.1.1          # toolkit release this workspace uses
+tiers:                  # optional: other models for the model tiers, per AI tool (conventions.md §4.4)
+  claude-code:
+    fast: sonnet
 stores:                 # OpenSpec stores to register on each machine
   - id: platform
     path: .                       # a team or org workspace's own store
@@ -187,6 +191,7 @@ Skills read their config through a pointer in the agent's context, never through
 - the factory skills: the release's `toolkit/skills/`, as the `directory` marketplace `factory` with its one plugin `factory` enabled. They carry the toolkit's version, with no pin of their own;
 - the pinned skills: each skills repo in the release that is a Claude Code plugin marketplace, as a `directory` marketplace with its plugins enabled;
 - a `permissions.deny` rule `Skill(<plugin>:<skill>)` for each upstream skill the lockfile lists under `forks:` (§1), so the model never loads a forked original. It matches by name, so it also covers the same plugin installed outside the factory. The original stays in the model's skill list but is refused; checked with Claude Code 2.1.352, where a fork with the same description beside a denied original was picked 3 times in 3;
+- the model of each tier ([decision-13](../backlog/decisions/decision-13%20-%20Factory-text-asks-for-a-model-tier-never-a-model-each-adapter-maps-tiers-to-models.md), [conventions.md](conventions.md) §4.4), into the release's copy of the factory skills and subagents, not the settings: a `model` line under `tier`, only where the work runs in a subagent. Claude Code loads the skills from that folder in place and reads them again at each session start, so nothing is reinstalled;
 - a `SessionStart` hook that matches the repo's `origin` URL against the `resource:` key of each workspace's `knowledge/repos/` docs, and prints that workspace's `CLAUDE.md`, the repo doc path and, at footprint `none`, the rule that no factory files go in the repo;
 - a second `SessionStart` hook that prints the active notices ([conventions.md](conventions.md) §4.3), as `factory notices` does: in a registered repo, those that apply to it; in a session started inside a listed workspace, all of them, each narrowed one labelled with its repos; nothing when none is active. It is separate because Claude Code cuts each hook's output at 10,000 characters and shows only a preview past that, so a long `CLAUDE.md` would hide the notices;
 - `permissions.additionalDirectories` with each workspace, so the session can read it;

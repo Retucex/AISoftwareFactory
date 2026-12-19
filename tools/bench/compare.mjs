@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Reference-task benchmark across toolkit versions (TASK-28, docs/benchmarks.md §4).
 //
-//   node tools/bench/compare.mjs [--ref REF]... [--tasks a,b] [--trials N] [--agent FILE] [--out DIR] [--keep]
-//                                [--dry-run | --solution]
+//   node tools/bench/compare.mjs [--ref REF]... [--tier TIER]... [--tasks a,b] [--trials N] [--agent FILE]
+//                                [--out DIR] [--keep] [--dry-run | --solution]
 //   --ref        toolkit tag, branch or commit; give two to compare them (default: HEAD)
+//   --tier       fast, default or deep (decision-13): run on that tier's model instead of the agent config's
+//                `model`; give two to compare them at one ref
 //   --tasks      reference tasks to run, from tools/bench/tasks/ (default: all)
 //   --dry-run    build each run's folders only; no agent
 //   --solution   apply each task's reference solution instead of an agent: checks the checks, costs nothing
@@ -27,17 +29,22 @@ import {
 } from "./lib.mjs";
 
 const tasksDir = join(bench, "tasks");
+const tierNames = ["fast", "default", "deep"];
 const productUrl = "https://example.invalid/acme/widget.git";
 
 export function parseArgs(argv) {
-  const o = { refs: [], tasks: null, trials: 3, out: null, keep: false, dryRun: false, solution: false, agent: null };
+  const o = { refs: [], tiers: null, tasks: null, trials: 3, out: null, keep: false, dryRun: false, solution: false, agent: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => {
       if (i + 1 >= argv.length) throw new Error(`${a} needs a value`);
       return argv[++i];
     };
     if (a === "--ref") o.refs.push(next());
-    else if (a === "--tasks") o.tasks = next().split(",").map((s) => s.trim()).filter(Boolean);
+    else if (a === "--tier") {
+      const t = next();
+      if (!tierNames.includes(t)) throw new Error(`--tier must be fast, default or deep, not ${t}`);
+      (o.tiers ??= []).push(t);
+    } else if (a === "--tasks") o.tasks = next().split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--trials") {
       o.trials = Number(next());
       if (!Number.isInteger(o.trials) || o.trials < 1) throw new Error("--trials must be a whole number of at least 1");
@@ -50,8 +57,23 @@ export function parseArgs(argv) {
   }
   if (o.refs.length === 0) o.refs.push("HEAD");
   if (o.refs.length > 2) throw new Error("give one --ref, or two to compare");
+  if (o.tiers && (o.tiers.length > 2 || new Set(o.tiers).size < o.tiers.length)) throw new Error("give one --tier, or two different tiers to compare");
+  if (o.refs.length === 2 && o.tiers?.length === 2) throw new Error("compare two refs or two tiers, not both at once");
+  if (o.solution && o.tiers) throw new Error("--solution runs no agent, so it takes no --tier");
   if (o.dryRun && o.solution) throw new Error("--dry-run and --solution do not go together");
   return o;
+}
+
+/**
+ * The model a run uses: the agent config's `model`, or with a tier the one the
+ * config's `tiers` or else the adapter gives it. `default` is the session's own
+ * model, which a bench run has no session to take it from, so the config names it.
+ */
+export function tierModel(tier, agent, adapterTiers) {
+  if (!tier) return agent.model;
+  const model = agent.tiers?.[tier] ?? adapterTiers?.[tier];
+  if (!model) throw new Error(`tier ${tier} has no model: add it to "tiers" in the agent config, or to the adapter's mapping`);
+  return model;
 }
 
 /** The reference tasks: every folder of tasks/ with a task.json. */
@@ -165,11 +187,11 @@ export function runChecks(checks, { where, changed, text, env }) {
   });
 }
 
-/** Per task and ref: pass counts, pass^k, cost and token medians and spread, reading. */
+/** Per task and variant (a ref, or a tier when two are compared; reported as `ref`): pass counts, pass^k, cost and token medians and spread, reading. */
 export function summarise(rows) {
   const groups = new Map();
   for (const r of rows) {
-    const k = `${r.task}\t${r.ref}`;
+    const k = `${r.task}\t${r.variant ?? r.ref}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);
   }
@@ -187,14 +209,15 @@ export function summarise(rows) {
 
 /**
  * Base against head, per task: a change saves tokens only if the median
- * weighted total drops and pass^k does not (the research doc's rule).
+ * weighted total drops and pass^k does not (the research doc's rule). Two tiers
+ * are two models, whose tokens have different prices: compare those by costUsd.
  */
-export function compare(summary, base, head) {
+export function compare(summary, base, head, by = "weighted") {
   const tasks = [...new Set(summary.map((s) => s.task))];
   return tasks.map((task) => {
     const b = summary.find((s) => s.task === task && s.ref === base), h = summary.find((s) => s.task === task && s.ref === head);
     if (!b || !h) return { task, verdict: "missing a ref" };
-    const delta = b.weighted ? (h.weighted - b.weighted) / b.weighted : 0;
+    const delta = b[by] ? (h[by] - b[by]) / b[by] : 0;
     const verdict = h.passK < b.passK ? "worse: pass^k dropped"
       : h.passK > b.passK ? (delta <= 0 ? "better: more passes, no dearer" : "more passes, dearer")
       : delta < 0 ? "cheaper, same quality" : delta > 0 ? "dearer, same quality" : "same";
@@ -202,8 +225,8 @@ export function compare(summary, base, head) {
   });
 }
 
-function printSummary(summary) {
-  const head = ["task", "ref", "pass", "pass^k", "median $", "weighted median (min-max)", "reads full/part/index", "avoidable"];
+function printSummary(summary, variant) {
+  const head = ["task", variant, "pass", "pass^k", "median $", "weighted median (min-max)", "reads full/part/index", "avoidable"];
   const rows = summary.map((s) => [s.task, s.ref, `${s.passed}/${s.n}`, s.passK.toFixed(2), usd(s.costUsd),
     `${kilo(s.weighted)} (${kilo(s.weightedMin)}-${kilo(s.weightedMax)})`, `${s.full}/${s.partial}/${s.index}`, kilo(s.avoidable)]);
   const width = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
@@ -218,9 +241,11 @@ async function main() {
   const out = o.out ?? mkdtempSync(join(tmpdir(), "bench-compare-"));
   mkdirSync(out, { recursive: true });
   const installed = releaseDir();
-  const mode = o.dryRun ? "dry run" : o.solution ? "reference solutions" : `${agent.adapter} ${agent.model}`;
+  const adapter = await import(join(bench, "adapters", `${agent.adapter}.mjs`));
+  const tiers = (o.tiers ?? [null]).map((tier) => ({ tier, model: tierModel(tier, agent, adapter.tiers) }));
+  const models = tiers.map(({ tier, model }) => (tier ? `tier ${tier} (${model})` : model)).join(" vs ");
+  const mode = o.dryRun && o.tiers ? `dry run of ${agent.adapter} ${models}` : o.dryRun ? "dry run" : o.solution ? "reference solutions" : `${agent.adapter} ${models}`;
   console.log(`reference tasks: ${tasks.map((t) => t.name).join(", ")}; refs ${o.refs.join(" vs ")}; ${mode}; ${o.solution || o.dryRun ? 1 : o.trials} trial(s)`);
-  const adapter = o.dryRun || o.solution ? null : await import(join(bench, "adapters", `${agent.adapter}.mjs`));
 
   const rows = [];
   for (const ref of o.refs) {
@@ -229,11 +254,11 @@ async function main() {
     const { commit, version } = extractToolkit(ref, toolkitSrc);
     const release = benchRelease(toolkitSrc, commit, refDir, installed) ?? installed;
     console.log(`${ref} (${commit.slice(0, 7)}, toolkit ${version})${release === installed ? ": installed factory CLI, not built from the ref" : ""}`);
-    for (const task of tasks) {
+    for (const { task, tier, model } of tasks.flatMap((task) => tiers.map((t) => ({ task, ...t })))) {
       for (let t = 1; t <= (o.solution || o.dryRun ? 1 : o.trials); t++) {
-        const dir = join(refDir, `${task.name}-${t}`);
+        const run = `${task.name}${tier ? `-${tier}` : ""}-${t}`, dir = join(refDir, run);
         const { toolkit, product, ws, env } = buildRun(task, toolkitSrc, version, release, installed, dir);
-        if (o.dryRun) { console.log(`  ${task.name}: built ${dir}`); continue; }
+        if (o.dryRun) { console.log(`  ${task.name}: built ${dir}${tier ? ` for ${model}` : ""}`); continue; }
         const started = Date.now();
         let r;
         if (o.solution) {
@@ -244,8 +269,8 @@ async function main() {
         } else {
           const { env: agentEnvVars, allow } = agentEnv(release);
           r = adapter.run({ dir: ws, readDirs: [toolkit, product], allow, write: !!task.write, prompt: task.prompt,
-            model: agent.model, budgetUsd: agent.budget_usd, timeoutS: agent.timeout_s, env: agentEnvVars });
-          writeFileSync(join(refDir, `${task.name}-${t}.raw`), r.raw);
+            model, budgetUsd: agent.budget_usd, timeoutS: agent.timeout_s, env: agentEnvVars });
+          writeFileSync(join(refDir, `${run}.raw`), r.raw);
         }
         const seconds = (Date.now() - started) / 1000;
         const changed = { workspace: changedFiles(ws), product: changedFiles(product) };
@@ -253,7 +278,7 @@ async function main() {
         const checks = r.ok ? runChecks(task.checks, { where: { workspace: ws, product }, changed, text: r.text, env }) : [{ name: "session", pass: false, info: false, detail: r.error }];
         const overCap = !o.solution && r.costUsd >= task.cap_usd;
         const row = {
-          ref, commit, toolkit: version, task: task.name, trial: t, adapter: o.solution ? "solution" : agent.adapter, model: o.solution ? "" : agent.model,
+          ref, tier, variant: o.tiers?.length === 2 ? tier : ref, commit, toolkit: version, task: task.name, trial: t, adapter: o.solution ? "solution" : agent.adapter, model: o.solution ? "" : model,
           pass: checks.every((c) => c.pass || c.info) && !overCap, overCap, checks,
           costUsd: r.costUsd, input: r.input, cacheWrite: r.cacheWrite, cacheRead: r.cacheRead, output: r.output,
           weighted: weighted(r, weights), turns: r.turns, toolCalls: r.toolCalls, edits: r.edits, denials: r.denials,
@@ -262,7 +287,7 @@ async function main() {
         };
         rows.push(row);
         writeFileSync(join(out, "results.jsonl"), rows.map((x) => JSON.stringify(x)).join("\n") + "\n");
-        console.log(`  ${task.name} #${t}: ${row.pass ? "PASS" : "FAIL"}  ${usd(row.costUsd)}  weighted ${kilo(row.weighted)}  ${row.turns} turns`
+        console.log(`  ${task.name}${tier ? ` ${tier}` : ""} #${t}: ${row.pass ? "PASS" : "FAIL"}  ${usd(row.costUsd)}  weighted ${kilo(row.weighted)}  ${row.turns} turns`
           + `  ${row.toolCalls} tool calls (${row.denials} denied)  reads ${row.reading.full} whole, ${row.reading.partial} partial, ${row.reading.index} index  ${seconds.toFixed(0)}s`);
         for (const c of checks.filter((c) => !c.pass)) console.log(`         ${c.info ? "info" : "fail"}: ${c.name}${c.detail ? `: ${c.detail}` : ""}`);
         if (overCap) console.log(`         fail: cost over the task's cap ${usd(task.cap_usd)}`);
@@ -275,11 +300,12 @@ async function main() {
 
   const summary = summarise(rows);
   console.log("");
-  printSummary(summary);
-  if (o.refs.length === 2) {
+  const byTier = o.tiers?.length === 2, pair = byTier ? o.tiers : o.refs;
+  printSummary(summary, byTier ? "tier" : "ref");
+  if (pair.length === 2) {
     console.log("");
-    for (const c of compare(summary, o.refs[0], o.refs[1]))
-      console.log(`  ${c.task}: ${c.verdict}${c.delta !== undefined ? ` (weighted ${c.delta >= 0 ? "+" : ""}${(c.delta * 100).toFixed(0)}%)` : ""}`);
+    for (const c of compare(summary, pair[0], pair[1], byTier ? "costUsd" : "weighted"))
+      console.log(`  ${c.task}: ${c.verdict}${c.delta !== undefined ? ` (${byTier ? "cost" : "weighted"} ${c.delta >= 0 ? "+" : ""}${(c.delta * 100).toFixed(0)}%)` : ""}`);
   }
   console.log(`  results: ${join(out, "results.jsonl")}`);
   return rows.every((r) => r.pass) ? 0 : 1;

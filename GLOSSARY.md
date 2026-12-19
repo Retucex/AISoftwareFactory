@@ -110,6 +110,10 @@ _Avoid_: ticket, issue (for this meaning)
 Stack-specific setup that makes the toolkit run on a given AI tool or stack.
 _Avoid_: plugin, integration (for this meaning)
 
+**Model tier**:
+What a factory skill or subagent asks for instead of a model: fast, default or deep. An adapter maps it to a model of its AI tool.
+_Avoid_: model (in factory text), level
+
 **Bridge**:
 What connects the factory to a team's own issue tracker or wiki: it reads an item there by its URL, and keeps no copy of it.
 _Avoid_: adapter, connector

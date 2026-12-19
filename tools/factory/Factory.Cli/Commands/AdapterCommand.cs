@@ -18,6 +18,8 @@ namespace Factory.Cli.Commands;
 ///   through the launcher when it is there, so an upgrade leaves them as they are;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
+/// It also writes the model of each tier into the release's skills and subagents (<see cref="Tiers"/>).
+///
 /// Running it again updates what it wrote, so it follows an upgrade or a new
 /// workspace. --remove takes out the hooks, plugins and deny rules; it leaves the
 /// additional directories, which may predate the factory.
@@ -48,8 +50,11 @@ public static class AdapterCommand
         var enabled = Obj(settings, "enabledPlugins");
         var denials = ForkDenials(toolkit.Lock(), release, plugins);
 
+        var skills = FactorySkills(release);
+
         if (remove)
         {
+            Tiers.Write(skills, Tiers.Read(skills, null));
             foreach (var (market, _, names) in plugins)
             {
                 known.Remove(market);
@@ -70,6 +75,7 @@ public static class AdapterCommand
 
         var exe = Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
         if (!File.Exists(exe)) throw new FactoryException($"adapter: toolkit {toolkit.Version} is not installed ({exe} missing); run: factory install");
+        var mapping = Tiers.ForMachine(output);
         output.Say($"Setting up Claude Code for toolkit {toolkit.Version} in {settingsPath}");
 
         foreach (var (market, path, names) in plugins)
@@ -78,9 +84,11 @@ public static class AdapterCommand
                 output.Ok($"marketplace {market} was {old ?? "another source"}, now this release's copy");
             known[market] = new JsonObject { ["source"] = new JsonObject { ["source"] = "directory", ["path"] = path } };
             foreach (var n in names) enabled[$"{n}@{market}"] = true;
-            var kind = path == FactorySkills(release) ? "factory" : "pinned";
+            var kind = path == skills ? "factory" : "pinned";
             output.Ok($"skills: {string.Join(", ", names.Select(n => $"{n}@{market}"))} ({kind}, {path})");
         }
+
+        ApplyTiers(skills, mapping, output);
 
         if (denials.Count > 0)
         {
@@ -167,6 +175,8 @@ public static class AdapterCommand
         }
         else output.Ok($"factory skills registered from {own}");
 
+        if (!CheckTiers(own, output)) ok = false;
+
         foreach (var hook in OurHooks(settings).Select(Program).Distinct(StringComparer.Ordinal))
         {
             if (!File.Exists(hook)) { output.Bad($"the hooks run {hook}, which does not exist"); output.Say(fix); ok = false; }
@@ -202,6 +212,39 @@ public static class AdapterCommand
                 output.Info($"{plugin} is also installed outside the factory, from {market} (left as it is)");
         }
         return ok;
+    }
+
+    /// <summary>Writes each tier's model into the release's definitions, and says what each one runs on.</summary>
+    static void ApplyTiers(string skills, Tiers.Mapping mapping, Output output)
+    {
+        var definitions = Tiers.Read(skills, mapping);
+        Tiers.Write(skills, definitions);
+        if (mapping.From is { } from)
+            output.Ok($"model tiers from {from}: {string.Join(", ", mapping.Models.Select(m => $"{m.Key} {m.Value}"))}");
+        foreach (var d in definitions)
+            switch (d.State)
+            {
+                case Tiers.State.Applied: output.Ok($"tier {d.Tier}: {d.File} runs on {d.Model}"); break;
+                case Tiers.State.InSession: output.Info($"tier {d.Tier}: {d.File} runs in your session, so it stays on the session's model"); break;
+                case Tiers.State.Unknown: output.Warn($"{d.File} asks for tier '{d.Tier}', which is none of {string.Join(", ", Tiers.Names)}; it stays on the session's model"); break;
+            }
+    }
+
+    /// <summary>doctor's check that the release's definitions have the models their tiers map to. False when the mapping cannot be used.</summary>
+    static bool CheckTiers(string skills, Output output)
+    {
+        Tiers.Mapping mapping;
+        try { mapping = Tiers.ForMachine(output); }
+        catch (FactoryException e) { output.Bad(e.Message); return false; }
+        var definitions = Tiers.Read(skills, mapping);
+        var behind = definitions.Where(d => d.Text != d.Wanted).Select(d => d.File).ToList();
+        if (behind.Count > 0)
+        {
+            output.Warn($"model tiers not applied: {string.Join(", ", behind)}");
+            output.Say("        fix: factory adapter claude-code");
+        }
+        else if (definitions.Any(d => d.State == Tiers.State.Applied)) output.Ok("model tiers applied");
+        return true;
     }
 
     const string FactoryMarket = "factory";

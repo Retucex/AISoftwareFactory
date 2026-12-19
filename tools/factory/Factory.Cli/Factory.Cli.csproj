@@ -30,6 +30,11 @@
     <EmbeddedResource Include="launcher.sh" LogicalName="launcher.sh" />
   </ItemGroup>
 
+  <!-- The Claude Code adapter's model for each tier (Tiers); tools/bench reads the same file. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../../adapters/claude-code/tiers.json" LogicalName="claude-code-tiers.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Factory.Tests" />
   </ItemGroup>

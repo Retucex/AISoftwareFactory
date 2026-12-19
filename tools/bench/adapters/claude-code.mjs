@@ -2,9 +2,12 @@
 // Runs one headless session and returns the tool-neutral run result the
 // runners check (docs/benchmarks.md §3). Read from Claude Code 2.1.34x.
 import { spawnSync } from "node:child_process";
-import { readdirSync, rmdirSync } from "node:fs";
+import { readdirSync, readFileSync, rmdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+
+/** The model of each tier but default, as `factory adapter claude-code` maps them (adapters/claude-code/tiers.json). */
+export const tiers = JSON.parse(readFileSync(new URL("../../../adapters/claude-code/tiers.json", import.meta.url), "utf8"));
 
 // Tools the agent may use. Read, Glob and Grep never write. Bash is limited to
 // read-only commands below; --permission-mode dontAsk denies everything else

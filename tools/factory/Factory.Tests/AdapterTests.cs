@@ -249,6 +249,157 @@ public sealed class AdapterTests : IDisposable
         Assert.Contains("  FAIL  factory skills missing from the release", Doctor());
     }
 
+    // ---- model tiers (decision-13)
+
+    /// <summary>Adds a definition to the release's factory skills and returns its path.</summary>
+    string Definition(string rel, params string[] frontmatter)
+    {
+        var path = Path.Combine(release, "toolkit", "skills", rel);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "---\n" + string.Join("\n", frontmatter) + "\n---\n\nThe body says model: nothing.\n");
+        return path;
+    }
+
+    static string? ModelOf(string path) => Cli.Okf.Frontmatter.Parse(File.ReadAllText(path)).Values.GetValueOrDefault("model");
+
+    const string AdapterFix = "        fix: factory adapter claude-code\n";
+
+    [Fact]
+    public void Tiers_become_models_only_where_the_work_runs_in_a_subagent()
+    {
+        if (Skip) return;
+        var scout = Definition("agents/factory-scout.md", "name: factory-scout", "description: Finds files.", "tier: fast");
+        var nested = Definition("agents/review/factory-judge.md", "name: factory-judge", "tier: deep", "tools: Read");
+        var forked = Definition("factory-sweep/SKILL.md", "name: factory-sweep", "tier: fast  # cheap", "context: fork");
+        var inline = Definition("factory-think/SKILL.md", "name: factory-think", "tier: deep");
+        var plain = Definition("agents/factory-plain.md", "name: factory-plain", "tier: default");
+        var none = Definition("agents/factory-none.md", "name: factory-none");
+        var odd = Definition("agents/factory-odd.md", "name: factory-odd", "tier: turbo");
+        string[] all = [scout, nested, forked, inline, plain, none, odd];
+        var shipped = all.Select(File.ReadAllText).ToArray();
+
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        var once = all.Select(File.ReadAllText).ToArray();
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        Assert.Equal(once, all.Select(File.ReadAllText));
+
+        Assert.Equal(["haiku", "opus", "haiku", null, null, null, null], all.Select(ModelOf));
+        Assert.Contains("tier: deep\nmodel: opus\ntools: Read\n", File.ReadAllText(nested));
+        Assert.Contains("  ok    tier fast: agents/factory-scout.md runs on haiku\n", r.Stdout);
+        Assert.Contains("  info  tier deep: factory-think/SKILL.md runs in your session, so it stays on the session's model\n", r.Stdout);
+        Assert.Contains("  warn  agents/factory-odd.md asks for tier 'turbo', which is none of fast, default, deep", r.Stdout);
+        // The person's own model choice lives in the settings: never written.
+        Assert.Null(Settings()["model"]);
+        Assert.Null(Settings()["env"]);
+
+        Assert.Equal(0, Factory(null, "adapter", "claude-code", "--remove").ExitCode);
+        Assert.Equal(shipped, all.Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public void Default_workspace_overrides_the_tier_mapping()
+    {
+        if (Skip) return;
+        var scout = Definition("agents/factory-scout.md", "name: factory-scout", "tier: fast");
+        var judge = Definition("agents/factory-judge.md", "name: factory-judge", "tier: deep");
+        string Doctor(out int code) { var d = Factory(null, "doctor", "--check"); code = d.ExitCode; return d.Stdout; }
+        const string Behind = "  warn  model tiers not applied: agents/factory-scout.md\n" + AdapterFix;
+
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        Assert.Contains("  ok    model tiers applied\n", Doctor(out var before));
+
+        run.Write("factory.yml", "kind: personal\ntoolkit: 0.1.1\ntiers:\n  claude-code:\n    fast: some-model[1m]\n  other-tool:\n    fast: theirs\n");
+        Assert.Contains(Behind, Doctor(out var after));
+        Assert.Equal(before, after); // a warning, not a failure
+        Assert.Equal("haiku", ModelOf(scout)); // doctor changes nothing
+
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal(["some-model[1m]", "opus"], new[] { scout, judge }.Select(ModelOf));
+        Assert.Contains($"model tiers from {Path.Combine(run.Workspace, "factory.yml")}", r.Stdout);
+        Assert.Contains("  ok    model tiers applied\n", Doctor(out _));
+
+        // A reinstall brings the shipped text back; the override gone brings the adapter's model back.
+        Definition("agents/factory-scout.md", "name: factory-scout", "tier: fast");
+        Assert.Contains(Behind, Doctor(out _));
+        run.Write("factory.yml", "kind: personal\ntoolkit: 0.1.1\ntiers:\n");
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        Assert.Equal("haiku", ModelOf(scout));
+    }
+
+    [Theory]
+    [InlineData("  claude-code:\n    default: opus\n", "default")]
+    [InlineData("  claude-code:\n    turbo: opus\n", "turbo")]
+    [InlineData("  claude-code:\n    fast:\n", "fast")]
+    [InlineData("  claude-code:\n    fast: [a, b]\n", "fast")]
+    [InlineData("  claude-code:\n    fast: \"a: b\"\n", "fast")]
+    [InlineData("  claude-code:\n    fast: \"a\\nhooks: x\"\n", "fast")]
+    [InlineData("  claude-code: haiku\n", "claude-code")]
+    [InlineData("  - fast\n", "tiers")]
+    public void Refuses_a_tier_override_it_cannot_use(string tiers, string named)
+    {
+        if (Skip) return;
+        var scout = Definition("agents/factory-scout.md", "name: factory-scout", "tier: fast");
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        var (before, definition) = (File.ReadAllText(settings), File.ReadAllText(scout));
+        File.Delete(settings + ".factory-backup");
+
+        run.Write("factory.yml", "kind: personal\ntoolkit: 0.1.1\ntiers:\n" + tiers);
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains(Path.Combine(run.Workspace, "factory.yml"), r.Stderr);
+        Assert.Contains(named, r.Stderr);
+        Assert.Equal(before, File.ReadAllText(settings));
+        Assert.False(File.Exists(settings + ".factory-backup"));
+        Assert.Equal(definition, File.ReadAllText(scout));
+        Assert.Contains("  FAIL  ", Factory(null, "doctor", "--check").Stdout.Split("Claude Code (")[1].Split('\n').Single(l => l.Contains("tiers")));
+
+        // Taking the adapter out needs no mapping.
+        Assert.Equal(0, Factory(null, "adapter", "claude-code", "--remove").ExitCode);
+        Assert.Null(ModelOf(scout));
+    }
+
+    [Fact]
+    public void Another_workspaces_tier_mapping_is_named_as_not_used()
+    {
+        if (Skip) return;
+        var scout = Definition("agents/factory-scout.md", "name: factory-scout", "tier: fast");
+        string Other(string name, string yaml)
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(run.Root, name)).FullName;
+            File.WriteAllText(Path.Combine(dir, "factory.yml"), "kind: personal\ntoolkit: 0.1.1\n" + yaml);
+            return dir;
+        }
+        var differs = Other("differs", "tiers:\n  claude-code:\n    fast: theirs\n");
+        var same = Other("same", "tiers:\n  claude-code:\n    fast: haiku\n");
+        var broken = Other("broken", "tiers:\n  claude-code:\n    turbo: x\n");
+        File.WriteAllLines(Path.Combine(run.Home, ".config", "factory", "workspaces"),
+            [run.Workspace, differs, same, broken, Path.Combine(run.Root, "gone")]);
+
+        // Run from the other workspace: the default one still decides.
+        var r = run.RunWith(differs, null, Env, ["adapter", "claude-code"]);
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Equal("haiku", ModelOf(scout));
+        Assert.Contains($"  warn  tiers: in {Path.Combine(differs, "factory.yml")} is not used: the default workspace, {run.Workspace}, sets the mapping\n", r.Stdout);
+        Assert.DoesNotContain(Path.Combine(same, "factory.yml"), r.Stdout);
+        Assert.Contains($"  warn  {Path.Combine(broken, "factory.yml")}", r.Stdout);
+    }
+
+    [Fact]
+    public void Shipped_definitions_name_no_model_and_only_known_tiers()
+    {
+        var skills = Path.Combine(FactoryRun.ToolkitDir, "skills");
+        var files = Tiers.Definitions(skills).ToList();
+        Assert.Contains("factory-promote/SKILL.md", files);
+        foreach (var f in files)
+        {
+            var fm = Cli.Okf.Frontmatter.Parse(File.ReadAllText(Path.Combine(skills, f)));
+            Assert.DoesNotContain("model", fm.Keys);
+            Assert.Contains(fm.Values.GetValueOrDefault("tier", "default"), Tiers.Names);
+        }
+    }
+
     /// <summary>A toolkit whose lockfile lists one fork, grill-with-docs, under the skills repo some-skills.</summary>
     string ForkLock()
     {
