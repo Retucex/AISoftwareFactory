@@ -1,0 +1,30 @@
+---
+id: TASK-160
+title: The role of decisions in the workflow is reviewed and settled
+status: To Do
+assignee: []
+created_date: '2026-12-19T18:10:05Z'
+labels:
+  - ready-for-human
+dependencies: []
+references:
+  - docs/workflow.md
+  - docs/conventions.md
+ordinal: 178000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The owner asked for this review on 2026-12-19. Decisions touch most steps of the workflow: grilling and factory-glossary record them, a proposal opens with a `Decisions:` line, each decision has a Related list that must name its change, decision tasks under a map lead to them, and `factory index` checks the links. Twelve of the 17 decisions here name no change and carry a `no change:` bullet instead. The rules are in docs/workflow.md §2, §3 and §6 and docs/conventions.md §5.1.
+
+> [!question] Guess
+> The owner gave no reason. My reading: check whether decisions earn this upkeep, and what a decision is for next to specs, proposals, conventions and CLAUDE.md rules. Confirm the scope with the owner first.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A doc in knowledge/ says, for each workflow step that writes, reads or checks decisions, what the decision is used for there and whether to keep, change or drop that use
+- [ ] #2 It says when something is recorded as a decision rather than a spec requirement, a proposal bullet, a convention or a CLAUDE.md rule
+- [ ] #3 The owner has agreed the outcome, and each agreed change is a task on the board or an idea doc
+<!-- AC:END -->
