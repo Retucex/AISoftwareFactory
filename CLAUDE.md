@@ -64,3 +64,5 @@ The factory skills are in `skills/` (`factory-<verb>/SKILL.md`), a Claude Code p
 ### Benchmarks
 
 `tools/bench/` runs real agent sessions on a fixture and checks them ([docs/benchmarks.md](docs/benchmarks.md)). `node --test tools/bench` runs its unit tests (no agent). `node tools/bench/compare.mjs --solution` checks the reference tasks' checks with no agent. `node tools/bench/continue/run.mjs` and `node tools/bench/compare.mjs` run agent sessions and cost money: ask before running more than a smoke run (one trial per task).
+
+The `speed` workflow times the CLI in the background of each push that changes it. Never wait for it. When you start a task, look at the last finished run (`gh run list --workflow speed --limit 3`) and report a failure ([docs/benchmarks.md](docs/benchmarks.md) §5).

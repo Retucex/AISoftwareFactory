@@ -4,7 +4,7 @@ title: CI fails when a change makes the factory's reading commands clearly slowe
 status: Done
 assignee: []
 created_date: '2026-12-19T19:40:35Z'
-updated_date: '2026-12-19T20:10:07Z'
+updated_date: '2026-12-19T20:16:06Z'
 labels:
   - ready-for-agent
   - benchmark
@@ -52,11 +52,11 @@ Known so far:
 - [x] #3 The reference version is written in one place, with a rule for when it moves, so that small slowdowns cannot add up unseen
 - [x] #4 Unit tests in tools/bench cover the comparison, including a slowdown inside and outside the margin
 - [x] #5 docs/benchmarks.md §5 and the workflow table in docs/distribution.md describe the check, what to do when it fails and how to accept a slowdown on purpose
-- [x] #6 Weekly and on demand (not on every push: the owner found that too slow), CI times the CLI against a reference version on one machine, and the report shows both medians for each command and factory view step
+- [x] #6 In the background of a push that changes the CLI or the speed bench (nobody waits; a newer such push cancels it), CI times the pushed commit against a reference version on one machine, and the report shows both medians for each command and factory view step
 <!-- AC:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-tools/bench/speed/run.mjs --check times a fixed REFERENCE (bbacd33) and the version under test in turn, and fails over a margin of 15% and 5 ms. The speed workflow runs it weekly and by hand; it first ran on push, which the owner found too slow. Margin from six CI self-comparisons (largest difference 8% over 50 ms, 3 ms under); a deliberate slowdown failed and was named. Also fixed: the bench's fixture leaked later tasks from main.
+tools/bench/speed/run.mjs --check times a fixed REFERENCE (bbacd33) and the version under test in turn, and fails over a margin of 15% and 5 ms. The speed workflow runs it in the background of each push that changes the CLI; nobody waits for it, and agents look at the last result when they start a task. Margin from six CI self-comparisons (largest difference 8% over 50 ms, 3 ms under); a deliberate slowdown failed and was named. Also fixed: the bench's fixture leaked later tasks from main.
 <!-- SECTION:FINAL_SUMMARY:END -->
