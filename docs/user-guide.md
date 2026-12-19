@@ -414,12 +414,38 @@ For each file that differs, refresh shows a diff of what it would write and asks
 > [!question] Guess
 > The agents/ docs hold the workspace's absolute path from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. The workspace `CLAUDE.md` holds none: it names toolkit files through `factory path`.
 
+### Remove old releases
+
+Each toolkit release takes about 300 MB, and an upgrade leaves the old one in place. To see what is installed and what uses it:
+
+```sh
+factory releases            # changes nothing
+factory releases --remove   # asks about each unused release
+```
+
+```text
+Toolkit releases in /home/you/.local/share/factory
+  0.6.0        301 MB  in use
+             the newest, which the launcher runs outside a workspace
+  0.5.0        300 MB  in use
+             workspace /home/you/source/repos/my-factory
+  0.4.0        299 MB  unused
+```
+
+`--remove` needs a terminal, asks about one release at a time and deletes only those you answer `y` to. It never offers a release that a workspace on this machine names, that runs now, that is on this shell's `PATH`, that the launcher runs, or that your Claude Code settings name (run `factory adapter claude-code` to move those to the current release). Your store clones in `stores/` and anything else that is not a release are left alone.
+
+When a listed workspace or your Claude Code settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
+
+> [!note] Needs a toolkit after 0.5.0
+> `factory releases` is on `main`, not in release 0.5.0, and works on Linux only (macOS and Windows: TASK-41).
+
 ## What works today
 
 | Step | Today | Planned |
 |---|---|---|
 | Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
+| Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-41) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

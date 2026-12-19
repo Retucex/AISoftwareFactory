@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-19T20:55:59Z'
+updated_date: '2026-12-19T21:03:28Z'
 id: decision-18
 title: >-
   The factory keeps one release folder per version and store clones beside them,
@@ -18,6 +18,7 @@ Decision-14 placed store clones in a machine-wide folder and left the rest of th
 - knowledge/research/machine-wide-layout.md: the options compared
 - decision-14: the stores folder, kept
 - change:factory-launcher: builds point 2
+- change:release-cleanup: builds the clean-up command of point 1
 - TASK-166: the launcher
 - TASK-167: removing old releases
 - TASK-168: the workspace switcher

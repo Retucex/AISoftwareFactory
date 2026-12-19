@@ -217,6 +217,41 @@ public static class AdapterCommand
         catch (JsonException) { return null; }
     }
 
+    /// <summary>
+    /// Every string in the user-level Claude Code files that can name a release's folder: the hooks and
+    /// skills this adapter wrote, and the person's own lines. A file that cannot be read adds a doubt.
+    /// </summary>
+    internal static IEnumerable<(string File, IReadOnlyList<string> Strings)> SettingsTexts(List<string> doubts)
+    {
+        var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+        foreach (var dir in new[] { ConfigDir, home }.Distinct(StringComparer.Ordinal))
+            foreach (var name in new[] { "settings.json", "settings.local.json", Path.Combine("plugins", "known_marketplaces.json") })
+            {
+                var file = Path.Combine(dir, name);
+                if (Releases.Read(file, doubts) is not { } text || string.IsNullOrWhiteSpace(text)) continue;
+                var strings = new List<string>();
+                try
+                {
+                    using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                    Strings(doc.RootElement, strings);
+                }
+                catch (JsonException e)
+                {
+                    doubts.Add($"{file} cannot be read: {e.Message}");
+                    continue;
+                }
+                yield return (file, strings);
+            }
+    }
+
+    static void Strings(JsonElement e, List<string> into)
+    {
+        if (e.ValueKind == JsonValueKind.String) into.Add(e.GetString()!);
+        else if (e.ValueKind == JsonValueKind.Array) foreach (var item in e.EnumerateArray()) Strings(item, into);
+        else if (e.ValueKind == JsonValueKind.Object)
+            foreach (var p in e.EnumerateObject()) { into.Add(p.Name); Strings(p.Value, into); }
+    }
+
     static bool HasOurHooks(JsonObject settings) => OurHooks(settings).Any();
 
     /// <summary>The commands of the hooks this adapter wrote.</summary>

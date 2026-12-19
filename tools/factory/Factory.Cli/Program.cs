@@ -23,6 +23,8 @@ public static class Program
                 "install" => InstallCommand.Run(rest, output),
                 "doctor" => DoctorCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
+                "releases" => ReleasesCommand.Run(rest, Directory.GetCurrentDirectory(), output,
+                    new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "init" => InitCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
@@ -65,6 +67,8 @@ public static class Program
           factory install [--skip-optional]   install this release's pinned tools
           factory doctor [--yes|--check] [--workspace DIR]
                                               check this machine against a workspace
+          factory releases [--remove]         installed toolkit releases, their size and what uses each;
+                                              --remove asks before deleting each unused one
           factory index [--check | --review [--json]] [--workspace DIR]
                                               check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
           factory init [--kind K] [--name N] [--prefix P] <folder>

@@ -51,6 +51,20 @@ public static class Launcher
     /// <summary>Whether a launcher of ours is there to run.</summary>
     public static bool Ready => Supported && Now() is State.Older or State.Current or State.Newer;
 
+    /// <summary>The release the launcher runs where no workspace names one, chosen as launcher.sh does, or null.</summary>
+    public static string? Newest()
+    {
+        if (!Directory.Exists(Machine.DataDir)) return null;
+        string? newest = null;
+        foreach (var dir in Directory.EnumerateDirectories(Machine.DataDir))
+        {
+            var v = Path.GetFileName(dir);
+            if (v.StartsWith('.') || !v.All(c => char.IsAsciiDigit(c) || c == '.') || !Paths.IsExecutable(Path.Combine(dir, "bin", "factory"))) continue;
+            if (newest is null || Release.VersionAtLeast(v, newest)) newest = v;
+        }
+        return newest;
+    }
+
     /// <summary>Writes the launcher where there is none or an older one; says what it did or why not.</summary>
     public static void Write(Output output)
     {
