@@ -496,6 +496,9 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("a description that gives the need and at least one acceptance criterion a reviewer can check", claude);
         Assert.Contains($"{rel}/toolkit/templates/task.md", claude);
         Assert.True(File.Exists(Path.Combine(rel, "toolkit", "templates", "task.md")));
+        // A rule the person gives goes in the workspace's files, not only in the agent's memory (change rules-not-in-memory).
+        Assert.Contains("**Nothing lasting lives only in chat or in your own memory.**", claude);
+        Assert.Contains("a rule or preference that later sessions need, write it in a file the workspace carries", claude);
         // Where to start for each thing a session is given (change start-points-template).
         var start = claude[claude.IndexOf("\n## Start points\n", StringComparison.Ordinal)..claude.IndexOf("\n## Toolkit\n", StringComparison.Ordinal)];
         foreach (var row in new[]
