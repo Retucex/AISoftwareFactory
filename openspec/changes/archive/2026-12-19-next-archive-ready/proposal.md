@@ -1,6 +1,6 @@
 ## Why
 
-`factory next` lists tasks only. A change whose slices are all Done but which is not archived has no task left to point at it, so it never shows in `next`; only `factory index` warns about it. A change just promoted, with no slices yet, is invisible too. Agents resuming with `next` miss both ([session-load audit](../../../knowledge/research/session-load-audit.md)).
+`factory next` lists tasks only. A change whose slices are all Done but which is not archived has no task left to point at it, so it never shows in `next`; only `factory index` warns about it. A change just promoted, with no slices yet, is invisible too. Agents resuming with `next` miss both ([session-load audit](../../../../knowledge/research/session-load-audit.md)).
 
 ## What Changes
 
