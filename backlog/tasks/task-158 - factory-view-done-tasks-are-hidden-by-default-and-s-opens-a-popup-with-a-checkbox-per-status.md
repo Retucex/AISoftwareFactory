@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-19T16:07:16Z'
-updated_date: '2026-12-19T16:20:55Z'
+updated_date: '2026-12-19T16:25:11Z'
 labels:
   - view-status-popup
   - build
@@ -17,7 +17,7 @@ references:
   - groma:viewmodel
 documentation:
   - openspec/specs/view/spec.md
-  - openspec/changes/view-status-popup/specs/view/spec.md
+  - openspec/changes/archive/2026-12-19-view-status-popup/specs/view/spec.md
 modified_files:
   - tools/factory/Factory.Cli/Tui/ViewApp.cs
   - tools/factory/Factory.Cli/Tui/ViewModel.cs
