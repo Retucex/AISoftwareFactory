@@ -1,9 +1,10 @@
 ---
 id: TASK-162
 title: CI fails when a change makes the factory's reading commands clearly slower
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-19T19:40:35Z'
+updated_date: '2026-12-19T20:05:21Z'
 labels:
   - ready-for-agent
   - benchmark
@@ -15,6 +16,13 @@ references:
   - .github/workflows/ci.yml
   - groma:speed-run
   - groma:terminal
+modified_files:
+  - .github/workflows/speed.yml
+  - tools/bench/speed/run.mjs
+  - tools/bench/bench.test.mjs
+  - docs/benchmarks.md
+  - docs/distribution.md
+  - knowledge/research/factory-cli-speed.md
 priority: medium
 ordinal: 180000
 ---

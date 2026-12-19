@@ -1,16 +1,18 @@
 ---
 type: research
 title: How fast the factory CLI is, and where its time goes
-description: Baseline times of the factory's reading commands and view, what made them faster, and the agreed targets.
+description: Baseline times of the factory's reading commands and view, what made them faster, the targets and CI's margin.
 status: stable
 stage: research
 tags: [benchmark, speed, cli, view]
 repos: []
 stale_after: 2027-06-19
-tasks: [TASK-161]
+tasks: [TASK-161, TASK-162]
 sources:
   - title: "Primary: tools/bench/speed runs on this repo, 2026-12-19"
     resource: ../../docs/benchmarks.md
+  - title: "Primary: the speed check's trial on GitHub's machines, 2026-12-19, 7 jobs (TASK-162)"
+    resource: https://github.com/Retucex/AISoftwareFactory/actions/runs/50533124550
   - title: "Primary: OpenSpec's own source, dist/telemetry/index.js, in release 0.5.0"
     resource: https://github.com/Fission-AI/OpenSpec
 ---
@@ -102,3 +104,33 @@ Two more runs after the bench learned to rest between heavy runs met every targe
 The commands under 50 ms get more room, since a few milliseconds of noise is a large share of them.
 
 What is left in `index` is mostly `openspec show`, once per spec.
+
+## The check in CI and its margin
+
+CI times each pushed version against a fixed reference version on the same machine ([benchmarks](../../docs/benchmarks.md) §5, TASK-162). To set the margin, six jobs on 2026-12-19 timed one version (`bbacd33`) against a second build of itself, 3 runs of each command and 15 of those under 100 ms. The jobs got three kinds of processor, and their absolute times differed by up to 1.9 times, which is why the targets above cannot be used there.
+
+| What | Reference median, over the jobs | Largest difference between the two medians |
+|---|---|---|
+| `index` | 1.67 to 2.36 s | 4% |
+| `index --review` | 3.42 to 5.05 s | 3% |
+| `links` | 495 to 702 ms | 5% |
+| `next` | 26 to 44 ms | 7% (3 ms) |
+| `notices` | 16 to 30 ms | 11% (2 ms) |
+| `hook session-start`, `hook notices` | 11 to 20 ms | 6% (1 ms) |
+| view: first screen | 475 to 635 ms | 7% |
+| view: first item | 859 ms to 1.13 s | 2% |
+| view: move one row | 39 to 40 ms | 1% |
+| view: open an item | 218 to 256 ms | 8% |
+| view: reload after a change | 759 to 958 ms | 5% |
+
+So the margin is **15% and 5 ms**, and a median must pass both: about twice the largest difference seen. The trial ran with 25%; none of the six fails at 15% either. A seventh job had a deliberate slowdown, 500 ms in `links` and 12 ms in the hooks: the check failed and named exactly `links`, `hook session-start` and `hook notices` (+72%, +71%, +61%).
+
+The view's "open an item" is the weakest measure: its median lies between a slow item and one seen before, so a slowdown of the slow one alone shows at about half its size.
+
+The first trial also showed that the fixture was not fixed: its clone had this repo's later `main`, and Backlog.md reads other branches, so later tasks showed up in it. It now holds only the pinned commit. `index` and `index --review` took the same time as before on battery (1.82 and 3.24 s), so the baseline and targets stand.
+
+**The reference version**, each time it moved and why ([rule](../../docs/benchmarks.md) §5):
+
+| Date | Reference | Why | Other commands since the last one |
+|---|---|---|---|
+| 2026-12-19 | `bbacd33` | the first: all of TASK-161's improvements are in it | (none) |

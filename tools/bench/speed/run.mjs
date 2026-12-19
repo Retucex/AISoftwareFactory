@@ -39,17 +39,38 @@ export const TARGETS = {
 /** The names in `times` whose median is over its target. */
 export const over = (times) => Object.keys(times).filter((n) => median(times[n]) > TARGETS[n]);
 
-const USAGE = `usage: node tools/bench/speed/run.mjs [--ref REF]... [--bin FILE]... [--runs N] [--only TEXT] [--json] [--trace]
+/**
+ * The version --check compares with, in CI and by hand. It stays put, so that small slowdowns add up
+ * against it until one fails. When it may move: docs/benchmarks.md §5.
+ */
+export const REFERENCE = "bbacd339bad1e7501e287bd09b81c70d5f7dd93b";
+
+/**
+ * How much slower than REFERENCE a median may be: over both the share and the ms counts as slower. The
+ * ms are for the commands that take a few, where noise is a large share
+ * (measured: knowledge/research/factory-cli-speed.md).
+ */
+export const MARGIN = { share: 0.15, ms: 5 };
+
+/** The names whose median in `now` is slower than in `reference` by more than the margin. */
+export const slower = (reference, now, margin = MARGIN) => Object.keys(now).filter((n) => {
+  const was = median(reference[n]), is = median(now[n]);
+  return is > was * (1 + margin.share) && is > was + margin.ms;
+});
+
+const USAGE = `usage: node tools/bench/speed/run.mjs [--check] [--ref REF]... [--bin FILE]... [--runs N] [--only TEXT] [--json] [--trace]
+  --check      also time the reference version, and fail when the version under test is clearly slower
+               than it (instead of when it misses a target); what CI runs
   --ref REF    time the CLI of this tag, branch or commit (built once, then kept in the temp folder)
   --bin FILE   time this factory binary
                neither: the checkout's build (dotnet publish tools/factory/Factory.Cli). Give several to compare them.
-  --runs N     timed runs of each command (default 3)
+  --runs N     timed runs of each command (default 3; --check runs the quick ones 5 times as often)
   --only TEXT  only what has TEXT in its name, such as "index" or "view"
   --json       print every time as JSON
   --trace      list the tools each command starts instead of timing it`;
 
 export function parseArgs(argv) {
-  const o = { versions: [], runs: 3, only: "", json: false, trace: false };
+  const o = { versions: [], runs: 0, only: "", check: false, json: false, trace: false };
   for (let i = 0; i < argv.length; i++) {
     const value = () => { if (i + 1 >= argv.length) throw new Error(`${argv[i]} needs a value`); return argv[++i]; };
     switch (argv[i]) {
@@ -57,12 +78,15 @@ export function parseArgs(argv) {
       case "--bin": o.versions.push({ bin: resolve(value()) }); break;
       case "--runs": o.runs = Number(value()); if (!Number.isInteger(o.runs) || o.runs < 1) throw new Error("--runs must be at least 1"); break;
       case "--only": o.only = value(); break;
+      case "--check": o.check = true; break;
       case "--json": o.json = true; break;
       case "--trace": o.trace = true; break;
       default: throw new Error(`unknown option ${argv[i]}`);
     }
   }
   if (o.versions.length === 0) o.versions.push({ bin: join(repo, "tools/factory/.build/factory") });
+  if (o.check) o.versions.unshift({ ref: REFERENCE, label: `reference ${REFERENCE.slice(0, 7)}` });
+  o.runs ||= 3;
   return o;
 }
 
@@ -82,7 +106,7 @@ function binary(v) {
       sh("dotnet", ["publish", join(src, "tools/factory/Factory.Cli"), "-v", "q", "-o", cache]);
     } finally { rmSync(src, { recursive: true, force: true }); }
   }
-  return { label: v.ref, bin: join(cache, "factory") };
+  return { label: v.label ?? v.ref, bin: join(cache, "factory") };
 }
 
 /**
@@ -92,8 +116,10 @@ function binary(v) {
  */
 export function buildFixture(dir, release) {
   const ws = join(dir, "ws"), product = join(dir, "product"), registry = join(dir, "registry"), config = join(dir, "config");
-  sh("git", ["clone", "-q", "--no-checkout", repo, ws]);
-  sh("git", ["-C", ws, "checkout", "-q", "--detach", FIXTURE]);
+  // Only that commit and its history: Backlog.md also reads a clone's other branches, where later tasks would show up.
+  sh("git", ["init", "-q", "-b", "main", ws]);
+  sh("git", ["-C", ws, "fetch", "-q", "--no-tags", repo, FIXTURE]);
+  sh("git", ["-C", ws, "reset", "-q", "--hard", "FETCH_HEAD"]);
   sh("git", ["init", "-q", "-b", "main", product]);
   sh("git", ["-C", product, "remote", "add", "origin", "https://example.invalid/bench/widget.git"]);
   mkdirSync(join(registry, "knowledge/repos"), { recursive: true });
@@ -200,6 +226,12 @@ function onBattery() {
   return mains.length > 0 && mains.every((d) => read(d, "online") === "0");
 }
 
+/** Under this many ms a command is quick: --check runs it more often. */
+const QUICK = 100;
+
+/** The versions in the order of this run: every other run the other way round, so none always goes first. */
+const turn = (versions, run) => (run % 2 ? [...versions].reverse() : versions);
+
 async function main() {
   let o;
   try { o = parseArgs(process.argv.slice(2)); }
@@ -219,38 +251,57 @@ async function main() {
     const results = versions.map((v) => ({ ...v, times: {}, said: {} }));
     // Not counted: puts the binaries, the tools and the fixture in the disk cache.
     for (const r of results) time(r.bin, COMMANDS.find((c) => c.name === "links"), fx);
-    await rest(2500);
-    for (const c of commands)
-      for (let run = 0; run < o.runs; run++)
-        for (const r of results) {
+    if (!o.check) await rest(2500);
+    for (const c of commands) {
+      let runs = o.runs;
+      for (let run = 0; run < runs; run++) {
+        for (const r of turn(results, run)) {
           const { ms, said } = time(r.bin, c, fx);
           r.said[c.name] = said;
           (r.times[c.name] ??= []).push(ms);
-          await rest(ms);
+          // --check needs no rests: the versions take turns, so a processor that slows down slows both.
+          if (!o.check) await rest(ms);
         }
+        // A quick command's few ms are mostly noise, and more runs of it cost nothing.
+        if (o.check && run === 0 && results.every((r) => r.times[c.name][0] < QUICK)) runs *= 5;
+      }
+    }
     if (view && process.platform !== "linux") console.error("view: not timed; it needs the script command of util-linux");
     else if (view)
       for (let run = 0; run < o.runs; run++)
-        for (const r of results)
+        for (const r of turn(results, run))
           for (const [step, ms] of Object.entries(await viewSession(r.bin, fx)))
             (r.times[`view: ${step}`] ??= []).push(...ms);
 
     const battery = onBattery(), counts = cpus()[0].model.includes(TARGET_CPU) && !battery;
     const machine = `${cpus()[0].model.trim()}, ${cpus().length} threads, ${process.platform} ${kernel()} ${process.arch}; release ${basename(release)}${battery ? "; ON BATTERY: slower than the targets assume" : ""}`;
     // The last version given is the one under test: the ones before it are there to compare with.
-    const missed = over(results.at(-1).times);
-    if (counts && missed.length > 0) process.exitCode = 1;
+    const tested = results.at(-1), missed = over(tested.times);
+    const slow = o.check ? slower(results[0].times, tested.times) : [];
+    if (o.check ? slow.length > 0 : counts && missed.length > 0) process.exitCode = 1;
     if (o.json) {
-      console.log(JSON.stringify({ machine, fixture: FIXTURE, versions: results.map((r) => ({ label: r.label, times: r.times })) }, null, 2));
+      console.log(JSON.stringify({ machine, fixture: FIXTURE, versions: results.map((r) => ({ label: r.label, times: r.times })), ...(o.check && { slower: slow }) }, null, 2));
       return;
     }
+    const note = (r, name) => {
+      if (!o.check) return over(r.times).includes(name) ? "  OVER TARGET" : "";
+      if (r === results[0]) return "";
+      const share = Math.round((median(r.times[name]) / median(results[0].times[name]) - 1) * 100);
+      return `  ${share < 0 ? "" : "+"}${share}%${r === tested && slow.includes(name) ? "  SLOWER" : ""}`;
+    };
     console.log(`${machine}\nfixture ${FIXTURE.slice(0, 7)}; median (fastest to slowest, runs)`);
     for (const name of Object.keys(results[0].times)) {
-      console.log(`\n${name}  (target ${TARGETS[name]} ms)`);
-      for (const r of results) console.log(`  ${summary(r.times[name])}  ${r.label}${over(r.times).includes(name) ? "  OVER TARGET" : ""}`);
+      console.log(`\n${name}${o.check ? "" : `  (target ${TARGETS[name]} ms)`}`);
+      for (const r of results) console.log(`  ${summary(r.times[name])}  ${r.label}${note(r, name)}`);
       if (results.some((r) => r.said[name] !== results[0].said[name])) console.log("  ! the versions' output differs");
     }
-    console.log(`\n${results.at(-1).label}: ${missed.length === 0 ? "every target met" : `over target: ${missed.join(", ")}`}`
+    if (o.check) {
+      const margin = `${MARGIN.share * 100}% and ${MARGIN.ms} ms`;
+      console.log(`\n${tested.label}: ${slow.length === 0 ? `nothing is slower than the reference by more than ${margin}`
+        : `slower than the reference by more than ${margin}: ${slow.join(", ")}\nWhat to do: docs/benchmarks.md §5, The check in CI`}`);
+      return;
+    }
+    console.log(`\n${tested.label}: ${missed.length === 0 ? "every target met" : `over target: ${missed.join(", ")}`}`
       + (counts ? "" : `; the targets are for an ${TARGET_CPU} on mains power, so this does not count`));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

@@ -1,0 +1,61 @@
+# Time the pushed factory CLI against a fixed reference version, in turn on one
+# machine, and fail when a reading command or a step of `factory view` is clearly
+# slower. It runs no agent. Linux x64 only: what makes the CLI slow (the tools it
+# starts) is the same everywhere. What to do when it fails: docs/benchmarks.md §5.
+name: speed
+
+on:
+  push:
+    paths:
+      - tools/factory/Factory.Cli/**
+      - tools/factory/Directory.Build.props
+      - tools/bench/speed/**
+      - tools/bench/lib.mjs
+      - .github/workflows/speed.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  speed:
+    name: speed linux-x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the fixture and the reference are older commits
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the pinned tools
+        run: sh tools/factory/bootstrap.sh
+      - name: Publish the pushed version
+        run: dotnet publish tools/factory/Factory.Cli -nologo -v q
+      - name: Find the reference version
+        id: reference
+        run: node -e 'import("./tools/bench/speed/run.mjs").then((m) => console.log(`commit=${m.REFERENCE.slice(0, 12)}`))' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4   # its native build; the bench builds it when this is empty
+        with:
+          path: /tmp/bench-factory-aot-${{ steps.reference.outputs.commit }}
+          key: speed-reference-${{ runner.os }}-${{ runner.arch }}-${{ steps.reference.outputs.commit }}
+      - name: Compare with the reference version
+        shell: bash   # with pipefail, so the check's exit code counts
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node tools/bench/speed/run.mjs --check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Close the summary's code block
+        if: always()
+        run: echo '```' >> "$GITHUB_STEP_SUMMARY"

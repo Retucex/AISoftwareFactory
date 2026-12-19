@@ -1,7 +1,7 @@
 // Unit tests for the bench runners and adapters: node --test tools/bench
 // No agent runs here; a real run is `node tools/bench/continue/run.mjs` or `node tools/bench/compare.mjs`.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { parse } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
 import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, taskStatus } from "./compare.mjs";
-import { COMMANDS, over, parseArgs as speedArgs, summary, TARGETS } from "./speed/run.mjs";
+import { buildFixture, COMMANDS, FIXTURE, MARGIN, over, parseArgs as speedArgs, REFERENCE, slower, summary, TARGETS } from "./speed/run.mjs";
 import { open, Screen } from "./speed/terminal.mjs";
 import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
 
@@ -232,7 +232,7 @@ test("reference tasks: solutions pass, untouched runs fail", { skip: !releaseDir
 
 test("speed: reads options, with the checkout's build and 3 runs by default", () => {
   const o = speedArgs(["--ref", "v0.5.0", "--bin", "/x/factory", "--runs", "5", "--only", "view"]);
-  assert.deepEqual(o, { versions: [{ ref: "v0.5.0" }, { bin: resolve("/x/factory") }], runs: 5, only: "view", json: false, trace: false });
+  assert.deepEqual(o, { versions: [{ ref: "v0.5.0" }, { bin: resolve("/x/factory") }], runs: 5, only: "view", check: false, json: false, trace: false });
   assert.ok(speedArgs([]).versions[0].bin.endsWith(join("tools", "factory", ".build", "factory")));
   assert.equal(speedArgs([]).runs, 3);
   assert.throws(() => speedArgs(["--runs", "0"]), /at least 1/);
@@ -242,6 +242,39 @@ test("speed: every command has a target, and a median over it is named", () => {
   for (const c of COMMANDS) assert.ok(TARGETS[c.name] > 0, c.name);
   const t = TARGETS.links;
   assert.deepEqual(over({ links: [t + 1, t + 1, 1], next: [1, 1, 9999] }), ["links"]);
+});
+
+test("speed: --check puts the reference first and the version under test last", () => {
+  const o = speedArgs(["--check"]);
+  assert.deepEqual([o.check, o.runs, o.versions.length, o.versions[0].ref], [true, 3, 2, REFERENCE]);
+  assert.ok(o.versions[1].bin.endsWith(join(".build", "factory")));
+  assert.deepEqual(speedArgs(["--check", "--ref", "HEAD", "--runs", "2"]).versions.map((v) => v.ref), [REFERENCE, "HEAD"]);
+  assert.equal(speedArgs(["--check", "--runs", "2"]).runs, 2);
+  assert.match(REFERENCE, /^[0-9a-f]{40}$/);
+});
+
+test("speed: a median past the margin is slower, one inside it is not", () => {
+  const margin = { share: 0.25, ms: 5 };
+  const names = (was, is) => slower({ index: was }, { index: is }, margin);
+  assert.deepEqual(names([1000, 1000, 1000], [1260, 1260, 1260]), ["index"]);
+  assert.deepEqual(names([1000, 1000, 1000], [1240, 1240, 1240]), []);
+  assert.deepEqual(names([1000, 1000, 1000], [1000, 1000, 9000]), [], "one slow run is not a slowdown");
+  assert.deepEqual(names([1000, 1000, 1000], [500, 500, 500]), [], "faster is never a failure");
+  assert.deepEqual(names([8, 8, 8], [12, 12, 12]), [], "50% of a few ms is noise");
+  assert.deepEqual(names([8, 8, 8], [14, 14, 14]), ["index"]);
+  assert.deepEqual(slower({ index: [1000], next: [20], links: [300] }, { index: [2000], next: [20], links: [600] }), ["index", "links"]);
+  assert.ok(MARGIN.share > 0 && MARGIN.ms > 0);
+});
+
+test("speed: the fixture holds the pinned commit and no later branch", (t) => {
+  if (spawnSync("git", ["-C", resolve("."), "cat-file", "-e", `${FIXTURE}^{commit}`]).status !== 0) return t.skip("a shallow clone has no fixture commit");
+  const d = mkdtempSync(join(tmpdir(), "bench-fixture-"));
+  try {
+    const { ws } = buildFixture(d, join(d, "release"));
+    const refs = execFileSync("git", ["-C", ws, "for-each-ref", "--format=%(objectname) %(refname)"], { encoding: "utf8" });
+    assert.equal(refs.trim(), `${FIXTURE} refs/heads/main`);
+    assert.ok(existsSync(join(ws, "backlog")));
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test("speed: says the median, the spread and the count", () => {

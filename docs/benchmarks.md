@@ -235,6 +235,7 @@ TASK-161. How long the commands that read a workspace take: `index`, `index --re
 
 ```sh
 dotnet publish tools/factory/Factory.Cli && node tools/bench/speed/run.mjs   # the checkout's build, about a minute
+node tools/bench/speed/run.mjs --check                     # the checkout's build against the reference version, as CI does
 node tools/bench/speed/run.mjs --ref v0.5.0 --ref HEAD     # compare two versions, each built natively once
 node tools/bench/speed/run.mjs --bin old/factory --bin tools/factory/.build/factory   # compare two binaries
 node tools/bench/speed/run.mjs --only view --runs 5        # only what has "view" in its name, more runs
@@ -243,11 +244,25 @@ node tools/bench/speed/run.mjs --trace --only index        # the tools each comm
 
 Each line gives the median, the fastest, the slowest and the number of runs. `--json` prints every time.
 
-- **The fixture** is this repo at the commit named in `FIXTURE` in `run.mjs`, cloned afresh: a real board, changes, specs, docs and groma map. Times on two fixtures do not compare, so move it only together with a new baseline.
+- **The fixture** is this repo at the commit named in `FIXTURE` in `run.mjs`, fetched afresh without any later commit or branch: a real board, changes, specs, docs and groma map. Times on two fixtures do not compare, so move it only together with a new baseline.
 - **Comparing versions.** They take turns, run by run, so a slow moment hits both. A difference inside the spread is not one. The report says when two versions print different output: a change meant only to make a command faster must not.
 - **`factory view`** runs in a real terminal (`script` from util-linux, so Linux only) with keys sent to it. The times are what a person waits for: the first screen with the list, the first item with its links and text, one row down until the item's heading shows, an item opened until its links and text show, and a task file changed on disk until the list shows it (300 ms of that is the view waiting for writes to stop).
-- **Rests.** A laptop holds its top speed for a few seconds of full load only, so the bench pauses after each heavy run; without that, later commands looked up to 1.6 times slower.
+- **Rests.** A laptop holds its top speed for a few seconds of full load only, so the bench pauses after each heavy run; without that, later commands looked up to 1.6 times slower. `--check` does not rest: its versions take turns, so both slow down alike.
 - Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower. On battery it is much slower (1.6 times on the baseline machine); the report says so. 
 - **Targets** are in `TARGETS` in `run.mjs`, about a quarter above the last measured medians, so a slowdown shows early. A median over its target is marked `OVER TARGET`, and the run exits 1 when the last version given misses one. They are for the baseline machine on mains power; anywhere else they are shown but do not fail the run. On a miss, run it again, then compare with `--ref` to find the commit. Raise a target only with the owner's word and the reason in the doc below; lower it when a command gets faster.
 
-Baseline, where the time goes and the targets: [factory-cli-speed](../knowledge/research/factory-cli-speed.md).
+### The check in CI
+
+The `speed` workflow ([`.github/workflows/speed.yml`](../.github/workflows/speed.yml)) runs `--check` on every push that changes the CLI or the speed bench, on Linux x64. The targets cannot be used there, since hosted machines differ from run to run. So it times the pushed version and a fixed **reference version** in turn on the same machine, and fails when a median is slower than the reference's by more than `MARGIN` (15% and 5 ms, both). The report, with both medians for each command and view step, is in the job's log and on the run's summary page.
+
+**When it fails**, the last line names what is slower.
+
+1. Run `--check --only <name>` on your machine. If it passes there, run the job again: noise reached about half the margin at most in the runs measured, but a hosted machine can have a bad moment.
+2. Find the cause: `--trace --only <name>` lists the tools the command starts, and `--ref <commit>` times the commits in between. The slowdown may come from several small ones since the reference, not only from the last push.
+3. Fix it, or accept it as below.
+
+**Accepting a slowdown on purpose** needs the owner's word. Commit the change, then set `REFERENCE` in `tools/bench/speed/run.mjs` to that commit in a second one, and add a row with the reason to the reference table in [factory-cli-speed](../knowledge/research/factory-cli-speed.md). Pushed together, they pass. Do not raise `MARGIN` for it.
+
+**When the reference moves.** Only then, or when a command got clearly faster, so that the gain is kept (no owner's word needed). Never to a newer commit just because it is newer, nor to a new release: every move forgives what the other commands lost since the last one. So before moving it, run `--check` and put each command's change in the table; one that lost more than noise (about 8%) is accepted or fixed first. Moving `FIXTURE` needs no new reference, unless the reference cannot read the new fixture.
+
+Baseline, where the time goes, the targets and the check's margin: [factory-cli-speed](../knowledge/research/factory-cli-speed.md).

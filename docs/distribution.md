@@ -66,6 +66,7 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 |---|---|---|
 | `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test tools/bench` |
 | `ci-other-os` | pushes that change `tools/factory/`, and weekly (Mondays) | macOS and Windows: `dotnet test` and `node --test tools/bench` |
+| `speed` | pushes that change `tools/factory/Factory.Cli/`, the speed bench or the workflow | Linux x64: times the pushed CLI against a fixed reference version and fails when a command is clearly slower ([benchmarks.md](benchmarks.md) §5) |
 | `bootstrap` | pushes to `main` that change the bootstrap, checkout shim, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
 | `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor |
 
