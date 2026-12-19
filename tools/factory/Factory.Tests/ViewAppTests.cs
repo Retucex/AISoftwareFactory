@@ -33,14 +33,17 @@ public class ViewAppTests
         {
             var app = Application.Create().Init("ansi");
             app.Driver!.SetScreenSize(width, 30);
-            app.AddTimeout(TimeSpan.FromMilliseconds(20), () =>
+            // Each tick books the next before it presses a key: a key that opens a dialog returns only once the dialog closes.
+            void Tick() => app.AddTimeout(TimeSpan.FromMilliseconds(20), () =>
             {
+                Tick();
                 last = app.Driver!.ToString() ?? "";
                 if (at < steps.Length && last.Contains(steps[at].Shows) && (steps[at].Hides == "" || !last.Contains(steps[at].Hides)))
                     app.Keyboard.RaiseKeyDownEvent(steps[at++].Press);
                 else if (DateTime.UtcNow > deadline) app.RequestStop();
-                return true;
+                return false;
             });
+            Tick();
             return app;
         }
         var result = make(Screen).Run();
@@ -111,6 +114,61 @@ public class ViewAppTests
             new("specs (1)", Popup, Key.Enter),
             new(Popup, "", new Key('o')),
             new("sort id", Popup, Key.Q));
+    }
+
+    static ViewModel WithDone() =>
+        new(Graph(T("T-1", "T-2"), T("T-2") with { Status = "Done" }, T("T-3")), i => $"Text of {i.Id}.");
+
+    [Fact]
+    public void S_opens_a_checkbox_per_status_and_enter_applies_them()
+    {
+        var m = WithDone();
+        Play(s => View(m, s),
+            new("tasks (2)", "", new Key('s')),
+            new("[ ] Done", "[ ] To Do", Key.Space), // To Do off
+            new("[ ] To Do", "", Key.CursorDown),
+            new("[ ] Done", "", Key.Space), // Done on
+            new("[x] Done", "", Key.Enter),
+            new("tasks (1)", "[x]", Key.Q));
+        Assert.Equal("T-2", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void Esc_leaves_the_statuses_and_the_selection_as_they_were()
+    {
+        var m = WithDone();
+        Play(s => View(m, s),
+            new("status not Done", "", Key.CursorDown),
+            new("Text of T-3.", "", new Key('s')),
+            new("[x] To Do", "", Key.Space),
+            new("[ ] To Do", "", Key.Esc),
+            new("tasks (2)", "[ ]", new Key('s')),
+            new("[x] To Do", "", Key.Enter),
+            new("status not Done", "[x]", Key.Q));
+        Assert.Equal("T-3", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void Following_a_link_shows_a_done_task()
+    {
+        var m = WithDone();
+        Play(s => View(m, s),
+            new("Text of T-1.", "", Key.Enter),
+            new("depends on", "", Key.Enter),
+            new("tasks (3)", "", Key.Q));
+        Assert.Equal("T-2", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void A_typed_status_is_named_in_the_top_bar()
+    {
+        Play(s => View(WithDone(), s),
+            new("status not Done", "", new Key('/')),
+            new("Filter:", "", new Key('s')), new("Filter: s", "", new Key('t')), new("Filter: st", "", new Key('a')),
+            new("Filter: sta", "", new Key('t')), new("Filter: stat", "", new Key('u')), new("Filter: statu", "", new Key('s')),
+            new("Filter: status", "", new Key(':')), new("Filter: status:", "", new Key('n')),
+            new("status as typed", "status not Done", Key.Enter),
+            new("tasks (1)", "", Key.Q));
     }
 
     [Theory]

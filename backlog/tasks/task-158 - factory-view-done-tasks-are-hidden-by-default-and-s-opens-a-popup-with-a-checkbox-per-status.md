@@ -3,10 +3,12 @@ id: TASK-158
 title: >-
   factory view: done tasks are hidden by default, and s opens a popup with a
   checkbox per status
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T16:07:16Z'
+updated_date: '2026-12-19T16:20:55Z'
 labels:
+  - view-status-popup
   - build
   - cli
 dependencies: []
@@ -15,6 +17,13 @@ references:
   - groma:viewmodel
 documentation:
   - openspec/specs/view/spec.md
+  - openspec/changes/view-status-popup/specs/view/spec.md
+modified_files:
+  - tools/factory/Factory.Cli/Tui/ViewApp.cs
+  - tools/factory/Factory.Cli/Tui/ViewModel.cs
+  - tools/factory/Factory.Tests/ViewAppTests.cs
+  - tools/factory/Factory.Tests/ViewModelTests.cs
+  - docs/user-guide.md
 priority: medium
 ordinal: 176000
 ---
@@ -36,11 +45,17 @@ To settle in the proposal: what `S` does once `s` no longer steps; what `c` goes
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 factory view starts with done tasks hidden, and the top bar shows that a status filter is on
-- [ ] #2 s opens a popup with one checkbox per status of the open list, in the board's order for tasks, checked for the statuses shown now
-- [ ] #3 Any combination of statuses can be checked, and the list shows only items with a checked status
-- [ ] #4 The popup works with the keyboard alone, and closing it returns to the list with the same item selected when it is still shown
-- [ ] #5 Following a link to a done task still shows and selects that task
-- [ ] #6 The change's proposal settles the open points in the description
-- [ ] #7 Tests cover the default, the popup and following a link to a hidden task, and docs/user-guide.md describes the default and the keys
+- [x] #1 factory view starts with done tasks hidden, and the top bar shows that a status filter is on
+- [x] #2 s opens a popup with one checkbox per status of the open list, in the board's order for tasks, checked for the statuses shown now
+- [x] #3 Any combination of statuses can be checked, and the list shows only items with a checked status
+- [x] #4 The popup works with the keyboard alone, and closing it returns to the list with the same item selected when it is still shown
+- [x] #5 Following a link to a done task still shows and selects that task
+- [x] #6 The change's proposal settles the open points in the description
+- [x] #7 Tests cover the default, the popup and following a link to a hidden task, and docs/user-guide.md describes the default and the keys
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Change view-status-popup. The view model keeps the hidden statuses per list: the task list starts without the board's last status, every other list starts whole. s opens the popup (Space or a click checks, Enter applies, Esc leaves), S shows every status, c goes back to the start, a typed status: term takes over, and a followed link shows its item's status. A task that leaves the list hands the selection to the next one. Checked by model and screen tests, and by driving the AOT build in a pseudo-terminal with keys and clicks. The choices the task left open are marked as guesses in the proposal.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -22,7 +22,7 @@ public sealed class ViewApp
         ? [("Enter", "follow"), ("Bksp", "back"), ("Tab", "links/text"), ("e", "update"), ("g", "groma map"), ("v", "two panes"), ("Esc", "close"), ("q", "quit")]
         :
     [
-        ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s/S", "status"), .. QuickKeys,
+        ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s", "status"), ("S", "any status"), .. QuickKeys,
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-9", "list"), ("t/T", "next/previous list"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
@@ -59,6 +59,8 @@ public sealed class ViewApp
     ListView list = null!, links = null!;
     Markdown text = null!;
     FrameView left = null!, right = null!;
+    // Where the top bar's status filter is among its spans.
+    int statusAt;
     bool drawing;
     // List-only mode: the detail pane is hidden, or drawn over the list while popup is true.
     bool listOnly, popup;
@@ -136,6 +138,13 @@ public sealed class ViewApp
         {
             if (drawing) return;
             model.SetFilter(filter.Text);
+            // A typed `status:` takes over from the checked statuses, and the bar says so.
+            if (kinds.Lines[0][statusAt] != StatusSpan())
+            {
+                kinds.Lines[0][statusAt] = StatusSpan();
+                kinds.SetNeedsDraw();
+                FitBars();
+            }
             DrawList();
         };
         list.ValueChanged += (_, _) =>
@@ -277,8 +286,11 @@ public sealed class ViewApp
                 Note("Reloaded.");
                 DrawAll();
                 return true;
-            case 's' or 'S':
-                model.CycleStatus(key.AsRune.Value == 's' ? 1 : -1);
+            case 's':
+                PickStatuses();
+                return true;
+            case 'S':
+                model.ToggleAllStatuses();
                 DrawAll();
                 return true;
             case 'l' or 'L':
@@ -548,6 +560,66 @@ public sealed class ViewApp
         return chosen is >= 0 && chosen < choices.Count ? chosen : null;
     }
 
+    /// <summary>The status popup: a checkbox per status of the list. Space or a click checks, Enter or OK applies, Esc or Cancel leaves the list as it was.</summary>
+    void PickStatuses()
+    {
+        var boxes = model.StatusBoxes();
+        if (boxes.Count == 0)
+        {
+            Note("Nothing listed here has a status.");
+            return;
+        }
+        var shown = boxes.Select(b => b.Shown).ToArray();
+        const string hint = "Space: check   Enter: apply";
+        using var dialog = new Dialog { Title = "Statuses to show" };
+        dialog.SetScheme(Palette.Scheme);
+        var names = boxes.Select(b => ViewModel.StatusName(b.Status)).ToList();
+        List<Span> Row(int i) => [new(shown[i] ? "[x] " : "[ ] ", Tone.Key), new(names[i], ViewModel.StatusTone(boxes[i].Status))];
+        var rows = boxes.Select((_, i) => Row(i)).ToList();
+        var pick = new ListView
+        {
+            Width = Math.Clamp(names.Max(n => n.Length) + 6, hint.Length, 70), Height = Math.Min(boxes.Count, 12),
+            Source = new SpanListSource(rows),
+        };
+        var apply = false;
+        void Toggle(int i)
+        {
+            if (i < 0 || i >= rows.Count) return;
+            shown[i] = !shown[i];
+            rows[i] = Row(i);
+            pick.SelectedItem = i;
+            pick.SetNeedsDraw();
+        }
+        pick.KeyDown += (_, key) =>
+        {
+            if (key != Key.Space) return;
+            key.Handled = true;
+            Toggle(pick.SelectedItem ?? -1);
+        };
+        // The list's own click only selects a row, and its double click would apply; here each click checks.
+        pick.MouseEvent += (_, mouse) =>
+        {
+            if (!mouse.Flags.HasFlag(MouseFlags.LeftButtonClicked) && !mouse.Flags.HasFlag(MouseFlags.LeftButtonDoubleClicked)) return;
+            mouse.Handled = true;
+            if (mouse.Position is { } at) Toggle(at.Y + pick.Viewport.Y);
+        };
+        pick.Accepting += (_, e) =>
+        {
+            e.Handled = true;
+            apply = true;
+            app.RequestStop(dialog);
+        };
+        dialog.Add(pick, new Label { Y = Pos.Bottom(pick) + 1, Text = hint });
+        dialog.AddButton(new Button { Text = "Cancel" });
+        dialog.AddButton(new Button { Text = "OK", IsDefault = true });
+        pick.SelectedItem = 0;
+        pick.SetFocus();
+        Modal(() => app.Run(dialog));
+        if (!apply && dialog.Result != 1) return;
+        model.HideStatuses(boxes.Where((_, i) => !shown[i]).Select(b => b.Status));
+        DrawAll();
+    }
+
     /// <summary>A line of text to enter; returns it, or null on Esc or Cancel.</summary>
     string? Prompt(string title, string initial)
     {
@@ -660,6 +732,8 @@ public sealed class ViewApp
 
     List<Span> Legend() => Keys.SelectMany(k => new Span[] { new(SpanView.Whole(k.Key), Tone.Key), new(SpanView.Whole($" {k.Does}") + "   ", Tone.Muted) }).ToList();
 
+    Span StatusSpan() => model.StatusSummary() is var s && s == "any" ? new("any   ", Tone.Subtle) : new(s + "   ", Tone.Doing);
+
     void DrawAll()
     {
         drawing = true;
@@ -677,7 +751,8 @@ public sealed class ViewApp
             }
             bar.Add(new(SpanView.Whole("│  "), Tone.Muted));
             bar.Add(new(SpanView.Whole("status "), Tone.Muted));
-            bar.Add(new(SpanView.Whole(model.StatusFilter ?? "any") + "   ", model.StatusFilter is { } st ? ViewModel.StatusTone(st) : Tone.Subtle));
+            statusAt = bar.Count;
+            bar.Add(StatusSpan());
             if (model.Kind is ItemKind.Task)
             {
                 bar.Add(new(SpanView.Whole("label "), Tone.Muted));

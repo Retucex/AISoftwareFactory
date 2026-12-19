@@ -288,20 +288,23 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 `v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `9`, `t`, `/`, `s`, `o` and the like) closes the popup first.
 
+The task list starts without done tasks, those with the last status in the board's `statuses`; the top bar shows `status not Done`. Every other list, and `0` (all), starts with every status shown. `s` picks the statuses to show and `S` shows them all. The choice lasts until you quit. Following a link to a done task shows done tasks in the list; `Backspace` or `c` hides them again.
+
 On a narrow terminal the top bar and the key legend wrap onto more rows.
 
 | Key | Does |
 |---|---|
 | `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | Move in the focused list (it stops at the ends), or scroll the text (`Space` pages too) |
 | `v` | Switch between two panes and the list alone |
-| `Enter` | On an item: move to its links (or its text if it has none); in list-only mode, open its popup. On a link: select that item, switching kind and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
+| `Enter` | On an item: move to its links (or its text if it has none); in list-only mode, open its popup. On a link: select that item, switching kind, showing its status and clearing the filter if they hide it. On a reference or groma element link: show its text in the text pane |
 | `Backspace` | Back to the item before the last jump, or to the item's own text after a reference or element was shown |
 | `Tab`, `Shift+Tab` | Move between the list and the links, and the text when it is longer than its pane |
 | `1` to `9`, `0` | List tasks, decisions, changes, specs, ideas, questions, research, retrospectives or notices; `0` lists all. Each keeps its own filter and sort |
-| `s` / `S` | Quick status filter: step forward or back through the kind's statuses (the board's order for tasks), then back to any |
+| `s` | Choose the statuses to show: a popup with a checkbox per status of the list (the board's order for tasks). `Space` or a click checks one, `Enter` applies, `Esc` leaves the list as it was |
+| `S` | Show every status; again, hide those the list starts without |
 | `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
 | `t` / `T` | Next or previous list. It also reaches the lists with no number: repos, systems, interfaces and any other doc type |
-| `c` | Clear the filter and the quick filters, and put the sort back to board order |
+| `c` | Put the list back as it starts: no filter or label, done tasks hidden again, board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |
 | `/` | Edit the filter (only `/` or a mouse click moves there); `Enter` keeps it and returns to the list, `Esc` clears it and returns |
 | `e` | Update the selected item, or the groma element selected in the links (see below) |
@@ -329,7 +332,7 @@ Each type of knowledge doc has its own list, shown in the top bar when the works
 
 A research note past its `stale_after` shows the date in love, unless it is deprecated. Notices are listed on their own (`6`), not among the docs.
 
-The filter matches words, in any case, in an item's ID, title or status (`done` lists done tasks), plus `status:` and `label:` terms. Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli -status:done` lists open CLI tasks.
+The filter matches words, in any case, in an item's ID, title or status, plus `status:` and `label:` terms. Words search only the statuses shown: press `S` to search done tasks too. A `status:` term takes over from the statuses picked with `s`, so `status:done` lists done tasks though they are hidden (the top bar then shows `status as typed`). Quote a phrase to keep its words together: `"to do"`, `status:"in progress"`. Status ignores spaces and case (`status:todo` and `status: ToDo` match "To Do"), a leading `-` excludes (`-status:done`), and repeating a key matches any of its values (`status:todo status:progress`). For example, `label:cli status:todo` lists CLI tasks not started yet.
 
 Links to tasks that are not on the board are shown but cannot be followed. A reference to a file in the workspace shows that file in the text pane (markdown rendered, any other text in a code block); a URL, folder, binary or missing file, or a path outside the workspace shows a short note.
 

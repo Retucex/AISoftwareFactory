@@ -27,12 +27,21 @@ public class ViewModelTests
         DeltaSpecs = _ => ["imu"],
     };
 
+    /// <summary>The model with done tasks shown too.</summary>
+    static ViewModel Whole(WorkGraph graph)
+    {
+        var m = new ViewModel(graph);
+        m.ToggleAllStatuses();
+        m.Select(0);
+        return m;
+    }
+
     static List<string> Ids(ViewModel m) => m.Rows.Select(r => r.Id).ToList();
 
     [Fact]
-    public void Starts_on_tasks_with_the_first_selected()
+    public void Lists_every_task_with_the_first_selected()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         Assert.Equal(["T-1", "T-2", "T-3"], Ids(m));
         Assert.Equal("T-1", m.Selected!.Id);
     }
@@ -92,38 +101,131 @@ public class ViewModelTests
     [InlineData("-\"in progress\" -done", new[] { "T-3" })]
     public void Filters_tasks_by_status_label_and_words(string filter, string[] ids)
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.SetFilter(filter);
         Assert.Equal(ids, Ids(m));
     }
 
     [Fact]
-    public void Quick_filters_step_through_statuses_in_board_order_and_labels_by_name()
+    public void Done_tasks_are_hidden_at_first_and_other_lists_start_whole()
     {
         var m = new ViewModel(Graph());
-        Assert.Equal(["To Do", "In Progress", "Done"], m.StatusChoices());
-        m.CycleStatus();
-        Assert.Equal("To Do", m.StatusFilter);
-        Assert.Equal(["T-3"], Ids(m));
-        m.CycleStatus(-1);
-        m.CycleStatus(-1);
-        Assert.Equal("Done", m.StatusFilter);
-        m.CycleStatus();
-        Assert.Null(m.StatusFilter);
+        Assert.Equal(["T-2", "T-3"], Ids(m));
+        Assert.Equal("not Done", m.StatusSummary());
+        m.SetList(new(ItemKind.Decision));
+        Assert.Equal(["decision-1"], Ids(m));
+        Assert.Equal("any", m.StatusSummary());
+        m.SetList(null);
+        Assert.Contains("T-1", Ids(m));
+    }
 
+    [Fact]
+    public void The_boards_last_status_is_the_done_one()
+    {
+        var m = new ViewModel(new WorkGraph
+        {
+            Tasks = [T("T-1", "Done"), T("T-2", "Shipped")], TaskStatuses = ["To Do", "Done", "Shipped"],
+            Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [],
+        });
+        Assert.Equal(["T-1"], Ids(m));
+        Assert.Equal([("To Do", true), ("Done", true), ("Shipped", false)], m.StatusBoxes());
+    }
+
+    [Fact]
+    public void Any_statuses_can_be_hidden_and_each_list_keeps_its_own()
+    {
+        var m = new ViewModel(Graph());
+        Assert.Equal([("To Do", true), ("In Progress", true), ("Done", false)], m.StatusBoxes());
+        m.Select(1);
+        m.HideStatuses(["In Progress"]);
+        Assert.Equal(["T-1", "T-3"], Ids(m));
+        Assert.Equal("T-3", m.Selected!.Id);
+        m.HideStatuses(["to do", "Done"]);
+        Assert.Equal(["T-2"], Ids(m));
+        Assert.Equal("In Progress", m.StatusSummary());
+        m.SetList(new(ItemKind.Decision));
+        Assert.Equal("any", m.StatusSummary());
+        m.SetList(new(ItemKind.Task));
+        Assert.Equal(["T-2"], Ids(m));
+        m.HideStatuses(["To Do", "In Progress", "Done"]);
+        Assert.Equal([], Ids(m));
+        Assert.Equal("none", m.StatusSummary());
+        m.ClearFilters();
+        Assert.Equal("not Done", m.StatusSummary());
+        m.ToggleAllStatuses();
+        Assert.Equal(("any", 3), (m.StatusSummary(), m.Rows.Count));
+        m.ToggleAllStatuses();
+        Assert.Equal("not Done", m.StatusSummary());
+    }
+
+    [Fact]
+    public void Items_with_no_status_have_a_box_only_beside_items_with_one()
+    {
+        var m = new ViewModel(Graph());
+        m.SetList(new(ItemKind.Spec));
+        Assert.Empty(m.StatusBoxes());
+        m.SetList(null);
+        Assert.Contains(("", true), m.StatusBoxes());
+        m.HideStatuses([""]);
+        Assert.DoesNotContain("imu", Ids(m));
+        Assert.Equal("not no status", m.StatusSummary());
+    }
+
+    [Fact]
+    public void A_typed_status_shows_it_though_it_is_unchecked()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("status:done");
+        Assert.Equal(["T-1"], Ids(m));
+        Assert.Equal("as typed", m.StatusSummary());
+        m.SetFilter("-status:todo");
+        Assert.Equal(["T-2"], Ids(m));
+        Assert.Equal("not Done", m.StatusSummary());
+    }
+
+    [Fact]
+    public void A_jump_to_a_done_task_shows_its_status_and_back_hides_it_again()
+    {
+        var m = new ViewModel(Graph());
+        m.SetFilter("label:cli");
+        Assert.Null(m.Jump(m.Links.First(l => l.Item.Id == "T-1").Item));
+        Assert.Equal(("T-1", "label:cli", "any"), (m.Selected!.Id, m.Filter, m.StatusSummary()));
+        Assert.True(m.Back());
+        Assert.Equal(("T-2", "not Done"), (m.Selected!.Id, m.StatusSummary()));
+    }
+
+    [Fact]
+    public void A_task_that_gets_done_leaves_the_list_and_the_next_is_selected()
+    {
+        static WorkGraph G(string two) => new()
+        {
+            Tasks = [T("T-1"), T("T-2", two), T("T-3")], TaskStatuses = ["To Do", "Done"],
+            Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [],
+        };
+        var m = new ViewModel(G("To Do"));
+        m.Select(1);
+        m.Reload(G("Done"));
+        Assert.Equal(["T-1", "T-3"], Ids(m));
+        Assert.Equal("T-3", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void The_quick_label_filter_steps_through_labels_by_name()
+    {
+        var m = Whole(Graph());
         Assert.Equal(["add-imu", "cli", "docs"], m.LabelChoices());
         m.CycleLabel();
         m.CycleLabel();
         Assert.Equal("cli", m.LabelFilter);
         Assert.Equal(["T-1", "T-2"], Ids(m));
         m.ClearFilters();
-        Assert.Equal(3, m.Rows.Count);
+        Assert.Null(m.LabelFilter);
     }
 
     [Fact]
     public void Ties_sort_by_id_ascending_even_when_reversed()
     {
-        var m = new ViewModel(new WorkGraph
+        var m = Whole(new WorkGraph
         {
             Tasks = [T("T-10"), T("T-2", "Done"), T("T-1"), T("T-3", "Done")],
             TaskStatuses = ["To Do", "In Progress", "Done"],
@@ -138,7 +240,7 @@ public class ViewModelTests
     [Fact]
     public void Sorts_by_priority_updated_and_in_reverse()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         Assert.Equal([SortBy.Board, SortBy.Id, SortBy.Status, SortBy.Title, SortBy.Priority, SortBy.Updated], m.SortChoices());
         while (m.Sort != SortBy.Priority) m.CycleSort();
         Assert.Equal(["T-2", "T-1", "T-3"], Ids(m));
@@ -167,7 +269,7 @@ public class ViewModelTests
     [Fact]
     public void Rows_colour_status_and_priority_and_dim_finished_titles()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         var c = m.RowColumns();
         Assert.Equal([Tone.Id, Tone.Done, Tone.Low, Tone.Muted], m.RowSpans(m.Rows[0], c).Select(s => s.Tone));
         Assert.Equal([Tone.Id, Tone.Doing, Tone.High, Tone.Text], m.RowSpans(m.Rows[1], c).Select(s => s.Tone));
@@ -183,9 +285,8 @@ public class ViewModelTests
         var m = new ViewModel(Graph());
         m.CycleSort();
         m.ReverseSort();
-        m.CycleStatus();
         m.ClearFilters();
-        Assert.Equal((SortBy.Board, false, (string?)null), (m.Sort, m.Reversed, m.StatusFilter));
+        Assert.Equal((SortBy.Board, false), (m.Sort, m.Reversed));
     }
 
     [Fact]
@@ -210,7 +311,7 @@ public class ViewModelTests
     [Fact]
     public void A_filter_keeps_the_selection_when_it_still_shows()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.Select(1);
         m.SetFilter("label:cli");
         Assert.Equal("T-2", m.Selected!.Id);
@@ -242,7 +343,7 @@ public class ViewModelTests
     [Fact]
     public void A_jump_within_the_kind_clears_the_filter_only_when_it_hides_the_target()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.SetFilter("label:cli");
         m.Select(1);
         Assert.Null(m.Jump(m.Links.First(l => l.Item.Id == "T-1").Item));
@@ -256,7 +357,7 @@ public class ViewModelTests
     [Fact]
     public void References_and_items_off_the_board_cannot_be_followed()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.Select(1);
         Assert.Contains("is a reference", m.Jump(m.Links.Single(l => l.Relation == "reference").Item));
         Assert.Contains("not in this workspace", m.Jump(m.Links.Single(l => l.Item.Id == "T-9").Item));
@@ -267,7 +368,7 @@ public class ViewModelTests
     [Fact]
     public void Reload_keeps_kind_filter_and_selection()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.SetFilter("label:cli");
         m.Select(1);
         m.Reload(Graph());
@@ -460,7 +561,7 @@ public class ViewModelTests
     [Fact]
     public void Heading_and_row_text_show_status_labels_and_open_command()
     {
-        var m = new ViewModel(Graph());
+        var m = Whole(Graph());
         m.Select(1);
         Assert.Equal(["task T-2  In Progress  high", "Task T-2", "labels cli, docs", "open backlog task view T-2"], m.Heading());
         Assert.Equal("T-2  In Progress  high    Task T-2", m.RowText(m.Rows[1], m.RowColumns()));
