@@ -19,6 +19,7 @@ public static class Program
             {
                 "version" or "--version" => Version(output),
                 "env" => EnvCommand.Run(rest, output),
+                "path" => PathCommand.Run(rest, output),
                 "install" => InstallCommand.Run(rest, output),
                 "doctor" => DoctorCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
@@ -99,6 +100,7 @@ public static class Program
           factory view [--list] [--workspace DIR]
                                               browse items and their links in the terminal; --list starts with the list alone
           factory env [--shell sh|pwsh]       print shell lines that put the tools on PATH
+          factory path [<file>]               print where a toolkit file is (docs/workflow.md, templates/task.md)
           factory version                     print the toolkit version
           factory help                        print this list
         """;

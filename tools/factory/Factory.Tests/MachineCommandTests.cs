@@ -167,7 +167,7 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("  ok    backlog 1.2.3\n", r.Stdout);
         Assert.Contains($"  ok    test-skills {skillsSha[..7]}\n", r.Stdout);
         Assert.Contains("  warn  factory binary is a local build", r.Stdout);
-        Assert.Contains($"eval \"$({rel}/bin/factory env)\"", r.Stdout);
+        Assert.Contains(OperatingSystem.IsLinux() ? "eval \"$(factory env)\"" : $"eval \"$({rel}/bin/factory env)\"", r.Stdout);
         foreach (var f in new[] { "bin/backlog", "bin/openspec", "bin/factory", "toolkit/docs/conventions.md", "toolkit/templates/workspace/CLAUDE.md",
                      "toolkit/tools/factory/.build/factory", "toolkit/tools/factory/.build/factory.local-build", "skills/test-skills/README.md",
                      "toolkit/skills/factory-hello/SKILL.md" })
@@ -180,6 +180,70 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains($"  ok    test-skills {skillsSha[..7]} already checked out", r.Stdout);
         Assert.Single(File.ReadAllLines(calls), l => l.StartsWith("npm ci", StringComparison.Ordinal));
         Assert.True(File.Exists(Path.Combine(rel, "toolkit", "tools", "factory", "npm", "package-lock.json")));
+    }
+
+    string LauncherFile => Path.Combine(run.Home, ".local", "bin", "factory");
+
+    [Fact]
+    public void Install_writes_the_launcher_and_leaves_anything_else_there_alone()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var r = Factory("install");
+        Assert.Contains($"  ok    launcher {LauncherFile}\n", r.Stdout);
+        Assert.Contains("  export PATH=\"$HOME/.local/bin:$PATH\"\n", r.Stdout);
+        var ours = File.ReadAllText(LauncherFile);
+        // It runs the release just installed.
+        r = run.RunAt(LauncherFile, [.. Env, ("FACTORY_TOOLKIT_DIR", "")], "version");
+        Assert.Equal((0, "stub factory\n"), (r.ExitCode, r.Stdout));
+
+        // Older: replaced. Newer (another release wrote it), another program, a link: kept.
+        File.WriteAllText(LauncherFile, ours.Replace("# factory-launcher 1\n", "# factory-launcher 0\n"));
+        Install();
+        Assert.Equal(ours, File.ReadAllText(LauncherFile));
+        var newer = ours.Replace("# factory-launcher 1\n", "# factory-launcher 99\n");
+        File.WriteAllText(LauncherFile, newer);
+        Install();
+        Assert.Equal(newer, File.ReadAllText(LauncherFile));
+        File.WriteAllText(LauncherFile, "#!/bin/sh\necho mine\n");
+        r = Factory("install");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  warn  {LauncherFile} is not the factory's launcher; left as it is\n", r.Stdout);
+        Assert.Contains($"eval \"$({rel}/bin/factory env)\"", r.Stdout);
+        Assert.Equal("#!/bin/sh\necho mine\n", File.ReadAllText(LauncherFile));
+        File.Delete(LauncherFile);
+        var target = Path.Combine(run.Root, "target");
+        File.WriteAllText(target, ours.Replace("# factory-launcher 1\n", "# factory-launcher 0\n"));
+        File.CreateSymbolicLink(LauncherFile, target);
+        Install();
+        Assert.Contains("# factory-launcher 0\n", File.ReadAllText(target));
+    }
+
+    [Fact]
+    public void Doctor_checks_the_launcher_and_path_without_failing()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        Install();
+        var r = Factory("doctor", "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  ok    {LauncherFile}\n", r.Stdout);
+        Assert.Contains("  warn  ~/.local/bin is not on PATH", r.Stdout);
+        Assert.Contains("add to your shell profile: export PATH=\"$HOME/.local/bin:$PATH\"\n", r.Stdout);
+        var onPath = Env.Select(e => e.Item1 == "PATH" ? ("PATH", e.Item2 + ":" + Path.GetDirectoryName(LauncherFile)) : e).ToArray();
+        Assert.DoesNotContain("is not on PATH", run.RunWith(run.Root, null, onPath, "doctor", "--check").Stdout);
+
+        File.Delete(LauncherFile);
+        r = Factory("doctor", "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  warn  {LauncherFile} is missing\n", r.Stdout);
+        Assert.False(File.Exists(LauncherFile));
+        Assert.Equal(0, Factory("doctor", "--yes").ExitCode);
+        Assert.True(File.Exists(LauncherFile));
+
+        File.WriteAllText(LauncherFile, "mine\n");
+        r = Factory("doctor", "--yes");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains($"  warn  {LauncherFile} is not the factory's launcher", r.Stdout);
+        Assert.Equal("mine\n", File.ReadAllText(LauncherFile));
     }
 
     [Fact]
@@ -522,7 +586,12 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("  ok    backlog init (task IDs NW-1, -2, ...)", r.Stdout);
         Assert.Contains("task_prefix: \"nw\"", File.ReadAllText(Path.Combine(n, "backlog", "config.yml")));
         var claude = File.ReadAllText(Path.Combine(n, "CLAUDE.md"));
-        Assert.Contains($"{rel}/toolkit/docs/", claude);
+        // Toolkit files are named through the CLI, so an upgrade leaves this file as it is (change factory-launcher).
+        Assert.Contains("run `factory path docs/workflow.md`, then read the file it prints", claude);
+        Assert.Contains("`eval \"$(factory env)\"`", claude);
+        Assert.DoesNotContain(factoryHome, claude);
+        Assert.DoesNotContain(Version, claude);
+        Assert.DoesNotContain("{{", claude);
         Assert.Contains("outward-facing actions** (pushing", claude);
         Assert.DoesNotContain("straight to `main`", claude);
         // Agents read a repo's map before its code and refresh it after a structural slice (change groma-maps).
@@ -530,7 +599,7 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("run `factory map <repo>`", claude);
         // Every task has a need and a checkable criterion, and the template it points to is in the release (change task-template).
         Assert.Contains("a description that gives the need and at least one acceptance criterion a reviewer can check", claude);
-        Assert.Contains($"{rel}/toolkit/templates/task.md", claude);
+        Assert.Contains("read `templates/task.md` in the toolkit", claude);
         Assert.True(File.Exists(Path.Combine(rel, "toolkit", "templates", "task.md")));
         // A rule the person gives goes in the workspace's files, not only in the agent's memory (change rules-not-in-memory).
         Assert.Contains("**Nothing lasting lives only in chat or in your own memory.**", claude);

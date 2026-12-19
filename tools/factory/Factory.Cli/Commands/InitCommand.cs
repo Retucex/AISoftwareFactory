@@ -95,8 +95,6 @@ public static class InitCommand
             ["name"] = name,
             ["kind"] = kind,
             ["toolkit"] = toolkit.Version,
-            ["toolkit_dir"] = rel.ToolkitCopy,
-            ["release"] = rel.Dir,
         };
         var config = Rendered.Fill(templates, Workspace.ConfigFile, fill);
         if (store is not null) // listed, so doctor registers it on each machine

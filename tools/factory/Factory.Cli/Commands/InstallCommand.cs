@@ -3,7 +3,7 @@ namespace Factory.Cli.Commands;
 /// <summary>
 /// `factory install [--skip-optional]`: installs this release's pinned tools into the per-user
 /// release folder: a copy of the toolkit with its binary and factory skills, the npm packages, the skills repos,
-/// and bin/ links. Nothing global. Runs again as a no-op.
+/// and bin/ links; and the launcher in ~/.local/bin. Nothing global. Runs again as a no-op.
 /// </summary>
 public static class InstallCommand
 {
@@ -62,15 +62,21 @@ public static class InstallCommand
 
         // bin/factory is the binary itself: it finds the release's toolkit copy above its own path.
         rel.Link("factory", rel.Binary);
+        if (Launcher.Supported) Launcher.Write(output);
 
         if (ok)
         {
             var factory = Path.Combine(rel.Bin, "factory");
             output.Say("");
+            if (Launcher.Ready && !Launcher.OnPath)
+            {
+                output.Say("Add the launcher's folder to PATH, in your shell profile too:");
+                output.Say($"  {Launcher.PathLine}");
+            }
             output.Say("Done. Put the tools on PATH in this shell with:");
             output.Say(OperatingSystem.IsWindows()
                 ? $"  & '{factory}' env --shell pwsh | Invoke-Expression"
-                : $"  eval \"$({factory} env)\"");
+                : $"  eval \"$({(Launcher.Ready ? "factory" : factory)} env)\"");
             output.Say("Then run: factory doctor");
         }
         return ok;

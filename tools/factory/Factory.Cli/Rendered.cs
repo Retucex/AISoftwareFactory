@@ -74,15 +74,11 @@ public static class Rendered
     {
         var templates = Path.Combine(toolkit.Dir, "templates");
         var kind = Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Scalar("kind") ?? "personal";
-        var release = Machine.ReleaseDir(toolkit.Version);
         var files = new List<(string Rel, string Text)>
         {
             ("CLAUDE.md", Fill(templates, Path.Combine("workspace", "CLAUDE.md"), new Dictionary<string, string>
             {
                 ["kind"] = kind,
-                ["toolkit"] = toolkit.Version,
-                ["toolkit_dir"] = release + "/toolkit",
-                ["release"] = release,
             })),
         };
         var repos = Path.Combine(ws, "knowledge", "repos");

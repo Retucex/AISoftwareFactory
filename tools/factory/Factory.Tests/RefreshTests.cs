@@ -85,7 +85,8 @@ public sealed class RefreshTests : IDisposable
 
         MakeCurrent();
 
-        Assert.Contains($"toolkit {version}", Read("CLAUDE.md"));
+        Assert.Contains("`factory path docs/workflow.md`", Read("CLAUDE.md"));
+        Assert.DoesNotContain(version, Read("CLAUDE.md")); // so an upgrade leaves it current
         Assert.Contains($"cd {ws}", Read("targets/teensypilot/agents/issue-tracker.md"));
         Assert.Equal(5, Read(".factory/rendered").Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
         var again = Refresh(null, "--check");

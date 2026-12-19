@@ -14,7 +14,8 @@ namespace Factory.Cli.Commands;
 ///   marketplace with its plugins enabled;
 /// - a permissions.deny rule Skill(&lt;plugin&gt;:&lt;skill&gt;) for each upstream skill the
 ///   lockfile lists under forks:, so the model never loads a forked original;
-/// - two SessionStart hooks (context, notices) and a PreToolUse guard that run `factory hook`;
+/// - two SessionStart hooks (context, notices) and a PreToolUse guard that run `factory hook`,
+///   through the launcher when it is there, so an upgrade leaves them as they are;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
 /// Running it again updates what it wrote, so it follows an upgrade or a new
@@ -90,7 +91,9 @@ public static class AdapterCommand
             output.Ok($"forked originals left out: {string.Join(", ", denials)} (permissions.deny)");
         }
 
-        var command = $"{Quote(exe)} hook";
+        if (Launcher.Supported && !Launcher.Ready)
+            output.Warn($"no launcher at {Launcher.File}: the hooks name this release's folder (factory install writes the launcher; then run this again)");
+        var command = $"{Quote(Launcher.Ready ? Launcher.File : exe)} hook";
         var hooks = Obj(settings, "hooks");
         Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} session-start"));
         Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} notices"));
@@ -164,6 +167,17 @@ public static class AdapterCommand
         }
         else output.Ok($"factory skills registered from {own}");
 
+        foreach (var hook in OurHooks(settings).Select(Program).Distinct(StringComparer.Ordinal))
+        {
+            if (!File.Exists(hook)) { output.Bad($"the hooks run {hook}, which does not exist"); output.Say(fix); ok = false; }
+            else if (Launcher.Ready && hook != Launcher.File)
+            {
+                output.Warn($"the hooks run {hook}, not the launcher, so they stay on that release after an upgrade");
+                output.Say(fix);
+            }
+            else output.Ok($"hooks run {hook}");
+        }
+
         var plugins = Plugins(release, output, quiet: true);
         var deny = (settings["permissions"]?["deny"] as JsonArray ?? [])
             .Where(d => d?.GetValueKind() == JsonValueKind.String).Select(d => d!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
@@ -203,9 +217,21 @@ public static class AdapterCommand
         catch (JsonException) { return null; }
     }
 
-    static bool HasOurHooks(JsonObject settings) =>
-        settings["hooks"] is JsonObject hooks && hooks.Any(e => e.Value is JsonArray groups && groups.Any(g =>
-            g?["hooks"] is JsonArray list && list.Any(h => h?["command"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && IsOurs(v.GetValue<string>()))));
+    static bool HasOurHooks(JsonObject settings) => OurHooks(settings).Any();
+
+    /// <summary>The commands of the hooks this adapter wrote.</summary>
+    static IEnumerable<string> OurHooks(JsonObject settings) =>
+        (settings["hooks"] as JsonObject ?? []).Select(e => e.Value).OfType<JsonArray>().SelectMany(groups => groups)
+            .Select(g => (g as JsonObject)?["hooks"]).OfType<JsonArray>().SelectMany(list => list)
+            .Select(h => (h as JsonObject)?["command"]).OfType<JsonValue>().Where(v => v.GetValueKind() == JsonValueKind.String)
+            .Select(v => v.GetValue<string>()).Where(IsOurs);
+
+    /// <summary>The program of a hook command this adapter wrote: what comes before ` hook `, as <see cref="Quote"/> wrote it.</summary>
+    static string Program(string command)
+    {
+        var program = command[..command.LastIndexOf(" hook ", StringComparison.Ordinal)];
+        return program is ['"', .., '"'] ? program[1..^1].Replace("\\\"", "\"") : program;
+    }
 
     /// <summary>Claude Code's user config folder: CLAUDE_CONFIG_DIR, else ~/.claude.</summary>
     static string ConfigDir =>

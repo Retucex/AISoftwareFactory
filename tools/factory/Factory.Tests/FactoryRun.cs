@@ -77,6 +77,10 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunWith(string cwd, string? stdin, (string Key, string Value)[] env, params string[] args) =>
         Exec(Binary, args, cwd, stdin, env);
 
+    /// <summary>Runs a shell script in <paramref name="dir"/> with extra environment.</summary>
+    public RunResult Sh(string script, string dir, (string Key, string Value)[] env, params string[] args) =>
+        Exec("/bin/sh", [script, .. args], dir, null, env);
+
     const string ScriptTool = "/usr/bin/script";
 
     /// <summary>Whether util-linux's script is here to give a command a terminal.</summary>

@@ -73,7 +73,7 @@ export function agentEnv(release) {
   const sep = process.platform === "win32" ? ";" : ":";
   if (release) env.PATH = `${join(release, "bin")}${sep}${env.PATH}`;
   // The workspace CLAUDE.md says to run this in each shell; allow exactly it, not eval in general.
-  const allow = release ? [`eval "$(${join(release, "bin")}/factory env)"`, `${join(release, "bin")}/factory env`] : [];
+  const allow = release ? [`eval "$(${join(release, "bin")}/factory env)"`, `${join(release, "bin")}/factory env`, 'eval "$(factory env)"', "factory env"] : [];
   return { env, allow };
 }
 

@@ -58,7 +58,9 @@ A with a command that removes versions no listed workspace names gives most of C
 With B, hooks and workspace `CLAUDE.md` files could name the launcher instead of a version, which removes the path that changes at each upgrade.
 
 > [!question] Guess
-> That agents' shells have `~/.local/bin` on `PATH`. It is usual on Linux distributions with systemd, not universal, and Windows needs its own place.
+> That agents' shells have `~/.local/bin` on `PATH` in general. Windows needs its own place.
+>
+> Checked for Claude Code on 2026-12-19, on one machine: its shell has the folder, as the systemd user session does, and Claude Code's own command is installed there. A bare `env -i` bash, sh or zsh does not have it. So it is usual, not certain, and `factory doctor` warns when it is missing.
 
 ### 3. Where shared store clones live
 

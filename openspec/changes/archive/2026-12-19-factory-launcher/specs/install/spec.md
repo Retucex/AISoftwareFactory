@@ -1,0 +1,38 @@
+## ADDED Requirements
+
+### Requirement: Launcher written
+On Linux, `factory install` SHALL write the launcher to `~/.local/bin/factory` and SHALL bring an older launcher up to date. It SHALL leave any other file or link at that path as it is and say so. When `~/.local/bin` is not on `PATH`, install SHALL print the line that adds it.
+
+#### Scenario: Fresh install
+- **WHEN** a person runs `factory install` and `~/.local/bin/factory` does not exist
+- **THEN** the launcher is there, executable, and install says it wrote it
+
+#### Scenario: Someone else's factory
+- **WHEN** `~/.local/bin/factory` is another program, or a link
+- **THEN** install leaves it unchanged, warns, and still succeeds
+
+#### Scenario: Older release installed again
+- **WHEN** the launcher on the machine is newer than the one this release holds
+- **THEN** install leaves it
+
+### Requirement: Launcher picks the release
+The launcher SHALL run the `factory` of the release that the nearest `factory.yml`, in the current folder or above, names as `toolkit:`, passing every argument and returning its exit code. With no such file it SHALL run the newest installed release, comparing versions by number. When the named release is not installed it SHALL run nothing, SHALL print how to install that version, and SHALL exit non-zero.
+
+#### Scenario: In a workspace
+- **WHEN** releases 0.5.0 and 0.10.0 are installed and a person runs `factory version` in a subfolder of a workspace whose `factory.yml` says `toolkit: 0.5.0`
+- **THEN** release 0.5.0 runs
+
+#### Scenario: Elsewhere
+- **WHEN** the same person runs `factory version` in a folder with no `factory.yml` above
+- **THEN** release 0.10.0 runs
+
+#### Scenario: Version not installed
+- **WHEN** `factory.yml` names 0.11.0 and it is not installed
+- **THEN** the launcher prints the commands that install 0.11.0 and exits non-zero
+
+### Requirement: Toolkit files by path
+`factory path <file>` SHALL print the absolute path of that file or folder in the toolkit that runs, and `factory path` the toolkit's folder. It SHALL fail when the toolkit has no such file.
+
+#### Scenario: A toolkit doc
+- **WHEN** an agent runs `factory path docs/workflow.md`
+- **THEN** it prints the path of the running release's `docs/workflow.md`

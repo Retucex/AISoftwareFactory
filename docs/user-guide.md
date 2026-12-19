@@ -37,8 +37,12 @@ If you work on the factory CLI itself and have the .NET SDK, build it instead of
 
 This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-user release folder, never in global installs. Details: [distribution.md](distribution.md) §2 and §3.
 
-> [!note] Today
-> Commands such as `backlog` come from the release, so each shell needs the `eval "$(... factory env)"` line, or put it in your shell profile.
+The install also writes a small **launcher**, `~/.local/bin/factory`. With `~/.local/bin` on your `PATH` (most Linux distributions put it there; `factory doctor` says when it is missing), a bare `factory` works in every shell. In a workspace it runs the toolkit version `factory.yml` names; anywhere else it runs the newest one installed. When a workspace names a version you do not have, it prints how to install it.
+
+`backlog`, `openspec` and `groma` still come from the release, so a shell that uses them needs `eval "$(factory env)"`. That line names no version, so it can stay in your shell profile across upgrades. In a profile it picks the version for the folder the shell starts in; run it again in a workspace on another version.
+
+> [!note] Needs a toolkit after 0.5.0
+> The launcher and `factory path` are on `main`, not in release 0.5.0, so the block above names the release's folder. With a toolkit that has the launcher, that line is `eval "$(~/.local/bin/factory env)"`.
 
 Then set up your AI tool. For Claude Code:
 
@@ -49,7 +53,7 @@ factory adapter claude-code
 It writes your user-level Claude Code settings (the old file is kept as `settings.json.factory-backup`): the factory's own skills as the plugin `factory` (they run as `/factory-<verb>`) and the pinned skills as a plugin (they show as `mattpocock-skills:<skill>`), a deny rule for each upstream skill the factory has forked, the session hook and guard from step 4, and read access to your workspaces. Run it again after `factory init` adds a workspace, and after an upgrade. `--remove` takes the hooks, skills and deny rules out. Details: [adapters/claude-code](../adapters/claude-code/README.md).
 
 > [!note] Needs a current install
-> The hooks run the release's own binary, so a release installed before TASK-8 needs `factory install` again first.
+> The hooks run the launcher, so they follow the newest installed release. Set up before the launcher existed, they name one release's folder: `factory doctor` says so, and `factory adapter claude-code` moves them.
 
 ## 2. Set up your workspace
 
@@ -390,7 +394,7 @@ At the end of a session worth learning from, type `/factory-retro` or ask "what 
 A workspace keeps the text its templates had when it was made: the workspace `CLAUDE.md`, and the tracker, triage-label, domain and standards docs in `targets/<repo>/agents/` for each repo at footprint `none`. To bring them up to a newer toolkit:
 
 1. Commit or stash your changes in the workspace. Refresh never touches a file with uncommitted changes, so anything it replaces stays in git.
-2. Set `toolkit:` in `factory.yml` to the new version, then run `factory doctor` to install it (distribution.md §4). Run `factory adapter claude-code` again too.
+2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` again too: the hooks follow on their own, but the skills are registered from one release's folder.
 3. Run `factory refresh --check` to list the files behind the templates, then `factory refresh` to update them.
 
 For each file that differs, refresh shows a diff of what it would write and asks. Your own edits (a rule you added to `CLAUDE.md`, the team's labels in `triage-labels.md`) are merged with the new template against the last render, which `init`, `register` and `refresh` record in `.factory/rendered`. A clean merge keeps them. When your edit and the template change the same lines, applying writes conflict markers (`<<<<<<< yours`) for you to resolve. A file with no recorded render, such as one in a workspace made before this command existed, cannot be merged: its diff shows your lines as removed (`-`), and you decide.
@@ -398,7 +402,7 @@ For each file that differs, refresh shows a diff of what it would write and asks
 `--yes` applies only what is safe (new files, files you never edited, clean merges) and leaves the rest for you. `--check` changes nothing and exits non-zero while a file is behind, for CI. Glossaries and `factory.yml` are yours and never refreshed, and neither are the factory files in a product repo at footprint `specs` or `full`: those go through the team's review.
 
 > [!question] Guess
-> The workspace `CLAUDE.md` and the agents/ docs hold absolute paths (the release, the workspace) from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. decision-14 settled only where referenced stores live; these paths are still open.
+> The agents/ docs hold the workspace's absolute path from the machine that rendered them, so a teammate's refresh rewrites those lines with theirs. The workspace `CLAUDE.md` holds none: it names toolkit files through `factory path`.
 
 ## What works today
 

@@ -182,6 +182,37 @@ public sealed class AdapterTests : IDisposable
     }
 
     [Fact]
+    public void Hooks_name_the_launcher_when_it_is_there()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        string[] Commands() => Settings()["hooks"]!.AsObject().SelectMany(e => e.Value!.AsArray())
+            .Select(g => g!["hooks"]![0]!["command"]!.GetValue<string>()).ToArray();
+        string Doctor() => Factory(null, "doctor", "--check").Stdout;
+        const string Fix = "        fix: factory adapter claude-code\n";
+        var exe = Path.Combine(release, "toolkit", "tools", "factory", ".build", "factory");
+
+        var r = Factory(null, "adapter", "claude-code");
+        Assert.Contains("  warn  no launcher at ", r.Stdout);
+        Assert.All(Commands(), c => Assert.StartsWith(exe + " hook ", c));
+        Assert.Contains($"  ok    hooks run {exe}\n", Doctor());
+
+        // The launcher arrives: doctor says the hooks still name the release, and the adapter moves them.
+        var launcher = Path.Combine(run.Home, ".local", "bin", "factory");
+        Directory.CreateDirectory(Path.GetDirectoryName(launcher)!);
+        File.Copy(Path.Combine(FactoryRun.ToolkitDir, "tools", "factory", "Factory.Cli", "launcher.sh"), launcher);
+        Assert.Contains($"  warn  the hooks run {exe}, not the launcher, so they stay on that release after an upgrade\n" + Fix, Doctor());
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        Assert.Equal([$"{launcher} hook session-start", $"{launcher} hook notices", $"{launcher} hook guard"], Commands().Order(StringComparer.Ordinal).OrderByDescending(c => c.EndsWith("start")).ThenByDescending(c => c.EndsWith("notices")));
+        Assert.DoesNotContain(Commands(), c => c.Contains(release));
+        Assert.Contains($"  ok    hooks run {launcher}\n", Doctor());
+
+        File.Delete(launcher);
+        Assert.Contains($"  FAIL  the hooks run {launcher}, which does not exist\n" + Fix, Doctor());
+        Assert.Equal(0, Factory(null, "adapter", "claude-code", "--remove").ExitCode);
+        Assert.Null(Settings()["hooks"]);
+    }
+
+    [Fact]
     public void Doctor_checks_the_factory_skills_forks_and_outside_installs()
     {
         if (Skip) return;

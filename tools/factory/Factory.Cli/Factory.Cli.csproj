@@ -25,6 +25,11 @@
     <PackageReference Include="YamlDotNet" Version="[18.1.1]" />
   </ItemGroup>
 
+  <!-- What `factory install` writes to ~/.local/bin (Launcher). -->
+  <ItemGroup>
+    <EmbeddedResource Include="launcher.sh" LogicalName="launcher.sh" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Factory.Tests" />
   </ItemGroup>

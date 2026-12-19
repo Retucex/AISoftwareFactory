@@ -118,6 +118,8 @@ public static class DoctorCommand
             }
         }
 
+        if (Launcher.Supported) CheckLauncher(output, Confirm);
+
         if (!AdapterCommand.Check(toolkit, output)) problems = true;
 
         if (workspace is not null && config!.Items("stores") is { Count: > 0 } stores)
@@ -140,6 +142,27 @@ public static class DoctorCommand
         var file = Path.Combine(rel.Bin, OperatingSystem.IsWindows() ? bin + ".cmd" : bin);
         try { return Machine.RunSplit(file, rel.Dir, "--version").Code == 0; }
         catch (FactoryException) { return false; }
+    }
+
+    /// <summary>The launcher is there, current and on PATH. Warnings only: `factory env` works without it.</summary>
+    static void CheckLauncher(Output output, Func<string, bool> confirm)
+    {
+        output.Say("Launcher");
+        var state = Launcher.Now();
+        if (state is Launcher.State.Missing or Launcher.State.Older && confirm($"Write the launcher {Launcher.File}?"))
+            Launcher.Write(output);
+        else if (state == Launcher.State.Foreign) output.Warn($"{Launcher.File} is not the factory's launcher; move it away and run factory install to use a bare factory");
+        else if (state is Launcher.State.Current or Launcher.State.Newer) output.Ok(Launcher.File);
+        else
+        {
+            output.Warn($"{Launcher.File} {(state == Launcher.State.Missing ? "is missing" : "is older than this release's")}");
+            output.Say("        fix: factory doctor --yes, or factory install");
+        }
+        if (Launcher.Ready && !Launcher.OnPath)
+        {
+            output.Warn("~/.local/bin is not on PATH, so a bare factory is not found here");
+            output.Say($"        fix: add to your shell profile: {Launcher.PathLine}");
+        }
     }
 
     /// <summary>The release's factory binary must be the one the lockfile hashes.</summary>

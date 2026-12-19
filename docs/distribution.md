@@ -102,7 +102,7 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
   ```sh
   git clone --depth 1 --branch v<version> https://github.com/Retucex/AISoftwareFactory factory-toolkit
   sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
-  eval "$(~/.local/share/factory/<version>/bin/factory env)"
+  eval "$(~/.local/bin/factory env)"
   factory doctor
   factory adapter claude-code    # the adapter step, per AI tool (§5)
   ```
@@ -119,10 +119,12 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
     skills/     each skills repo, checked out at its pinned sha
     toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/,
                 skills/ (the factory skills) and GLOSSARY.md, so the release keeps working when the toolkit
-                checkout moves on; workspace CLAUDE.md files point here
+                checkout moves on; `factory path` prints where a file here is
   ```
 
 - Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv); `factory env --shell pwsh` prints them for PowerShell.
+- **The launcher** ([decision-18](../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md)) is a small script `install` writes to `~/.local/bin/factory` (Linux only until TASK-41; its source is [`launcher.sh`](../tools/factory/Factory.Cli/launcher.sh)). It runs the release the nearest `factory.yml` names, else the newest installed, and prints how to install a named release that is missing. It covers `factory` only, so it shadows no tool you installed yourself. For `factory hook` it always runs the newest release, since the hooks serve every repo on the machine. The number on its second line is its version: `install` and `doctor` replace an older launcher, leave a newer one, and never touch another program or a link at that path.
+- **Nothing rendered names a release's folder.** The workspace `CLAUDE.md` names the toolkit's files through `factory path <file>`, and the hooks run the launcher, so an upgrade changes neither. The skill marketplaces still point into one release (§5).
 
 The npm tools' own dependencies are locked too: the toolkit ships [`tools/factory/npm/`](../tools/factory/npm/) (`package.json` with the lockfile's pins, optional tools as `optionalDependencies`, and its `package-lock.json`), and `install` runs `npm ci` from it. `--skip-optional` leaves the optional tools off PATH but still installs them: npm's `--omit=optional` would also drop the required tools' own optional dependencies, such as backlog.md's platform binary. A test checks that `package.json` and `package-lock.json` pin what `factory.lock.yml` does. To bump an npm pin, change it in `factory.lock.yml` and `tools/factory/npm/package.json`, then run `npm install --package-lock-only --prefix tools/factory/npm`.
 
@@ -135,6 +137,8 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - checks that the release's factory binary has the lockfile's sha256 for this platform, and fails if it does not (a local build only warns);
 - runs each pinned tool (`<tool> --version`) and fails when one is installed at the right version but does not run, as when a platform binary was left out;
 - reports groma as missing without failing;
+- on Linux, checks that the launcher is there and current, offering to write it, and that `~/.local/bin` is on `PATH`; these only warn;
+- once the adapter is set up, fails when the hooks run a file that does not exist, and warns when they name a release although the launcher is there;
 - once `factory adapter claude-code` has been run (its hooks or the `factory` marketplace are in the settings): fails when the factory skills are missing from the release or registered from another release's folder, or when a fork the lockfile lists has no deny rule, naming the fix (`factory install`, `factory adapter claude-code`); and names an upstream skills plugin also installed from another marketplace (such as `mattpocock-skills@claude-plugins-official`) as information only, never removing it or offering to;
 - stops with a clear message when the workspace asks for another toolkit version.
 
@@ -187,7 +191,7 @@ Skills read their config through a pointer in the agent's context, never through
 - `permissions.additionalDirectories` with each workspace, so the session can read it;
 - a `PreToolUse` guard on `Write|Edit` that refuses new factory files in repos registered at `none` (files the team already tracks stay editable).
 
-The hooks are `factory hook <name>`, run from the release, and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks, skills and deny rules out.
+The hooks are `factory hook <name>`, run through the launcher (from the release's folder where there is no launcher), and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks, skills and deny rules out.
 
 The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, written by `factory init` (TASK-19). The first entry is the **default workspace**: the place `factory register` suggests, never where work lands automatically. In a repo nobody has registered, the hooks and the guard do nothing. Starting in the workspace with `--add-dir` keeps working.
 
