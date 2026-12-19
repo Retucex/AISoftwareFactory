@@ -1,14 +1,15 @@
 ---
 id: TASK-161
 title: The factory CLI's speed is benchmarked and its slowest commands are faster
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-19T18:11:49Z'
-updated_date: '2026-12-19T18:15:09Z'
+updated_date: '2026-12-19T18:34:24Z'
 labels:
   - ready-for-agent
 dependencies: []
 references:
+  - knowledge/research/factory-cli-speed.md
   - docs/benchmarks.md
   - groma:indexcommand
   - groma:linkscommand
@@ -16,6 +17,26 @@ references:
   - groma:viewapp
   - groma:viewmodel
   - groma:boardwatch
+  - groma:toolreads
+  - groma:mapelements
+modified_files:
+  - tools/bench/bench.test.mjs
+  - tools/factory/Factory.Cli/Backlog/DecisionLinks.cs
+  - tools/factory/Factory.Cli/Backlog/FastLaneReview.cs
+  - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
+  - tools/factory/Factory.Cli/Backlog/LinkReview.cs
+  - tools/factory/Factory.Cli/Backlog/SpecCode.cs
+  - tools/factory/Factory.Cli/Commands/IndexCommand.cs
+  - tools/factory/Factory.Cli/Machine.cs
+  - tools/factory/Factory.Cli/Work/WorkGraph.cs
+  - tools/factory/Factory.Cli/Work/WorkLoader.cs
+  - tools/bench/speed/run.mjs
+  - tools/bench/speed/terminal.mjs
+  - tools/factory/Factory.Cli/ToolReads.cs
+  - tools/factory/Factory.Cli/Work/MapElements.cs
+  - tools/factory/Factory.Tests/ToolReadsTests.cs
+  - docs/benchmarks.md
+  - knowledge/research/factory-cli-speed.md
 ordinal: 179000
 ---
 
@@ -34,10 +55,16 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One command times the factory commands that read the workspace (at least index, index --review, links, next, notices and the session-start hook) on a fixed fixture, with several runs each, and reports the median and spread; it runs no agent and costs nothing
-- [ ] #2 A baseline is recorded in a knowledge/ doc with the machine, the toolkit version and where the time goes in the slowest commands
+- [x] #1 One command times the factory commands that read the workspace (at least index, index --review, links, next, notices and the session-start hook) on a fixed fixture, with several runs each, and reports the median and spread; it runs no agent and costs nothing
+- [x] #2 A baseline is recorded in a knowledge/ doc with the machine, the toolkit version and where the time goes in the slowest commands
 - [ ] #3 A target time per command is agreed with the owner, and each command meets it or the doc says why it cannot
-- [ ] #4 Each improvement is recorded with its before and after times, and command output is unchanged
-- [ ] #5 docs/benchmarks.md says how to run it and compare two versions
+- [x] #4 Each improvement is recorded with its before and after times, and command output is unchanged
+- [x] #5 docs/benchmarks.md says how to run it and compare two versions
 - [ ] #6 factory view is profiled and benchmarked too, on the same fixture and without a person at the keyboard: time to the first usable screen, to open an item and its links, to move through the list, and to reload after a workspace file changes; its baseline, targets and improvements are recorded like the other commands'
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19: bench in tools/bench/speed, baseline and improvements in knowledge/research/factory-cli-speed.md. index 6.96 s to 2.98 s, index --review 11.18 s to 4.40 s, links 3.42 s to 1.63 s, view first screen 3.29 s to 1.10 s, reload 3.77 s to 1.89 s; output unchanged. Next: the owner agrees the targets (AC 3, which AC 6 also needs) and decides whether links and index may read decision files directly (a row in conventions 5.2), which would bring links to about 0.3 s and index to about 1.1 s.
+<!-- SECTION:NOTES:END -->

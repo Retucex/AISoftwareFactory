@@ -94,7 +94,7 @@ public static partial class LinkReview
     /// elements read only when a commit names a fast-lane task. Needs git,
     /// openspec and groma; skips what it cannot read.
     /// </summary>
-    static IEnumerable<Candidate> FastLaneCode(string ws, WorkGraph g, string done)
+    static IEnumerable<Candidate> FastLaneCode(string ws, WorkGraph g, string done, ToolReads reads)
     {
         var changes = g.Changes.Select(c => c.Name).ToList();
         var fast = FastLaneTasks(g.Tasks, done, changes);
@@ -120,9 +120,10 @@ public static partial class LinkReview
         var owners = new Dictionary<(string? Repo, string File), IReadOnlyList<string>>();
         var since = live.Where(s => s.Added is not null).ToDictionary(s => s.Item, s => s.Added!.Value);
         var items = live.ToDictionary(s => s.Spec, s => s.Item);
-        var named = SpecCode.Named(openspec, ws, live.Select(s => s.Spec)).Select(n => (Item: items[n.Spec], n.Elements)).ToList();
-        var files = named.SelectMany(n => n.Elements).Distinct().AsParallel().WithDegreeOfParallelism(8)
-            .Select(e => (Element: e, Paths: Files(groma, WorkLoader.StoreOf(ws, e.Repo), e.Id, [])))
+        var named = SpecCode.Named(openspec, ws, live.Select(s => s.Spec).ToList(), reads).Select(n => (Item: items[n.Spec], n.Elements)).ToList();
+        var wanted = named.SelectMany(n => n.Elements).Distinct().ToList();
+        foreach (var e in wanted) reads.Start(groma, WorkLoader.StoreOf(ws, e.Repo), "view", e.Id);
+        var files = wanted.Select(e => (Element: e, Paths: Files(groma, WorkLoader.StoreOf(ws, e.Repo), e.Id, [], reads)))
             .ToDictionary(x => x.Element, x => x.Paths);
         foreach (var (item, elements) in named)
             foreach (var e in elements)
@@ -152,16 +153,19 @@ public static partial class LinkReview
     }
 
     /// <summary>The code files of an element and its descendants, from the map groma finds in <paramref name="cwd"/>; none when groma does not know it.</summary>
-    static List<string> Files(string groma, string cwd, string id, HashSet<string> seen)
+    static List<string> Files(string groma, string cwd, string id, HashSet<string> seen, ToolReads reads)
     {
         if (!seen.Add(id)) return [];
-        var (code, markdown, _) = Machine.RunSplit(groma, cwd, "view", id);
+        var (code, markdown, _) = reads.Run(groma, cwd, "view", id);
         if (code != 0) return [];
         var files = ElementFiles(markdown).ToList();
-        var (c, plain, _) = Machine.RunSplit(groma, cwd, "view", id, "--plain", "--max-count", "1000");
-        if (c == 0) foreach (var child in ElementChildren(plain)) files.AddRange(Files(groma, cwd, child, seen));
+        // groma puts elements in systems and containers only, so a component needs no second call.
+        if (ComponentType().IsMatch(markdown)) return files;
+        var (c, plain, _) = reads.Run(groma, cwd, "view", id, "--plain", "--max-count", "1000");
+        if (c == 0) foreach (var child in ElementChildren(plain)) files.AddRange(Files(groma, cwd, child, seen, reads));
         return files;
     }
 
+    [GeneratedRegex(@"\A---\r?\n(?:(?!---).*\n)*?type: C4 Component\r?\n")] private static partial Regex ComponentType();
     [GeneratedRegex(@"^\s*-?\s*file:\s*(.+)$")] private static partial Regex CodeFile();
 }

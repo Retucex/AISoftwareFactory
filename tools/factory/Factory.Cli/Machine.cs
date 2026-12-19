@@ -110,6 +110,9 @@ public static class Machine
             StandardOutputEncoding = Output.Utf8,
             StandardErrorEncoding = Output.Utf8,
         };
+        // openspec reports each run to its makers and waits for the network before it exits, which takes longer
+        // than the rest of the call. A person's own openspec runs, and a value they set, are left alone.
+        psi.Environment.TryAdd("OPENSPEC_TELEMETRY", "0");
         if (!string.IsNullOrEmpty(pathFirst))
             psi.Environment["PATH"] = pathFirst + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
         foreach (var a in args) psi.ArgumentList.Add(a);

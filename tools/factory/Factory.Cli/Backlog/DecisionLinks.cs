@@ -27,12 +27,12 @@ public static partial class DecisionLinks
     public sealed record Data(WorkGraph Graph, IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> Related, IReadOnlyList<ChangeLine> Lines);
 
     /// <summary>Reads the workspace, or null with no board or when a tool is missing (LinkCheck has said so).</summary>
-    public static Data? Load(string ws)
+    public static Data? Load(string ws, ToolReads reads)
     {
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return null;
         if (LinkCheck.Find("backlog") is null) return null;
         if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return null;
-        var graph = WorkLoader.Load(ws, "index", statuses: true);
+        var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads);
         return new(graph,
             graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase),
             graph.Changes.Select(c => Line(c, ReadProposal(ws, c))).ToList());

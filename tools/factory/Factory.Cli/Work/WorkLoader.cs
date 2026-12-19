@@ -16,8 +16,11 @@ public static partial class WorkLoader
 {
     /// <param name="statuses">Also read the board's status order (the work view sorts and filters by it).</param>
     /// <param name="elsewhere">Also read tasks from other worktrees and branches (<see cref="Elsewhere"/>; the work view only).</param>
-    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false)
+    /// <param name="reads">The command's reads so far; a new set by default.</param>
+    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false, ToolReads? reads = null)
     {
+        reads ??= new ToolReads();
+        Start(ws, statuses, reads);
         List<WorkTask> tasks = [];
         List<WorkDecision> decisions = [];
         List<string> order = [];
@@ -25,12 +28,17 @@ public static partial class WorkLoader
         {
             var backlog = LinkCheck.Find("backlog")
                 ?? throw new FactoryException($"{command}: backlog is not on PATH (run eval \"$(factory env)\")");
-            tasks = ParseTasks(LinkCheck.Call(backlog, ws, "task", "list", "--json"));
-            decisions = ParseDecisions(LinkCheck.Call(backlog, ws, "decision", "list", "--json"));
-            if (statuses) order = LinkCheck.SplitList(LinkCheck.Call(backlog, ws, "config", "get", "statuses"));
+            tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
+            decisions = ParseDecisions(reads.Call(backlog, ws, "decision", "list", "--json"));
+            // Links read every decision's Related list.
+            foreach (var d in decisions) reads.Start(backlog, ws, "decision", "view", d.Id, "--json");
+            if (statuses) order = LinkCheck.SplitList(reads.Call(backlog, ws, "config", "get", "statuses"));
         }
 
-        var found = elsewhere && File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? Elsewhere.Load(ws, tasks) : null;
+        var map = new MapElements(ws, reads);
+        // The view asks for a task's elements as it is selected; have the answers by then.
+        if (elsewhere) map.Look(tasks.SelectMany(t => t.References).Select(WorkGraph.GromaRef).OfType<(string?, string)>());
+        var places = elsewhere && File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? Task.Run(() => Elsewhere.Load(ws, tasks)) : null;
 
         List<WorkChange> changes = [];
         List<WorkSpec> specs = [];
@@ -43,15 +51,16 @@ public static partial class WorkLoader
             foreach (var store in stores)
             {
                 var repo = RepoOf(ws, store);
-                changes.AddRange(ParseChanges(LinkCheck.Call(openspec, store, "list", "--all", "--json"), repo));
-                specs.AddRange(ParseSpecs(LinkCheck.Call(openspec, store, "list", "--specs", "--json"), repo));
+                changes.AddRange(ParseChanges(reads.Call(openspec, store, "list", "--all", "--json"), repo));
+                specs.AddRange(ParseSpecs(reads.Call(openspec, store, "list", "--specs", "--json"), repo));
             }
         }
 
         var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string DecisionText(WorkDecision d) => texts.TryGetValue(d.Id, out var t) ? t
-            : texts[d.Id] = ParseDecisionContent(LinkCheck.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"));
+            : texts[d.Id] = ParseDecisionContent(reads.Call(LinkCheck.Find("backlog")!, ws, "decision", "view", d.Id, "--json"));
 
+        var found = places?.GetAwaiter().GetResult();
         return new WorkGraph
         {
             Tasks = found is null ? tasks : [.. tasks, .. found.Only],
@@ -62,13 +71,32 @@ public static partial class WorkLoader
             Specs = specs,
             Docs = LoadDocs(ws),
             TaskStatuses = order,
-            DeltaSpecs = c => ParseDeltaSpecs(LinkCheck.Call(openspec!, StoreOf(ws, c.Repo),
+            DeltaSpecs = c => ParseDeltaSpecs(reads.Call(openspec!, StoreOf(ws, c.Repo),
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
             ArchivedSpecs = c => ArchivedSpecs(StoreOf(ws, c.Repo), c.Folder ?? c.Name),
             DecisionRelated = d => ParseRelated(DecisionText(d)),
             DecisionText = DecisionText,
-            ElementStatus = (repo, id) => ElementStatus(StoreOf(ws, repo), id),
+            ElementStatus = map.Status,
+            LookForElements = map.Look,
         };
+    }
+
+    /// <summary>Starts the reads a load always makes, so they run side by side. A missing tool is <see cref="Load"/>'s to report.</summary>
+    static void Start(string ws, bool statuses, ToolReads reads)
+    {
+        if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
+        {
+            if (LinkCheck.Find("backlog") is not { } backlog) return;
+            reads.Start(backlog, ws, "task", "list", "--json");
+            reads.Start(backlog, ws, "decision", "list", "--json");
+            if (statuses) reads.Start(backlog, ws, "config", "get", "statuses");
+        }
+        if (LinkCheck.Stores(ws) is not { Count: > 0 } stores || LinkCheck.Find("openspec") is not { } openspec) return;
+        foreach (var store in stores)
+        {
+            reads.Start(openspec, store, "list", "--all", "--json");
+            reads.Start(openspec, store, "list", "--specs", "--json");
+        }
     }
 
     /// <summary>The folder a repo's stores live in: targets/&lt;repo&gt;/, or the workspace root when null.</summary>
@@ -90,18 +118,6 @@ public static partial class WorkLoader
     /// <summary>Whether <paramref name="store"/> has a groma map folder (groma/ or .groma/).</summary>
     public static bool HasMap(string store) =>
         Directory.Exists(Path.Combine(store, "groma")) || Directory.Exists(Path.Combine(store, ".groma"));
-
-    /// <summary>
-    /// Whether the groma map in <paramref name="store"/> (its groma/ or .groma/
-    /// folder) has element <paramref name="id"/>, checked with `groma view &lt;id&gt; --plain`:
-    /// "" when it does, else "not found", "no map" or "not checked" (groma is not installed).
-    /// </summary>
-    public static string ElementStatus(string store, string id)
-    {
-        if (!HasMap(store)) return "no map";
-        if (LinkCheck.Find("groma") is not { } groma) return "not checked";
-        return Machine.RunSplit(groma, store, ["view", id, "--plain"]).Code == 0 ? "" : "not found";
-    }
 
     /// <summary>The body of `backlog decision view --json`.</summary>
     public static string ParseDecisionContent(string json) => Parse(json, "backlog decision view --json", root =>

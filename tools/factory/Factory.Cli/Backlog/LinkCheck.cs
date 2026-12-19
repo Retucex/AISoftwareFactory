@@ -35,7 +35,7 @@ public static partial class LinkCheck
     /// Checks the workspace's board against its stores and prints what drifted.
     /// Returns the number of drifts; 0 when there is no board or a tool is missing.
     /// </summary>
-    public static int Run(string ws, Output output, bool strict)
+    public static int Run(string ws, Output output, bool strict, ToolReads reads)
     {
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
         if (Find("backlog") is not { } backlog)
@@ -51,11 +51,21 @@ public static partial class LinkCheck
             return 0;
         }
 
-        var tasks = ParseTasks(Call(backlog, ws, "task", "list", "--json"));
-        var statuses = SplitList(Call(backlog, ws, "config", "get", "statuses"));
+        // Side by side: none of these waits on another.
+        reads.Start(backlog, ws, "task", "list", "--json");
+        reads.Start(backlog, ws, "config", "get", "statuses");
+        reads.Start(backlog, ws, "config", "get", "labels");
+        foreach (var s in stores)
+        {
+            reads.Start(openspec!, s, "list", "--all", "--json");
+            reads.Start(openspec!, s, ValidateAll);
+        }
+
+        var tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
+        var statuses = SplitList(reads.Call(backlog, ws, "config", "get", "statuses"));
         var done = statuses.Count > 0 ? statuses[^1] : "Done";
-        var configured = SplitList(Call(backlog, ws, "config", "get", "labels"));
-        var changes = stores.SelectMany(s => ParseChanges(Call(openspec!, s, "list", "--all", "--json"))).ToList();
+        var configured = SplitList(reads.Call(backlog, ws, "config", "get", "labels"));
+        var changes = stores.SelectMany(s => ParseChanges(reads.Call(openspec!, s, "list", "--all", "--json"))).ToList();
         var repos = Repos(ws);
 
         var problems = Check(tasks, done, changes, configured, repos.Select(r => r.Name).ToList(),
@@ -65,7 +75,7 @@ public static partial class LinkCheck
         if (problems.Count == 0)
             output.Ok($"links: {tasks.Count} task(s) and {changes.Count} change(s) agree");
 
-        var invalid = stores.SelectMany(s => Invalid(StoreName(ws, s), ParseValidation(Validate(openspec!, s)))).ToList();
+        var invalid = stores.SelectMany(s => Invalid(StoreName(ws, s), ParseValidation(Validate(openspec!, s, reads)))).ToList();
         foreach (var p in invalid)
             if (strict) output.Bad("openspec: " + p); else output.Warn("openspec: " + p);
         if (stores.Count > 0 && invalid.Count == 0)
@@ -117,10 +127,12 @@ public static partial class LinkCheck
     static string StoreName(string ws, string store) =>
         Path.GetFullPath(store) == Path.GetFullPath(ws) ? "the workspace store" : Path.GetRelativePath(ws, store).Replace('\\', '/');
 
+    static readonly string[] ValidateAll = ["validate", "--all", "--json", "--no-interactive"];
+
     /// <summary>openspec validate exits 1 when an item fails, so its JSON is read whatever the exit code.</summary>
-    static string Validate(string openspec, string store)
+    static string Validate(string openspec, string store, ToolReads reads)
     {
-        var (code, stdout, stderr) = Machine.RunSplit(openspec, store, "validate", "--all", "--json", "--no-interactive");
+        var (code, stdout, stderr) = reads.Run(openspec, store, ValidateAll);
         if (code is 0 or 1 && stdout.TrimStart().StartsWith('{')) return stdout;
         throw new FactoryException($"openspec: openspec validate --all failed in {store}: {(stdout + stderr).Trim()}");
     }
@@ -265,12 +277,8 @@ public static partial class LinkCheck
     internal static List<string> SplitList(string s) =>
         s.Trim().Trim('[', ']').Split(',').Select(x => x.Trim().Trim('"', '\'')).Where(x => x.Length > 0).ToList();
 
-    internal static string Call(string tool, string cwd, params string[] args)
-    {
-        var (code, stdout, stderr) = Machine.RunSplit(tool, cwd, args);
-        if (code != 0) throw new FactoryException($"links: {Path.GetFileName(tool)} {string.Join(' ', args)} failed in {cwd}: {(stdout + stderr).Trim()}");
-        return stdout;
-    }
+    internal static string Call(string tool, string cwd, params string[] args) =>
+        ToolReads.Output(Machine.RunSplit(tool, cwd, args), tool, cwd, args);
 
     /// <summary>A program on PATH (as `factory env` sets it), else in the installed release.</summary>
     internal static string? Find(string name)

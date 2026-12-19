@@ -23,9 +23,11 @@ public static partial class SpecCode
             .Select(r => (r.Repo ?? repo, r.Id)).Distinct();
 
     /// <summary>Each spec with the elements its Purpose names, in the order given.</summary>
-    internal static List<(WorkSpec Spec, List<(string? Repo, string Id)> Elements)> Named(string openspec, string ws, IEnumerable<WorkSpec> specs) =>
-        specs.AsParallel().AsOrdered()
-            .Select(s => (s, Elements(Purpose(openspec, WorkLoader.StoreOf(ws, s.Repo), s.Id), s.Repo).ToList())).ToList();
+    internal static List<(WorkSpec Spec, List<(string? Repo, string Id)> Elements)> Named(string openspec, string ws, IReadOnlyList<WorkSpec> specs, ToolReads reads)
+    {
+        foreach (var s in specs) reads.Start(openspec, WorkLoader.StoreOf(ws, s.Repo), Show(s.Id));
+        return specs.Select(s => (s, Elements(Purpose(openspec, WorkLoader.StoreOf(ws, s.Repo), s.Id, reads), s.Repo).ToList())).ToList();
+    }
 
     /// <summary>
     /// One message per element a spec names that its map does not hold, by spec.
@@ -43,17 +45,19 @@ public static partial class SpecCode
     }
 
     /// <summary>Checks the workspace's specs and prints each warning. Reads no spec when no store has a map.</summary>
-    public static void Run(string ws, WorkGraph graph, Output output)
+    public static void Run(string ws, WorkGraph graph, Output output, ToolReads reads)
     {
         if (graph.Specs.Count == 0 || !LinkCheck.Stores(ws).Append(ws).Any(WorkLoader.HasMap)) return;
         if (LinkCheck.Find("openspec") is not { } openspec || LinkCheck.Find("groma") is null) return;
-        foreach (var w in Check(Named(openspec, ws, graph.Specs), graph.ElementStatus)) output.Warn("map: " + w);
+        var named = Named(openspec, ws, graph.Specs, reads);
+        graph.LookForElements(named.SelectMany(n => n.Elements));
+        foreach (var w in Check(named, graph.ElementStatus)) output.Warn("map: " + w);
     }
 
     /// <summary>A living spec's Purpose, from `openspec show --json`; empty when openspec cannot show it.</summary>
-    static string Purpose(string openspec, string store, string id)
+    static string Purpose(string openspec, string store, string id, ToolReads reads)
     {
-        var (code, stdout, _) = Machine.RunSplit(openspec, store, "show", id, "--type", "spec", "--json", "--no-interactive");
+        var (code, stdout, _) = reads.Run(openspec, store, Show(id));
         if (code != 0) return "";
         try
         {
@@ -62,6 +66,8 @@ public static partial class SpecCode
         }
         catch (JsonException) { return ""; }
     }
+
+    static string[] Show(string id) => ["show", id, "--type", "spec", "--json", "--no-interactive"];
 
     [GeneratedRegex(@"^Code:(?:.*\S.*(?:\n|$))+", RegexOptions.Multiline)] private static partial Regex CodeLine();
     [GeneratedRegex(@"groma:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]*[A-Za-z0-9_-])?")] private static partial Regex GromaMention();

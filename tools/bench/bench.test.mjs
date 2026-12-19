@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { parse } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
 import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, taskStatus } from "./compare.mjs";
+import { parseArgs as speedArgs, summary } from "./speed/run.mjs";
+import { open, Screen } from "./speed/terminal.mjs";
 import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
 
 const expect = JSON.parse(readFileSync(new URL("./continue/expect.json", import.meta.url), "utf8"));
@@ -226,4 +228,34 @@ test("reference tasks: solutions pass, untouched runs fail", { skip: !releaseDir
       }
     }
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test("speed: reads options, with the checkout's build and 3 runs by default", () => {
+  const o = speedArgs(["--ref", "v0.5.0", "--bin", "/x/factory", "--runs", "5", "--only", "view"]);
+  assert.deepEqual(o, { versions: [{ ref: "v0.5.0" }, { bin: resolve("/x/factory") }], runs: 5, only: "view", json: false, trace: false });
+  assert.ok(speedArgs([]).versions[0].bin.endsWith(join("tools", "factory", ".build", "factory")));
+  assert.equal(speedArgs([]).runs, 3);
+  assert.throws(() => speedArgs(["--runs", "0"]), /at least 1/);
+});
+
+test("speed: says the median, the spread and the count", () => {
+  assert.equal(summary([1500, 900, 2000]).trim(), "1.50 s  (900 ms to 2.00 s, n=3)");
+});
+
+test("speed: the screen follows cursor moves, erases, wide characters and split sequences", () => {
+  const s = new Screen(10, 3);
+  s.write("\x1b[?1049h\x1b[2J\x1b[2;3Hab\x1b[38;2;1;2;3mc\x1b[0m\r\nend");
+  assert.equal(s.text(), "\n  abc\nend");
+  s.write("\x1b[3");
+  s.write(";1H\x1b[K\x1b]0;title\x07日x");
+  assert.equal(s.text(), "\n  abc\n日x");
+});
+
+test("speed: a program runs in a terminal of the size asked for, and a screen that never comes is an error", { skip: process.platform !== "linux" }, async () => {
+  const t = open("sh", ["-c", "stty size; read line; echo \"got $line\""], { cwd: tmpdir(), env: process.env, cols: 90, rows: 20 });
+  try {
+    await t.until("the size", (s) => s.includes("20 90"));
+    await t.until("the answer", (s) => s.includes("got hi"), t.press("hi\r"));
+    await assert.rejects(t.until("more", (s) => s.includes("never")), /more: the program ended/);
+  } finally { await t.close(); }
 });

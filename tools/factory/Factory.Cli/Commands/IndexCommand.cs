@@ -43,6 +43,9 @@ public static class IndexCommand
         var report = output;
         // With --json, stdout carries only the candidates; the usual lines go to stderr.
         if (json) output = new Output(Console.Error);
+        // The slow part is the tools' answers: the links' and specs' are read while the rest is checked.
+        var reads = new ToolReads();
+        var links = Task.Run(() => Backlog.DecisionLinks.Load(root, reads));
         var code = Docs(root, check, output);
         try { ResearchStatus.Run(root, output); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -56,13 +59,13 @@ public static class IndexCommand
         {
             throw new FactoryException("index: reading notices, backlog/ or openspec/ failed");
         }
-        var drift = Backlog.LinkCheck.Run(root, output, check);
-        if (Backlog.DecisionLinks.Load(root) is { } data)
+        var drift = Backlog.LinkCheck.Run(root, output, check, reads);
+        if (links.GetAwaiter().GetResult() is { } data)
         {
             drift += Backlog.DecisionLinks.Run(root, data, output, check);
-            Backlog.SpecCode.Run(root, data.Graph, output);
+            Backlog.SpecCode.Run(root, data.Graph, output, reads);
             broken += Retrospective.Run(root, q => Backlog.DecisionLinks.Exists(root, data.Graph, q), output);
-            if (review) Backlog.LinkReview.Report(Backlog.LinkReview.Candidates(root, data), report, json);
+            if (review) Backlog.LinkReview.Report(Backlog.LinkReview.Candidates(root, data, reads), report, json);
         }
         else if (review && json) Backlog.LinkReview.Report([], report, json);
         return broken > 0 || (check && drift > 0) ? 1 : code;

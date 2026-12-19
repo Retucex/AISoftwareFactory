@@ -1,14 +1,16 @@
 ---
 type: convention
 title: Benchmarks
-description: How the factory measures itself with real agent runs: the 'continue' bench, reference tasks across toolkit refs, adapters.
+description: How the factory measures itself: agent runs (the 'continue' bench, reference tasks, adapters) and the CLI's speed.
 status: draft
-tags: [benchmark, tokens, cost, adapters]
+tags: [benchmark, tokens, cost, adapters, speed]
 ---
 
 # Benchmarks
 
 Benchmarks run a real agent on a fixed fixture, check the outcome automatically and record what it cost. They test the toolkit's claims (here: "the board carries the state") and catch changes that make the factory worse or more expensive. Why and how: [benchmarking-token-usage](../knowledge/research/benchmarking-token-usage.md). For a session you already ran, use `factory usage` ([usage-report.md](usage-report.md)) instead.
+
+One bench runs no agent and costs nothing: the speed of the factory's own commands (§5).
 
 Everything lives in `tools/bench/`:
 
@@ -18,6 +20,7 @@ Everything lives in `tools/bench/`:
 | `adapters/<tool>.mjs` | Runs one headless session in that tool and returns the run result (§3). **Stack specific.** |
 | `continue/` | The 'continue' bench (§2): `run.mjs`, `expect.json`, `fixture/`. |
 | `compare.mjs`, `tasks/` | Reference tasks across toolkit refs (§4): the runner, and one folder per task. |
+| `speed/` | The speed bench (§5): `run.mjs`, and `terminal.mjs`, which runs `factory view` in a terminal. |
 | `lib.mjs` | What the runners share: the toolkit at a ref, workspace building, files read, reading profile, statistics. |
 | `bench.test.mjs` | Unit tests, no agent runs: `node --test tools/bench`. |
 
@@ -226,3 +229,23 @@ The weighted medians are 7 to 15% lower at HEAD, inside the spread; with pass^k 
 
 Every task closed in every run, so pass^k is 1 on all three. Closing costs a few turns: medians are 8 to 28% above `586c004` and 3 to 12% above `9ee5eb4`, which closed most tasks unprompted. Two of the three slices also ran `factory tasks-md`. The research agent still reads most docs whole (median 10 whole-file reads, about 1.8k avoidable tokens a run): the index-first rule is the next thing this bench can test. Rule 10 (`a48c6cc`, "Index first, then bodies") made no difference in a one-trial smoke run: the agent read the index in the same batch as every doc (13 whole reads, 1.9k avoidable). Measured over 3 trials (TASK-46, `4c96b0a`, $0.030): 3/3 pass, pass^k 1; whole-file reads 5, 7 and 11 (median 7, down from 10), avoidable 1.4k (from 1.8k), weighted median 80.6k (74.8k-85.7k, against 80.2k). Every run read the index; two of three still opened every knowledge doc. The drop is inside the spread, and the bodies at stake are under 2% of a run's weighted tokens, so this fixture cannot show a cost saving either way. The rule stays: it costs one line and nothing measured got worse ([writing for agents](../knowledge/research/writing-for-agents.md) §4).
 
+## 5. The CLI's speed
+
+TASK-161. How long the commands that read a workspace take: `index`, `index --review`, `links`, `next`, `notices`, the two session-start hooks, and `factory view`. It runs no agent. It needs an installed release (the pinned tools) and this repo's full history.
+
+```sh
+dotnet publish tools/factory/Factory.Cli && node tools/bench/speed/run.mjs   # the checkout's build, under a minute
+node tools/bench/speed/run.mjs --ref v0.5.0 --ref HEAD     # compare two versions, each built natively once
+node tools/bench/speed/run.mjs --bin old/factory --bin tools/factory/.build/factory   # compare two binaries
+node tools/bench/speed/run.mjs --only view --runs 5        # only what has "view" in its name, more runs
+node tools/bench/speed/run.mjs --trace --only index        # the tools each command starts, and their time
+```
+
+Each line gives the median, the fastest, the slowest and the number of runs. `--json` prints every time.
+
+- **The fixture** is this repo at the commit named in `FIXTURE` in `run.mjs`, cloned afresh: a real board, changes, specs, docs and groma map. Times on two fixtures do not compare, so move it only together with a new baseline.
+- **Comparing versions.** They take turns, run by run, so a slow moment hits both. A difference inside the spread is not one. The report says when two versions print different output: a change meant only to make a command faster must not.
+- **`factory view`** runs in a real terminal (`script` from util-linux, so Linux only) with keys sent to it. The times are what a person waits for: the first screen with the list, the first item with its links and text, one row down until the item's heading shows, an item opened until its links and text show, and a task file changed on disk until the list shows it (300 ms of that is the view waiting for writes to stop).
+- Run it with nothing else busy: most of the time is the tools' CPU time, and a warm laptop is slower.
+
+Baseline, where the time goes and the targets: [factory-cli-speed](../knowledge/research/factory-cli-speed.md).

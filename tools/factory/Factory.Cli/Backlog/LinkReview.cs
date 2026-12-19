@@ -27,7 +27,7 @@ public static partial class LinkReview
     }
 
     /// <summary>Every candidate in the workspace, cheapest kind first.</summary>
-    public static List<Candidate> Candidates(string ws, DecisionLinks.Data data)
+    public static List<Candidate> Candidates(string ws, DecisionLinks.Data data, ToolReads reads)
     {
         var g = data.Graph;
         var done = g.TaskStatuses.Count > 0 ? g.TaskStatuses[^1] : "Done";
@@ -38,7 +38,7 @@ public static partial class LinkReview
             .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
             .. UncitedDocs(g.Docs, Citers(ws), g.Docs.SelectMany(g.Cites)),
-            .. FastLaneCode(ws, g, done),
+            .. FastLaneCode(ws, g, done, reads),
             .. RelatedPairs(
                 g.Decisions.Select(d => (d.Id, d.Title + "\n" + g.DecisionText(d))).ToList(),
                 data.Lines.Select(l => (Item(l), l.Name.Replace('-', ' ') + "\n" + l.Text)).ToList(),

@@ -150,6 +150,9 @@ public sealed partial class WorkGraph
     /// </summary>
     public Func<string?, string, string> ElementStatus { get; init; } = (_, _) => "not checked";
 
+    /// <summary>Says which elements <see cref="ElementStatus"/> is about to be asked for, so they are found together.</summary>
+    public Action<IEnumerable<(string? Repo, string Id)>> LookForElements { get; init; } = _ => { };
+
     readonly Dictionary<WorkChange, IReadOnlyList<string>> deltas = [];
     readonly Dictionary<string, List<WorkItem>> related = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<(string?, string), string> elements = [];
@@ -385,6 +388,7 @@ public sealed partial class WorkGraph
             links.AddRange(Changes.Where(c => Cmp.Equals(c.Name, label)).Select(c => new Link("change", Item(c))));
             links.AddRange(RepoDocs(label).Select(d => new Link("repo", Item(d))));
         }
+        LookForElements(t.References.Select(GromaRef).OfType<(string? Repo, string Id)>().Where(e => !elements.ContainsKey(e)));
         foreach (var r in t.References)
         {
             if (GromaRef(r) is { } g)
