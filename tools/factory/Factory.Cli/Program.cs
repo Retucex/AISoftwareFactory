@@ -91,6 +91,8 @@ public static class Program
                                               rewrite a change's tasks.md from its Backlog.md tasks
           factory usage [SESSION] [--rows] [--from-rows FILE]
                                               token usage of an agent session (docs/usage-report.md)
+          factory usage --starts [--sessions N] [--since DATE] [--rows] [--from-rows FILE]
+                                              how this folder's sessions started: start context, first calls, docs read
           factory view [--list] [--workspace DIR]
                                               browse items and their links in the terminal; --list starts with the list alone
           factory env [--shell sh|pwsh]       print shell lines that put the tools on PATH

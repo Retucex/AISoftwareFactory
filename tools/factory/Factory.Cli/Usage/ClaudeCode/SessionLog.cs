@@ -215,11 +215,11 @@ public static partial class SessionLog
         }
     }
 
-    static string Str(JsonElement e, string name) =>
+    internal static string Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
             ? v.GetString()! : "";
 
-    static long Long(JsonElement e, string name) =>
+    internal static long Long(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
             && v.TryGetInt64(out var n) ? n : 0;
 

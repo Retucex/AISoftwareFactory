@@ -401,4 +401,5 @@ For each file that differs, refresh shows a diff of what it would write and asks
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
+| See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

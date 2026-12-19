@@ -1,7 +1,7 @@
 ---
 type: convention
 title: Usage report
-description: factory usage reports an agent session's tokens per agent, model and task; the tool-neutral row format adapters write; the Claude Code adapter.
+description: factory usage reports an agent session's tokens per agent, model and task, and how sessions start; the tool-neutral row format adapters write; the Claude Code adapter.
 status: draft
 tags: [tokens, cost, benchmark, adapters]
 ---
@@ -16,6 +16,7 @@ factory usage 9205fda7              # a session id, or its start, from any proje
 factory usage path/to/session.jsonl
 factory usage 9205fda7 --rows > rows.tsv   # the rows, for other tools
 factory usage --from-rows rows.tsv  # report on rows any adapter wrote ('-' reads stdin)
+factory usage --starts              # how the last 20 sessions of this folder began
 ```
 
 It has three parts, so other AI tools can plug in:
@@ -25,6 +26,8 @@ It has three parts, so other AI tools can plug in:
 3. The **report** reads rows only. It knows model price multipliers (§4), which belong to the model vendor, not the tool.
 
 ## 1. Report
+
+### 1.1 One session
 
 ```text
 By agent and model
@@ -43,7 +46,39 @@ By agent and model
 
 **By task** splits calls by the task in progress (§3.2); side requests have no task. **Check against the tool's own totals** compares the transcript with the tool's own running totals, per model, when the adapter has them.
 
-## 2. Row format
+### 1.2 How sessions start
+
+`factory usage --starts` shows what sessions have in context when they begin and how agents find their way from there, to check whether a change to the instructions or docs helped. The first measurement is the [session-load audit](../knowledge/research/session-load-audit.md).
+
+```sh
+factory usage --starts                      # the newest 20 sessions started in this folder
+factory usage --starts --sessions 50        # the newest 50
+factory usage --starts --since 2026-12-19   # every session started that day (UTC) or later
+factory usage --starts --rows > starts.tsv  # the rows (§2.2); --starts --from-rows reads them back
+```
+
+With both `--sessions` and `--since`, it reports the newest N of those since the date. A session with no model call is passed over, and does not count towards N.
+
+```text
+2026-12-19 16:26  b95aa513-ac7f-4406-be4d-acdbf05d7f47  start context 39.7k
+  call 1   Bash: tools/factory/factory next | head -60; echo ----; tools/factory/factory links …
+  call 2   Bash: backlog task view TASK-145 --plain; cat templates/workspace/CLAUDE.md; …
+  call 3   Bash: grep -rn "CLAUDE.md" tools/factory/Factory.Tests/*.cs | cut -c1-220
+  whole    templates/workspace/CLAUDE.md, templates/task.md
+  section  docs/workflow.md, docs/conventions.md (2)
+```
+
+| Part | Meaning |
+|---|---|
+| start context | Tokens the session's first model call read (input + write + read). |
+| call 1 to 3 | The main thread's first tool calls. A leading `cd` or `factory env` line is left out. |
+| whole, section | The docs (`.md` files) the main thread read over the whole session, and how many times when more than once. |
+
+After the sessions come the median and range of the start context, then every doc with the number of sessions that read it and its whole and section reads.
+
+## 2. Row formats
+
+### 2.1 Usage rows
 
 Tab-separated, UTF-8, one header line, then one row per model call. Columns are found by name, so their order is free and extra columns are ignored. Tabs and newlines in text fields become spaces.
 
@@ -64,7 +99,21 @@ Tab-separated, UTF-8, one header line, then one row per model call. Columns are 
 
 A tool without caching writes zeros in the cache columns. A tool without a TTL split puts all writes in `cache_write_5m`.
 
-**Writing an adapter for another tool.** Read the tool's local logs or its telemetry (the research doc lists where Codex CLI and Gemini CLI keep them), count each API response once, and write these rows. `factory usage --from-rows` then reports on them unchanged. An adapter built into `factory` goes in its own folder under `Factory.Cli/Usage/`, like `ClaudeCode/`.
+### 2.2 Start rows
+
+The rows behind `--starts`, in the same tab-separated form. A session has one `start` row, then its main thread's `call` and `read` rows in order.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `session` | text | The tool's session id. |
+| `time` | ISO 8601 UTC | When the session started, on each of its rows. |
+| `kind` | `start`, `call` or `read` | `start`: the first model call. `call`: one tool call. `read`: one read of a doc. |
+| `context` | integer | On a `start` row, the tokens that call read; 0 on the others. |
+| `tool` | text | The tool used, as the AI tool names it; empty on a `start` row. |
+| `extent` | `whole` or `section` | On a `read` row, how much of the doc was read; empty on the others. |
+| `text` | text | On a `call` row, what it ran or opened, cut to a readable length; on a `read` row, the doc's path, relative to the session's folder when inside it. |
+
+**Writing an adapter for another tool.** Read the tool's local logs or its telemetry (the research doc lists where Codex CLI and Gemini CLI keep them), count each API response once, and write usage rows, start rows or both. `factory usage --from-rows` (with `--starts` for start rows) then reports on them unchanged. An adapter built into `factory` goes in its own folder under `Factory.Cli/Usage/`, like `ClaudeCode/`.
 
 ## 3. The Claude Code adapter
 
@@ -96,6 +145,15 @@ The research found the deduplicated transcript about 8% below `cost-state` and g
 > Which feature makes the main-model side calls is not named in the logs. Their shape (one context read, a few output tokens, interactive sessions only) fits a permission or safety classifier. It does not change the numbers: the side row counts them either way.
 
 In sessions with none of these, the transcript and `cost-state` match to the token. So: use the transcript for the per-call shape, and the side rows for what it leaves out. The `cost-state` totals are no longer needed for anything but the check.
+
+### 3.4 Session starts
+
+- Sessions are the folder's transcripts, ordered by their first timestamp. Subagents are left out.
+- Doc reads are `Read` calls (a section when they have an offset or limit) and what shell calls print: `cat` (whole, or a section when piped into `head`, `tail`, `sed`, `awk` or `grep`), and `head`, `tail`, `sed -n`, `awk` and `grep` on named files (a section).
+- A read whose result says the file is missing does not count.
+- The shell reading is by name, so it misses a doc named by a glob, a variable, a `find` or a search over a folder. Compare numbers between runs rather than take them as exact.
+
+The shell part is `ShellDocReads.cs`, which any adapter for a tool with a shell can use.
 
 ## 4. Model rates
 

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Factory.Cli.Usage;
 
@@ -41,9 +40,9 @@ public sealed record UsageRow(
     public long Context => Input + CacheWrite + CacheRead;
 
     public string ToTsv() => string.Join('\t',
-        Clean(Session), Clean(Agent), Clean(AgentName), Clean(Task),
-        Time?.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture) ?? "",
-        Clean(Model), N(Input), N(CacheWrite5m), N(CacheWrite1h), N(CacheRead), N(Output), Clean(Kind));
+        Tsv.Clean(Session), Tsv.Clean(Agent), Tsv.Clean(AgentName), Tsv.Clean(Task),
+        Time is { } t ? Tsv.Stamp(t) : "",
+        Tsv.Clean(Model), N(Input), N(CacheWrite5m), N(CacheWrite1h), N(CacheRead), N(Output), Tsv.Clean(Kind));
 
     public static string Header => string.Join('\t', Columns);
 
@@ -51,43 +50,15 @@ public sealed record UsageRow(
     public static List<UsageRow> ReadTsv(TextReader reader)
     {
         var rows = new List<UsageRow>();
-        var header = reader.ReadLine() ?? throw new FactoryException("usage: rows are empty; the first line must be the header");
-        var names = header.TrimEnd('\r').Split('\t');
-        var at = new Dictionary<string, int>();
-        for (var i = 0; i < names.Length; i++) at[names[i]] = i;
-        foreach (var c in Columns)
-            if (!at.ContainsKey(c)) throw new FactoryException($"usage: rows have no {c} column");
-
-        var lineNo = 1;
-        for (var line = reader.ReadLine(); line is not null; line = reader.ReadLine())
+        foreach (var f in Tsv.Read(reader, Columns))
         {
-            lineNo++;
-            line = line.TrimEnd('\r');
-            if (line.Length == 0) continue;
-            var f = line.Split('\t');
-            if (f.Length < names.Length) throw new FactoryException($"usage: row {lineNo} has {f.Length} fields, not {names.Length}");
-            string S(string c) => f[at[c]];
-            long L(string c) => long.TryParse(S(c), NumberStyles.None, CultureInfo.InvariantCulture, out var v)
-                ? v : throw new FactoryException($"usage: row {lineNo}: {c} is not a whole number: {S(c)}");
-            DateTimeOffset? time = null;
-            if (S("time").Length > 0)
-                time = DateTimeOffset.TryParse(S("time"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)
-                    ? t : throw new FactoryException($"usage: row {lineNo}: time is not ISO 8601: {S("time")}");
-            var kind = S("kind");
-            if (kind is not (Call or Side)) throw new FactoryException($"usage: row {lineNo}: kind must be call or side, not {kind}");
-            rows.Add(new UsageRow(S("session"), S("agent"), S("agent_name"), S("task"), time, S("model"),
-                L("input"), L("cache_write_5m"), L("cache_write_1h"), L("cache_read"), L("output"), kind));
+            var kind = f.Text("kind");
+            if (kind is not (Call or Side)) throw f.Bad($"kind must be call or side, not {kind}");
+            rows.Add(new UsageRow(f.Text("session"), f.Text("agent"), f.Text("agent_name"), f.Text("task"), f.Time("time"), f.Text("model"),
+                f.Number("input"), f.Number("cache_write_5m"), f.Number("cache_write_1h"), f.Number("cache_read"), f.Number("output"), kind));
         }
         return rows;
     }
 
     static string N(long v) => v.ToString(CultureInfo.InvariantCulture);
-
-    static string Clean(string s)
-    {
-        if (s.IndexOfAny(['\t', '\n', '\r']) < 0) return s;
-        var b = new StringBuilder(s.Length);
-        foreach (var ch in s) b.Append(ch is '\t' or '\n' or '\r' ? ' ' : ch);
-        return b.ToString();
-    }
 }
