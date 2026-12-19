@@ -63,7 +63,7 @@ In `factory view`, `g` SHALL suspend the view and run `groma view` full screen, 
 - **THEN** the view runs `factory notices deactivate <id>` and shows the notice as inactive, switched off
 
 ### Requirement: A list per doc type
-`factory view` SHALL list each type of knowledge doc as a list of its own, at the same level as tasks, decisions, changes, specs and notices, with no list of all docs. The top bar SHALL name the lists of tasks, decisions, changes and specs, and those of the doc types that have docs. Each list SHALL keep its own filters and sort. Following a link to a doc SHALL show it in its type's list.
+`factory view` SHALL list each type of knowledge doc as a list of its own, at the same level as tasks, decisions, changes, specs and notices, with no list of all docs. The top bar SHALL always name the lists that have a number key, with or without docs, and SHALL name the list of any other doc type when it has docs. Each list SHALL keep its own filters and sort. Following a link to a doc SHALL show it in its type's list.
 
 #### Scenario: Only research
 - **WHEN** a person opens the research list
@@ -72,6 +72,10 @@ In `factory view`, `g` SHALL suspend the view and run `groma view` full screen, 
 #### Scenario: Follow a link to an idea
 - **WHEN** a person follows a task's link to an idea
 - **THEN** the view shows the ideas list with that idea selected
+
+#### Scenario: A numbered list with no docs
+- **WHEN** a workspace has no questions and a person opens the view
+- **THEN** the top bar shows `6 questions`
 
 ### Requirement: Keys for the lists
 `1` to `9` SHALL open tasks, decisions, changes, specs, ideas, questions, research, retrospectives and notices, whatever docs the workspace has, and `0` SHALL list everything. `t` and `T` SHALL step to the next and previous list named in the top bar, so a list with no number can be reached.
