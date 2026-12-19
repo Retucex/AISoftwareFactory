@@ -4,6 +4,7 @@ title: The factory CLI's speed is benchmarked and its slowest commands are faste
 status: To Do
 assignee: []
 created_date: '2026-12-19T18:11:49Z'
+updated_date: '2026-12-19T18:15:09Z'
 labels:
   - ready-for-agent
 dependencies: []
@@ -11,6 +12,10 @@ references:
   - docs/benchmarks.md
   - groma:indexcommand
   - groma:linkscommand
+  - groma:viewcommand
+  - groma:viewapp
+  - groma:viewmodel
+  - groma:boardwatch
 ordinal: 179000
 ---
 
@@ -34,4 +39,5 @@ Iterate: measure, fix the largest cost, measure again. An improvement that chang
 - [ ] #3 A target time per command is agreed with the owner, and each command meets it or the doc says why it cannot
 - [ ] #4 Each improvement is recorded with its before and after times, and command output is unchanged
 - [ ] #5 docs/benchmarks.md says how to run it and compare two versions
+- [ ] #6 factory view is profiled and benchmarked too, on the same fixture and without a person at the keyboard: time to the first usable screen, to open an item and its links, to move through the list, and to reload after a workspace file changes; its baseline, targets and improvements are recorded like the other commands'
 <!-- AC:END -->
