@@ -89,6 +89,7 @@ public class UpdatesTests
         Assert.Empty(archive.Steps(""));
         Assert.Contains("factory tasks-md add-imu --repo pilot", archive.Shown);
         Assert.Contains("openspec archive add-imu --store pilot", archive.Shown);
+        Assert.Contains("factory relink add-imu --repo pilot", archive.Shown);
     }
 
     [Fact]

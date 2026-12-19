@@ -106,7 +106,8 @@ public static class NextCommand
                     if (slices.Count == 0) unsliced.Add($"  {change}{(repo is null ? "" : $"  [{repo}]")}");
                     else if (LinkCheck.AllDone(slices, board.Done))
                         finished.Add($"  {change}: factory tasks-md {change}{(repo is null ? "" : $" --repo {repo}")}, "
-                            + $"then openspec archive {change}{(repo is null ? "" : $" --store {repo}")}");
+                            + $"openspec archive {change}{(repo is null ? "" : $" --store {repo}")}, "
+                            + $"then factory relink {change}{(repo is null ? "" : $" --repo {repo}")}");
                 }
             }
         }

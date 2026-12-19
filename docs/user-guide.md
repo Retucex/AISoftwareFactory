@@ -226,13 +226,19 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 5. **Slice it:** `/factory-slice <change>` proposes small end-to-end tasks, checks them against the specs and, once you approve, puts them on the board.
 6. **Build:** `/implement` with the ready tasks (`backlog task list --ready`). It runs TDD and review inside.
 7. **Open the PR** in the product repo as normal. Code, comments, commits and the PR describe the behaviour, never workspace task IDs or the factory.
-8. **Release:** `openspec archive <change>` merges the change into the living specs.
+8. **Release:** `openspec archive <change>` merges the change into the living specs, then `factory relink <change>` points its tasks at the archive folder. Where the specs are in the product repo, do both on the change's branch, so its last PR carries them ([workflow.md](workflow.md) §2).
 
 A change that changes no requirement (a fix, a refactor, a dependency bump) takes the fast lane: one task, no OpenSpec change. The agent applies this test before building a task: if the task changes a requirement and names no change, it asks you (a `Q:` comment and `needs-info`) instead of building it.
 
 `factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived. It also checks that each decision and the change that builds it name each other: the proposal's `Decisions:` line (the first line of What Changes) and the decision's Related list (`change:<name>`). A one-sided link, a `Decisions:` line naming a decision that does not exist, and a Related entry shaped like an ID (`TASK-7`, `decision-3`, `change:x`, `spec:x`, a `knowledge/` path) that names nothing are warnings, failures under `--check`.
 
 It also warns about each open task with no acceptance criteria: `tasks: TASK-7 has no acceptance criteria; add one with backlog task edit TASK-7 --ac "<criterion>"`. This one still passes under `--check`. Maps, their decision tasks and tasks labelled `needs-triage` are skipped. What a good criterion looks like is in [templates/task.md](../templates/task.md).
+
+And it warns, passing under `--check`, about a task whose documentation names a file that does not exist. The usual cause is an archived change, whose folder moved; the warning then names the fix:
+
+```text
+  warn  tasks: TASK-7's documentation openspec/changes/add-imu/proposal.md does not exist: change add-imu is archived, so run factory relink add-imu
+```
 
 Where there is a groma map, it also looks up the code each living spec names on its `Code:` line (conventions §5.1), and warns about an element the map does not hold: `map: spec:links names groma:workgraph on its Code: line, which is not on the map; run factory map ., or correct the line`. Rescan if the code is new, correct the line if it was renamed or removed. This one passes under `--check` too.
 
@@ -345,7 +351,7 @@ Links to tasks that are not on the board are shown but cannot be followed. A ref
 | Task | Set status, add a label, remove a label, assign, set priority, comment | `backlog task edit <id>` with `-s`, `--add-label`, `--remove-label`, `-a`, `--priority` or `--comment` |
 | Task | Archive as wontfix, after a confirmation that names the open tasks it still blocks | `backlog task edit <id> --add-label wontfix`, then `backlog task archive <id>` |
 | Active change | Validate (read-only) | `openspec validate <name> --type change`, in the change's store |
-| Active change | Archive: shown, not run, because `factory tasks-md` comes first (workflow §2.6) | Shows `factory tasks-md <name>` and `openspec archive <name>` to run yourself |
+| Active change | Archive: shown, not run, because `factory tasks-md` comes first (workflow §2.6) | Shows `factory tasks-md <name>`, `openspec archive <name>` and `factory relink <name>` to run yourself |
 | Notice | Activate or deactivate. Activating one that has ended is refused, and the view shows why | `factory notices activate\|deactivate <id>` |
 | groma element (selected in the links) | Add a tag | `groma edit <id> --add-tags <tag>`, in the element's store |
 

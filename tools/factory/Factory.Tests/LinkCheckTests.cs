@@ -80,7 +80,7 @@ public class LinkCheckTests
              T("T-5", "Done", "old-one")],
             "Done",
             [new("ready", false), new("open-one", false), new("no-slices", false), new("old-one", true)]);
-        Assert.Equal(["change ready has all 2 slice(s) Done: release it with factory tasks-md ready, then openspec archive ready"], messages);
+        Assert.Equal(["change ready has all 2 slice(s) Done: release it with factory tasks-md ready, openspec archive ready, then factory relink ready"], messages);
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class IndexLinksTests
         Assert.Contains("  ok    links: 2 task(s) and 2 change(s) agree\n", r.Stdout);
         Assert.Contains("  ok    openspec: 1 store(s) validate\n", r.Stdout);
         // add-imu's only slice is Done: reported, and --check still passes.
-        Assert.Contains("  warn  openspec: change add-imu has all 1 slice(s) Done: release it with factory tasks-md add-imu, then openspec archive add-imu\n", r.Stdout);
+        Assert.Contains("  warn  openspec: change add-imu has all 1 slice(s) Done: release it with factory tasks-md add-imu, openspec archive add-imu, then factory relink add-imu\n", r.Stdout);
     }
 
     [Fact]

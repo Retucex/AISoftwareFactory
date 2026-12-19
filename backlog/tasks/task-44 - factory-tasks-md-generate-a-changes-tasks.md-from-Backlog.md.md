@@ -4,14 +4,14 @@ title: 'factory tasks-md: generate a change''s tasks.md from Backlog.md'
 status: Done
 assignee: []
 created_date: '2026-12-14T00:57:10Z'
-updated_date: '2026-12-14T01:02:05Z'
+updated_date: '2026-12-19T20:27:33Z'
 labels:
   - build
 dependencies: []
 documentation:
   - >-
     backlog/decisions/decision-8 -
-    Backlog.md-is-the-one-record-of-tasks-OpenSpec's-tasks.md-is-generated-from-it.md
+    Backlog.md-is-the-one-record-of-tasks-OpenSpecs-tasks.md-is-generated-from-it.md
 priority: medium
 ordinal: 52000
 ---

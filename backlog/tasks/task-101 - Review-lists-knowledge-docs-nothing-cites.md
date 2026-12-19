@@ -4,7 +4,7 @@ title: Review lists knowledge docs nothing cites
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:39Z'
-updated_date: '2026-12-16T19:46:48Z'
+updated_date: '2026-12-19T20:27:06Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-98
 documentation:
-  - openspec/changes/link-review/specs/index/spec.md
+  - openspec/changes/archive/2026-12-17-link-review/specs/index/spec.md
 priority: low
 ordinal: 119000
 ---

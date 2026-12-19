@@ -4,7 +4,7 @@ title: factory view shows an archived change's text
 status: Done
 assignee: []
 created_date: '2026-12-16T16:55:51Z'
-updated_date: '2026-12-16T17:02:22Z'
+updated_date: '2026-12-19T20:27:03Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-88.3
 documentation:
-  - openspec/changes/archived-change-text/proposal.md
+  - openspec/changes/archive/2026-12-16-archived-change-text/proposal.md
 parent_task_id: TASK-88
 priority: medium
 ordinal: 106000

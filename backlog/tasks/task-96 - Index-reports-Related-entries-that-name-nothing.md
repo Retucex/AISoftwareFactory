@@ -4,14 +4,15 @@ title: Index reports Related entries that name nothing
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:22Z'
-updated_date: '2026-12-16T19:37:05Z'
+updated_date: '2026-12-19T20:27:04Z'
 labels:
   - build
   - cli
   - decision-change-links
 dependencies: []
 documentation:
-  - openspec/changes/decision-change-links/specs/index/spec.md
+  - >-
+    openspec/changes/archive/2026-12-16-decision-change-links/specs/index/spec.md
 priority: medium
 ordinal: 114000
 ---

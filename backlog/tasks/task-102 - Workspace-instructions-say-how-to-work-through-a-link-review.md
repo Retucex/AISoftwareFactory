@@ -4,7 +4,7 @@ title: Workspace instructions say how to work through a link review
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:39Z'
-updated_date: '2026-12-16T19:47:05Z'
+updated_date: '2026-12-19T20:27:07Z'
 labels:
   - build
   - docs
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-98
 documentation:
-  - openspec/changes/link-review/specs/init/spec.md
+  - openspec/changes/archive/2026-12-17-link-review/specs/init/spec.md
 priority: medium
 ordinal: 120000
 ---

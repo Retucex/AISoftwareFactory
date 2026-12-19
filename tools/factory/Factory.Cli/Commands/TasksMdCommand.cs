@@ -33,7 +33,7 @@ public static class TasksMdCommand
         if (change.Length == 0 || change.IndexOfAny(['/', '\\']) >= 0 || change is "." or "..")
             throw new FactoryException($"tasks-md: {change} is not a change name");
 
-        var (ws, repoTop) = Locate(workspace, cwd);
+        var (ws, repoTop) = Locate("tasks-md", workspace, cwd);
         var folder = ChangeFolder(ws, repoTop, repo, change);
         Board board;
         try { board = Board.Load(ws, "tasks-md"); }
@@ -80,17 +80,17 @@ public static class TasksMdCommand
     /// is the workspace; otherwise a repo registered in one of this machine's
     /// workspaces leads to it (footprint none or specs), or is its own board (full).
     /// </summary>
-    static (string Workspace, string? RepoTop) Locate(string? given, string cwd)
+    internal static (string Workspace, string? RepoTop) Locate(string command, string? given, string cwd)
     {
         var origin = Repos.Origin(cwd);
         if (given is not null || Toolkit.FindUp(cwd, Workspace.ConfigFile) is not null)
         {
-            var ws = Workspace.Resolve("tasks-md", given, cwd);
+            var ws = Workspace.Resolve(command, given, cwd);
             return (ws, origin is { } o && Path.GetFullPath(o.Top) != ws ? o.Top : null);
         }
         // At footprint full the repo holds its own board and changes (conventions §2.3).
         if (origin is { } og && Repos.Find(og.Url) is { } reg) return (reg.Footprint == "full" ? og.Top : reg.Workspace, og.Top);
-        throw new FactoryException($"tasks-md: no {Workspace.ConfigFile} here or above, and this is not a registered repo");
+        throw new FactoryException($"{command}: no {Workspace.ConfigFile} here or above, and this is not a registered repo");
     }
 
     /// <summary>
@@ -100,6 +100,22 @@ public static class TasksMdCommand
     /// (footprint specs). Exactly one must hold it.
     /// </summary>
     static string ChangeFolder(string ws, string? repoTop, string? repo, string change)
+    {
+        var stores = Stores("tasks-md", ws, repoTop, repo);
+        var found = stores.Select(s => Path.Combine(s, "openspec", "changes", change)).Where(Directory.Exists).Distinct().ToList();
+        return found.Count switch
+        {
+            1 => found[0],
+            0 => throw new FactoryException(
+                $"tasks-md: no OpenSpec change {change} in {string.Join(", ", stores.Select(s => Path.Combine(s, "openspec", "changes")))}"
+                + (repoTop is null ? " (at footprint specs, run this from the repo)" : "")),
+            _ => throw new FactoryException(
+                $"tasks-md: change {change} is in more than one store ({string.Join(", ", found)}); pass --repo NAME"),
+        };
+    }
+
+    /// <summary>The folders that may hold a change's openspec/: the workspace, each targets/&lt;repo&gt;/ and the repo run from; with <paramref name="repo"/>, only that repo's.</summary>
+    internal static List<string> Stores(string command, string ws, string? repoTop, string? repo)
     {
         var stores = new List<string>();
         if (repo is null)
@@ -111,20 +127,10 @@ public static class TasksMdCommand
         else
         {
             if (repo.Length == 0 || repo.IndexOfAny(['/', '\\']) >= 0 || repo is "." or "..")
-                throw new FactoryException($"tasks-md: {repo} is not a repo name");
+                throw new FactoryException($"{command}: {repo} is not a repo name");
             stores.Add(Path.Combine(ws, "targets", repo));
         }
         if (repoTop is not null) stores.Add(repoTop);
-
-        var found = stores.Select(s => Path.Combine(s, "openspec", "changes", change)).Where(Directory.Exists).Distinct().ToList();
-        return found.Count switch
-        {
-            1 => found[0],
-            0 => throw new FactoryException(
-                $"tasks-md: no OpenSpec change {change} in {string.Join(", ", stores.Select(s => Path.Combine(s, "openspec", "changes")))}"
-                + (repoTop is null ? " (at footprint specs, run this from the repo)" : "")),
-            _ => throw new FactoryException(
-                $"tasks-md: change {change} is in more than one store ({string.Join(", ", found)}); pass --repo NAME"),
-        };
+        return stores;
     }
 }

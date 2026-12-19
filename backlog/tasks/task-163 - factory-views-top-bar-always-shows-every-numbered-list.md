@@ -4,7 +4,7 @@ title: factory view's top bar always shows every numbered list
 status: Done
 assignee: []
 created_date: '2026-12-19T19:46:41Z'
-updated_date: '2026-12-19T19:47:28Z'
+updated_date: '2026-12-19T20:27:10Z'
 labels:
   - ready-for-agent
   - view-numbered-lists
@@ -14,7 +14,7 @@ dependencies: []
 references:
   - groma:viewmodel
 documentation:
-  - openspec/changes/view-numbered-lists/specs/view/spec.md
+  - openspec/changes/archive/2026-12-19-view-numbered-lists/specs/view/spec.md
 modified_files:
   - tools/factory/Factory.Cli/Tui/ViewModel.cs
   - tools/factory/Factory.Tests/ViewModelTests.cs

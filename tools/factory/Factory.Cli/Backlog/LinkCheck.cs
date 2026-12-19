@@ -96,7 +96,7 @@ public static partial class LinkCheck
         changes.Where(c => !c.Archived).Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal)
             .Select(c => (Name: c, Slices: SliceStatuses(c, tasks.Select(t => (t.Status, t.Labels)))))
             .Where(c => AllDone(c.Slices, done))
-            .Select(c => $"change {c.Name} has all {c.Slices.Count} slice(s) {done}: release it with factory tasks-md {c.Name}, then openspec archive {c.Name}")
+            .Select(c => $"change {c.Name} has all {c.Slices.Count} slice(s) {done}: release it with factory tasks-md {c.Name}, openspec archive {c.Name}, then factory relink {c.Name}")
             .ToList();
 
     /// <summary>The status of each slice task of a change: the tasks labelled with its name.</summary>

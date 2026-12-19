@@ -147,8 +147,8 @@ public class NextCommandTests
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("""
             Changes ready to archive, all slices Done (2)
-              login: factory tasks-md login, then openspec archive login
-              pay: factory tasks-md pay --repo shop, then openspec archive pay --store shop
+              login: factory tasks-md login, openspec archive login, then factory relink login
+              pay: factory tasks-md pay --repo shop, openspec archive pay --store shop, then factory relink pay --repo shop
 
             Changes with no slices yet (2)
               search

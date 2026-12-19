@@ -4,7 +4,7 @@ title: Workspace instructions carry the Decisions line and the Related link
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:22Z'
-updated_date: '2026-12-16T19:39:45Z'
+updated_date: '2026-12-19T20:27:04Z'
 labels:
   - build
   - docs
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-95
 documentation:
-  - openspec/changes/decision-change-links/specs/init/spec.md
+  - openspec/changes/archive/2026-12-16-decision-change-links/specs/init/spec.md
 priority: medium
 ordinal: 115000
 ---

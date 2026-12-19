@@ -30,6 +30,7 @@ public static class Program
                 "map" => MapCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "view" => ViewCommand.Run(rest, Directory.GetCurrentDirectory()),
                 "tasks-md" => TasksMdCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "relink" => RelinkCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "register" => RegisterCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "refresh" => RefreshCommand.Run(rest, Directory.GetCurrentDirectory(), output,
@@ -89,6 +90,8 @@ public static class Program
                                               switch a notice on or off, or delete it
           factory tasks-md [--repo NAME] [--workspace DIR] <change>
                                               rewrite a change's tasks.md from its Backlog.md tasks
+          factory relink [--repo NAME] [--workspace DIR] <change>
+                                              point tasks' documentation at an archived change's new folder
           factory usage [SESSION] [--rows] [--from-rows FILE]
                                               token usage of an agent session (docs/usage-report.md)
           factory usage --starts [--sessions N] [--since DATE] [--rows] [--from-rows FILE]

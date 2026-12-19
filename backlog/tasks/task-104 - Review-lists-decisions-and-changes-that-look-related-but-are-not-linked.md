@@ -4,7 +4,7 @@ title: Review lists decisions and changes that look related but are not linked
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:40Z'
-updated_date: '2026-12-16T19:49:18Z'
+updated_date: '2026-12-19T20:27:08Z'
 labels:
   - build
   - cli
@@ -13,7 +13,7 @@ dependencies:
   - TASK-98
   - TASK-95
 documentation:
-  - openspec/changes/link-review/specs/index/spec.md
+  - openspec/changes/archive/2026-12-17-link-review/specs/index/spec.md
 priority: low
 ordinal: 122000
 ---

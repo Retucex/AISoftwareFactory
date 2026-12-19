@@ -4,7 +4,7 @@ title: factory index validates each OpenSpec store
 status: Done
 assignee: []
 created_date: '2026-12-16T16:32:29Z'
-updated_date: '2026-12-16T16:35:01Z'
+updated_date: '2026-12-19T20:27:02Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-83.2
 documentation:
-  - openspec/changes/openspec-checks/proposal.md
+  - openspec/changes/archive/2026-12-16-openspec-checks/proposal.md
 parent_task_id: TASK-83
 priority: high
 ordinal: 98000

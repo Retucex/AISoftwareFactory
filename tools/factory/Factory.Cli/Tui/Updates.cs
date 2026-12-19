@@ -93,7 +93,7 @@ public static class Updates
             new("Archive (shows the commands)", Ask.Nothing, _ => [])
             {
                 Shown = "The view does not archive a change (docs/workflow.md §2.6). When its slices are done, run:\n\n"
-                    + $"factory tasks-md {change.Id}{repo}\nopenspec archive {change.Id}{store}\n\nor ask an agent to use the archive skill.",
+                    + $"factory tasks-md {change.Id}{repo}\nopenspec archive {change.Id}{store}\nfactory relink {change.Id}{repo}\n\nor ask an agent to use the archive skill.",
             },
         ];
     }

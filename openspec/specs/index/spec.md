@@ -4,7 +4,7 @@
 
 Check a workspace's content: its knowledge docs, the index built from them, research status, and the links between tasks and OpenSpec changes (docs/conventions.md §4, docs/workflow.md §4).
 
-Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`, `groma:speccode`, `groma:retrospective`.
+Code: `groma:indexcommand`, `groma:doccheck`, `groma:indexrender`, `groma:researchstatus`, `groma:registry`, `groma:frontmatter`, `groma:linkcheck`, `groma:decisionlinks`, `groma:linkreview`, `groma:speccode`, `groma:taskdocs`, `groma:retrospective`.
 
 ## Requirements
 
@@ -270,3 +270,18 @@ For each living spec in each store it reads, index SHALL warn about each element
 #### Scenario: Named outside the Code line
 - **WHEN** a spec's Purpose mentions `groma:old-driver` in a sentence and its `Code:` line does not name it
 - **THEN** index says nothing about `old-driver`
+
+### Requirement: Missing task documentation reported
+Index SHALL warn about each documentation path of a task on the board that names no file or folder, looking in the workspace and, for a task labelled with a repo, in that repo's `targets/` folder and checkout. When the path is inside a change that was archived, it SHALL name `factory relink <change>`. These SHALL be warnings only, even with `--check`. URLs SHALL NOT be checked, nor a task whose repo has no checkout on this machine.
+
+#### Scenario: Change archived
+- **WHEN** TASK-1 documents `openspec/changes/add-imu/proposal.md` and `add-imu` was archived
+- **THEN** index warns naming TASK-1, the path and `factory relink add-imu`, and `--check` still passes
+
+#### Scenario: File gone
+- **WHEN** TASK-2 documents `docs/old.md` and no such file exists
+- **THEN** index warns naming TASK-2 and the path
+
+#### Scenario: Repo not on this machine
+- **WHEN** TASK-3 is labelled `pilot`, documents `docs/pinout.md`, and this machine has no checkout of `pilot`
+- **THEN** index says nothing about it

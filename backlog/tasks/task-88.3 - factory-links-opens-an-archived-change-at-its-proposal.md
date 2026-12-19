@@ -4,7 +4,7 @@ title: factory links opens an archived change at its proposal
 status: Done
 assignee: []
 created_date: '2026-12-16T16:55:50Z'
-updated_date: '2026-12-16T16:56:39Z'
+updated_date: '2026-12-19T20:27:03Z'
 labels:
   - build
   - cli
@@ -12,7 +12,7 @@ labels:
 dependencies:
   - TASK-88.1
 documentation:
-  - openspec/changes/archived-change-text/proposal.md
+  - openspec/changes/archive/2026-12-16-archived-change-text/proposal.md
 parent_task_id: TASK-88
 priority: medium
 ordinal: 105000

@@ -4,7 +4,7 @@ title: Factory skills folder, install copy and Claude Code adapter registration
 status: Done
 assignee: []
 created_date: '2026-12-17T23:42:22Z'
-updated_date: '2026-12-18T03:39:37Z'
+updated_date: '2026-12-19T20:27:09Z'
 labels:
   - build
   - factory-skills
@@ -12,8 +12,9 @@ dependencies: []
 references:
   - groma:installcommand
 documentation:
-  - openspec/changes/factory-skills/specs/factory-skills/spec.md
-  - openspec/changes/factory-skills/specs/install/spec.md
+  - >-
+    openspec/changes/archive/2026-12-17-factory-skills/specs/factory-skills/spec.md
+  - openspec/changes/archive/2026-12-17-factory-skills/specs/install/spec.md
 priority: medium
 ordinal: 153000
 ---

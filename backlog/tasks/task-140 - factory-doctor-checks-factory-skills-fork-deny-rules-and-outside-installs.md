@@ -4,7 +4,7 @@ title: factory doctor checks factory skills, fork deny rules and outside install
 status: Done
 assignee: []
 created_date: '2026-12-18T00:16:01Z'
-updated_date: '2026-12-18T03:44:25Z'
+updated_date: '2026-12-19T20:27:09Z'
 labels:
   - build
   - factory-skills
@@ -14,7 +14,7 @@ dependencies:
 references:
   - groma:doctorcommand
 documentation:
-  - openspec/changes/factory-skills/specs/doctor/spec.md
+  - openspec/changes/archive/2026-12-17-factory-skills/specs/doctor/spec.md
 priority: medium
 ordinal: 158000
 ---

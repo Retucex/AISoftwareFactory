@@ -4,14 +4,14 @@ title: Index --review lists decisions with no change
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:38Z'
-updated_date: '2026-12-16T19:42:29Z'
+updated_date: '2026-12-19T20:27:05Z'
 labels:
   - build
   - cli
   - link-review
 dependencies: []
 documentation:
-  - openspec/changes/link-review/specs/index/spec.md
+  - openspec/changes/archive/2026-12-17-link-review/specs/index/spec.md
 priority: medium
 ordinal: 116000
 ---

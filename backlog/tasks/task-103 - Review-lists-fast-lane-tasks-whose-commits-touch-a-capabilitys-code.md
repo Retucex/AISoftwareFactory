@@ -4,7 +4,7 @@ title: Review lists fast-lane tasks whose commits touch a capability's code
 status: Done
 assignee: []
 created_date: '2026-12-16T18:57:40Z'
-updated_date: '2026-12-17T17:18:51Z'
+updated_date: '2026-12-19T20:27:07Z'
 labels:
   - build
   - cli
@@ -14,7 +14,7 @@ dependencies:
 references:
   - groma:linkreview
 documentation:
-  - openspec/changes/link-review/specs/index/spec.md
+  - openspec/changes/archive/2026-12-17-link-review/specs/index/spec.md
 priority: low
 ordinal: 121000
 ---

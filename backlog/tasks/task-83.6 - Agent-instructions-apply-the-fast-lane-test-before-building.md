@@ -4,14 +4,14 @@ title: Agent instructions apply the fast-lane test before building
 status: Done
 assignee: []
 created_date: '2026-12-16T16:32:30Z'
-updated_date: '2026-12-16T16:41:02Z'
+updated_date: '2026-12-19T20:27:02Z'
 labels:
   - build
   - openspec-checks
 dependencies:
   - TASK-83.2
 documentation:
-  - openspec/changes/openspec-checks/proposal.md
+  - openspec/changes/archive/2026-12-16-openspec-checks/proposal.md
 parent_task_id: TASK-83
 priority: high
 ordinal: 100000

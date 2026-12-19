@@ -31,7 +31,7 @@ The first row that matches wins, unless the person's own words point at another:
 | In a git repo no workspace registers | `/factory-register` |
 | A task is in progress | say `continue`, naming the task and what its last note leaves to do |
 | A task is labelled `needs-info` | answer its `Q:` comment, quoted |
-| A change's slices are all Done | `openspec archive <change>` (terminal), after `factory tasks-md <change>` |
+| A change's slices are all Done | `factory tasks-md <change>`, `openspec archive <change>`, then `factory relink <change>` (terminal) |
 | Slices are ready to build | `/implement <ids>`, the ready slices of one change |
 | A change has no slices | `/factory-slice <change>` |
 | An idea is `exploring` with its Requirements settled | `/factory-promote <idea>` |

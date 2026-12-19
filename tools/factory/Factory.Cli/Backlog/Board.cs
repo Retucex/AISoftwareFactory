@@ -7,7 +7,7 @@ namespace Factory.Cli.Backlog;
 public sealed record BacklogTask(
     string Id, string Title, string Status, string Priority, int? Ordinal, string Updated,
     IReadOnlyList<string> Labels, IReadOnlyList<string> Dependencies,
-    int AcDone, int AcTotal, string Note)
+    int AcDone, int AcTotal, string Note, IReadOnlyList<string>? Documentation = null)
 {
     /// <summary>high, medium, low, then none, for sorting.</summary>
     public int PriorityRank => Priority.ToLowerInvariant() switch { "high" => 0, "medium" => 1, "low" => 2, _ => 3 };
@@ -84,7 +84,7 @@ public sealed partial class Board
             int.TryParse(scalars.GetValueOrDefault("ordinal", ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out var o) ? o : null,
             scalars.GetValueOrDefault("updated_date", scalars.GetValueOrDefault("created_date", "")),
             List("labels"), List("dependencies"), acDone, acTotal,
-            LatestNote(Section(text, "<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->")));
+            LatestNote(Section(text, "<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->")), List("documentation"));
     }
 
     /// <summary>A frontmatter field of a task file: its scalar value and its list items (block or inline); "" and [] when absent.</summary>
@@ -124,7 +124,8 @@ public sealed partial class Board
         var lines = text.Split('\n');
         if (lines.Length == 0 || lines[0].TrimEnd() != "---") return (scalars, lists);
         string? cur = null;
-        for (var i = 1; i < lines.Length; i++)
+        int i;
+        for (i = 1; i < lines.Length; i++)
         {
             var line = lines[i].TrimEnd('\r');
             if (line.TrimEnd() == "---") break;
@@ -132,7 +133,10 @@ public sealed partial class Board
             var item = ListItemLine().Match(line);
             if (item.Success && cur is not null)
             {
-                (lists.TryGetValue(cur, out var l) ? l : lists[cur] = []).Add(Unquote(item.Groups[1].Value.Trim()));
+                var entry = item.Groups[1].Value.Trim();
+                // A long item is folded: `- >-`, then its text on the lines indented deeper.
+                (lists.TryGetValue(cur, out var l) ? l : lists[cur] = []).Add(
+                    BlockScalar().IsMatch(entry) ? Block(entry, line.Length - line.TrimStart().Length) : Unquote(entry));
                 continue;
             }
             var kv = KeyValueLine().Match(line);
@@ -141,17 +145,22 @@ public sealed partial class Board
             var value = kv.Groups[2].Value.Trim();
             if (BlockScalar().IsMatch(value))
             {
-                // `>` folds the indented lines below into one line; `|` keeps their line breaks.
-                var parts = new List<string>();
-                while (i + 1 < lines.Length && (lines[i + 1].StartsWith(' ') || lines[i + 1].StartsWith('\t') || lines[i + 1].Trim().Length == 0)
-                       && lines[i + 1].TrimEnd() != "---")
-                    parts.Add(lines[++i].Trim());
-                scalars[cur] = string.Join(value[0] == '>' ? " " : "\n", parts).Trim();
+                scalars[cur] = Block(value, 0);
                 continue;
             }
             scalars[cur] = Unquote(value);
         }
         return (scalars, lists);
+
+        // `>` folds the lines below that are indented deeper into one line; `|` keeps their line breaks.
+        string Block(string style, int indent)
+        {
+            var parts = new List<string>();
+            while (i + 1 < lines.Length && (lines[i + 1].Trim().Length == 0 || lines[i + 1].Length - lines[i + 1].TrimStart().Length > indent)
+                   && lines[i + 1].TrimEnd() != "---")
+                parts.Add(lines[++i].Trim());
+            return string.Join(style[0] == '>' ? " " : "\n", parts).Trim();
+        }
     }
 
     /// <summary>`[a, "b c"]` → [a, b c]; empty for anything else.</summary>
