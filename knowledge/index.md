@@ -46,3 +46,4 @@
 | Doc | Status | Description |
 |---|---|---|
 | [Build for Linux only](notices/build-for-linux-only.md) | active |  |
+| [Use this repo's own factory](notices/use-the-checkout-factory.md) | active |  |
