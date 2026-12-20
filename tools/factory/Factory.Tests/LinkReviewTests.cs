@@ -71,7 +71,7 @@ public class IndexReviewTests
             esac
             """.Replace("\r\n", "\n"));
         if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(Path.Combine(f.Workspace, "bin", "backlog"), (UnixFileMode)0b111_101_101);
+            FactoryRun.MakeExecutable(Path.Combine(f.Workspace, "bin", "backlog"));
         return f;
     }
 

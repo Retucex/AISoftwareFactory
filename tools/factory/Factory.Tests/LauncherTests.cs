@@ -26,7 +26,7 @@ public sealed class LauncherTests : IDisposable
         var bin = Path.Combine(home, version, "bin", "factory");
         Directory.CreateDirectory(Path.GetDirectoryName(bin)!);
         File.WriteAllText(bin, $"#!/bin/sh\nprintf '%s' '{version}:'\nprintf '[%s]' \"$@\"\nexit {exit}\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(bin, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        FactoryRun.MakeExecutable(bin);
     }
 
     RunResult Launch(string dir, params string[] args) => run.Sh(script, dir, [("FACTORY_HOME", home)], args);

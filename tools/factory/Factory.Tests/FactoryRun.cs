@@ -57,6 +57,19 @@ public sealed class FactoryRun : IDisposable
         return full;
     }
 
+    /// <summary>
+    /// Makes the script at <paramref name="path"/> one that can be run at once (nothing on Windows). Another program
+    /// puts a copy in its place: a file this process wrote may still be open for writing in a child that another
+    /// test is just starting, and Linux then refuses to run it ("Text file busy").
+    /// </summary>
+    public static void MakeExecutable(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var p = Process.Start("/bin/sh", ["-c", "cp \"$1\" \"$1.new\" && chmod 755 \"$1.new\" && mv -f \"$1.new\" \"$1\"", "sh", path]);
+        p.WaitForExit();
+        if (p.ExitCode != 0) throw new InvalidOperationException($"cannot make {path} executable");
+    }
+
     /// <summary>A doc with these frontmatter lines and a short body.</summary>
     public static string Doc(params string[] frontmatter) =>
         "---\n" + string.Concat(frontmatter.Select(l => l + "\n")) + "---\n\n## Body\n";

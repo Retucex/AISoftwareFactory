@@ -712,7 +712,7 @@ public sealed class MachineCommandTests : IDisposable
     static void Stub(string path, string body)
     {
         File.WriteAllText(path, "#!/bin/sh\n" + body + "\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        FactoryRun.MakeExecutable(path);
     }
 
     static void CopyDir(string from, string to)

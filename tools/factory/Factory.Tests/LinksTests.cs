@@ -415,7 +415,7 @@ public class LinksCommandTests
             """.Replace("\r\n", "\n"));
         if (!OperatingSystem.IsWindows())
             foreach (var tool in new[] { "backlog", "openspec", "groma" })
-                File.SetUnixFileMode(Path.Combine(f.Workspace, "bin", tool), (UnixFileMode)0b111_101_101);
+                FactoryRun.MakeExecutable(Path.Combine(f.Workspace, "bin", tool));
         return f;
     }
 

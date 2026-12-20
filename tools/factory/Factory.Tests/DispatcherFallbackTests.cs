@@ -35,7 +35,7 @@ public class DispatcherFallbackTests
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, $"#!/bin/sh\necho {name} \"$@\"\n");
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            FactoryRun.MakeExecutable(path);
         }
 
         /// <summary>

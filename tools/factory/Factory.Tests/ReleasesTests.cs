@@ -39,7 +39,7 @@ public sealed class ReleasesTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "toolkit", "data"), new string('x', 2_000_000));
         var bin = Path.Combine(dir, "bin", "factory");
         File.WriteAllText(bin, "#!/bin/sh\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(bin, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        FactoryRun.MakeExecutable(bin);
         File.CreateSymbolicLink(Path.Combine(dir, "out"), outside);
         File.CreateSymbolicLink(Path.Combine(dir, "out.txt"), Path.Combine(outside, "keep.txt"));
         return dir;

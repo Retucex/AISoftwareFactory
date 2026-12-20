@@ -12,7 +12,7 @@ public sealed class ToolReadsTests : IDisposable
     string Script(string name, string body)
     {
         var path = f.Write(name, "#!/bin/sh\n" + body + "\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, (UnixFileMode)0b111_101_101);
+        FactoryRun.MakeExecutable(path);
         return path;
     }
 

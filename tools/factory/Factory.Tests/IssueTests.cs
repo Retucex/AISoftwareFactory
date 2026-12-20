@@ -41,7 +41,7 @@ public sealed class IssueTests : IDisposable
     static void WriteGh(string file, string body)
     {
         File.WriteAllText(file, $"#!/bin/sh\n{body}\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, (UnixFileMode)0b111_101_101);
+        FactoryRun.MakeExecutable(file);
     }
 
     string[] Calls => File.Exists(Path.Combine(bin, "calls")) ? File.ReadAllLines(Path.Combine(bin, "calls")) : [];

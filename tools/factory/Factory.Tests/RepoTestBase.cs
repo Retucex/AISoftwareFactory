@@ -66,7 +66,7 @@ public abstract class RepoTestBase : IDisposable
     protected static void Stub(string path, string body)
     {
         File.WriteAllText(path, "#!/bin/sh\n" + body + "\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        FactoryRun.MakeExecutable(path);
     }
 
     protected static string Git(string dir, params string[] args)
