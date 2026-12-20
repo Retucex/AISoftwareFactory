@@ -4,13 +4,18 @@ title: Agents follow a repo's playbook in test, release and operate
 status: To Do
 assignee: []
 created_date: '2026-12-20T04:44:14Z'
+updated_date: '2026-12-20T04:53:35Z'
 labels:
   - ready-for-agent
+  - operator-playbook
 dependencies: []
 references:
   - >-
     backlog/decisions/decision-21 -
     An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md
+documentation:
+  - openspec/changes/operator-playbook/specs/playbook/spec.md
+  - openspec/changes/operator-playbook/specs/init/spec.md
 priority: medium
 ordinal: 187000
 ---
@@ -18,7 +23,7 @@ ordinal: 187000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Changes requirements: promote an OpenSpec change for the operator playbook (decision-21) first, then label this task with its name as one of its slices. An operator has no place to say how their software is tested, released and operated, so an agent either guesses or stops at archiving the change. The playbook is free text that links skills, scripts and anything else; nothing parses it. It follows the repo's footprint, beside the skills' config, and one at the workspace root is the default for all repos.
+Slice of change operator-playbook (decision-21). An operator has no place to say how their software is tested, released and operated, so an agent either guesses or stops at archiving the change. The playbook is free text that links skills, scripts and anything else; nothing parses it. It follows the repo's footprint, beside the skills' config, and one at the workspace root is the default for all repos.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

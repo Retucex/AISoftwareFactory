@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-20T04:44:16Z'
+updated_date: '2026-12-20T04:53:34Z'
 title: An operator playbook says what the factory does in test, release and operate
 id: decision-21
 date: '2026-12-19T21:03:03Z'
@@ -15,7 +15,7 @@ The lifecycle names test, release and operate, but today test is tdd inside impl
 - TASK-79: the task that asked
 - knowledge/research/holistic-gap-review.md: §2, the gap
 - TASK-169: agents follow the playbook; TASK-170: the wizard
-- no change: its change is not promoted yet; TASK-169 starts it
+- change:operator-playbook: builds all of it: the playbook's place, the rule to follow it, and the wizard
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

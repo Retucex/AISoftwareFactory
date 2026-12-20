@@ -6,14 +6,18 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T04:44:15Z'
+updated_date: '2026-12-20T04:53:35Z'
 labels:
   - ready-for-agent
+  - operator-playbook
 dependencies:
   - TASK-169
 references:
   - >-
     backlog/decisions/decision-21 -
     An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md
+documentation:
+  - openspec/changes/operator-playbook/specs/playbook/spec.md
 priority: medium
 ordinal: 188000
 ---
@@ -21,7 +25,7 @@ ordinal: 188000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-A slice of the operator playbook change (decision-21), which TASK-169 promotes: label it with the change's name then. A blank page is hard to fill, so an operator who wants a playbook needs a guide. It is opt-in: nobody has to run it. The common flows are in the decision's table, describe steps and never a tool, and are still marked there as a guess.
+Slice of change operator-playbook (decision-21). A blank page is hard to fill, so an operator who wants a playbook needs a guide. It is opt-in: nobody has to run it. The common flows are in the change's proposal, describe steps and never a tool, and are still marked there as a guess.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
