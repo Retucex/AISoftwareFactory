@@ -93,6 +93,8 @@ Each kind of question has exactly one home:
 
 Recorded with `backlog decision create` in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Only for choices that are hard to reverse, surprising without context, and the result of a real trade-off. Decisions about a shared repo are also published through its team's channel. Cite the research a decision rests on by its path; once the decision is accepted, run `factory index` and set each research note it reports as looking stable to `stable` ([conventions.md](conventions.md) §4.1).
 
+**A decision or a change's proposal.** Both record a why. A change says why this work is being done: the problem it solves. A decision says why this way and not another: the trade-off, which stays in force until superseded and can span several changes, or none. (Specs say what must be true; tasks say what to do.) A choice made while shaping a change becomes a decision when it passes the test above, and the proposal names it on its `Decisions:` line; otherwise it stays in the proposal's What Changes. When a change builds a decision, the decision holds the reasoning and the alternatives, and the proposal states the problem and links to it instead of repeating them.
+
 **Research that replaces research.** A new note on a topic an existing note covers makes the old one `deprecated`, with `superseded_by` naming the new note. A note found wrong with no replacement yet is `deprecated` with `superseded_by` empty, and the research to replace it goes on the board.
 
 ## 7. Pull requests
