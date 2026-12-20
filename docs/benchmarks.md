@@ -24,7 +24,7 @@ Everything lives in `tools/bench/`:
 | `lib.mjs` | What the runners share: the toolkit at a ref, workspace building, files read, reading profile, statistics. |
 | `bench.test.mjs` | Unit tests, no agent runs: `node --test tools/bench`. |
 
-Runners are Node scripts, since Node is already a pinned toolkit dependency (`factory.lock.yml`) and runs on every OS.
+Runners are Node scripts, since Node is already a pinned toolkit dependency (`factory.lock.yml`) and runs on every OS. They are the one exception to the rule that the toolkit's own code is C# (`CLAUDE.md` rule 11), and never ship in a release.
 
 ## 1. Running one
 

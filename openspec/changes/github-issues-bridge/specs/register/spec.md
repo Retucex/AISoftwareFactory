@@ -39,7 +39,7 @@ The GitHub tracker doc SHALL give the `gh` command to create, list, read, label,
 
 #### Scenario: Work merged
 - **WHEN** the pull request of a finished issue merges
-- **THEN** the doc has the agent read the issue's state through the bridge before it closes the task, and close the issue by hand only when no pull request delivers it
+- **THEN** the doc has the agent read the issue's state with `factory issue` before it closes the task, and close the issue by hand only when no pull request delivers it
 
 ### Requirement: Fast-lane test for a team's issue
 The tracker doc of a tool other than `backlog` SHALL tell the agent, where it fetches a ticket to build, to apply the fast-lane test and to ask its question on the working copy, not on the team's issue.

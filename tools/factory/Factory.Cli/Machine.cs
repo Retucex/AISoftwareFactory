@@ -90,16 +90,20 @@ public static class Machine
 
     /// <summary>Runs a program and returns its exit code, standard output and standard error apart.</summary>
     public static (int Code, string Stdout, string Stderr) RunSplit(string file, string cwd, params string[] args) =>
-        Captured(file, cwd, null, args);
+        Captured(file, cwd, null, null, args);
+
+    /// <summary><see cref="RunSplit(string, string, string[])"/>, stopped with an error when it takes longer than <paramref name="limit"/>.</summary>
+    public static (int Code, string Stdout, string Stderr) RunSplit(TimeSpan limit, string file, string cwd, params string[] args) =>
+        Captured(file, cwd, null, limit, args);
 
     /// <summary>
     /// <see cref="RunSplit"/> for a release's tool (<see cref="Tool"/>) that starts other tools itself: its own
     /// folder comes first on its PATH, so it finds the release's pinned ones whatever the caller's shell has.
     /// </summary>
     public static (int Code, string Stdout, string Stderr) RunTool(string tool, string cwd, params string[] args) =>
-        Captured(tool, cwd, Path.GetDirectoryName(tool), args);
+        Captured(tool, cwd, Path.GetDirectoryName(tool), null, args);
 
-    static (int Code, string Stdout, string Stderr) Captured(string file, string cwd, string? pathFirst, string[] args)
+    static (int Code, string Stdout, string Stderr) Captured(string file, string cwd, string? pathFirst, TimeSpan? limit, string[] args)
     {
         var psi = new ProcessStartInfo(file)
         {
@@ -122,9 +126,17 @@ public static class Machine
         using (p)
         {
             p.StandardInput.Close();
+            var stopped = false;
+            using var timer = limit is null ? null : new Timer(_ =>
+            {
+                stopped = true;
+                try { p.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { stopped = false; } // it ended by itself just then
+            }, null, limit.Value, Timeout.InfiniteTimeSpan);
             var err = p.StandardError.ReadToEndAsync();
             var output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
+            if (stopped) throw new FactoryException($"{Path.GetFileName(file)} did not answer within {limit!.Value.TotalSeconds} seconds");
             return (p.ExitCode, output, err.Result);
         }
     }

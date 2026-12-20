@@ -35,7 +35,7 @@ What do the bridge contract, `factory register` and the skills' tracker doc need
 
 | Part | Checked by |
 |---|---|
-| Bridge: issue, pull request, errors, refused URLs | 13 tests against a fake `gh`, and real reads of public `cli/cli` items: issue 15387 (closed, two labels), pull request 15389 (merged, approved, closes 15387), pull request 15276 (closes two issues), pull request 1 through its issue URL, a number that does not exist |
+| Bridge (`factory issue`): issue, pull request, errors, refused URLs | Tests against a fake `gh`, and real reads of public `cli/cli` items: issue 15387 (closed, two labels), pull request 15389 (merged, approved, closes 15387), pull request 15276 (closes two issues), pull request 1 through its issue URL, a number that does not exist |
 | `factory register --tracker github` and `factory refresh` | End-to-end tests, and one run with the real `openspec`, `backlog` and `groma` in a throwaway workspace |
 | A task's link to its issue | The same throwaway workspace: `factory links` lists the issue URL in a task's references |
 | Tracker doc: read and list commands | Run on `cli/cli` |
@@ -43,18 +43,19 @@ What do the bridge contract, `factory register` and the skills' tracker doc need
 
 ### 2. What the bridge contract had to add
 
-The contract proposed earlier was "given an issue URL, return title, state and labels as JSON" ([unified work view](unified-work-view.md) §3). It became the table in [bridges/README.md](../../bridges/README.md). What GitHub forced:
+The contract proposed earlier was "given an issue URL, return title, state and labels as JSON" ([unified work view](unified-work-view.md) §3). It became the table in [docs/bridges.md](../../docs/bridges.md). What GitHub forced:
 
 - **A `kind` field.** Issues and pull requests share one number space, and `gh issue view` on an issue URL answers for a pull request without an error. The reader must learn which it got.
 - **The item's own `url`.** It can differ from the one given, for that reason.
 - **The tool's words mapped to fixed ones.** `gh` gives `OPEN`, `MERGED`, and an empty string when no review is needed. An unknown word is an error, since a guess would read as a state the team never set.
 - **A host check.** `gh` contacts whatever host a URL names: a read of `https://example.com/a/b/issues/1` reached that server. A URL comes from a task or an issue, which others may have written, so the bridge takes only `github.com` and `GH_HOST`.
-- **Node, not shell or the CLI.** Arguments go to `gh` as a list with no shell, the mapping can be tested with a fake `gh`, and Node is a prerequisite already. In the C# binary a bridge would need a release to fix, and GitHub's details would sit in the neutral part.
+- **A command of the CLI, not a script.** The first version was a Node script, `bridges/github/read.mjs`. The owner had it moved into the C# CLI on 2026-12-20: the toolkit's own code is C#, and a script in the release needed a release to fix as well. GitHub's details stay in one class behind an interface.
+- **Finding `gh` on `PATH` only.** .NET also looks in the current folder when it starts a program by its bare name, and that folder may be anyone's repo.
 
 ### 3. What register and the docs had to change
 
 - **Two keys in the repo doc.** `tracker:` says which tool, `tracker_project:` which project. The project cannot be derived each time: a fork's issues are upstream, and an SSH host alias in `origin` is no host.
-- **A tool is a template.** Register and refresh accept any tool with a `templates/agents/issue-tracker-<tool>.md`, so the next tool needs no CLI code.
+- **A tool is a template.** Register and refresh accept any tool with a `templates/agents/issue-tracker-<tool>.md`, so the next tool needs no change there. Its bridge is a class in the CLI.
 - **Refresh needed the key too.** It renders every `agents/` doc again, and without `tracker:` would have put the Backlog.md doc back over the GitHub one.
 - **Not at `full`.** Decision-1 has a team tracker at `none` and `specs` only.
 - **The doc has two halves.** The issue is public and owned by the team; the working copy is private and says where one's own work stands. Each operation says which of the two it touches. Questions for the person, fast-lane questions and maps stay on the working copy or the workspace's board, since a comment on the issue reaches the whole team.
@@ -90,5 +91,5 @@ The contract proposed earlier was "given an issue URL, return title, state and l
 ## Recommendation
 
 1. Run the live slice on a throwaway repo; the steps are in TASK-74's notes. Correct this note, the tracker doc and the contract from it, then set this note to `stable`.
-2. Start GitLab, Azure DevOps and Jira only after that, from [bridges/README.md](../../bridges/README.md) "Adding a tool".
+2. Start GitLab, Azure DevOps and Jira only after that, from [docs/bridges.md](../../docs/bridges.md) "Adding a tool".
 3. Decide in the Azure DevOps trial whether `tracker_project` allows spaces (quoted in every command) or holds a URL-encoded name.

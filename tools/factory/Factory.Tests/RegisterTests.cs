@@ -254,7 +254,7 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("{{", domain);
     }
 
-    // GitHub is the first team tracker; nothing in the CLI names it, only its template (change github-issues-bridge).
+    // GitHub is the first team tracker; register knows it only by its template (change github-issues-bridge).
     [Fact]
     public void A_team_tracker_at_none_gets_its_doc_and_is_recorded()
     {
@@ -301,7 +301,7 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Contains("a working copy carries only `ready-for-agent` or `ready-for-human`", tracker);
         Assert.Contains("`Fixes #<n>`", tracker);
         Assert.Contains("apply the fast-lane test", tracker);
-        Assert.Contains("factory path bridges/github/read.mjs", tracker);
+        Assert.Contains("`factory issue <url>`", tracker);
         foreach (var left in new[] { "<!--", "<workspace>", "<repo>", "<project>", "<PREFIX>", "<prefix>" })
             Assert.DoesNotContain(left, tracker);
     }

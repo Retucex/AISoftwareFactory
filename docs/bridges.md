@@ -1,14 +1,14 @@
 # Bridges
 
-A bridge reads one team tracker for the factory. Each tool has a folder, `bridges/<tool>/`, and everything specific to that tool is in it and in its tracker template, `templates/agents/issue-tracker-<tool>.md`. The factory holds a link to each issue and no copy of its state ([conventions §2.6](../docs/conventions.md)).
+A bridge reads one team tracker for the factory. Everything specific to a tool is in its bridge, a class in the factory CLI (`tools/factory/Factory.Cli/Trackers/`), and in its tracker template, `templates/agents/issue-tracker-<tool>.md`. The factory holds a link to each issue and no copy of its state ([conventions §2.6](conventions.md)).
 
 ## The read contract (version 1)
 
 ```sh
-node "$(factory path bridges/<tool>/read.mjs)" <url>
+factory issue <url>
 ```
 
-It prints one JSON object on one line and exits 0.
+The URL says which bridge reads it. It prints one JSON object on one line and exits 0.
 
 | Field | In | Values |
 |---|---|---|
@@ -22,21 +22,21 @@ It prints one JSON object on one line and exits 0.
 | `review` | `pull-request` | `approved`, `changes-requested`, `required` (a review is still needed), `none` (none needed or given) |
 | `issues` | `pull-request` | list of the URLs of the issues that merging it closes |
 
-On failure it prints nothing on standard output, says why on standard error (`bridge <tool>: ...`, with the tool's own message when there is one) and exits 1, or 2 when called without one URL.
+On failure it prints nothing on standard output, says why on standard error (`factory: issue: ...`, with the tool's own message when there is one) and exits 1.
 
 A bridge:
 
 - **only reads.** Agents write to the tracker with its own CLI, as its tracker doc says;
 - uses the login the person's CLI already has, and asks for no credentials;
-- checks the URL itself before it contacts anything, rebuilds it from the checked parts, and starts programs without a shell;
+- checks the URL itself before it contacts anything, rebuilds it from the checked parts, and starts programs from `PATH`, without a shell;
 - turns the tool's words into the contract's, and fails on a word it does not know rather than guessing;
-- needs only Node and the tool's CLI.
+- needs only the tool's CLI, and stops waiting for it after a minute.
 
 ## Adding a tool
 
-1. `bridges/<tool>/read.mjs`, with a `read.test.mjs` that runs it against a fake CLI (`bridges/github/` is the example). Run the tests with `node --test "bridges/**/*.test.mjs"`.
+1. A class in `Factory.Cli/Trackers/` that implements `IBridge`, added to the list in `IssueCommand`, with tests that run `factory issue` against a fake CLI. `GitHubBridge` and `IssueTests` are the example.
 2. `templates/agents/issue-tracker-<tool>.md`, starting from the GitHub one. `factory register --tracker <tool>` and `factory refresh` accept the tool once this file exists.
-3. The findings so far: [the GitHub Issues trial](../knowledge/research/github-issues-trial.md).
+3. The findings so far are in the toolkit repo's `knowledge/research/github-issues-trial.md`.
 
 ## Tools
 

@@ -18,7 +18,7 @@ Work on `<repo>` is tracked as GitHub issues in `<project>`, and **GitHub owns t
 ## Conventions
 
 - **Read an issue**: `gh issue view <n> --repo <project> --json number,title,state,labels,assignees,body,comments,url`.
-- **Check an issue's or pull request's state**: `node "$(factory path bridges/github/read.mjs)" <url>` prints its title, its state and an issue's labels, or a pull request's review and the issues it closes, as JSON.
+- **Check an issue's or pull request's state**: `factory issue <url>` prints its title, its state and an issue's labels, or a pull request's review and the issues it closes, as JSON.
 - **List issues**: `gh issue list --repo <project> --state open --json number,title,labels,url`, narrowed with `--label <label>`, `--assignee <login>` or `--search "<text>"`. It returns 30 unless you pass `--limit`.
 - **Create an issue**: search first (`--search`), then pass the body on standard input, so the shell leaves it alone:
 
@@ -33,8 +33,8 @@ Work on `<repo>` is tracked as GitHub issues in `<project>`, and **GitHub owns t
 - **Comment**: `gh issue comment <n> --repo <project> --body-file - <<'BODY'`, as above.
 - **Apply / remove labels**: `gh issue edit <n> --repo <project> --add-label <label>` / `--remove-label <label>`. The label must exist (`gh label list --repo <project>`); the team decides on new ones.
 - **Start**: `gh issue edit <n> --repo <project> --add-assignee @me`, unless someone has it already: then ask. Make or find its working copy (below) and set that to `In Progress`.
-- **Deliver**: the pull request's description has `Fixes #<n>` on a line of its own for each issue it finishes, or `Fixes <owner>/<name>#<n>` when the pull request is in another repo than the issue. GitHub then closes the issue when the pull request merges into the default branch. Once it is open, check that the bridge lists the issue under `issues`.
-- **Close as done**: the merge closes the issue. Read it through the bridge; when it says `closed`, close the working copy: `backlog task edit <id> -s Done --final-summary "<what was done>"`, then, for a slice of an OpenSpec change, `factory tasks-md <change>`. While the pull request waits for review, the working copy stays `In Progress` with the pull request's URL in a note.
+- **Deliver**: the pull request's description has `Fixes #<n>` on a line of its own for each issue it finishes, or `Fixes <owner>/<name>#<n>` when the pull request is in another repo than the issue. GitHub then closes the issue when the pull request merges into the default branch. Once it is open, check that `factory issue <pull request URL>` lists the issue under `issues`.
+- **Close as done**: the merge closes the issue. Read it with `factory issue`; when it says `closed`, close the working copy: `backlog task edit <id> -s Done --final-summary "<what was done>"`, then, for a slice of an OpenSpec change, `factory tasks-md <change>`. While the pull request waits for review, the working copy stays `In Progress` with the pull request's URL in a note.
 - **Close by hand**, only for an issue no pull request delivers: `gh issue close <n> --repo <project> --reason completed --comment "<why>"`.
 - **Close as rejected**: `gh issue close <n> --repo <project> --reason "not planned" --comment "<why>"`, and archive its working copy.
 
@@ -60,7 +60,7 @@ The slices of an OpenSpec change are working copies too, each with the change's 
 
 With `yes`, they take the same labels: `gh pr view`, `gh pr diff`, `gh pr comment`, `gh pr edit --add-label` and `gh pr close`, each with `--repo <project>`. List them with `GH_REPO=<project> gh api --paginate 'repos/{owner}/{repo}/pulls?state=open' --jq '.[] | {number, title, author_association}'`, keeping the associations `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, `FIRST_TIMER` and `NONE`.
 
-Issues and pull requests share one number space, so `#42` may be either: the bridge's `kind` says which.
+Issues and pull requests share one number space, so `#42` may be either: the `kind` that `factory issue` prints says which.
 
 ## When a skill says "publish to the issue tracker"
 

@@ -50,6 +50,6 @@ At `specs` without `--tracker`, register writes no tracker doc: record in the re
 
 Run `factory index --workspace <workspace>` and fix what it reports about the repo. At `none`, `git -C <repo> status --short` shows nothing new.
 
-With a team tracker, run its bridge on one existing issue, `node "$(factory path bridges/<tool>/read.mjs)" <issue URL>`: it prints the issue's title and state. If it fails, pass on what it says, usually a login the person must do.
+With a team tracker, run `factory issue <issue URL>` on one existing issue: it prints the issue's title and state. If it fails, pass on what it says, usually a login the person must do.
 
 You are done when these hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review. Name the next step: `/factory-grill` with an idea for the repo.

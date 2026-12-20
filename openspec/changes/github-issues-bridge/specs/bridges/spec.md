@@ -5,7 +5,7 @@ Read an issue or pull request in a team's own tracker by its URL, so agents see 
 ## ADDED Requirements
 
 ### Requirement: One contract for every tracker
-A bridge SHALL be run as `node bridges/<tool>/read.mjs <url>` and SHALL print one JSON object with `schemaVersion`, `kind`, `url`, `title` and `state`, in the values `bridges/README.md` lists, whatever words the tool uses. `schemaVersion` SHALL change when a field is renamed or removed.
+`factory issue <url>` SHALL read the item through the bridge whose tool the URL belongs to and SHALL print one JSON object with `schemaVersion`, `kind`, `url`, `title` and `state`, in the values `docs/bridges.md` lists, whatever words the tool uses. `schemaVersion` SHALL change when a field is renamed or removed.
 
 #### Scenario: State in the contract's words
 - **WHEN** a tool reports a state in its own words, such as `OPEN`
@@ -15,14 +15,14 @@ A bridge SHALL be run as `node bridges/<tool>/read.mjs <url>` and SHALL print on
 For an issue's URL, a bridge SHALL print `kind: issue`, its title, its `state` (`open` or `closed`) and the names of its `labels`.
 
 #### Scenario: Open issue
-- **WHEN** an agent runs the GitHub bridge on the URL of an open issue labelled `bug` and `ready-for-agent`
+- **WHEN** an agent runs `factory issue` on the URL of an open issue labelled `bug` and `ready-for-agent`
 - **THEN** it prints the issue's title, `"state":"open"` and `"labels":["bug","ready-for-agent"]`
 
 ### Requirement: Pull request read
 For a pull request's URL, a bridge SHALL print `kind: pull-request`, its title, its `state` (`open`, `merged` or `closed`), its `review` (`approved`, `changes-requested`, `required` or `none`) and, as `issues`, the URL of each issue that merging it closes.
 
 #### Scenario: Merged and approved
-- **WHEN** an agent runs the GitHub bridge on a merged, approved pull request whose text says `Fixes #12`
+- **WHEN** an agent runs `factory issue` on a merged, approved pull request whose text says `Fixes #12`
 - **THEN** it prints `"state":"merged"`, `"review":"approved"` and the URL of issue 12 in `issues`
 
 #### Scenario: Pull request behind an issue URL
@@ -41,11 +41,11 @@ A bridge SHALL change nothing in the tracker, SHALL pass the URL to no shell, an
 - **THEN** the bridge refuses it without running `gh`
 
 ### Requirement: Clear errors
-On failure a bridge SHALL print nothing on standard output, SHALL say on standard error what failed, with the tool's own message when it has one, and SHALL exit non-zero.
+On failure a bridge SHALL print nothing on standard output, SHALL say on standard error what failed, with the tool's own message when it has one, and SHALL exit non-zero. It SHALL stop waiting for a tool that does not answer within a minute.
 
 #### Scenario: gh missing
 - **WHEN** `gh` is not installed
-- **THEN** the bridge says so and where to get it
+- **THEN** the bridge says so and where to get it, and runs no `gh` from the current folder
 
 #### Scenario: No access
 - **WHEN** `gh` answers that the issue cannot be found or the person is not logged in

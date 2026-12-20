@@ -30,6 +30,7 @@ public static class Program
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "notices" => NoticesCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "links" => LinksCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "issue" => IssueCommand.Run(rest, output),
                 "map" => MapCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "view" => ViewCommand.Run(rest, Directory.GetCurrentDirectory()),
                 "tasks-md" => TasksMdCommand.Run(rest, Directory.GetCurrentDirectory(), output),
@@ -86,6 +87,7 @@ public static class Program
                                               the hooks Claude Code runs (adapter installs them)
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it
+          factory issue <url>                 an issue or pull request of a team's tracker as JSON, read live (docs/bridges.md)
           factory next [--label L] [--limit N] [--workspace DIR]
                                               what to work on: tasks in progress, ready tasks, changes to archive or slice
           factory notices [list [--all]] [--workspace DIR]

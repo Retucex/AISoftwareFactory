@@ -103,7 +103,7 @@ Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is i
 ### 2.6 Adapters and bridges
 
 - An **adapter** (`adapters/<tool>/`) makes the toolkit run on one AI tool or stack: installing skills, getting the workspace context into a session. See [distribution.md](distribution.md).
-- A **bridge** (`bridges/<tool>/`) connects the factory to a team's own issue tracker or wiki. Bridges v1 are **link only**: the task holds the issue URL in `references`, and agents read live status through that tracker's CLI or API. Nothing is synced. A bridge has one command, `node "$(factory path bridges/<tool>/read.mjs)" <url>`, which prints an issue or pull request as JSON in the same fields for every tool; the contract and how to add a tool are in [bridges/README.md](../bridges/README.md). GitHub Issues is the first.
+- A **bridge** (a class in the factory CLI) connects the factory to a team's own issue tracker or wiki. Bridges v1 are **link only**: the task holds the issue URL in `references`, and agents read live status through that tracker's CLI or API. Nothing is synced. `factory issue <url>` reads through the bridge the URL belongs to and prints an issue or pull request as JSON in the same fields for every tool; the contract and how to add a tool are in [bridges.md](bridges.md). GitHub Issues is the first.
 - A repo's **tracker** is the tool that owns the status of its work: Backlog.md unless its repo doc names another (`tracker:`, §4), which `factory register --tracker <tool>` sets at `none` and `specs`. The skills reach it through its tracker doc, filled in from `templates/agents/issue-tracker-<tool>.md`.
 
 ## 3. Who owns what
