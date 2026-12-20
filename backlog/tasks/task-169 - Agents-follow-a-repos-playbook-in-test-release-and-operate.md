@@ -1,0 +1,31 @@
+---
+id: TASK-169
+title: Agents follow a repo's playbook in test, release and operate
+status: To Do
+assignee: []
+created_date: '2026-12-20T04:44:14Z'
+labels:
+  - ready-for-agent
+dependencies: []
+references:
+  - >-
+    backlog/decisions/decision-21 -
+    An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md
+priority: medium
+ordinal: 187000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Changes requirements: promote an OpenSpec change for the operator playbook (decision-21) first, then label this task with its name as one of its slices. An operator has no place to say how their software is tested, released and operated, so an agent either guesses or stops at archiving the change. The playbook is free text that links skills, scripts and anything else; nothing parses it. It follows the repo's footprint, beside the skills' config, and one at the workspace root is the default for all repos.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The conventions and the agent-facing rules say where playbook.md lives at each footprint, that the repo's wins over the workspace's, and that an agent reads it before testing, releasing or taking up production work
+- [ ] #2 The rules say that an action the playbook does not mention keeps the ask-first rule, and that a preference the person gives in a session is written to the playbook in that session
+- [ ] #3 The rules say that an agent repeating the same playbook steps offers to turn them into a linked script or skill, and does so only on a yes
+- [ ] #4 With no playbook, agents do what workflow.md §1 gives as the default
+- [ ] #5 The user guide says how to write a playbook by hand, with an example that links a script and a skill
+<!-- AC:END -->

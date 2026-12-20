@@ -2,7 +2,7 @@
 type: research
 title: Holistic gap review, 2026-12-15
 description: Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps.
-status: draft
+status: stable
 stage: research
 tags: [review, roadmap, lifecycle, adoption]
 repos: []
@@ -42,8 +42,8 @@ The infrastructure is strong: lockfile and pinned install, a native AOT CLI with
 | Release | Thin: "release" means `openspec archive`. Product versioning, changelogs, release notes and deploy are not covered |
 | Operate | Missing: no guidance for incidents, bug intake from production, dependency upkeep, or retiring a feature |
 
-> [!question] Guess
-> Release and operate may be meant to stay thin (stack agnostic, so deploy belongs to the team). If so, the README should say what the factory does there, even if it is only "record it and hand off".
+> [!note] Settled
+> [decision-21](../../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md): an operator's playbook says what the factory does in these stages; with none, it keeps the record and hands off the rest.
 
 ### 3. No CI runs the tests on push
 

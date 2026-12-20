@@ -36,7 +36,7 @@
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
 | [How fast the factory CLI is, and where its time goes](research/factory-cli-speed.md) | stable | Baseline times of the factory's reading commands and view, what made them faster, the targets and CI's margin. |
 | [GitHub Issues as a repo's tracker (first bridge trial)](research/github-issues-trial.md) | draft | What the first tracker changed in the bridge contract, register and docs, and what the next trackers reuse. |
-| [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | draft | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
+| [Holistic gap review, 2026-12-15](research/holistic-gap-review.md) | stable | Where the toolkit falls short of the README; lifecycle coverage, missing skills, CI, adoption scale, next steps. |
 | [What the factory keeps on a machine](research/machine-wide-layout.md) | stable | Options for where pinned tools live, how factory reaches PATH, where store clones go, and several workspaces. |
 | [Matt Pocock skills vs the factory design](research/matt-pocock-skills.md) | stable | What each mattpocock-skills skill does, where it overlaps or conflicts with the factory, and what to adopt. |
 | [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |

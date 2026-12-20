@@ -80,6 +80,14 @@ _Avoid_: findings doc, retro (in prose), post-mortem
 One gap a retrospective records, with how it was worked around and its follow-up; it concerns either the toolkit or one product.
 _Avoid_: lesson, issue
 
+**Operator**:
+The person or team running the factory on a piece of software, who decides what it does there.
+_Avoid_: user, owner (for this meaning)
+
+**Playbook**:
+An operator's own description of what the factory does in test, release and operate, linking any skills, scripts and docs to use.
+_Avoid_: runbook, pipeline, release config
+
 **Notice**:
 A short, temporary instruction loaded into every session until it is switched off or its end condition is met.
 _Avoid_: reminder, rule, memory, steering
