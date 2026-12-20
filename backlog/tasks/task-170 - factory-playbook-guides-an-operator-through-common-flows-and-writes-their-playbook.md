@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T04:44:15Z'
-updated_date: '2026-12-20T04:53:35Z'
+updated_date: '2026-12-20T06:47:25Z'
 labels:
   - ready-for-agent
   - operator-playbook
@@ -36,4 +36,8 @@ Slice of change operator-playbook (decision-21). A blank page is hard to fill, s
 - [ ] #4 /factory-register offers it once, and registration completes the same when the person declines
 - [ ] #5 The skill names no vendor or tool as part of a flow
 - [ ] #6 The user guide and workflow.md §8 and §9 describe /factory-playbook
+- [ ] #7 Only a person typing /factory-playbook starts it, and /factory names it
+- [ ] #8 It writes a playbook for one repo or the workspace's default, as the person chooses
+- [ ] #9 It is tried by hand on a repo with CI, on a repo with nothing to read, and a second time on an existing playbook, with the results in this task's notes
+- [ ] #10 claude plugin validate skills passes, and workflow.md no longer marks the wizard as planned
 <!-- AC:END -->

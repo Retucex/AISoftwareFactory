@@ -21,8 +21,7 @@ Decisions: decision-21.
 > [!question] Guess
 > These flows come from general practice, not from this toolkit's use. The list is corrected from real playbooks, without a new change unless a requirement changes.
 
-> [!question] Guess
-> At `specs` and `full` the playbook is a file in a shared repo, so anyone who can merge there can change what agents may do without asking. This change relies on the team's normal review for that. A workspace that wants more control keeps its permissions in the workspace's own playbook, but the repo's still wins where they differ.
+**Permissions in a shared repo.** At `specs` and `full` the playbook is a file in a shared repo, so anyone who can merge there can change what agents may do without asking. The team's normal review guards that, and the repo's playbook still wins over the workspace's (the owner confirmed this on 2026-12-20). Ruled out: letting only the workspace's own playbook lift the ask-first rule, which is safer but means more setup for teams.
 
 ## Capabilities
 
@@ -38,6 +37,6 @@ Decisions: decision-21.
 
 - Files: `templates/workspace/CLAUDE.md`, the new `skills/factory-playbook/`, `skills/factory-register` and `skills/factory`. No CLI command changes, so no `groma:` element does.
 - Docs: conventions §2.3 (the layout), workflow §1, §8 and §9, the README's lifecycle paragraph, and the user guide, with an example playbook that links a script and a skill.
-- Testing: the template's rule is checked by the existing init tests on the rendered `CLAUDE.md`; `claude plugin validate skills` checks the skill's manifest; the wizard is tried by hand on a repo with CI and on one with nothing. A bench run costs money and is asked for first.
+- Testing: a test checks that the `CLAUDE.md` `factory init` writes holds the rule; `claude plugin validate skills` checks the skill's manifest; the wizard is tried by hand on a repo with CI and on one with nothing. A bench run costs money and is asked for first.
 - Slices: TASK-169 (the file, its place and the rule), then TASK-170 (the wizard).
 - Out of scope: a playbook for the other stages; starting timed work ("each Monday"), which the operator's own scheduler or CI does; complete example playbooks to copy; built-in deploy, changelog or monitoring skills; a command that checks a playbook was followed.

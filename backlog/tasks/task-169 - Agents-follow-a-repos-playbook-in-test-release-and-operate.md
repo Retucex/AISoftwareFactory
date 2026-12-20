@@ -4,7 +4,7 @@ title: Agents follow a repo's playbook in test, release and operate
 status: To Do
 assignee: []
 created_date: '2026-12-20T04:44:14Z'
-updated_date: '2026-12-20T04:53:35Z'
+updated_date: '2026-12-20T06:47:24Z'
 labels:
   - ready-for-agent
   - operator-playbook
@@ -33,4 +33,8 @@ Slice of change operator-playbook (decision-21). An operator has no place to say
 - [ ] #3 The rules say that an agent repeating the same playbook steps offers to turn them into a linked script or skill, and does so only on a yes
 - [ ] #4 With no playbook, agents do what workflow.md §1 gives as the default
 - [ ] #5 The user guide says how to write a playbook by hand, with an example that links a script and a skill
+- [ ] #6 The rules say that a playbook never widens a repo's footprint or overrides its team's rules, and that the agent names such a conflict
+- [ ] #7 The rules say that where the playbook is silent on something the work needs, the agent asks and offers to add the answer, and that it never stops only because there is no playbook
+- [ ] #8 A test checks that the CLAUDE.md factory init writes holds the playbook rule
+- [ ] #9 README and workflow.md §1 no longer mark the playbook as planned
 <!-- AC:END -->
