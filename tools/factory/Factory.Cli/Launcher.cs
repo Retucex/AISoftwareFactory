@@ -4,7 +4,7 @@ namespace Factory.Cli;
 
 /// <summary>
 /// The launcher, ~/.local/bin/factory (decision-18): a small script that runs the release the
-/// nearest factory.yml names, so nothing else has to name a release's folder. Linux only until TASK-41.
+/// nearest factory.yml names, so nothing else has to name a release's folder. Linux only until TASK-180.
 /// </summary>
 public static class Launcher
 {

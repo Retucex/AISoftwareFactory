@@ -17,7 +17,7 @@ public static class ReleasesCommand
             ["--remove"] => true,
             _ => throw new FactoryException("releases: usage: factory releases [--remove]"),
         };
-        if (!OperatingSystem.IsLinux()) throw new FactoryException("releases: works on Linux only for now (TASK-41)");
+        if (!OperatingSystem.IsLinux()) throw new FactoryException("releases: works on Linux only for now (TASK-180)");
 
         var toolkit = Toolkit.Locate();
         Releases all;

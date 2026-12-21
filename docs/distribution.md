@@ -54,11 +54,10 @@ Supported platforms:
 
 A release is cut by hand with the `release` workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), given a version such as `0.2.0`:
 
-1. Each platform builds on its own runner, since native AOT does not cross-compile across operating systems. Each build runs the tests, publishes the binary and runs the tests again against it where it can run. Linux builds also check the glibc floor. The scripts are in `tools/factory/release/`.
+1. Each platform builds on its own runner, since native AOT does not cross-compile across operating systems. Each build runs the tests, publishes the binary and runs the tests again against it where it can run (`win-arm64` is built on x64 and not run). Linux builds also check the glibc floor. macOS and Windows x64 builds also install the new binary with their bootstrap, from a local server and into a throwaway home, and run `doctor` (`try-bootstrap.sh`). The scripts are in `tools/factory/release/`.
 2. With `dry_run` off, a last job writes the version and each binary's `url` and `sha256` into `factory.lock.yml`, commits that to `main`, tags it `v<version>`, and creates the release with the binaries and a `SHA256SUMS` file attached.
 
-> [!note] Linux only for now
-> Releases build Linux x64 and arm64 only. macOS and Windows builds are paused (their CI runners were often unavailable, and the bootstrap is Linux only until TASK-41); the four matrix lines are commented out in the workflow, ready to restore.
+A release needs all six platforms: when a runner is unavailable, run the workflow again later. Releases up to 0.6.0 have Linux binaries only.
 
 **Which workflow tests what:**
 
@@ -67,8 +66,8 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 | `ci` | every push, any branch | Linux x64: `dotnet test`, then the AOT publish and `dotnet test` against it (`FACTORY_BIN`), then `node --test` on `tools/bench` |
 | `ci-other-os` | pushes that change `tools/factory/`, and weekly (Mondays) | macOS and Windows: `dotnet test`, and `node --test` on `tools/bench` |
 | `speed` | pushes that change `tools/factory/Factory.Cli/` or the speed bench, and by hand; nobody waits for it | Linux x64: times the CLI against a fixed reference version and fails when a command is clearly slower ([benchmarks.md](benchmarks.md) §5) |
-| `bootstrap` | pushes to `main` that change the bootstrap, checkout shim, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs a release with only node, npm and git |
-| `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor |
+| `bootstrap` | pushes to `main` that change the bootstrap, checkout shim, npm pins or lockfile | a fresh Linux machine (x64 and arm64) installs the published release with only node, npm and git; macOS (arm64 and x64) and Windows x64 runners install it too, once the lockfile lists their binaries |
+| `release` | by hand | each platform's build: tests, AOT publish, tests against the binary, glibc floor (Linux), bootstrap and `doctor` (macOS, Windows x64) |
 
 A failure shows as a red check on the commit. None of them runs agent sessions (benchmarks cost money; [benchmarks.md](benchmarks.md)).
 
@@ -97,24 +96,29 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
 - One install command per adapter. The shared part is the factory CLI, which reads the lockfile; each adapter adds its own steps (for example, installing the skills into that AI tool).
 - Pinned tools go into a **factory-managed folder per user**, one per toolkit release, never `npm i -g`. Two workspaces on different toolkit versions can coexist, and versions the user installed themselves are untouched. Global installs are opt-in.
 - The shared part is the factory CLI, a native binary that runs every command ([decision-6](../backlog/decisions/decision-6%20-%20The-factory-CLI-moves-from-shell-to-C-native-AOT-command-by-command.md)). A release's `bin/factory` is that binary. In a toolkit checkout, [`tools/factory/factory`](../tools/factory/factory) is a small shim that picks the build to run: the local `dotnet publish` (refused when older than its sources, except for `env` and `version`, so a stale build still gets its PATH), else the installed release's binary.
-- Install has two stages. [`tools/factory/bootstrap.sh`](../tools/factory/bootstrap.sh) picks the machine's platform, downloads the binary the lockfile's `binaries` section names (with curl, wget, or else Node), and refuses it unless its sha256 matches. It then runs `factory install` with that binary, which copies it into the release. Run it from a checkout of the toolkit at a release tag:
+- Install has two stages. [`tools/factory/bootstrap.sh`](../tools/factory/bootstrap.sh) picks the machine's platform, downloads the binary the lockfile's `binaries` section names (with curl, wget, or else Node), and refuses it unless its sha256 matches. It then runs `factory install` with that binary, which copies it into the release. On Windows, [`bootstrap.ps1`](../tools/factory/bootstrap.ps1) does the same in PowerShell. Run it from a checkout of the toolkit at a release tag:
 
   ```sh
   git clone --depth 1 --branch v<version> https://github.com/Retucex/AISoftwareFactory factory-toolkit
   sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
-  eval "$(~/.local/bin/factory env)"
+  eval "$(~/.local/bin/factory env)"                # macOS: ~/.local/share/factory/<version>/bin/factory
   factory doctor
   factory adapter claude-code    # the adapter step, per AI tool (§5): claude-code or copilot
   ```
 
-  The bootstrap runs on Linux x64 and arm64 (glibc only, §1.1). macOS and Windows (a PowerShell bootstrap) are TASK-41. The `bootstrap` workflow checks a fresh machine with only node, npm and git on both CPUs.
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File factory-toolkit\tools\factory\bootstrap.ps1
+  & "$HOME\.local\share\factory\<version>\bin\factory.cmd" env --shell pwsh | Invoke-Expression
+  ```
+
+  The platforms are those of §1.1. On an Apple silicon Mac the bootstrap picks arm64 also in a shell that runs under Rosetta; on Windows it reads the CPU from the registry for the same reason. The `bootstrap` workflow checks the published release (§1.2).
 - **A local build stands in** for the download in a checkout with the .NET SDK: `dotnet publish tools/factory/Factory.Cli`, then `tools/factory/factory install`. A binary whose sha256 is not the lockfile's is marked as a local build in the release, and `doctor` warns about it instead of failing.
 
 - A release folder is `${XDG_DATA_HOME:-~/.local/share}/factory/<toolkit version>/` (override with `FACTORY_HOME`):
 
   ```text
   <version>/
-    bin/        factory, backlog, openspec, groma (links)
+    bin/        factory, backlog, openspec, groma (links; on Windows, `.cmd` files that forward)
     npm/        the pinned npm packages
     skills/     each skills repo, checked out at its pinned sha
     toolkit/    a copy of the lockfile, the factory script and binary, docs/, templates/,
@@ -123,7 +127,7 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
   ```
 
 - Running `install` again skips what is already at its pin. Running the bootstrap again replaces the release's binary with a checked download. `factory env` prints the lines that put a release's `bin/` on `PATH` (for a shell profile or direnv); `factory env --shell pwsh` prints them for PowerShell.
-- **The launcher** ([decision-18](../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md)) is a small script `install` writes to `~/.local/bin/factory` (Linux only until TASK-41; its source is [`launcher.sh`](../tools/factory/Factory.Cli/launcher.sh)). It runs the release the nearest `factory.yml` names, else the newest installed, and prints how to install a named release that is missing. It covers `factory` only, so it shadows no tool you installed yourself. For `factory hook` it always runs the newest release, since the hooks serve every repo on the machine. The number on its second line is its version: `install` and `doctor` replace an older launcher, leave a newer one, and never touch another program or a link at that path.
+- **The launcher** ([decision-18](../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md)) is a small script `install` writes to `~/.local/bin/factory` (Linux only until TASK-180; its source is [`launcher.sh`](../tools/factory/Factory.Cli/launcher.sh)). It runs the release the nearest `factory.yml` names, else the newest installed, and prints how to install a named release that is missing. It covers `factory` only, so it shadows no tool you installed yourself. For `factory hook` it always runs the newest release, since the hooks serve every repo on the machine. The number on its second line is its version: `install` and `doctor` replace an older launcher, leave a newer one, and never touch another program or a link at that path.
 - **Nothing rendered names a release's folder.** The workspace `CLAUDE.md` names the toolkit's files through `factory path <file>`, and the hooks run the launcher, so an upgrade changes neither. The skill marketplaces still point into one release (§5).
 - **Old releases stay until a person removes them.** `factory releases` lists the installed releases with their size and what uses each; `--remove` asks, in a terminal, before deleting each unused one. The rules for "in use" are in the [`releases` spec](../openspec/specs/releases/spec.md). How to run it: [user-guide.md](user-guide.md) §8.
 

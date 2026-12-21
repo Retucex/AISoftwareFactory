@@ -30,14 +30,31 @@ eval "$(~/.local/bin/factory env)"
 factory doctor
 ```
 
-> [!note] Today
-> The bootstrap runs on Linux (x64 and arm64, glibc 2.28 or newer). macOS and Windows are planned (TASK-41).
+The bootstrap runs on Linux (x64 and arm64, glibc 2.28 or newer) and macOS (Intel and Apple silicon). There is no launcher on macOS yet (planned, TASK-180), so there the third line names the release instead; put it in your shell profile and change the version when you upgrade:
+
+```sh
+eval "$(~/.local/share/factory/<version>/bin/factory env)"
+```
+
+On Windows (x64 and arm64), run the PowerShell bootstrap, in Windows PowerShell or PowerShell 7. It takes the same options:
+
+```powershell
+git clone --depth 1 --branch v<version> https://github.com/Retucex/AISoftwareFactory factory-toolkit
+powershell -ExecutionPolicy Bypass -File factory-toolkit\tools\factory\bootstrap.ps1
+& "$HOME\.local\share\factory\<version>\bin\factory.cmd" env --shell pwsh | Invoke-Expression
+factory doctor
+```
+
+Put the third line in your PowerShell profile (`$PROFILE`) to have the tools in every shell.
+
+> [!note] macOS and Windows need a newer release
+> Release 0.6.0 has binaries for Linux only: the bootstrap works on macOS and Windows from the release after it. The AI tool setup below is not tested on Windows yet (TASK-180).
 
 If you work on the factory CLI itself and have the .NET SDK, build it instead of downloading: `dotnet publish tools/factory/Factory.Cli`, then `tools/factory/factory install`. Doctor then reports the binary as a local build.
 
 This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-user release folder, never in global installs. Details: [distribution.md](distribution.md) §2 and §3.
 
-The install also writes a small **launcher**, `~/.local/bin/factory`. With `~/.local/bin` on your `PATH` (most Linux distributions put it there; `factory doctor` says when it is missing), a bare `factory` works in every shell. In a workspace it runs the toolkit version `factory.yml` names; anywhere else it runs the newest one installed. When a workspace names a version you do not have, it prints how to install it.
+On Linux, the install also writes a small **launcher**, `~/.local/bin/factory`. With `~/.local/bin` on your `PATH` (most Linux distributions put it there; `factory doctor` says when it is missing), a bare `factory` works in every shell. In a workspace it runs the toolkit version `factory.yml` names; anywhere else it runs the newest one installed. When a workspace names a version you do not have, it prints how to install it.
 
 `factory` itself needs no `eval` line: its commands find `backlog`, `openspec` and `groma` in the release on their own. Only a shell where you type `backlog`, `openspec` or `groma` yourself needs `eval "$(factory env)"`. That line names no version, so it can stay in your shell profile across upgrades. In a profile it picks the version for the folder the shell starts in; run it again in a workspace on another version.
 
@@ -516,15 +533,15 @@ Toolkit releases in /home/you/.local/share/factory
 When a listed workspace or your AI tool's settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
 
 > [!note] Linux only
-> `factory releases` needs toolkit 0.6.0 or newer and works on Linux only (macOS and Windows: TASK-41).
+> `factory releases` needs toolkit 0.6.0 or newer and works on Linux only (macOS and Windows: planned, TASK-180).
 
 ## What works today
 
 | Step | Today | Planned |
 |---|---|---|
-| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot` (after 0.6.0) | macOS and Windows (TASK-41) |
+| Install | `bootstrap.sh` (Linux; macOS after 0.6.0), `bootstrap.ps1` (Windows, after 0.6.0), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot` (after 0.6.0) | The launcher on macOS and Windows (TASK-180) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
-| Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-41) |
+| Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-180) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |

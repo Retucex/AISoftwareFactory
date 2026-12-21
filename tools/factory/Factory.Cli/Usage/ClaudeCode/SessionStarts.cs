@@ -64,7 +64,7 @@ public static class SessionStarts
                 var tool = SessionLog.Str(block, "name");
                 var text = Text(input);
                 rows.Add(new StartRow(session, started, StartRow.Call, 0, tool, "", text.Length > MaxText ? text[..MaxText] : text));
-                var reads = DocReads(tool, input, cwd.Length > 0 ? cwd : folder ?? "/")
+                var reads = DocReads(tool, input, Base(cwd.Length > 0 ? cwd : folder))
                     .Select(r => (Read: r, Row: new StartRow(session, started, StartRow.Read, 0, tool,
                         r.Whole ? StartRow.Whole : StartRow.Section, Shown(r.Path, folder)))).ToList();
                 if (reads.Count == 0) continue;
@@ -95,6 +95,9 @@ public static class SessionStarts
                     rows.RemoveAt(rows.FindIndex(r => ReferenceEquals(r, row)));
         }
     }
+
+    /// <summary>The folder paths are resolved against: the session's, or the root when the log gives none or one of another OS.</summary>
+    static string Base(string? cwd) => cwd is not null && Path.IsPathFullyQualified(cwd) ? cwd : Path.GetFullPath("/");
 
     static List<DocRead> DocReads(string tool, JsonElement input, string cwd)
     {

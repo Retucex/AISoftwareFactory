@@ -336,6 +336,6 @@ public class LinkReviewFastLaneTests
             Assert.Empty(FastLaneCode([T("TASK-50", "Done")], "Done", [], commits, Owners, new Dictionary<string, long> { ["spec:doctor"] = commits[0].Time }));
             Assert.Single(FastLaneCode([T("TASK-50", "Done")], "Done", [], commits, Owners, new Dictionary<string, long> { ["spec:doctor"] = commits[0].Time - 1 }));
         }
-        finally { Directory.Delete(dir, recursive: true); }
+        finally { FactoryRun.DeleteTree(dir); }
     }
 }

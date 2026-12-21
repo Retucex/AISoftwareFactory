@@ -113,7 +113,7 @@ public static class DoctorCommand
             }
             else
             {
-                output.Say($"        fix: {Path.Combine(toolkit.Dir, "tools", "factory", "factory")} install");
+                output.Say($"        fix: {Backlog.LinkCheck.InstallCommand(toolkit)}");
                 problems = true;
             }
         }
@@ -180,7 +180,7 @@ public static class DoctorCommand
         else if (Release.Sha256(rel.Binary) == want) { output.Ok($"factory binary {platform} (sha256 matches)"); return true; }
         else if (File.Exists(rel.LocalBuildMarker)) { output.Warn("factory binary is a local build; sha256 not checked"); return true; }
         else output.Bad($"factory binary sha256 does not match the lockfile: {rel.Binary}");
-        output.Say("        fix: sh <toolkit checkout>/tools/factory/bootstrap.sh");
+        output.Say($"        fix: {Release.BootstrapCommand("<toolkit checkout>")}");
         return false;
     }
 

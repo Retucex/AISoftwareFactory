@@ -13,7 +13,8 @@ public sealed record RunResult(int ExitCode, string Stdout, string Stderr);
 /// </summary>
 public sealed class FactoryRun : IDisposable
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("factory-test-").FullName;
+    // With links resolved, as the CLI sees its folder: macOS keeps its temp folder under a link.
+    public string Root { get; } = Paths.Real(Directory.CreateTempSubdirectory("factory-test-").FullName);
     public string Home => Path.Combine(Root, "home");
     public string Workspace => Path.Combine(Root, "ws");
 
@@ -125,8 +126,9 @@ public sealed class FactoryRun : IDisposable
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["HOME"] = Home;
         psi.Environment["USERPROFILE"] = Home;
-        psi.Environment["XDG_DATA_HOME"] = "";
-        psi.Environment["XDG_CONFIG_HOME"] = "";
+        // .NET takes the home folder from Windows, not from USERPROFILE, so there these keep a test out of the real one.
+        psi.Environment["XDG_DATA_HOME"] = OperatingSystem.IsWindows() ? Path.Combine(Home, ".local", "share") : "";
+        psi.Environment["XDG_CONFIG_HOME"] = OperatingSystem.IsWindows() ? Path.Combine(Home, ".config") : "";
         psi.Environment["PATH"] = ToolFreePath.Value; // never the developer's own backlog, openspec or groma
         psi.Environment.Remove("FACTORY_HOME");
         psi.Environment.Remove("CLAUDE_CONFIG_DIR"); // never the developer's own Claude Code settings

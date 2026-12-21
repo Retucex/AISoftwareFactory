@@ -1,6 +1,7 @@
-# Check the first install on a fresh Linux machine: only node, npm and git (no
-# curl, no wget, no .NET SDK), x64 and arm64. The bootstrap downloads the release
-# binary the lockfile names, checks its sha256, and installs. See docs/distribution.md §2.
+# Check the first install of the published release. On Linux, on a fresh machine: only
+# node, npm and git (no curl, no wget, no .NET SDK). On macOS and Windows, on the
+# plain runner. The bootstrap downloads the release binary the lockfile names, checks
+# its sha256, and installs. See docs/distribution.md §2.
 name: bootstrap
 
 on:
@@ -9,6 +10,7 @@ on:
     branches: [main]
     paths:
       - tools/factory/bootstrap.sh
+      - tools/factory/bootstrap.ps1
       - tools/factory/factory
       - tools/factory/npm/**
       - factory.lock.yml
@@ -45,3 +47,46 @@ jobs:
           grep -q 'factory binary .*sha256 matches' doctor.txt
           backlog --version
           openspec --version
+
+  other-os:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: osx-arm64, os: macos-15 }
+          - { rid: osx-x64, os: macos-15-intel }
+          - { rid: win-x64, os: windows-2025 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is this platform in the release?   # releases up to 0.6.0 are Linux only
+        id: listed
+        shell: bash
+        run: |
+          if grep -q "platform: ${{ matrix.rid }}" factory.lock.yml; then echo "yes=1" >>"$GITHUB_OUTPUT"
+          else echo "::warning::the lockfile's release has no ${{ matrix.rid }} binary; bootstrap not checked"; fi
+      - name: Bootstrap and doctor (macOS)
+        if: steps.listed.outputs.yes && runner.os == 'macOS'
+        run: |
+          sh tools/factory/bootstrap.sh
+          rel="$HOME/.local/share/factory/$(sed -n 's/^toolkit: *\([^ #]*\).*/\1/p' factory.lock.yml)"
+          eval "$("$rel/bin/factory" env)"
+          (cd "$HOME" && factory doctor --check) | tee doctor.txt
+          grep -q 'factory binary .*sha256 matches' doctor.txt
+      - name: Bootstrap and doctor (Windows)
+        if: steps.listed.outputs.yes && runner.os == 'Windows'
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\factory\bootstrap.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $version = (Select-String -Path factory.lock.yml -Pattern '^toolkit: *([^ #]+)').Matches[0].Groups[1].Value
+          & "$HOME\.local\share\factory\$version\bin\factory.cmd" env --shell pwsh | Invoke-Expression
+          Set-Location $HOME
+          $doctor = factory doctor --check
+          $code = $LASTEXITCODE
+          $doctor
+          if ($code -ne 0 -or -not ($doctor -match 'factory binary .*sha256 matches')) { exit 1 }

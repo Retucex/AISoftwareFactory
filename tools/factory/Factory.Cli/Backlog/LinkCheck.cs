@@ -303,6 +303,7 @@ public static partial class LinkCheck
     /// <summary>The running toolkit's install command, by full path, quoted for a shell when it needs it.</summary>
     internal static string InstallCommand(Toolkit toolkit)
     {
+        if (OperatingSystem.IsWindows()) return Release.BootstrapCommand(toolkit.Dir); // the shim is a POSIX script
         var shim = Path.Combine(toolkit.Dir, "tools", "factory", "factory");
         var quoted = shim.All(c => char.IsLetterOrDigit(c) || "-_./@:,+~".Contains(c)) ? shim : "'" + shim.Replace("'", "'\\''") + "'";
         return quoted + " install";

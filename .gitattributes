@@ -1,0 +1,3 @@
+# LF on every OS: the shell scripts, the launcher built into the binary and the
+# tests' multi-line strings all need it (Git for Windows checks out CRLF by default).
+* text=auto eol=lf

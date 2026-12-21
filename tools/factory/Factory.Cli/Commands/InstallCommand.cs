@@ -75,7 +75,7 @@ public static class InstallCommand
             }
             output.Say("Done. Put the tools on PATH in this shell with:");
             output.Say(OperatingSystem.IsWindows()
-                ? $"  & '{factory}' env --shell pwsh | Invoke-Expression"
+                ? $"  & '{factory}.cmd' env --shell pwsh | Invoke-Expression"
                 : $"  eval \"$({(Launcher.Ready ? "factory" : factory)} env)\"");
             output.Say("Then run: factory doctor");
         }
@@ -133,7 +133,7 @@ public static class InstallCommand
         var here = Path.Combine(toolkit.Dir, "tools", "factory");
         var srcBin = Environment.GetEnvironmentVariable("FACTORY_BIN") is { Length: > 0 } b ? b : Path.Combine(here, ".build", Release.BinaryName);
         if (!Paths.IsExecutable(srcBin))
-            throw new FactoryException($"install: no factory binary; run: sh {here}/bootstrap.sh (or, with the .NET SDK: dotnet publish {here}/Factory.Cli)");
+            throw new FactoryException($"install: no factory binary; run: {Release.BootstrapCommand(toolkit.Dir)} (or, with the .NET SDK: dotnet publish {here}/Factory.Cli)");
         var next = rel.ToolkitCopy + ".new";
         try
         {

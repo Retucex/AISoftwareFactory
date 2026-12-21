@@ -56,6 +56,9 @@ public sealed class CopilotAdapterTests : IDisposable
 
     string Exe => Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
 
+    /// <summary>What the hooks run once the launcher is there; it is Linux only for now.</summary>
+    string Hooked => OperatingSystem.IsLinux() ? launcher : Exe;
+
     static void Put(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -107,7 +110,7 @@ public sealed class CopilotAdapterTests : IDisposable
 
         // Neither the forked original nor the unpublished draft; run twice, everything once.
         Assert.Equal(["/mine/skills", .. Wanted], Texts(Settings()["skillDirectories"]));
-        Assert.Equal([$"{launcher} hook session-start --json", $"{launcher} hook notices --json"], Commands("SessionStart"));
+        Assert.Equal([$"{Hooked} hook session-start --json", $"{Hooked} hook notices --json"], Commands("SessionStart"));
         var pre = Settings()["hooks"]!["PreToolUse"]!.AsArray();
         Assert.Equal(2, pre.Count);
         Assert.Equal("mine.sh", pre[0]!["command"]!.GetValue<string>());
@@ -171,10 +174,10 @@ public sealed class CopilotAdapterTests : IDisposable
         Launcher();
         Adapter();
         var command = Assert.Single(Commands("PreToolUse"));
-        Assert.Equal($"test ! -x {launcher} || {launcher} hook guard --json", command);
+        Assert.Equal($"test ! -x {Hooked} || {Hooked} hook guard --json", command);
 
         var script = Path.Combine(run.Root, "hook.sh");
-        Put(script, command.Replace(launcher, $"\"{program}\""));
+        Put(script, command.Replace(Hooked, $"\"{program}\""));
         Assert.Equal(2, run.Sh(script, run.Root, Env).ExitCode);
         File.Delete(program);
         Assert.Equal(0, run.Sh(script, run.Root, Env).ExitCode);
@@ -190,12 +193,15 @@ public sealed class CopilotAdapterTests : IDisposable
         Adapter();
         Assert.Contains($"  ok    factory and pinned skills listed from {release}\n", Doctor());
         Assert.Contains($"  ok    hooks run {Exe}\n", Doctor());
-        Launcher();
-        Assert.Contains($"  warn  the hooks run {Exe}, not the launcher, so they stay on that release after an upgrade\n" + Fix, Doctor());
-        Adapter();
-        Assert.Contains($"  ok    hooks run {launcher}\n", Doctor());
-        File.Delete(launcher);
-        Assert.Contains($"  FAIL  the hooks run {launcher}, which does not exist\n" + Fix, Doctor());
+        if (OperatingSystem.IsLinux())
+        {
+            Launcher();
+            Assert.Contains($"  warn  the hooks run {Exe}, not the launcher, so they stay on that release after an upgrade\n" + Fix, Doctor());
+            Adapter();
+            Assert.Contains($"  ok    hooks run {launcher}\n", Doctor());
+            File.Delete(launcher);
+            Assert.Contains($"  FAIL  the hooks run {launcher}, which does not exist\n" + Fix, Doctor());
+        }
 
         var s = Settings();
         s["skillDirectories"]!.AsArray().RemoveAt(1);

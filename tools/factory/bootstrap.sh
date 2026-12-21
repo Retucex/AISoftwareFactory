@@ -8,7 +8,7 @@
 #   sh factory-toolkit/tools/factory/bootstrap.sh
 #
 # Needs only what a release needs: node, npm and git (curl or wget if present,
-# else node downloads). Linux only for now; macOS and Windows are TASK-41.
+# else node downloads). Linux and macOS; on Windows run bootstrap.ps1.
 # With the .NET SDK, a local build stands in: dotnet publish, then factory install.
 set -u
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -19,7 +19,8 @@ die() { printf 'bootstrap: %s\n' "$*" >&2; exit 1; }
 # This machine's platform, spelled as in the lockfile's binaries section.
 case $(uname -s) in
   Linux) os=linux ;;
-  Darwin | MINGW* | MSYS* | CYGWIN*) die "only Linux is supported for now (macOS and Windows: TASK-41)" ;;
+  Darwin) os=osx ;;
+  MINGW* | MSYS* | CYGWIN*) die "on Windows, run bootstrap.ps1 in PowerShell: powershell -ExecutionPolicy Bypass -File tools/factory/bootstrap.ps1" ;;
   *) die "unsupported system: $(uname -s)" ;;
 esac
 case $(uname -m) in
@@ -27,7 +28,9 @@ case $(uname -m) in
   aarch64 | arm64) arch=arm64 ;;
   *) die "unsupported CPU: $(uname -m)" ;;
 esac
-if ldd --version 2>&1 | grep -qi musl; then
+# A shell under Rosetta says x86_64 on an Apple silicon Mac; the machine is still arm64.
+if [ $os = osx ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then arch=arm64; fi
+if [ $os = linux ] && ldd --version 2>&1 | grep -qi musl; then
   die "musl libc (e.g. Alpine) is not supported; the factory binary needs glibc 2.28 or newer"
 fi
 platform=$os-$arch

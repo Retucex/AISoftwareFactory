@@ -77,6 +77,11 @@ public sealed record Release(string Dir)
         return $"{os}-{arch}";
     }
 
+    /// <summary>The command that runs the bootstrap of the toolkit checkout at <paramref name="checkout"/> on this OS.</summary>
+    public static string BootstrapCommand(string checkout) => OperatingSystem.IsWindows()
+        ? $"powershell -ExecutionPolicy Bypass -File \"{Path.Combine(checkout, "tools", "factory", "bootstrap.ps1")}\""
+        : $"sh {checkout}/tools/factory/bootstrap.sh";
+
     /// <summary>A file's sha256, in lowercase hex.</summary>
     public static string Sha256(string file)
     {

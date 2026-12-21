@@ -1,15 +1,35 @@
 ---
 id: TASK-41
 title: Bootstrap on macOS and Windows
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T18:32:02Z'
-updated_date: '2026-12-17T21:14:25Z'
+updated_date: '2026-12-21T20:21:31Z'
 labels:
   - build
 dependencies:
   - TASK-38
   - TASK-39
+modified_files:
+  - .github/workflows/bootstrap.yml
+  - .github/workflows/release.yml
+  - CLAUDE.md
+  - docs/distribution.md
+  - docs/user-guide.md
+  - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
+  - tools/factory/Factory.Cli/Commands/DoctorCommand.cs
+  - tools/factory/Factory.Cli/Commands/InstallCommand.cs
+  - tools/factory/Factory.Cli/Commands/ReleasesCommand.cs
+  - tools/factory/Factory.Cli/Launcher.cs
+  - tools/factory/Factory.Cli/Release.cs
+  - tools/factory/Factory.Cli/Usage/ClaudeCode/SessionStarts.cs
+  - tools/factory/Factory.Tests/CopilotAdapterTests.cs
+  - tools/factory/Factory.Tests/FactoryRun.cs
+  - tools/factory/Factory.Tests/LinkReviewTests.cs
+  - tools/factory/bootstrap.sh
+  - .gitattributes
+  - tools/factory/bootstrap.ps1
+  - tools/factory/release/try-bootstrap.sh
 ordinal: 49000
 ---
 
