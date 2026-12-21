@@ -83,6 +83,14 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunAt(string file, (string Key, string Value)[] env, params string[] args) =>
         Exec(file, args, null, null, env);
 
+    /// <summary>Runs the executable at <paramref name="file"/> in <paramref name="dir"/> with extra environment.</summary>
+    public RunResult RunAtIn(string file, string dir, (string Key, string Value)[] env, params string[] args) =>
+        Exec(file, args, dir, null, env);
+
+    /// <summary>Whether <see cref="Binary"/> is the AOT build: one file that runs from anywhere.</summary>
+    public static bool BinaryIsNative =>
+        !File.Exists(Path.ChangeExtension(Binary, ".dll")) && !File.Exists(Binary + ".dll");
+
     /// <summary>Runs a copy of the shell dispatcher at <paramref name="dispatcher"/> with extra environment.</summary>
     public RunResult RunDispatcherAt(string dispatcher, (string Key, string Value)[] env, params string[] args) =>
         Exec("/bin/sh", [dispatcher, .. args], null, null, env);

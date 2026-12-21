@@ -1,10 +1,10 @@
 ---
 id: TASK-182
 title: A bare factory on Windows runs the release the workspace names
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T20:50:04Z'
-updated_date: '2026-12-21T20:50:26Z'
+updated_date: '2026-12-21T20:57:55Z'
 labels:
   - build
   - launcher-other-os
@@ -17,6 +17,17 @@ references:
 documentation:
   - openspec/changes/launcher-other-os/specs/install/spec.md
   - openspec/changes/launcher-other-os/specs/doctor/spec.md
+modified_files:
+  - .github/workflows/bootstrap.yml
+  - .github/workflows/ci-other-os.yml
+  - tools/factory/Factory.Cli/Commands/DoctorCommand.cs
+  - tools/factory/Factory.Cli/Commands/InstallCommand.cs
+  - tools/factory/Factory.Cli/Launcher.cs
+  - tools/factory/Factory.Cli/Program.cs
+  - tools/factory/Factory.Cli/Releases.cs
+  - tools/factory/Factory.Tests/FactoryRun.cs
+  - tools/factory/Factory.Tests/LauncherChoiceTests.cs
+  - tools/factory/Factory.Tests/LauncherCopyTests.cs
 priority: low
 ordinal: 200000
 ---

@@ -13,6 +13,8 @@ public static class Program
         // UTF-8 on every OS, as the shell wrote; Windows would otherwise use the console code page.
         var output = new Output(new StreamWriter(Console.OpenStandardOutput(), Output.Utf8) { AutoFlush = true });
         Console.SetError(new StreamWriter(Console.OpenStandardError(), Output.Utf8) { AutoFlush = true });
+        // The binary's copy at ~/.local/bin is the Windows launcher (decision-22): it only picks a release and runs it.
+        if (Launcher.IsThisProcess) return Launcher.Run(args);
         try
         {
             return cmd switch

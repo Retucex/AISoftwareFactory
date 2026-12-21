@@ -57,7 +57,7 @@ public sealed partial record Releases(
         foreach (var (file, strings) in AdapterCommand.SettingsTexts(doubts))
             texts.Add(($"{file} names its folder", strings));
         // Our launcher names no release; another program or link there may.
-        if (!Directory.Exists(Launcher.File) && Read(Launcher.File, doubts) is { } launcher)
+        if (Launcher.Now() == Launcher.State.Foreign && !Directory.Exists(Launcher.File) && Read(Launcher.File, doubts) is { } launcher)
             texts.Add(($"{Launcher.File} runs it", [Launcher.File, launcher]));
 
         var resolved = texts.Select(t => (t.Who, Texts: t.Texts.SelectMany(WithTargets).ToList())).ToList();

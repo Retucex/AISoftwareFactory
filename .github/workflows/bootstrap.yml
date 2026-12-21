@@ -77,6 +77,8 @@ jobs:
           eval "$("$rel/bin/factory" env)"
           (cd "$HOME" && factory doctor --check) | tee doctor.txt
           grep -q 'factory binary .*sha256 matches' doctor.txt
+          if [ -x "$HOME/.local/bin/factory" ]; then (cd "$HOME" && "$HOME/.local/bin/factory" version)
+          else echo "::warning::the lockfile's release writes no launcher on macOS; launcher not checked"; fi
       - name: Bootstrap and doctor (Windows)
         if: steps.listed.outputs.yes && runner.os == 'Windows'
         shell: powershell
@@ -90,3 +92,10 @@ jobs:
           $code = $LASTEXITCODE
           $doctor
           if ($code -ne 0 -or -not ($doctor -match 'factory binary .*sha256 matches')) { exit 1 }
+          # The launcher (decision-22): a bare factory in a new shell, once the release writes one.
+          if (Test-Path "$HOME\.local\bin\factory.exe") {
+            $env:Path = "$HOME\.local\bin;" + [Environment]::GetEnvironmentVariable('Path', 'User') + ";" + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+            $out = factory version
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            $out
+          } else { Write-Output "::warning::the lockfile's release writes no launcher on Windows; launcher not checked" }

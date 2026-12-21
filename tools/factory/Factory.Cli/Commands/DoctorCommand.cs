@@ -118,7 +118,7 @@ public static class DoctorCommand
             }
         }
 
-        if (Launcher.Supported) CheckLauncher(output, Confirm);
+        if (Launcher.Supported) CheckLauncher(output, Confirm, rel.Binary);
 
         if (!AdapterCommand.Check(toolkit, output)) problems = true;
         if (!CopilotAdapter.Check(toolkit, output)) problems = true;
@@ -146,12 +146,12 @@ public static class DoctorCommand
     }
 
     /// <summary>The launcher is there, current and on PATH. Warnings only: `factory env` works without it.</summary>
-    static void CheckLauncher(Output output, Func<string, bool> confirm)
+    static void CheckLauncher(Output output, Func<string, bool> confirm, string binary)
     {
         output.Say("Launcher");
         var state = Launcher.Now();
         if (state is Launcher.State.Missing or Launcher.State.Older && confirm($"Write the launcher {Launcher.File}?"))
-            Launcher.Write(output);
+            Launcher.Write(output, binary);
         else if (state == Launcher.State.Foreign) output.Warn($"{Launcher.File} is not the factory's launcher; move it away and run factory install to use a bare factory");
         else if (state is Launcher.State.Current or Launcher.State.Newer) output.Ok(Launcher.File);
         else
@@ -162,7 +162,7 @@ public static class DoctorCommand
         if (Launcher.Ready && !Launcher.OnPath)
         {
             output.Warn("~/.local/bin is not on PATH, so a bare factory is not found here");
-            output.Say($"        fix: add to your shell profile: {Launcher.PathLine}");
+            output.Say($"        fix: {Launcher.PathWhere}: {Launcher.PathLine}");
         }
     }
 

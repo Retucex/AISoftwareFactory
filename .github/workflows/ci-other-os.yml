@@ -45,5 +45,11 @@ jobs:
           node-version: 22
       - name: dotnet test
         run: dotnet test --nologo -v q --logger "console;verbosity=normal"
+      - name: AOT publish, then the tests that need it (Windows)
+        # The launcher copy (decision-22) is the native binary; plain dotnet test skips those tests.
+        if: runner.os == 'Windows'
+        run: |
+          dotnet publish tools/factory/Factory.Cli --nologo -v q
+          FACTORY_BIN="$PWD/tools/factory/.build/factory.exe" dotnet test --nologo -v q --filter "FullyQualifiedName~LauncherCopyTests" --logger "console;verbosity=normal"
       - name: node --test tools/bench
         run: node --test "tools/bench/**/*.test.mjs"   # Node 22 takes no folder here

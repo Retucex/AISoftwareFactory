@@ -62,7 +62,7 @@ public static class InstallCommand
 
         // bin/factory is the binary itself: it finds the release's toolkit copy above its own path.
         rel.Link("factory", rel.Binary);
-        if (Launcher.Supported) Launcher.Write(output);
+        if (Launcher.Supported) Launcher.Write(output, rel.Binary);
 
         if (ok)
         {
@@ -70,12 +70,14 @@ public static class InstallCommand
             output.Say("");
             if (Launcher.Ready && !Launcher.OnPath)
             {
-                output.Say("Add the launcher's folder to PATH, in your shell profile too:");
+                output.Say(OperatingSystem.IsWindows()
+                    ? "Add the launcher's folder to your PATH, then open a new terminal:"
+                    : "Add the launcher's folder to PATH, in your shell profile too:");
                 output.Say($"  {Launcher.PathLine}");
             }
             output.Say("Done. Put the tools on PATH in this shell with:");
             output.Say(OperatingSystem.IsWindows()
-                ? $"  & '{factory}.cmd' env --shell pwsh | Invoke-Expression"
+                ? $"  {(Launcher.Ready ? "factory" : $"& '{factory}.cmd'")} env --shell pwsh | Invoke-Expression"
                 : $"  eval \"$({(Launcher.Ready ? "factory" : factory)} env)\"");
             output.Say("Then run: factory doctor");
         }
