@@ -13,7 +13,8 @@
 | [Repos whose system is not shippable code](ideas/non-code-systems.md) | new | The lifecycle on pipeline, docs and other non-code repos: what spec, map, test, release and operate mean. |
 | [Notices loaded into every session](ideas/notices.md) | promoted | Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own. |
 | [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | promoted | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
-| [Start anywhere and see what's next across all product repos](ideas/start-anywhere.md) | exploring | A session started outside any repo gets a short pointer, and factory next also covers repos at footprint full. |
+| [A pointer to the workspaces in sessions started outside any repo](ideas/session-pointer.md) | exploring | A session started in ~ or another folder outside git gets a few lines naming the workspaces and their repos. |
+| [See what's next across all product repos](ideas/start-anywhere.md) | promoted | factory next covers every registered repo, and works inside a repo and outside any workspace. |
 
 ## Questions
 
