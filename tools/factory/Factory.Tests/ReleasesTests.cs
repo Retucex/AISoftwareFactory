@@ -26,8 +26,7 @@ public sealed class ReleasesTests : IDisposable
 
     public void Dispose() => run.Dispose();
 
-    static bool Skip => OperatingSystem.IsWindows();
-    static bool SkipTerminal => Skip || !FactoryRun.HasTerminal;
+    static bool SkipTerminal => !FactoryRun.HasTerminal;
 
     /// <summary>
     /// A release of 2 MB that the launcher can run, with a link out of it; one already there is kept, as where
@@ -41,17 +40,20 @@ public sealed class ReleasesTests : IDisposable
         Directory.CreateDirectory(Path.Combine(dir, "toolkit"));
         File.WriteAllText(Path.Combine(dir, "toolkit", Toolkit.LockFile), $"toolkit: {version}\n");
         File.WriteAllText(Path.Combine(dir, "toolkit", "data"), new string('x', 2_000_000));
-        var bin = Path.Combine(dir, "bin", "factory");
-        File.WriteAllText(bin, "#!/bin/sh\n");
-        FactoryRun.MakeExecutable(bin);
-        File.CreateSymbolicLink(Path.Combine(dir, "out"), outside);
+        foreach (var bin in new[] { Path.Combine(dir, "bin", "factory"), Launcher.Target(dir) }.Distinct())
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(bin)!);
+            File.WriteAllText(bin, "#!/bin/sh\n");
+            FactoryRun.MakeExecutable(bin);
+        }
+        Directory.CreateSymbolicLink(Path.Combine(dir, "out"), outside);
         File.CreateSymbolicLink(Path.Combine(dir, "out.txt"), Path.Combine(outside, "keep.txt"));
         return dir;
     }
 
     string HomeFile(string path, string text)
     {
-        var file = Path.Combine(run.Home, path);
+        var file = Path.GetFullPath(Path.Combine(run.Home, path)); // one kind of separator, as the CLI prints it
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, text);
         return file;
@@ -98,7 +100,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Lists_each_release_newest_first_with_its_size_and_workspaces()
     {
-        if (Skip) return;
         foreach (var v in new[] { "0.4.0", Own, "0.10.0", "0.2.0" }) Release(v);
         Directory.CreateDirectory(Path.Combine(home, "stores", "acme"));
         var a = WorkspaceNaming("ws a", "toolkit: 0.4.0   # pinned\n");
@@ -122,7 +123,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void No_release_installed_is_no_error()
     {
-        if (Skip) return;
         var r = Releases();
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("No toolkit release", r.Stdout);
@@ -148,7 +148,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Lists_pre_releases_beside_the_release_they_precede()
     {
-        if (Skip) return;
         foreach (var v in new[] { "0.6.0-rc1", "0.6.0", "0.6.0-rc2", Own }) Release(v);
         Assert.Contains("unused", Entry(Releases(), "0.6.0"));
         Assert.Contains("unused", Entry(Releases(), "0.6.0-rc1")); // naming one does not keep the other
@@ -182,7 +181,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Without_a_terminal_removes_nothing()
     {
-        if (Skip) return;
         Release(Own);
         Release("0.1.0");
         var r = run.RunWith(run.Root, "y\ny\n", Env, "releases", "--remove");
@@ -197,7 +195,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Offers_nothing_that_is_not_a_release_folder()
     {
-        if (Skip) return;
         Release(Own);
         Directory.CreateDirectory(Path.Combine(home, "stores", "0.1.0"));
         Directory.CreateDirectory(Path.Combine(home, "notes"));
@@ -206,7 +203,7 @@ public sealed class ReleasesTests : IDisposable
         File.WriteAllText(Path.Combine(home, "0.2.0"), "a file");
         var elsewhere = Path.Combine(run.Root, "elsewhere");
         Directory.Move(Release("0.1.0"), elsewhere);
-        File.CreateSymbolicLink(Path.Combine(home, "0.1.0"), elsewhere);
+        Directory.CreateSymbolicLink(Path.Combine(home, "0.1.0"), elsewhere);
         Directory.Move(Release("0.6.0"), Path.Combine(home, "backup-0.6.0"));
         var before = Directory.EnumerateFileSystemEntries(home, "*", SearchOption.AllDirectories).Count();
 
@@ -224,7 +221,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Keeps_what_a_workspace_names_listed_or_not()
     {
-        if (Skip) return;
         foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
         List(WorkspaceNaming("ws", "toolkit: 0.4.0\n"));
         AssertInUse("0.4.0", "workspace ");
@@ -245,7 +241,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Keeps_the_running_version_and_the_one_on_path()
     {
-        if (Skip) return;
         foreach (var v in new[] { "1.0.0", Own, "0.4.0" }) Release(v);
         Release("0.1.0");
         AssertInUse(Own, "this factory");
@@ -257,12 +252,33 @@ public sealed class ReleasesTests : IDisposable
     }
 
     [Fact]
+    public void Removal_deletes_read_only_files_and_nothing_a_link_points_at()
+    {
+        var dir = Release("0.2.0");
+        var objects = Directory.CreateDirectory(Path.Combine(dir, "skills", "x", ".git", "objects", "ab")).FullName;
+        var blob = Path.Combine(objects, "cdef");
+        File.WriteAllText(blob, "blob");
+        File.SetAttributes(blob, FileAttributes.ReadOnly); // as git writes its objects; Windows will not delete them so
+        var kept = Path.Combine(outside, "keep.txt");
+        File.SetAttributes(kept, FileAttributes.ReadOnly);
+        try
+        {
+            Factory.Cli.Releases.Remove(new InstalledRelease("0.2.0", dir, []));
+            Assert.False(Path.Exists(dir));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(home));
+            Assert.True(File.GetAttributes(kept).HasFlag(FileAttributes.ReadOnly));
+            Assert.Equal(5_000_000, new FileInfo(kept).Length);
+        }
+        finally { File.SetAttributes(kept, FileAttributes.Normal); }
+    }
+
+    [Fact]
     public void Keeps_the_release_the_running_binary_is_in()
     {
         // Only the AOT build is one file that runs from anywhere.
-        if (Skip || File.Exists(Path.ChangeExtension(FactoryRun.Binary, ".dll")) || File.Exists(FactoryRun.Binary + ".dll")) return;
+        if (!FactoryRun.BinaryIsNative) return;
         Release(Own);
-        var bin = Path.Combine(Release("0.4.0"), "toolkit", "factory");
+        var bin = Path.Combine(Release("0.4.0"), "toolkit", Factory.Cli.Release.BinaryName);
         File.Copy(FactoryRun.Binary, bin);
         var r = run.RunAt(bin, Env, "releases");
         Assert.Contains("in use", Entry(r, "0.4.0"));
@@ -273,20 +289,20 @@ public sealed class ReleasesTests : IDisposable
     [InlineData("{\"extraKnownMarketplaces\":{\"factory\":{\"source\":{\"source\":\"directory\",\"path\":\"@/0.4.0/toolkit/skills\"}}},}")]
     [InlineData("{\"statusLine\":{\"command\":\"$HOME/fh/0.4.0/bin/factory\"}} // mine")]
     [InlineData("{\"statusLine\":{\"command\":\"~link/bin/factory next\"}}")]
+    [InlineData("{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"C:\\\\Users\\\\me\\\\fh\\\\0.4.0\\\\toolkit\\\\tools\\\\factory\\\\.build\\\\factory.exe\",\"args\":[\"hook\",\"guard\"]}]}]}}")]
     public void Keeps_what_the_ai_tools_settings_name(string settings)
     {
-        if (Skip) return;
         foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
         var link = Path.Combine(run.Root, "current");
-        File.CreateSymbolicLink(link, Path.Combine(home, "0.4.0"));
-        var file = HomeFile(".claude/settings.json", settings.Replace("@", home).Replace("~link", link));
+        Directory.CreateSymbolicLink(link, Path.Combine(home, "0.4.0"));
+        static string Json(string path) => path.Replace("\\", "\\\\"); // a Windows path inside a JSON string
+        var file = HomeFile(".claude/settings.json", settings.Replace("@", Json(home)).Replace("~link", Json(link)));
         AssertInUse("0.4.0", file);
     }
 
     [Fact]
     public void Keeps_what_the_copilot_settings_name()
     {
-        if (Skip) return;
         foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
         AssertInUse("0.4.0", HomeFile(".copilot/settings.json", $"{{\"skillDirectories\":[\"{home}/0.4.0/toolkit/skills\"]}}"));
     }
@@ -294,12 +310,11 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Keeps_the_newest_and_what_the_launchers_path_or_a_link_names()
     {
-        if (Skip) return;
         foreach (var v in new[] { "0.10.0", Own, "0.4.0", "0.1.0" }) Release(v);
         AssertInUse("0.10.0", "newest");
 
         foreach (var v in new[] { "0.4.0", "0.1.0" }) Release(v); // unused, so just removed
-        var launcher = HomeFile(".local/bin/factory", $"#!/bin/sh\nexec '{home}/0.4.0/bin/factory' \"$@\"\n");
+        var launcher = HomeFile(OperatingSystem.IsWindows() ? ".local/bin/factory.exe" : ".local/bin/factory", $"#!/bin/sh\nexec '{home}/0.4.0/bin/factory' \"$@\"\n");
         AssertInUse("0.4.0", launcher);
 
         Release("0.1.0");
@@ -309,7 +324,7 @@ public sealed class ReleasesTests : IDisposable
 
         Release("0.1.0");
         File.Delete(launcher);
-        File.CreateSymbolicLink(Path.Combine(home, "current"), "0.4.0");
+        Directory.CreateSymbolicLink(Path.Combine(home, "current"), "0.4.0");
         AssertInUse("0.4.0", Path.Combine(home, "current"));
     }
 
@@ -319,7 +334,6 @@ public sealed class ReleasesTests : IDisposable
     [InlineData("toolkit: [0.4\n")]
     public void Offers_nothing_while_a_listed_workspace_cannot_be_read(string? config)
     {
-        if (Skip) return;
         foreach (var v in new[] { Own, "0.4.0" }) Release(v);
         var ws = Path.Combine(run.Root, "lost");
         if (config is not null) WorkspaceNaming("lost", config);
@@ -331,7 +345,6 @@ public sealed class ReleasesTests : IDisposable
     [Fact]
     public void Offers_nothing_while_the_ai_tools_settings_cannot_be_read()
     {
-        if (Skip) return;
         foreach (var v in new[] { Own, "0.4.0" }) Release(v);
         AssertInDoubt(HomeFile(".claude/settings.json", "{ \"hooks\": "));
         File.Delete(Path.Combine(run.Home, ".claude", "settings.json"));

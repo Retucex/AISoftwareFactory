@@ -23,7 +23,7 @@ public static partial class SessionLog
     {
         var env = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR");
         return !string.IsNullOrEmpty(env) ? env
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+            : Path.Combine(Paths.Home, ".claude");
     }
 
     /// <summary>The projects folder Claude Code uses for sessions started in <paramref name="cwd"/>.</summary>

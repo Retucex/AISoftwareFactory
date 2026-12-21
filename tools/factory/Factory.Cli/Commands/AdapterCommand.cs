@@ -276,7 +276,7 @@ public static class AdapterCommand
     /// </summary>
     internal static IEnumerable<(string File, IReadOnlyList<string> Strings)> SettingsTexts(List<string> doubts)
     {
-        var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+        var home = Path.Combine(Paths.Home, ".claude");
         var files = new[] { ConfigDir, home }.Distinct(StringComparer.Ordinal)
             .SelectMany(dir => new[] { "settings.json", "settings.local.json", Path.Combine("plugins", "known_marketplaces.json") }.Select(name => Path.Combine(dir, name)))
             .Concat(CopilotAdapter.SettingsFiles);
@@ -351,7 +351,7 @@ public static class AdapterCommand
     static string ConfigDir =>
         Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } d
             ? d
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+            : Path.Combine(Paths.Home, ".claude");
 
     /// <summary>The factory's own skills in a release: the toolkit copy's skills/ folder.</summary>
     internal static string FactorySkills(string release) => Path.Combine(release, "toolkit", "skills");

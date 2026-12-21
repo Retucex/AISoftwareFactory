@@ -131,7 +131,7 @@ public sealed partial record Releases(
     {
         yield return text;
         if (text.Length > 4096) yield break; // a whole file, not a setting
-        foreach (var path in text.Split(['"', '\'', ' ', '\n', '=', ';', '(', ')']).Append(text).Where(p => p.StartsWith('/') && Path.Exists(p)))
+        foreach (var path in text.Split(['"', '\'', ' ', '\n', '=', ';', '(', ')']).Append(text).Where(p => Path.IsPathFullyQualified(p) && Path.Exists(p)))
         {
             string real;
             try { real = Paths.Real(path); }
@@ -141,12 +141,16 @@ public sealed partial record Releases(
     }
 
     /// <summary>
-    /// Whether <paramref name="text"/> holds a path with a folder named <paramref name="version"/>. It does
-    /// not look at what comes before, since a setting may spell the data folder with ~, $HOME or a link.
+    /// Whether <paramref name="text"/> holds a path with a folder named <paramref name="version"/>, after a / or,
+    /// as Windows writes paths, a \. It does not look at what comes before, since a setting may spell the data
+    /// folder with ~, $HOME or a link.
     /// </summary>
-    static bool Names(string text, string version)
+    static bool Names(string text, string version) => Names(text, version, '/') || Names(text, version, '\\');
+
+    static bool Names(string text, string version, char separator)
     {
-        for (var at = text.IndexOf("/" + version, StringComparison.Ordinal); at >= 0; at = text.IndexOf("/" + version, at + 1, StringComparison.Ordinal))
+        var name = separator + version;
+        for (var at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
         {
             var end = at + 1 + version.Length;
             bool Word(int i) => i < text.Length && (char.IsAsciiLetterOrDigit(text[i]) || text[i] is '-' or '+');
@@ -169,6 +173,21 @@ public sealed partial record Releases(
     }
 
     /// <summary>
+    /// Clears the read-only mark of each file in a folder, as git sets on its objects, which Windows will not delete
+    /// with it. It does not go through links, so nothing outside changes.
+    /// </summary>
+    static void ClearReadOnly(string dir)
+    {
+        if (!OperatingSystem.IsWindows()) return; // elsewhere the folder's own rights decide
+        foreach (var e in new DirectoryInfo(dir).EnumerateFileSystemInfos())
+        {
+            if (e.LinkTarget is not null) continue;
+            if (e is DirectoryInfo) ClearReadOnly(e.FullName);
+            else if (e.Attributes.HasFlag(FileAttributes.ReadOnly)) e.Attributes &= ~FileAttributes.ReadOnly;
+        }
+    }
+
+    /// <summary>
     /// Deletes a release's folder, links in it but not what they point at. It is renamed first, so one
     /// only partly deleted is not taken for an installed release. Throws with what is left.
     /// </summary>
@@ -182,7 +201,11 @@ public sealed partial record Releases(
         {
             throw new FactoryException($"{release.Version}: cannot remove {release.Dir}: {e.Message}");
         }
-        try { Directory.Delete(doomed, recursive: true); }
+        try
+        {
+            ClearReadOnly(doomed);
+            Directory.Delete(doomed, recursive: true);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new FactoryException($"{release.Version}: no longer installed, but part of it is left; delete {doomed} by hand ({e.Message})");

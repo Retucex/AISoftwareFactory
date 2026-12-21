@@ -28,12 +28,7 @@ public static partial class Launcher
 
     static bool Exe => OperatingSystem.IsWindows();
 
-    // .NET takes the Windows home folder from Windows itself; USERPROFILE first lets a test keep out of the real one.
-    static string Home => OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("USERPROFILE") is { Length: > 0 } p
-        ? p
-        : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-    static string Dir => Path.Combine(Home, ".local", "bin");
+    static string Dir => Path.Combine(Paths.Home, ".local", "bin");
 
     public static string File => Path.Combine(Dir, Exe ? "factory.exe" : "factory");
 

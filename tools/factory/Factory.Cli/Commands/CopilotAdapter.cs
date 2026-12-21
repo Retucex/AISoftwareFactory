@@ -25,7 +25,7 @@ static partial class CopilotAdapter
     static string ConfigDir =>
         Environment.GetEnvironmentVariable("COPILOT_HOME") is { Length: > 0 } d ? d : DefaultDir;
 
-    static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".copilot");
+    static string DefaultDir => Path.Combine(Paths.Home, ".copilot");
 
     static string SettingsPath => Path.Combine(ConfigDir, "settings.json");
 

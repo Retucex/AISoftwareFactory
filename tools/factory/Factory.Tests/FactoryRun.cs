@@ -148,8 +148,12 @@ public sealed class FactoryRun : IDisposable
         foreach (var (k, v) in env) psi.Environment[k] = v;
 
         using var p = Process.Start(psi) ?? throw new InvalidOperationException($"cannot start {file}");
-        if (stdin is not null) p.StandardInput.Write(stdin);
-        p.StandardInput.Close();
+        try
+        {
+            if (stdin is not null) p.StandardInput.Write(stdin);
+            p.StandardInput.Close();
+        }
+        catch (IOException) { } // it exited without reading its input, as a hook may
         var stderr = p.StandardError.ReadToEndAsync();
         var stdout = p.StandardOutput.ReadToEnd();
         if (!p.WaitForExit(TimeSpan.FromSeconds(60)))

@@ -1,10 +1,10 @@
 ---
 id: TASK-184
 title: factory releases lists and removes releases on Windows
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T20:50:05Z'
-updated_date: '2026-12-21T20:50:26Z'
+updated_date: '2026-12-21T21:06:25Z'
 labels:
   - build
   - launcher-other-os
@@ -15,6 +15,11 @@ references:
   - groma:releases
 documentation:
   - openspec/changes/launcher-other-os/specs/releases/spec.md
+modified_files:
+  - tools/factory/Factory.Cli/Releases.cs
+  - tools/factory/Factory.Cli/Commands/ReleasesCommand.cs
+  - tools/factory/Factory.Cli/Paths.cs
+  - tools/factory/Factory.Tests/ReleasesTests.cs
 priority: low
 ordinal: 202000
 ---

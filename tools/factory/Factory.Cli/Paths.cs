@@ -3,6 +3,14 @@ namespace Factory.Cli;
 /// <summary>File-system lookups the shell did with `pwd -P` and `command -v`.</summary>
 public static class Paths
 {
+    /// <summary>
+    /// The person's home folder. On Windows USERPROFILE comes first: .NET asks Windows itself, which would take
+    /// a test, or a person who moved their profile, out of the home they set.
+    /// </summary>
+    public static string Home => OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("USERPROFILE") is { Length: > 0 } p
+        ? p
+        : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
     /// <summary><paramref name="path"/> made absolute with every symbolic link resolved, as `pwd -P` does.</summary>
     public static string Real(string path)
     {

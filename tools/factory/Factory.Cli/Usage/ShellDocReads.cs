@@ -80,7 +80,7 @@ public static class ShellDocReads
     {
         if (path.AsSpan().IndexOfAny("$*?`{") >= 0) return null;
         if (path == "~" || path.StartsWith("~/", StringComparison.Ordinal))
-            path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + path[1..];
+            path = Paths.Home + path[1..];
         return Path.GetFullPath(path, dir);
     }
 
