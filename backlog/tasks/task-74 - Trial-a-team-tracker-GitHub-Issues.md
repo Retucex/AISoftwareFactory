@@ -1,10 +1,10 @@
 ---
 id: TASK-74
 title: 'Trial a team tracker: GitHub Issues'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-15T22:24:13Z'
-updated_date: '2026-12-20T17:59:34Z'
+updated_date: '2026-12-21T18:17:09Z'
 labels:
   - build
   - github-issues-bridge
@@ -16,10 +16,13 @@ references:
   - groma:issuecommand
   - groma:githubbridge
 documentation:
-  - openspec/changes/github-issues-bridge/proposal.md
-  - openspec/changes/github-issues-bridge/specs/bridges/spec.md
-  - openspec/changes/github-issues-bridge/specs/register/spec.md
-  - openspec/changes/github-issues-bridge/specs/refresh/spec.md
+  - openspec/changes/archive/2026-12-21-github-issues-bridge/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-21-github-issues-bridge/specs/bridges/spec.md
+  - >-
+    openspec/changes/archive/2026-12-21-github-issues-bridge/specs/register/spec.md
+  - >-
+    openspec/changes/archive/2026-12-21-github-issues-bridge/specs/refresh/spec.md
 modified_files:
   - knowledge/research/github-issues-trial.md
   - templates/agents/issue-tracker-github.md
@@ -64,10 +67,10 @@ First tracker trial, and the one the others reuse. Register a sandbox repo whose
 <!-- AC:BEGIN -->
 - [x] #1 factory issue returns title, state and labels for an issue URL, and links it from a task's references
 - [x] #2 factory register can set GitHub Issues as a repo's tracker, and the skills' tracker doc for it drives create, list, label, comment and close through gh
-- [ ] #3 One slice on the sandbox repo goes from an issue to a merged PR, with the issue's state owned by GitHub throughout
-- [ ] #4 Findings recorded: what changed in the bridge contract, register and docs, and what ADO and Jira trials should reuse
+- [x] #3 One slice on the sandbox repo goes from an issue to a merged PR, with the issue's state owned by GitHub throughout
+- [x] #4 Findings recorded: what changed in the bridge contract, register and docs, and what ADO and Jira trials should reuse
 - [x] #5 The bridge also reads a PR URL: title, state (open, merged, closed), review state and the issues it links
-- [ ] #6 The slice's PR links its issue with a closing keyword (Fixes #n), so merging closes the issue in GitHub, not the factory
+- [x] #6 The slice's PR links its issue with a closing keyword (Fixes #n), so merging closes the issue in GitHub, not the factory
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -90,4 +93,12 @@ Steps for the live trial (each `gh` line that writes needs the owner's yes first
 8. Second issue, rejected: close it with --reason "not planned", and archive its working copy.
 9. Write what differed into the research note (its "Untested live" list), correct the tracker doc and contract, tick criteria 3, 4 and 6, and remove the Guess callout in docs/user-guide.md section 3.
 10. Delete the sandbox repo and the workspace if the owner wants them gone.
+
+2026-12-21: live slice run on the private Retucex/factory-sandbox: issue 1 to merged pull request 3, whose Fixes #1 closed the issue; issue 2 rejected. One session ran the doc's commands by hand; the skills and a fresh agent are still untested on this tracker (research note, section 6).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+GitHub Issues works as a repo's tracker: factory issue reads issues and pull requests, factory register --tracker github writes the tracker doc, and a live slice went from issue to merged pull request with GitHub closing the issue. Findings and what the next trackers reuse are in knowledge/research/github-issues-trial.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

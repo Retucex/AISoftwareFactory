@@ -2,7 +2,7 @@
 type: research
 title: GitHub Issues as a repo's tracker (first bridge trial)
 description: What the first tracker changed in the bridge contract, register and docs, and what the next trackers reuse.
-status: draft
+status: stable
 stage: research
 tags: [bridges, github, issue-tracker, register]
 repos: []
@@ -12,6 +12,7 @@ stale_after: 2027-06-19
 sources:
   - title: gh 2.108.0, its help and read-only calls on public issues and pull requests of cli/cli, run 2026-12-19
     resource: https://github.com/cli/cli
+  - title: Live slice on a private throwaway repo (two issues, one pull request), gh 2.108.0, run 2026-12-21
   - title: Upstream's GitHub tracker doc (mattpocock-skills, setup-matt-pocock-skills/issue-tracker-github.md), at the pin in factory.lock.yml
     resource: https://github.com/mattpocock/skills
   - title: The read contract first proposed for bridges
@@ -26,8 +27,8 @@ sources:
 
 What do the bridge contract, `factory register` and the skills' tracker doc need so that a team's GitHub issues own the status of its work? Which parts can Azure DevOps, Jira and GitLab reuse?
 
-> [!warning] No live slice yet
-> Nothing has been written to GitHub. The sections below say what each claim rests on, and "Untested live" lists what only a real repo can show.
+> [!note] Live slice done
+> On 2026-12-21 one slice went from an issue to a merged pull request on a private throwaway repo, and a second issue was rejected. One session ran the tracker doc's commands by hand; "Still untested" lists what that leaves out.
 
 ## Findings
 
@@ -39,7 +40,7 @@ What do the bridge contract, `factory register` and the skills' tracker doc need
 | `factory register --tracker github` and `factory refresh` | End-to-end tests, and one run with the real `openspec`, `backlog` and `groma` in a throwaway workspace |
 | A task's link to its issue | The same throwaway workspace: `factory links` lists the issue URL in a task's references |
 | Tracker doc: read and list commands | Run on `cli/cli` |
-| Tracker doc: create, label, comment, assign, close, blocking | Flags read in `gh 2.108.0`'s help only |
+| Tracker doc: create, label, comment, assign, close as rejected, blocking, `Fixes` | The live slice |
 
 ### 2. What the bridge contract had to add
 
@@ -77,19 +78,27 @@ The contract proposed earlier was "given an issue URL, return title, state and l
 > [!question] Guess
 > The table rests on general knowledge of those tools, not on a check. Each trial settles its own column.
 
-### 5. Untested live
+### 5. What the live slice showed
 
-- Every command that writes: create, label, comment, assign, block and close.
-- `Fixes #<n>` closing the issue on merge, and the bridge listing the issue under `issues` for a pull request of our own.
-- The skills following the doc: `/triage`, `/factory-slice` and `/implement` on a repo with this tracker.
-- GitHub Enterprise (`GH_HOST`), and a private repo.
+- **The merge closes the issue.** The pull request had `Fixes #1`; GitHub closed the issue two seconds after the merge and names the pull request as the closer. Nobody ran `gh issue close`. Until then the issue read `open`, while the working copy was `In Progress`.
+- **Lists lag behind writes.** `gh issue list` with `--label` or `--search` goes through GitHub's search index. A label just added was missing from the filtered list for a few seconds, while the plain list and the issue itself had it. The tracker doc now says to check a change on the issue.
+- **The pull request's link lags too.** `issues` was empty right after the pull request opened, and right on the next read, some 3 seconds later. The tracker doc and the contract now say so.
+- **`closed` does not say why.** The bridge prints the same state for a finished and a rejected issue; GitHub has `stateReason` (`COMPLETED`, `NOT_PLANNED`). Nothing needs it yet, so the contract is unchanged. Trackers with several closed states will raise it again.
+- **Register left the repo clean**, and took the project from `origin`. A body passed on standard input kept its `$HOME` and backticks.
+
+### 6. Still untested
+
+- An agent with no other context following the doc, and the skills themselves (`/triage`, `/factory-slice`, `/implement`) on a repo with this tracker.
+- `gh issue close --reason completed`, GitHub Enterprise (`GH_HOST`), and a pull request in another repo than its issue.
 - What the doc does when the pull request targets a branch that is not the default: the keyword then closes nothing at the merge.
+- A repo with required reviews: `review` read `none` throughout.
 
 > [!question] Guess
-> Slices of an OpenSpec change stay private working copies, and become issues only when the person says so. A team that plans in issues may want each slice as a sub-issue. The live slice should show which is right.
+> Slices of an OpenSpec change stay private working copies, and become issues only when the person says so. A team that plans in issues may want each slice as a sub-issue. The live slice had no OpenSpec change, so it did not settle this.
 
 ## Recommendation
 
-1. Run the live slice on a throwaway repo; the steps are in TASK-74's notes. Correct this note, the tracker doc and the contract from it, then set this note to `stable`.
-2. Start GitLab, Azure DevOps and Jira only after that, from [docs/bridges.md](../../docs/bridges.md) "Adding a tool".
-3. Decide in the Azure DevOps trial whether `tracker_project` allows spaces (quoted in every command) or holds a URL-encoded name.
+1. Reuse the live slice's order for each next tracker: create, comment, label, block, link a working copy, open the pull request, read both through the bridge before and after the merge, then reject a second issue. After each write, note whether the next read shows it.
+2. Start GitLab, Azure DevOps and Jira from [docs/bridges.md](../../docs/bridges.md) "Adding a tool".
+3. Settle in the first tracker with several closed states whether the contract needs a reason for `closed`.
+4. Decide in the Azure DevOps trial whether `tracker_project` allows spaces (quoted in every command) or holds a URL-encoded name.

@@ -139,9 +139,6 @@ GitHub then owns the status of that repo's work. The skills' tracker doc tells a
 - The repo doc records the choice as `tracker:` and `tracker_project:`. To change it at `none`, edit those two keys, commit, then run `factory refresh`.
 - To see what GitHub says about an issue or pull request: `factory issue <url>` prints its title and state as JSON, with an issue's labels, or a pull request's review and the issues it closes.
 
-> [!question] Guess
-> This has been checked against a fake `gh` and by reading public issues and pull requests, not yet on a real repo from issue to merge (TASK-74).
-
 Azure DevOps Boards, Jira and GitLab Issues are planned (TASK-75, TASK-76, TASK-77).
 
 > [!question] Guess
@@ -519,7 +516,7 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-41) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
-| Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | A live trial (TASK-74); Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
+| Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |
 | Start a session | From any folder, with the adapter's session hooks and guard | Live check in an interactive session (TASK-5) |

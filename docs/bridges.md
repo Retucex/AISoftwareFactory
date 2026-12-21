@@ -20,7 +20,7 @@ The URL says which bridge reads it. It prints one JSON object on one line and ex
 | | `pull-request` | `open`, `merged`, `closed` (closed without merging) |
 | `labels` | `issue` | list of label names |
 | `review` | `pull-request` | `approved`, `changes-requested`, `required` (a review is still needed), `none` (none needed or given) |
-| `issues` | `pull-request` | list of the URLs of the issues that merging it closes |
+| `issues` | `pull-request` | list of the URLs of the issues that merging it closes; may be empty for some seconds after the pull request opens, while the tool links them |
 
 On failure it prints nothing on standard output, says why on standard error (`factory: issue: ...`, with the tool's own message when there is one) and exits 1.
 
