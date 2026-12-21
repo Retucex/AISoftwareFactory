@@ -11,7 +11,7 @@ tags: [guide, install, workspace, sessions]
 This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
 
 > [!note] Early days
-> The toolkit is at 0.5.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
+> The toolkit is at 0.6.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
 
 ## The idea in one minute
 
@@ -24,9 +24,9 @@ This guide is for people who use the factory on their own products. It says what
 Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit at a release tag and run the bootstrap: it downloads the factory binary for your machine, checks its sha256 against the lockfile, and installs the pinned tools.
 
 ```sh
-git clone --depth 1 --branch v0.5.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
+git clone --depth 1 --branch v0.6.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
 sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
-eval "$(~/.local/share/factory/0.5.0/bin/factory env)"
+eval "$(~/.local/bin/factory env)"
 factory doctor
 ```
 
@@ -42,9 +42,6 @@ The install also writes a small **launcher**, `~/.local/bin/factory`. With `~/.l
 `factory` itself needs no `eval` line: its commands find `backlog`, `openspec` and `groma` in the release on their own. Only a shell where you type `backlog`, `openspec` or `groma` yourself needs `eval "$(factory env)"`. That line names no version, so it can stay in your shell profile across upgrades. In a profile it picks the version for the folder the shell starts in; run it again in a workspace on another version.
 
 When the version a workspace or checkout names is not installed (after a version bump on `main`, or on a new machine), `factory env` and the commands that need those tools stop and print the install command to run, by its full path, such as `~/source/AISoftwareFactory/tools/factory/factory install`. Run it as printed; it works where no bare `factory` is on `PATH` yet.
-
-> [!note] Needs a toolkit after 0.5.0
-> The launcher and `factory path` are on `main`, not in release 0.5.0, so the block above names the release's folder. With a toolkit that has the launcher, that line is `eval "$(~/.local/bin/factory env)"`.
 
 Then set up your AI tool. For Claude Code:
 
@@ -505,8 +502,8 @@ Toolkit releases in /home/you/.local/share/factory
 
 When a listed workspace or your Claude Code settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
 
-> [!note] Needs a toolkit after 0.5.0
-> `factory releases` is on `main`, not in release 0.5.0, and works on Linux only (macOS and Windows: TASK-41).
+> [!note] Linux only
+> `factory releases` needs toolkit 0.6.0 or newer and works on Linux only (macOS and Windows: TASK-41).
 
 ## What works today
 
