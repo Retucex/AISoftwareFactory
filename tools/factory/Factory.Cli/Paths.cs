@@ -23,8 +23,9 @@ public static class Paths
     /// <summary>The program <paramref name="name"/> found on PATH, or null.</summary>
     public static string? Which(string name)
     {
-        var exts = OperatingSystem.IsWindows()
-            ? (Environment.GetEnvironmentVariable("PATHEXT") ?? ".EXE;.CMD;.BAT").Split(';').Prepend("")
+        // On Windows only a name with a PATHEXT extension runs: node's folder holds a POSIX `npm` script beside npm.cmd.
+        var exts = OperatingSystem.IsWindows() && !Path.HasExtension(name)
+            ? (Environment.GetEnvironmentVariable("PATHEXT") ?? ".EXE;.CMD;.BAT").Split(';', StringSplitOptions.RemoveEmptyEntries)
             : [""];
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
             foreach (var ext in exts)

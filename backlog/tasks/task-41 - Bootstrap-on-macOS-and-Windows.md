@@ -4,18 +4,20 @@ title: Bootstrap on macOS and Windows
 status: In Progress
 assignee: []
 created_date: '2026-12-12T18:32:02Z'
-updated_date: '2026-12-21T20:21:31Z'
+updated_date: '2026-12-21T20:27:35Z'
 labels:
   - build
 dependencies:
   - TASK-38
   - TASK-39
 modified_files:
+  - docs/user-guide.md
+  - tools/factory/Factory.Cli/Paths.cs
+  - tools/factory/release/try-bootstrap.sh
   - .github/workflows/bootstrap.yml
   - .github/workflows/release.yml
   - CLAUDE.md
   - docs/distribution.md
-  - docs/user-guide.md
   - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
   - tools/factory/Factory.Cli/Commands/DoctorCommand.cs
   - tools/factory/Factory.Cli/Commands/InstallCommand.cs
@@ -29,7 +31,6 @@ modified_files:
   - tools/factory/bootstrap.sh
   - .gitattributes
   - tools/factory/bootstrap.ps1
-  - tools/factory/release/try-bootstrap.sh
 ordinal: 49000
 ---
 

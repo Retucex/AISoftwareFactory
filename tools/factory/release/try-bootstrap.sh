@@ -59,12 +59,12 @@ $ErrorActionPreference = 'Stop'
 Set-Location $HOME
 factory doctor --check
 if ($LASTEXITCODE -ne 0) { exit 1 }
-foreach ($tool in 'backlog', 'openspec', 'groma') { & $tool --version; if ($LASTEXITCODE -ne 0) { exit 1 } }
+foreach ($tool in 'backlog', 'openspec') { & $tool --version; if ($LASTEXITCODE -ne 0) { exit 1 } }
 PS
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$tmp/check.ps1")" "$version" ;;
   *)
     eval "$("$FACTORY_HOME/$version/bin/factory" env)"
-    (cd "$HOME" && factory doctor --check && backlog --version && openspec --version && groma --version) ;;
+    (cd "$HOME" && factory doctor --check && backlog --version && openspec --version)   # groma is optional, and has no Intel Mac build ;;
 esac >"$tmp/doctor" 2>&1 || { cat "$tmp/doctor"; exit 1; }
 cat "$tmp/doctor"
 grep -q "factory binary $rid (sha256 matches)" "$tmp/doctor"

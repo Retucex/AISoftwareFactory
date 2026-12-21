@@ -30,7 +30,7 @@ eval "$(~/.local/bin/factory env)"
 factory doctor
 ```
 
-The bootstrap runs on Linux (x64 and arm64, glibc 2.28 or newer) and macOS (Intel and Apple silicon). There is no launcher on macOS yet (planned, TASK-180), so there the third line names the release instead; put it in your shell profile and change the version when you upgrade:
+The bootstrap runs on Linux (x64 and arm64, glibc 2.28 or newer) and macOS (Intel and Apple silicon; groma, which is optional, has no Intel Mac build). There is no launcher on macOS yet (planned, TASK-180), so there the third line names the release instead; put it in your shell profile and change the version when you upgrade:
 
 ```sh
 eval "$(~/.local/share/factory/<version>/bin/factory env)"
