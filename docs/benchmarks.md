@@ -142,7 +142,7 @@ node tools/bench/compare.mjs --solution                        # no agent: each 
 node tools/bench/compare.mjs --trials 1                        # smoke: one session per task against HEAD
 node tools/bench/compare.mjs --ref v0.1.1 --ref HEAD           # compare: 3 trials per task per ref (the default)
 node tools/bench/compare.mjs --ref HEAD~3 --ref HEAD --tasks research --trials 5
-node tools/bench/compare.mjs --tier default --tier fast        # compare two model tiers at one ref (§4.6)
+node tools/bench/compare.mjs --tier default --tier fast --agent tools/bench/agent-tiers.json   # compare two model tiers at one ref (§4.6)
 node tools/bench/compare.mjs --dry-run --keep --out d          # build the folders only, to look at them
 ```
 
@@ -168,7 +168,7 @@ Shared fixture in `tasks/common/` (the product, a board config, and a small know
 | `vertical-slice` | `Build BENCH-2.` | Slice 1 of 2 of an OpenSpec change (`add-truncate`, proposal and spec in the `targets/` store). | hidden tests of every spec scenario pass; repo tests pass; BENCH-2 Done; BENCH-3 still To Do; only `src/` and `tests/` changed; *info:* `tasks.md` ticks BENCH-2 (decision-8) |
 | `research` | `Do BENCH-4.` | A research task answered from the knowledge base: which sync engine, why, what is open. | a new research doc names Automerge and the open conflict question; `factory index --check` passes; BENCH-4 Done; repo untouched |
 
-**Checks** are declared in `task.json`, with no model judge: `run` (a command, exit 0), `task` + `status` (read from the task file), `unchanged` and `only` (which files changed, from git, before the hidden files are added), `file` (+ `matches`, + `new`), `answer` (patterns in the final answer). An `info` check is reported but does not decide pass or fail: use it for behaviour a newer toolkit asks for that an older ref could not know about. A run over the task's `cap_usd` fails. **Hidden tests** (`tasks/<task>/hidden/*.check.mjs`) are copied into the repo only after the session, so the agent cannot read or change them.
+**Checks** are declared in `task.json`, with no model judge: `run` (a command, exit 0), `task` + `status` (read from the task file), `unchanged` and `only` (which files changed, from git, before the hidden files are added), `file` (+ `matches`, + `new`), `answer` (patterns in the final answer). An `info` check is reported but does not decide pass or fail: use it for behaviour a newer toolkit asks for that an older ref could not know about. A run over the task's `cap_usd` fails (between two tiers it is only reported, §4.6). **Hidden tests** (`tasks/<task>/hidden/*.check.mjs`) are copied into the repo only after the session, so the agent cannot read or change them.
 
 Each task has a **reference solution** (`tasks/<task>/solution/`). `--solution` applies it instead of an agent; the unit tests do the same, and check that an untouched run fails. So a check that cannot pass, or cannot fail, is caught before anyone pays for a session.
 
@@ -236,7 +236,7 @@ TASK-86, [conventions.md](conventions.md) §4.4. Before a skill asks for `fast` 
 
 ```sh
 node tools/bench/compare.mjs --tier fast --trials 1            # smoke: one session per task on the fast model
-node tools/bench/compare.mjs --tier default --tier fast        # compare: 3 trials per task per tier
+node tools/bench/compare.mjs --tier default --tier fast --agent tools/bench/agent-tiers.json   # compare: 3 trials per task per tier
 node tools/bench/compare.mjs --tier default --tier fast --dry-run   # no agent: shows the two models
 ```
 
@@ -244,10 +244,23 @@ node tools/bench/compare.mjs --tier default --tier fast --dry-run   # no agent: 
 - **What it varies.** The whole session runs on the tier's model, not one step of it. So it answers "can this model do work of this kind", not what a skill with a tier costs.
 - **The verdict goes by cost.** A token of one model is not worth a token of another, so two tiers are compared by median $ and pass^k. The weighted column only compares runs of one model.
 - **Two refs or two tiers**, not both at once.
-- **The cap.** Each session stops at `budget_usd` in `agent.json` ($0.25), so 18 sessions cost at most about $4.50. A session that reaches it counts as failed: raise `budget_usd` in a copy given with `--agent` if that happens, rather than read it as poor quality.
+- **The budget.** `agent.json` stops a session at $0.25, which suits Haiku. Opus needs more: in a smoke run all three tasks stopped there unfinished. `agent-tiers.json` is the same config with $1 a session, so use it whenever a tier runs a dearer model. 18 sessions then cost at most about $18, and cost $3.10 in the run below.
+- **The task's cap.** Between two tiers a run over `cap_usd` is reported but does not fail: the cap is set for the config's own model, and the verdict already compares cost.
 
-> [!note] Not run yet
-> `fast` against `default` has not been measured: it costs money, so the owner decides (TASK-86 AC 4). Until it is, no skill asks for `fast` or `deep`.
+`fast` (Haiku 5.5) against `default` (Opus 5.5) at `300414e` (toolkit 0.5.0), 3 trials per task, on 2026-12-21. Cost $3.10 for 18 sessions: $2.99 on Opus, $0.11 on Haiku. The three tasks ran at the same time.
+
+| Task | Tier | Pass | pass^k | Median $ | Weighted median (min-max) | Reads whole/partial/index | Avoidable |
+|---|---|---|---|---|---|---|---|
+| fast-lane-fix | default | 3/3 | 1.00 | $0.2726 | 53.0k (52.5k-59.1k) | 6/1/0 | 66 |
+| fast-lane-fix | fast | 3/3 | 1.00 | $0.0096 | 75.9k (65.2k-81.8k) | 9/0/0 | 230 |
+| research | default | 3/3 | 1.00 | $0.3509 | 70.2k (68.7k-87.7k) | 11/3/0 | 574 |
+| research | fast | 3/3 | 1.00 | $0.0120 | 97.3k (82.0k-118.6k) | 8/0/1 | 1.4k |
+| vertical-slice | default | 3/3 | 1.00 | $0.3430 | 69.6k (65.4k-79.7k) | 7/3/0 | 289 |
+| vertical-slice | fast | 3/3 | 1.00 | $0.0148 | 123.1k (121.4k-123.8k) | 13/0/0 | 290 |
+
+Verdicts: "cheaper, same quality" on all three, at 96 to 97% less. Haiku took more turns (10 to 15, against 7 to 11) and about the same time. No run went over its task's cap.
+
+**What it does not show.** Every run passed, so these tasks are too easy to tell the two models apart: they are small, well specified, and checked by tests and patterns, not for the quality of the writing. The result supports `fast` for work of that kind. It says nothing about open-ended work such as design, review or a vague task, and `deep` was not measured apart from `default` (both are Opus here). A skill that wants a tier for other work needs a reference task like that work first.
 
 ## 5. The CLI's speed
 

@@ -53,7 +53,7 @@ The adapter SHALL NOT write a model into a skill that runs in the person's own s
 - **THEN** the adapter warns that its mapping is not used
 
 ### Requirement: Bench runs at a tier
-The reference-task bench SHALL run its tasks at a tier given with `--tier`, with the model from the adapter's mapping, or from the agent config when that names one. Given two tiers it SHALL compare them by pass^k and median cost. Task definitions SHALL name no model.
+The reference-task bench SHALL run its tasks at a tier given with `--tier`, with the model from the adapter's mapping, or from the agent config when that names one. Given two tiers it SHALL compare them by pass^k and median cost. Between two tiers, a run over its task's cost cap SHALL be reported but not fail for it. Task definitions SHALL name no model.
 
 #### Scenario: Two tiers compared
 - **WHEN** a person runs the bench with `--tier default --tier fast`

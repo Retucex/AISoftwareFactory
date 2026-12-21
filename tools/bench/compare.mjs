@@ -187,6 +187,15 @@ export function runChecks(checks, { where, changed, text, env }) {
   });
 }
 
+/**
+ * Whether a run passed: every gating check, and a cost under the task's cap.
+ * Between two tiers the cap is only reported: it is set for the agent config's
+ * model, and the verdict already compares the two costs.
+ */
+export function runPassed(checks, overCap, byTier) {
+  return checks.every((c) => c.pass || c.info) && (byTier || !overCap);
+}
+
 /** Per task and variant (a ref, or a tier when two are compared; reported as `ref`): pass counts, pass^k, cost and token medians and spread, reading. */
 export function summarise(rows) {
   const groups = new Map();
@@ -247,6 +256,7 @@ async function main() {
   const mode = o.dryRun && o.tiers ? `dry run of ${agent.adapter} ${models}` : o.dryRun ? "dry run" : o.solution ? "reference solutions" : `${agent.adapter} ${models}`;
   console.log(`reference tasks: ${tasks.map((t) => t.name).join(", ")}; refs ${o.refs.join(" vs ")}; ${mode}; ${o.solution || o.dryRun ? 1 : o.trials} trial(s)`);
 
+  const byTier = o.tiers?.length === 2;
   const rows = [];
   for (const ref of o.refs) {
     const refDir = join(out, ref.replace(/[^A-Za-z0-9._-]/g, "_"));
@@ -278,8 +288,8 @@ async function main() {
         const checks = r.ok ? runChecks(task.checks, { where: { workspace: ws, product }, changed, text: r.text, env }) : [{ name: "session", pass: false, info: false, detail: r.error }];
         const overCap = !o.solution && r.costUsd >= task.cap_usd;
         const row = {
-          ref, tier, variant: o.tiers?.length === 2 ? tier : ref, commit, toolkit: version, task: task.name, trial: t, adapter: o.solution ? "solution" : agent.adapter, model: o.solution ? "" : model,
-          pass: checks.every((c) => c.pass || c.info) && !overCap, overCap, checks,
+          ref, tier, variant: byTier ? tier : ref, commit, toolkit: version, task: task.name, trial: t, adapter: o.solution ? "solution" : agent.adapter, model: o.solution ? "" : model,
+          pass: runPassed(checks, overCap, byTier), overCap, checks,
           costUsd: r.costUsd, input: r.input, cacheWrite: r.cacheWrite, cacheRead: r.cacheRead, output: r.output,
           weighted: weighted(r, weights), turns: r.turns, toolCalls: r.toolCalls, edits: r.edits, denials: r.denials,
           reading: readProfile(r.reads, r.commands, ws), filesRead: filesRead(r.filesRead, r.commands, ws),
@@ -290,7 +300,7 @@ async function main() {
         console.log(`  ${task.name}${tier ? ` ${tier}` : ""} #${t}: ${row.pass ? "PASS" : "FAIL"}  ${usd(row.costUsd)}  weighted ${kilo(row.weighted)}  ${row.turns} turns`
           + `  ${row.toolCalls} tool calls (${row.denials} denied)  reads ${row.reading.full} whole, ${row.reading.partial} partial, ${row.reading.index} index  ${seconds.toFixed(0)}s`);
         for (const c of checks.filter((c) => !c.pass)) console.log(`         ${c.info ? "info" : "fail"}: ${c.name}${c.detail ? `: ${c.detail}` : ""}`);
-        if (overCap) console.log(`         fail: cost over the task's cap ${usd(task.cap_usd)}`);
+        if (overCap) console.log(`         ${byTier ? "info" : "fail"}: cost over the task's cap ${usd(task.cap_usd)}`);
         if (!o.keep) rmSync(dir, { recursive: true, force: true });
       }
     }
@@ -300,7 +310,7 @@ async function main() {
 
   const summary = summarise(rows);
   console.log("");
-  const byTier = o.tiers?.length === 2, pair = byTier ? o.tiers : o.refs;
+  const pair = byTier ? o.tiers : o.refs;
   printSummary(summary, byTier ? "tier" : "ref");
   if (pair.length === 2) {
     console.log("");

@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { parse, tiers } from "./adapters/claude-code.mjs";
 import { buildWorkspace, check, filesRead, parseArgs, words } from "./continue/run.mjs";
-import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, summarise, taskStatus, tierModel } from "./compare.mjs";
+import { buildRun, compare, factory, listTasks, loadTask, parseArgs as compareArgs, runChecks, runPassed, summarise, taskStatus, tierModel } from "./compare.mjs";
 import { buildFixture, COMMANDS, FIXTURE, MARGIN, over, parseArgs as speedArgs, REFERENCE, slower, summary, TARGETS } from "./speed/run.mjs";
 import { open, Screen } from "./speed/terminal.mjs";
 import { benchRelease, changedFiles, defaultWeights, extractToolkit, median, passHatK, readProfile, releaseDir, weighted } from "./lib.mjs";
@@ -223,6 +223,14 @@ test("tiers: the shipped mapping covers fast and deep, the agent config default,
   const agent = JSON.parse(readFileSync(new URL("./agent.json", import.meta.url), "utf8"));
   for (const t of ["fast", "default", "deep"]) assert.ok(tierModel(t, agent, tiers));
   for (const name of listTasks()) assert.equal(loadTask(name).model, undefined);
+});
+
+test("over the task's cap fails a run, but is only reported between two tiers", () => {
+  const ok = [{ pass: true }, { pass: false, info: true }], bad = [{ pass: false }];
+  assert.equal(runPassed(ok, false, false), true);
+  assert.equal(runPassed(ok, true, false), false);
+  assert.equal(runPassed(ok, true, true), true);
+  assert.equal(runPassed(bad, false, true), false);
 });
 
 test("comparison of two tiers goes by cost: a token of one model is not worth one of another", () => {
