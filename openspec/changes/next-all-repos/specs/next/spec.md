@@ -106,7 +106,7 @@ When next lists a task from a repo's own board, it SHALL end with one line per b
 - **THEN** it ends with the workspace's folder and the folder of `shop`'s checkout
 
 ### Requirement: Skipped repos named
-Next SHALL name each registered repo at `specs` or `full` it covers that has no checkout recorded on this machine, with the `factory map <path>` command that records one, and each repo whose board or changes cannot be read. It SHALL still list the rest and exit 0.
+In a workspace, next SHALL name each registered repo at `specs` or `full` that has no checkout recorded on this machine, with the `factory map <path>` command that records one, and each repo whose board or changes cannot be read. It SHALL still list the rest and exit 0.
 
 #### Scenario: No checkout
 - **WHEN** `shop` at `full` has no checkout recorded and the workspace has a ready task
