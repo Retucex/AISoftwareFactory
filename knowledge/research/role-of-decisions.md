@@ -22,8 +22,7 @@ sources:
 
 Decisions touch most steps of the workflow. Do they earn that upkeep, and what is a decision for, next to specs, proposals, conventions and `CLAUDE.md` rules?
 
-> [!question] Guess
-> The owner gave no reason for asking. This reads the question as "is the upkeep worth it, and where is the line". The recommendation is a proposal: nothing here is agreed yet.
+The owner confirmed this scope on 2026-12-21. The recommendation is still a proposal: nothing in it is agreed yet.
 
 ## Findings
 
@@ -33,7 +32,8 @@ Counted on 2026-12-19, over 20 decisions and 29 changes.
 2. **The `no change:` bullets were a one-time cost.** Decisions 1 to 12 carry one; most say the work was built before this repo used OpenSpec changes, or that the decision is a principle. Of decisions 13 to 20, seven name a change and decision-13 is accepted but not built. `factory index --review` lists only decision-13, which is what that check is for.
 3. **The similarity check repeats answered questions.** Review lists 7 "possibly related" pairs today. Every change in them already has a `Decisions:` line that leaves the decision out, so its author has answered. It is the largest group in the list.
 4. **A decision with several points looks built too early.** Decision-17 and decision-18 each hold several points and name a change that builds one of them. After that, no check says the rest is open: points 1 and 4 of decision-18 are tracked only by TASK-167 and TASK-168.
-5. **The same rule can live twice.** Decisions 4, 7, 8 and 10 are also rules in `workflow.md`, `conventions.md` or `CLAUDE.md`. That is right as long as the rule lives in the doc and the decision holds why, and what was rejected.
+5. **Recounted on 2026-12-21,** over 35 changes: 26 say `Decisions: none` and 9 name a decision. Review lists 7 possibly related pairs among its 18 candidates, and again every change in them has a `Decisions:` line.
+6. **The same rule can live twice.** Decisions 4, 7, 8 and 10 are also rules in `workflow.md`, `conventions.md` or `CLAUDE.md`. That is right as long as the rule lives in the doc and the decision holds why, and what was rejected.
 
 ### Each use, and what to do with it
 
@@ -42,13 +42,13 @@ Counted on 2026-12-19, over 20 decisions and 29 changes.
 | Grilling and `factory-glossary` record one | Keeps why, and the rejected options, past the session | **Keep.** The three-part test (hard to reverse, surprising, a real trade-off) is what keeps the number low |
 | Decision tasks under a map | The task holds the question; its answer is a decision only if it passes the test | **Change.** Say so: review lists a Done `decision` task with no decision as a gap, yet some are rightly settled by an edit (TASK-154) |
 | Agents read decisions before working in a repo (`domain.md`) | Stops settled choices from being reopened | **Keep** |
-| A proposal's `Decisions:` line | Leads a builder to the reasons | **Change.** Write it only when the change builds one; no line means none |
+| A proposal's `Decisions:` line | Leads a builder to the reasons | **Keep,** `none` included. It costs one line, and it is the author's answer that makes the pair check redundant (finding 3). Without it, a forgotten link and a considered "none" look the same |
 | A decision's Related list names its change | Shows whether the decision is built, and by what | **Keep** |
 | `no change: <why>` bullet | Tells a principle from something nobody built | **Keep.** One line, once |
 | Index warns when the two sides disagree | Protects the link | **Keep.** It costs nothing when both sides are right |
 | Index warns about Related entries that name nothing | Catches typos and renames | **Keep** |
 | Review: accepted decision with no change | Finds accepted work nobody built | **Keep.** The most useful one |
-| Review: proposal with no `Decisions:` line | Enforces writing `none` | **Drop,** with the line's change above |
+| Review: proposal with no `Decisions:` line | Enforces writing `none` | **Keep,** with the line above |
 | Review: possibly related pairs | Suggests missing links | **Drop** (finding 3) |
 | Research status follows the decisions that cite a note | Says when a note is relied on | **Keep.** It is automatic |
 | Several points in one decision | Saves a record | **Change.** One choice per decision, or one Related bullet per point saying what builds it |
@@ -67,10 +67,11 @@ The test in one line: if nobody would ask "why on earth this way?", it is not a 
 
 ## Recommendation
 
-Keep decisions and cut three pieces of upkeep:
+Keep decisions and the `Decisions:` line, and make two changes:
 
-1. **The `Decisions:` line is written only when a change builds a decision,** and review stops listing proposals without one. Touches the `index` and `init` specs, `factory-promote`, the workspace template, conventions §5.1 and workflow §2.
-2. **Review stops listing possibly related pairs.** Touches the `index` spec and `LinkReview.cs`.
-3. **Workflow §6 gets the "where a choice is recorded" table, the one-choice rule and the note on decision tasks.** Docs only.
+1. **Review stops listing possibly related pairs.** Touches the `index` spec and `LinkReview.cs`. It changes a requirement, so it is an OpenSpec change.
+2. **Workflow §6 gets the "where a choice is recorded" table, the one-choice rule and the note on decision tasks.** Docs only.
 
-Items 1 and 2 change requirements, so they are one OpenSpec change. No task exists for any of this until the owner agrees (TASK-160, criterion 3).
+The first version of this review (2026-12-19) also made the `Decisions:` line optional. That is withdrawn: the case for item 1 rests on every author having written the line.
+
+No task exists for any of this until the owner agrees (TASK-160, criterion 3).

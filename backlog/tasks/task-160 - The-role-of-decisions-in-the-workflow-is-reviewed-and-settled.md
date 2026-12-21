@@ -4,7 +4,7 @@ title: The role of decisions in the workflow is reviewed and settled
 status: In Progress
 assignee: []
 created_date: '2026-12-19T18:10:05Z'
-updated_date: '2026-12-19T21:03:04Z'
+updated_date: '2026-12-21T18:31:47Z'
 labels:
   - ready-for-human
 dependencies: []
@@ -21,8 +21,7 @@ ordinal: 178000
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The owner asked for this review on 2026-12-19. Decisions touch most steps of the workflow: grilling and factory-glossary record them, a proposal opens with a `Decisions:` line, each decision has a Related list that must name its change, decision tasks under a map lead to them, and `factory index` checks the links. Twelve of the 17 decisions here name no change and carry a `no change:` bullet instead. The rules are in docs/workflow.md §2, §3 and §6 and docs/conventions.md §5.1.
 
-> [!question] Guess
-> The owner gave no reason. My reading: check whether decisions earn this upkeep, and what a decision is for next to specs, proposals, conventions and CLAUDE.md rules. Confirm the scope with the owner first.
+Scope, confirmed by the owner on 2026-12-21: whether decisions earn this upkeep, and what a decision is for next to specs, proposals, conventions and CLAUDE.md rules.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -36,4 +35,6 @@ The owner asked for this review on 2026-12-19. Decisions touch most steps of the
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-19: the review is in knowledge/research/role-of-decisions.md. It recommends keeping decisions and cutting three pieces of upkeep. Waiting for the owner's agreement; then its Recommendation becomes one change and one docs task.
+
+2026-12-21: the owner confirmed the scope and asked for recommendations. After a recount the review now recommends two changes, not three: drop the possibly-related check, and say in workflow §6 where a choice is recorded. The Decisions: line stays. Waiting for the owner to agree.
 <!-- SECTION:NOTES:END -->
