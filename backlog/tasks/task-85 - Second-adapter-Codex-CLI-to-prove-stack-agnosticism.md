@@ -4,11 +4,13 @@ title: 'Second adapter: Codex CLI, to prove stack agnosticism'
 status: To Do
 assignee: []
 created_date: '2026-12-16T16:04:18Z'
+updated_date: '2026-12-21T02:47:28Z'
 labels:
   - build
 dependencies: []
 documentation:
   - knowledge/research/holistic-gap-review.md
+  - knowledge/research/codex-cli-adapter.md
 priority: medium
 ordinal: 93000
 ---
@@ -21,7 +23,7 @@ The factory has one adapter (Claude Code) and one model family in practice, so s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Research doc: how Codex CLI gets user-level instructions, skills and session logs, from primary sources
+- [x] #1 Research doc: how Codex CLI gets user-level instructions, skills and session logs, from primary sources
 - [ ] #2 factory adapter codex installs the skills and wires the workspace context in a registered repo, with the footprint none rule
 - [ ] #3 factory usage --from-rows reports a Codex session from rows the adapter wrote
 - [ ] #4 The bench runs the three reference tasks through a Codex adapter (smoke run, one trial each)
