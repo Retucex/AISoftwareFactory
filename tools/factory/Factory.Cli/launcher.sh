@@ -35,7 +35,7 @@ else
   ver=$(for d in "$home"/*/; do
     v=${d%/}
     v=${v##*/}
-    case $v in *[!0-9.]* | .*) continue ;; esac
+    case $v in (*[!0-9.]* | .*) continue ;; esac  # the ( keeps bash 3.2 (macOS sh) from ending $( here
     [ -x "$home/$v/bin/factory" ] && printf '%s\n' "$v"
   done | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
   if [ -z "$ver" ]; then

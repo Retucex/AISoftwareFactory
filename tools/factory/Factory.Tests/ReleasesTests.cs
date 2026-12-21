@@ -29,10 +29,14 @@ public sealed class ReleasesTests : IDisposable
     static bool Skip => OperatingSystem.IsWindows();
     static bool SkipTerminal => Skip || !FactoryRun.HasTerminal;
 
-    /// <summary>A release of 2 MB that the launcher can run, with a link out of it.</summary>
+    /// <summary>
+    /// A release of 2 MB that the launcher can run, with a link out of it; one already there is kept, as where
+    /// there is no terminal (macOS) a test's removals do not happen.
+    /// </summary>
     string Release(string version)
     {
         var dir = Path.Combine(home, version);
+        if (Directory.Exists(dir)) return dir;
         Directory.CreateDirectory(Path.Combine(dir, "bin"));
         Directory.CreateDirectory(Path.Combine(dir, "toolkit"));
         File.WriteAllText(Path.Combine(dir, "toolkit", Toolkit.LockFile), $"toolkit: {version}\n");
