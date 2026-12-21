@@ -87,6 +87,10 @@ public sealed class FactoryRun : IDisposable
     public RunResult RunAtIn(string file, string dir, (string Key, string Value)[] env, params string[] args) =>
         Exec(file, args, dir, null, env);
 
+    /// <summary>Runs the program <paramref name="file"/> in <paramref name="dir"/> with extra environment and <paramref name="stdin"/> as input.</summary>
+    public RunResult RunProgram(string file, string dir, string? stdin, (string Key, string Value)[] env, params string[] args) =>
+        Exec(file, args, dir, stdin, env);
+
     /// <summary>Whether <see cref="Binary"/> is the AOT build: one file that runs from anywhere.</summary>
     public static bool BinaryIsNative =>
         !File.Exists(Path.ChangeExtension(Binary, ".dll")) && !File.Exists(Binary + ".dll");

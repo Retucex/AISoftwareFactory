@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -15,7 +16,7 @@ namespace Factory.Cli.Commands;
 ///
 /// Copilot has no user-level setting for read access to the workspace: it asks once per repo.
 /// </summary>
-static class CopilotAdapter
+static partial class CopilotAdapter
 {
     const string GuardMatcher = "Write|Edit";
     const string Fix = "        fix: factory adapter copilot";
@@ -60,11 +61,11 @@ static class CopilotAdapter
 
         if (Launcher.Supported && !Launcher.Ready)
             output.Warn($"no launcher at {Launcher.File}: the hooks name this release's folder (factory install writes the launcher; then run this again)");
-        var program = AdapterCommand.Quote(Launcher.Ready ? Launcher.File : exe);
+        var program = Launcher.Ready ? Launcher.File : exe;
         var hooks = AdapterCommand.Obj(settings, "hooks");
-        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, $"{program} hook session-start --json"));
-        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, $"{program} hook notices --json"));
-        AdapterCommand.Arr(hooks, "PreToolUse").Add((JsonNode)AdapterCommand.Group(GuardMatcher, GuardCommand(program)));
+        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, Hook(program, "session-start")));
+        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, Hook(program, "notices")));
+        AdapterCommand.Arr(hooks, "PreToolUse").Add((JsonNode)AdapterCommand.Group(GuardMatcher, Hook(program, "guard")));
         output.Ok("SessionStart hooks: a session in a registered repo gets its workspace's instructions and active notices");
         output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
         if (Machine.Workspaces().Count == 0)
@@ -110,10 +111,40 @@ static class CopilotAdapter
     }
 
     /// <summary>
-    /// Passes when the program is gone: Copilot denies the tool call when a PreToolUse command fails,
-    /// so a launcher someone deleted would block every edit on the machine.
+    /// The hook that runs `<paramref name="program"/> hook <paramref name="subcommand"/> --json`. The guard passes when
+    /// the program is gone: Copilot denies the tool call when a PreToolUse command fails, so a launcher someone
+    /// deleted would block every edit on the machine. On Windows Copilot runs a hook's powershell command
+    /// (decision-22); elsewhere its command, in a POSIX shell. The output is JSON with non-ASCII escaped, which
+    /// PowerShell passes on unchanged.
     /// </summary>
-    static string GuardCommand(string program) => $"test ! -x {program} || {program} hook guard --json";
+    static JsonObject Hook(string program, string subcommand)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var q = "'" + program.Replace("'", "''") + "'";
+            return new JsonObject
+            {
+                ["type"] = "command",
+                ["powershell"] = subcommand == "guard"
+                    ? $"if (Test-Path -LiteralPath {q}) {{ & {q} hook guard --json; exit $LASTEXITCODE }}"
+                    : $"& {q} hook {subcommand} --json",
+            };
+        }
+        var p = AdapterCommand.Quote(program);
+        return new JsonObject
+        {
+            ["type"] = "command",
+            ["command"] = subcommand == "guard" ? $"test ! -x {p} || {p} hook guard --json" : $"{p} hook {subcommand} --json",
+        };
+    }
+
+    [GeneratedRegex(@"^(?:if \(Test-Path -LiteralPath '(?:[^']|'')*'\) \{ )?& '((?:[^']|'')*)' hook (session-start|notices|guard) --json(?:; exit \$LASTEXITCODE \})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex PowerShellHook();
+
+    /// <summary>The program of a powershell hook command this adapter wrote, or null.</summary>
+    internal static string? PowerShellProgram(string command) =>
+        PowerShellHook().Match(command) is { Success: true } m && m.Groups[1].Value.Contains("factory", StringComparison.OrdinalIgnoreCase)
+            ? m.Groups[1].Value.Replace("''", "'") : null;
 
     /// <summary>The factory's skills folder, then each published upstream skill that is no forked original.</summary>
     static List<string> Skills(Lockfile lk, string release, Output? output)

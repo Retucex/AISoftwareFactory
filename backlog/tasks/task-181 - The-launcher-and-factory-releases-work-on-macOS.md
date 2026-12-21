@@ -4,7 +4,7 @@ title: The launcher and factory releases work on macOS
 status: In Progress
 assignee: []
 created_date: '2026-12-21T20:50:03Z'
-updated_date: '2026-12-21T20:51:39Z'
+updated_date: '2026-12-21T21:03:13Z'
 labels:
   - build
   - launcher-other-os
@@ -18,8 +18,9 @@ documentation:
   - openspec/changes/launcher-other-os/specs/doctor/spec.md
   - openspec/changes/launcher-other-os/specs/releases/spec.md
 modified_files:
-  - tools/factory/Factory.Cli/Commands/ReleasesCommand.cs
   - tools/factory/Factory.Cli/Launcher.cs
+  - tools/factory/Factory.Cli/launcher.sh
+  - tools/factory/Factory.Cli/Commands/ReleasesCommand.cs
   - tools/factory/Factory.Tests/AdapterTests.cs
   - tools/factory/Factory.Tests/CopilotAdapterTests.cs
   - tools/factory/Factory.Tests/LauncherTests.cs

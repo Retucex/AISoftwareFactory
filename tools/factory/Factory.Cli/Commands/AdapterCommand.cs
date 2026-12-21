@@ -103,11 +103,11 @@ public static class AdapterCommand
 
         if (Launcher.Supported && !Launcher.Ready)
             output.Warn($"no launcher at {Launcher.File}: the hooks name this release's folder (factory install writes the launcher; then run this again)");
-        var command = $"{Quote(Launcher.Ready ? Launcher.File : exe)} hook";
+        var program = Launcher.Ready ? Launcher.File : exe;
         var hooks = Obj(settings, "hooks");
-        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} session-start"));
-        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, $"{command} notices"));
-        Arr(hooks, "PreToolUse").Add((JsonNode)Group(GuardMatcher, $"{command} guard"));
+        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, Run(program, "session-start")));
+        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, Run(program, "notices")));
+        Arr(hooks, "PreToolUse").Add((JsonNode)Group(GuardMatcher, Run(program, "guard")));
         output.Ok("SessionStart hook: gives a session in a registered repo its workspace's instructions");
         output.Ok("SessionStart hook: gives a session in a registered repo or a workspace its active notices");
         output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
@@ -211,7 +211,7 @@ public static class AdapterCommand
     internal static bool CheckHooks(JsonObject settings, string fix, Output output)
     {
         var ok = true;
-        foreach (var hook in OurHooks(settings).Select(Program).Distinct(StringComparer.Ordinal))
+        foreach (var hook in Hooks(settings).Select(OurProgram).OfType<string>().Distinct(StringComparer.Ordinal))
         {
             if (!File.Exists(hook)) { output.Bad($"the hooks run {hook}, which does not exist"); output.Say(fix); ok = false; }
             else if (Launcher.Ready && hook != Launcher.File)
@@ -306,14 +306,37 @@ public static class AdapterCommand
             foreach (var p in e.EnumerateObject()) { into.Add(p.Name); Strings(p.Value, into); }
     }
 
-    internal static bool HasOurHooks(JsonObject settings) => OurHooks(settings).Any();
+    internal static bool HasOurHooks(JsonObject settings) => Hooks(settings).Any(h => OurProgram(h) is not null);
 
-    /// <summary>The commands of the hooks this adapter wrote.</summary>
-    static IEnumerable<string> OurHooks(JsonObject settings) =>
+    /// <summary>Every hook in the settings, ours or not.</summary>
+    static IEnumerable<JsonObject> Hooks(JsonObject settings) =>
         (settings["hooks"] as JsonObject ?? []).Select(e => e.Value).OfType<JsonArray>().SelectMany(groups => groups)
-            .Select(g => (g as JsonObject)?["hooks"]).OfType<JsonArray>().SelectMany(list => list)
-            .Select(h => (h as JsonObject)?["command"]).OfType<JsonValue>().Where(v => v.GetValueKind() == JsonValueKind.String)
-            .Select(v => v.GetValue<string>()).Where(IsOurs);
+            .Select(g => (g as JsonObject)?["hooks"]).OfType<JsonArray>().SelectMany(list => list).OfType<JsonObject>();
+
+    static readonly string[] Subcommands = ["session-start", "notices", "guard"];
+
+    /// <summary>
+    /// The claude-code adapter's hook that runs `<paramref name="program"/> hook <paramref name="subcommand"/>`. On Windows it
+    /// is in exec form, program in command and arguments in args, which needs no shell (decision-22): Claude Code runs a
+    /// command line in Git Bash, or in PowerShell when Git Bash is missing, where a quoted path is no command.
+    /// </summary>
+    static JsonObject Run(string program, string subcommand) => OperatingSystem.IsWindows()
+        ? new JsonObject { ["type"] = "command", ["command"] = program, ["args"] = new JsonArray("hook", subcommand) }
+        : new JsonObject { ["type"] = "command", ["command"] = $"{Quote(program)} hook {subcommand}" };
+
+    /// <summary>
+    /// The program a hook an adapter wrote runs, from any release and in any form (a command line, Claude Code's
+    /// exec form, Copilot's powershell command), or null for a hook that is not ours.
+    /// </summary>
+    internal static string? OurProgram(JsonObject hook)
+    {
+        static string? Str(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
+        if (hook["args"] is JsonArray args)
+            return Str(hook["command"]) is { } exe && exe.Contains("factory", StringComparison.OrdinalIgnoreCase)
+                && args.Count is 2 or 3 && Str(args[0]) == "hook" && Subcommands.Contains(Str(args[1])) ? exe : null;
+        if (Str(hook["powershell"]) is { } ps && CopilotAdapter.PowerShellProgram(ps) is { } program) return program;
+        return Str(hook["command"]) is { } command && IsOurs(command) ? Program(command) : null;
+    }
 
     /// <summary>The program of a hook command this adapter wrote: what comes before ` hook `, as <see cref="Quote"/> wrote it.</summary>
     static string Program(string command)
@@ -391,11 +414,14 @@ public static class AdapterCommand
         return rules;
     }
 
-    internal static JsonObject Group(string? matcher, string command)
+    internal static JsonObject Group(string? matcher, string command) =>
+        Group(matcher, new JsonObject { ["type"] = "command", ["command"] = command });
+
+    internal static JsonObject Group(string? matcher, JsonObject hook)
     {
         var group = new JsonObject();
         if (matcher is not null) group["matcher"] = matcher;
-        group["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = command });
+        group["hooks"] = new JsonArray(hook);
         return group;
     }
 
@@ -418,8 +444,7 @@ public static class AdapterCommand
             {
                 if (groups[i]?["hooks"] is not JsonArray list) continue;
                 for (var j = list.Count - 1; j >= 0; j--)
-                    if (list[j]?["command"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && IsOurs(v.GetValue<string>()))
-                        list.RemoveAt(j);
+                    if (list[j] is JsonObject hook && OurProgram(hook) is not null) list.RemoveAt(j);
                 if (list.Count == 0) groups.RemoveAt(i);
             }
             if (groups.Count == 0) hooks.Remove(evt);

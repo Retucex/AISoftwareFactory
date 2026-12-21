@@ -1,10 +1,10 @@
 ---
 id: TASK-183
 title: The hooks the adapters write run on Windows
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T20:50:04Z'
-updated_date: '2026-12-21T20:50:26Z'
+updated_date: '2026-12-21T21:03:14Z'
 labels:
   - build
   - launcher-other-os
@@ -14,6 +14,11 @@ references:
   - groma:adaptercommand
 documentation:
   - openspec/changes/launcher-other-os/specs/hook/spec.md
+modified_files:
+  - tools/factory/Factory.Cli/Commands/AdapterCommand.cs
+  - tools/factory/Factory.Cli/Commands/CopilotAdapter.cs
+  - tools/factory/Factory.Tests/HookRunTests.cs
+  - tools/factory/Factory.Tests/FactoryRun.cs
 priority: low
 ordinal: 201000
 ---
