@@ -2,7 +2,7 @@
 title: AISoftwareFactory
 type: readme
 status: draft
-updated: 2026-12-16
+updated: 2026-12-21
 tags: [meta, overview]
 ---
 
@@ -68,7 +68,7 @@ templates/        OKF templates (idea, research, question, repo), task template,
 tools/            The factory CLI (tools/factory/) and the benchmark harness (tools/bench/)
 adapters/         One folder per AI tool (adapters/<tool>/): claude-code, copilot
 boards/           Obsidian views over the board
-skills/           The factory's own skills, as a Claude Code plugin (more planned: TASK-81, TASK-82, TASK-139)
+skills/           The factory's own skills, as a Claude Code plugin (more planned: TASK-81)
 ```
 
 This repo is also its own workspace (`footprint: full`): its ideas and research are in `knowledge/`, its tasks and decisions in `backlog/`, its specs in `openspec/`. It never holds other projects' work.

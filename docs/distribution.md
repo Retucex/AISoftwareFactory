@@ -179,7 +179,7 @@ The stores folder sits next to the release folders under the factory data folder
 
 ## 4. Upgrades
 
-Upgrading means bumping the toolkit version in a workspace's `factory.yml`. `doctor` then installs the matching pins, and each release's notes list any migration the workspace needs. A workspace never upgrades silently.
+Upgrading means bumping the toolkit version in a workspace's `factory.yml`. When that version is not installed, the launcher prints the commands that install it; `doctor` stops while the workspace asks for another version than its own (§3). Each release's notes list any migration the workspace needs. A workspace never upgrades silently.
 
 `factory refresh` then brings the files the factory rendered into the workspace up to the new templates: the workspace `CLAUDE.md` and the `targets/<repo>/agents/` docs of repos at footprint `none`. It refuses to run when `factory.yml` names another toolkit version than its own. `init`, `register` and `refresh` record the git blob of each file's last render in `.factory/rendered`; refresh merges the owner's edits three ways against it (`git merge-file`), shows a diff before each change and asks. It never touches a file with uncommitted changes, so whatever it replaces is still in git. How to run it: [user-guide.md](user-guide.md) §8.
 
@@ -211,7 +211,7 @@ The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME
 
 Two ways in, split by kind of work, the same with every AI tool:
 
-- **The `factory` command** (terminal) does machine operations: `install`, `releases` (list and remove installed releases), `doctor`, `upgrade`, `init` (workspace), `refresh` (the workspace's rendered files), `register` (repo), `adapter` (an AI tool's setup), `footprint`, `index`, `usage` (token report, [usage-report.md](usage-report.md)).
+- **The `factory` command** (terminal) does machine operations: set up a machine (`install`, `doctor`, `releases`, `adapter`), a workspace (`init`, `refresh`) and its repos (`register`, `map`); check and read the work (`index`, `next`, `links`, `view`, `notices`, `issue`); keep a change's tasks in step (`tasks-md`, `relink`); and report tokens (`usage`, [usage-report.md](usage-report.md)). `factory help` prints the full list.
 - **Skills** (inside the AI tool) do the thinking: they gather what is needed by talking to the person. Mechanical, repeated or checkable work goes through a command (`factory`, `backlog`, `openspec`). Writing a command would add nothing to (an idea's Requirements, a proposal, delta specs, a glossary entry) is done freeform, and always ends in the checks that apply (`factory index`, `openspec validate --strict`, `factory tasks-md`), fixing what they report. A freeform step skills keep repeating becomes a command (decision-17).
 
 **`/factory` is the front door.** It reads the workspace state (`factory.yml`, the repo doc, `backlog task list --ready`, open OpenSpec changes) and names the exact next command to type. For steps the factory has forked it names the factory skill; for the rest of upstream's flows it defers to the upstream router `ask-matt` instead of copying its map, and adds only what upstream cannot know: footprint, stores, maps and the workspace.

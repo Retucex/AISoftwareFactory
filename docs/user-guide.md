@@ -312,7 +312,7 @@ It never deletes a notice.
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
-1. **Not sure what's next?** `/factory` says where you are and what to type. It changes nothing.
+1. **Not sure what's next?** `/factory` says where you are and what to type. In a terminal, `factory next` in your workspace lists the tasks in progress, the ready ones and the changes waiting on you. Neither changes anything.
 2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md), or let the next step write it from what you say.
 3. **Shape it:** `/factory-grill <idea>` reads the specs the idea touches, interviews you, and writes the result to the idea doc's Requirements. It keeps the glossary and decisions up to date as it goes (`factory-glossary`, which also loads on its own when you settle a term or a decision).
 4. **Accept it:** `/factory-promote <idea>` writes the OpenSpec change: a proposal and its delta specs, validated. For a new product it first creates and registers the repo, asking before it creates a remote.
@@ -534,7 +534,8 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
+| See what to work on | `factory next`, run in the workspace: tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | Every registered repo's board, and running it in a registered repo or outside any repo (change `next-all-repos`) |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Copilot CLI (TASK-178); other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |
-| Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |
+| Check the factory still works | `node tools/bench/continue/run.mjs`, and `node tools/bench/compare.mjs` to compare toolkit versions ([benchmarks.md](benchmarks.md)) | |

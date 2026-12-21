@@ -109,7 +109,7 @@ The factory owns the skills that carry its flow: where an upstream skill fits a 
 
 - **`factory`:** the front door; names the next command to type.
 - **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and the groma map, then scan it (the scanners `groma scanner discover` recommends, at the lockfile's versions: [distribution.md](distribution.md) §1). `factory register` does the map; at `none` the map is `targets/<repo>/groma/`, reached through an excluded `.groma` symlink, and the block groma adds to `AGENTS.md` or `CLAUDE.md` is undone.
-- **`factory-footprint`:** move a repo between `none`, `specs` and `full`.
+- **`factory-footprint`** (planned, TASK-81): move a repo between `none`, `specs` and `full`.
 - **`factory-grill`** (fork of `grill-with-docs`): grill an idea doc from the living specs it touches through upstream `grilling` and `factory-glossary`, and write the result to its Requirements section.
 - **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
 - **`factory-slice`** (fork of `to-tickets`): cut a change into slice tasks in the board's house style, check each against its spec, then run `factory tasks-md`.
@@ -138,7 +138,7 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
 | Releasing a change | `openspec archive <change>`, then `factory relink <change>` (terminal) | Deltas merged into the living specs; task links follow the archive |
 | Looking back on a session | `/factory-retro`, or ask what could be improved | Findings and agreed follow-ups written to `knowledge/retros/`; tasks and decisions created |
-| Team opts in further | `/factory-footprint` | Folders moved, one key changed |
+| Team opts in further | `/factory-footprint`: planned (TASK-81) | Folders moved, one key changed |
 | Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
 
 ## 10. Parallel work

@@ -1,6 +1,7 @@
 # Factory lockfile: every pinned dependency of this toolkit release.
-# The factory CLI reads it as YAML. bootstrap.sh and release/write-lock.sh read
-# `toolkit` and `binaries` with awk, so keep those two in their present shape.
+# The factory CLI reads it as YAML. bootstrap.sh (with Node) and the
+# release scripts (with sed) read `toolkit` and `binaries` line by line, so keep
+# those two in their present shape.
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
