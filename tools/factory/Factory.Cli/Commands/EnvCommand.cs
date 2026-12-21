@@ -17,7 +17,11 @@ public static class EnvCommand
                 default: throw new FactoryException($"env: unknown option {args[i]}");
             }
         }
-        var rel = Toolkit.Locate().Release;
+        var toolkit = Toolkit.Locate();
+        var rel = toolkit.Release;
+        // A folder that is not there on PATH would leave every tool unfound with no word why (TASK-171).
+        if (!Directory.Exists(rel.Dir))
+            throw new FactoryException($"env: toolkit {toolkit.Version} is not installed ({rel.Dir} is missing); install it with: {Backlog.LinkCheck.InstallCommand(toolkit)}");
         switch (shell)
         {
             case "sh":

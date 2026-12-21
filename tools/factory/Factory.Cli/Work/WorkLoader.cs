@@ -28,7 +28,7 @@ public static partial class WorkLoader
         if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
         {
             var backlog = LinkCheck.Find("backlog")
-                ?? throw new FactoryException($"{command}: backlog is not on PATH (run eval \"$(factory env)\")");
+                ?? throw new FactoryException($"{command}: {LinkCheck.Missing("backlog")}");
             tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
             decisions = ParseDecisions(reads.Call(backlog, ws, "decision", "list", "--json"));
             // Links read every decision's Related list: from its file, or side by side from Backlog.md for any file it cannot read.
@@ -49,7 +49,7 @@ public static partial class WorkLoader
         if (stores.Count > 0)
         {
             openspec = LinkCheck.Find("openspec")
-                ?? throw new FactoryException($"{command}: openspec is not on PATH (run eval \"$(factory env)\")");
+                ?? throw new FactoryException($"{command}: {LinkCheck.Missing("openspec")}");
             foreach (var store in stores)
             {
                 var repo = RepoOf(ws, store);

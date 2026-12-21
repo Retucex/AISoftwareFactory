@@ -53,7 +53,7 @@ public static class RelinkCommand
             output.Ok($"no task's documentation points at {change}'s old folder");
             return 0;
         }
-        var backlog = LinkCheck.Find("backlog") ?? throw new FactoryException("relink: backlog is not on PATH (run eval \"$(factory env)\")");
+        var backlog = LinkCheck.Find("backlog") ?? throw new FactoryException($"relink: {LinkCheck.Missing("backlog")}");
         foreach (var (id, moves) in stale)
         {
             string[] edit = ["task", "edit", id, .. moves.SelectMany(m => new[] { "--remove-doc", m.From, "--add-doc", m.To! })];

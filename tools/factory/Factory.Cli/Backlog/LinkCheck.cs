@@ -43,14 +43,14 @@ public static partial class LinkCheck
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return 0;
         if (Find("backlog") is not { } backlog)
         {
-            output.Warn($"links: {of}not checked, backlog is not on PATH (run eval \"$(factory env)\")");
+            output.Warn($"links: {of}not checked: {Missing("backlog")}");
             return 0;
         }
         var stores = Stores(ws);
         string? openspec = null;
         if (stores.Count > 0 && (openspec = Find("openspec")) is null)
         {
-            output.Warn($"links: {of}not checked, openspec is not on PATH (run eval \"$(factory env)\")");
+            output.Warn($"links: {of}not checked: {Missing("openspec")}");
             return 0;
         }
 
@@ -284,6 +284,30 @@ public static partial class LinkCheck
         ToolReads.Output(Machine.RunSplit(tool, cwd, args), tool, cwd, args);
 
     /// <summary>A program on PATH (as `factory env` sets it), else in the installed release.</summary>
+    /// <summary>
+    /// Why <paramref name="name"/> (a pinned tool) was found neither on PATH nor in the release, and the
+    /// command that fixes it, by full path so it works where no bare factory is on PATH (TASK-171).
+    /// </summary>
+    internal static string Missing(string name)
+    {
+        Toolkit toolkit;
+        try { toolkit = Toolkit.Locate(); }
+        catch (FactoryException e) { return $"{name} is not on PATH, and this factory's toolkit cannot be found ({e.Message})"; }
+        var install = InstallCommand(toolkit);
+        var rel = toolkit.Release;
+        return Directory.Exists(rel.Dir)
+            ? $"{name} is missing from toolkit {toolkit.Version}'s release ({rel.Bin}); repair the release with: {install}"
+            : $"toolkit {toolkit.Version} is not installed ({rel.Dir} is missing), so {name} is not found; install it with: {install}";
+    }
+
+    /// <summary>The running toolkit's install command, by full path, quoted for a shell when it needs it.</summary>
+    internal static string InstallCommand(Toolkit toolkit)
+    {
+        var shim = Path.Combine(toolkit.Dir, "tools", "factory", "factory");
+        var quoted = shim.All(c => char.IsLetterOrDigit(c) || "-_./@:,+~".Contains(c)) ? shim : "'" + shim.Replace("'", "'\\''") + "'";
+        return quoted + " install";
+    }
+
     internal static string? Find(string name)
     {
         var exts = OperatingSystem.IsWindows() ? new[] { ".cmd", ".exe", "" } : [""];

@@ -284,6 +284,7 @@ public sealed class MachineCommandTests : IDisposable
     public void Env_prints_sh_and_pwsh_lines()
     {
         if (Skip) return;
+        Directory.CreateDirectory(rel); // env refuses a release that is not installed (MissingReleaseTests)
         var r = Factory("env");
         Assert.Equal((0, $"export FACTORY_RELEASE=\"{rel}\"\nexport PATH=\"{rel}/bin:$PATH\"\n"), (r.ExitCode, r.Stdout));
         r = Factory("env", "--shell", "pwsh");

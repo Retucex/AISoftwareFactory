@@ -39,7 +39,9 @@ This puts the pinned tools (`factory`, `backlog`, `openspec`, `groma`) in a per-
 
 The install also writes a small **launcher**, `~/.local/bin/factory`. With `~/.local/bin` on your `PATH` (most Linux distributions put it there; `factory doctor` says when it is missing), a bare `factory` works in every shell. In a workspace it runs the toolkit version `factory.yml` names; anywhere else it runs the newest one installed. When a workspace names a version you do not have, it prints how to install it.
 
-`backlog`, `openspec` and `groma` still come from the release, so a shell that uses them needs `eval "$(factory env)"`. That line names no version, so it can stay in your shell profile across upgrades. In a profile it picks the version for the folder the shell starts in; run it again in a workspace on another version.
+`factory` itself needs no `eval` line: its commands find `backlog`, `openspec` and `groma` in the release on their own. Only a shell where you type `backlog`, `openspec` or `groma` yourself needs `eval "$(factory env)"`. That line names no version, so it can stay in your shell profile across upgrades. In a profile it picks the version for the folder the shell starts in; run it again in a workspace on another version.
+
+When the version a workspace or checkout names is not installed (after a version bump on `main`, or on a new machine), `factory env` and the commands that need those tools stop and print the install command to run, by its full path, such as `~/source/AISoftwareFactory/tools/factory/factory install`. Run it as printed; it works where no bare `factory` is on `PATH` yet.
 
 > [!note] Needs a toolkit after 0.5.0
 > The launcher and `factory path` are on `main`, not in release 0.5.0, so the block above names the release's folder. With a toolkit that has the launcher, that line is `eval "$(~/.local/bin/factory env)"`.
@@ -187,6 +189,8 @@ What it changes:
 - When an agent finds itself repeating the same steps, it offers to turn them into a script or skill linked from the playbook, and writes one only if you say yes.
 
 Workspaces made before this rule get it with `factory refresh`.
+
+**In Claude Code:** `/factory-playbook [<repo> | workspace]` writes the playbook with you, if you would rather not start from a blank page. It reads the repo's CI, release scripts and contributing guide and tells you how the repo seems to test and release. Then, for test, release and operate in turn, it offers common flows, the best fit first, filled in with the jobs and scripts it found, and always "describe it yourself" and "skip". A skipped stage stays out of the playbook, so the default applies there. It shows you the playbook before writing it to the place in the table above. Run it again to change one stage: the rest of your text stays as it was. `/factory-register` offers it once, after registering; it is never needed.
 
 ### Refresh a repo's map
 
@@ -522,6 +526,7 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 | Model tiers | `tiers:` in `factory.yml`, applied by `factory adapter claude-code` | Skills that ask for a tier, once measured; Codex's models (TASK-85) |
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
+| Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |

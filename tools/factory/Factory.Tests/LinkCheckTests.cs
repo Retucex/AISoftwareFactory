@@ -240,6 +240,7 @@ public class IndexLinksTests
         File.Delete(Path.Combine(f.Workspace, "bin", "backlog"));
         var r = Index(f);
         Assert.Equal(0, r.ExitCode);
-        Assert.Contains("links: not checked, backlog is not on PATH", r.Stdout);
+        Assert.Contains("links: not checked: ", r.Stdout);
+        Assert.Contains("backlog", r.Stdout);
     }
 }

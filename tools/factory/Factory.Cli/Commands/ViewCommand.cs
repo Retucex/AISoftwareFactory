@@ -61,7 +61,7 @@ public static class ViewCommand
     {
         // The factory's own commands run from this binary: the one on PATH may be another release, without them.
         if ((call.Tool == "factory" ? Environment.ProcessPath : LinkCheck.Find(call.Tool)) is not { } tool)
-            return (127, "", $"{call.Tool} is not on PATH (run eval \"$(factory env)\")");
+            return (127, "", LinkCheck.Missing(call.Tool));
         try { return Machine.RunSplit(tool, WorkLoader.StoreOf(root, call.Repo), [.. call.Args]); }
         catch (FactoryException e) { return (126, "", e.Message); }
     }

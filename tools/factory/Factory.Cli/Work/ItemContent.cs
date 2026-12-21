@@ -108,7 +108,7 @@ public static partial class ItemContent
     }
 
     static string Tool(string name) =>
-        LinkCheck.Find(name) ?? throw new FactoryException($"view: {name} is not on PATH (run eval \"$(factory env)\")");
+        LinkCheck.Find(name) ?? throw new FactoryException($"view: {LinkCheck.Missing(name)}");
 
     /// <summary>A task's description, criteria, plan, notes, summary and comments, from `backlog task view --json`.</summary>
     public static string TaskMarkdown(string json)

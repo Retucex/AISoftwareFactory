@@ -3,18 +3,34 @@ id: TASK-171
 title: >-
   A command that cannot find its tools says the release is not installed and how
   to install it
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-20T18:54:03Z'
+updated_date: '2026-12-21T02:49:09Z'
 labels:
   - ready-for-agent
   - bug
   - cli
+  - missing-release-advice
 dependencies: []
 references:
   - groma:linkcheck
   - groma:envcommand
   - groma:workloader
+documentation:
+  - >-
+    openspec/changes/archive/2026-12-20-missing-release-advice/specs/install/spec.md
+modified_files:
+  - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
+  - tools/factory/Factory.Cli/Commands/EnvCommand.cs
+  - tools/factory/Factory.Cli/Commands/RelinkCommand.cs
+  - tools/factory/Factory.Cli/Commands/ViewCommand.cs
+  - tools/factory/Factory.Cli/Work/ItemContent.cs
+  - tools/factory/Factory.Cli/Work/WorkLoader.cs
+  - tools/factory/Factory.Tests/MissingReleaseTests.cs
+  - tools/factory/Factory.Tests/LinkCheckTests.cs
+  - tools/factory/Factory.Tests/MachineCommandTests.cs
+  - docs/user-guide.md
 priority: medium
 ordinal: 189000
 ---
@@ -35,11 +51,17 @@ Changes requirements (commands' output, and factory env's exit code): promote an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With the toolkit's release not installed and backlog not on PATH, factory view, links and relink fail with a message that names the missing version and an install command that works as printed, also where no bare factory is on PATH
-- [ ] #2 factory index gives the same advice in its warnings for backlog and openspec, and still finishes its other checks
-- [ ] #3 factory env fails with that message on stderr and prints nothing on stdout when the release folder is missing; its output with the release installed is unchanged
-- [ ] #4 When the release is installed but one tool is missing from it, the message names that tool and the command that repairs it
-- [ ] #5 With the release installed, factory links works in a shell that has not run factory env, and a test covers it
-- [ ] #6 Tests cover the missing release for view, links, relink, index and env
-- [ ] #7 docs/user-guide.md says that factory needs no eval line, and what to run when the release is not installed
+- [x] #1 With the toolkit's release not installed and backlog not on PATH, factory view, links and relink fail with a message that names the missing version and an install command that works as printed, also where no bare factory is on PATH
+- [x] #2 factory index gives the same advice in its warnings for backlog and openspec, and still finishes its other checks
+- [x] #3 factory env fails with that message on stderr and prints nothing on stdout when the release folder is missing; its output with the release installed is unchanged
+- [x] #4 When the release is installed but one tool is missing from it, the message names that tool and the command that repairs it
+- [x] #5 With the release installed, factory links works in a shell that has not run factory env, and a test covers it
+- [x] #6 Tests cover the missing release for view, links, relink, index and env
+- [x] #7 docs/user-guide.md says that factory needs no eval line, and what to run when the release is not installed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-20: change missing-release-advice promoted and built. LinkCheck.Missing names the missing version (or the tool missing from an installed release) and the toolkit's own install command by full path; view, links, relink fail with it, index warns and finishes; env fails with empty stdout. Tests in MissingReleaseTests. view itself needs a sized terminal no test has, so its message is covered through WorkLoader.Load, which links shares. dotnet test: 725 passed.
+<!-- SECTION:NOTES:END -->
