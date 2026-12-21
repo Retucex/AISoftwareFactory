@@ -19,7 +19,7 @@ public sealed class LauncherTests : IDisposable
 
     public void Dispose() => run.Dispose();
 
-    static bool Skip => !OperatingSystem.IsLinux();
+    static bool Skip => OperatingSystem.IsWindows();
 
     void Release(string version, int exit = 0)
     {

@@ -184,7 +184,7 @@ public sealed class AdapterTests : IDisposable
     [Fact]
     public void Hooks_name_the_launcher_when_it_is_there()
     {
-        if (!OperatingSystem.IsLinux()) return;
+        if (OperatingSystem.IsWindows()) return;
         string[] Commands() => Settings()["hooks"]!.AsObject().SelectMany(e => e.Value!.AsArray())
             .Select(g => g!["hooks"]![0]!["command"]!.GetValue<string>()).ToArray();
         string Doctor() => Factory(null, "doctor", "--check").Stdout;

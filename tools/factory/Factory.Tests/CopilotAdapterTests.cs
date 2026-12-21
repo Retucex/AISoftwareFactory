@@ -56,8 +56,8 @@ public sealed class CopilotAdapterTests : IDisposable
 
     string Exe => Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
 
-    /// <summary>What the hooks run once the launcher is there; it is Linux only for now.</summary>
-    string Hooked => OperatingSystem.IsLinux() ? launcher : Exe;
+    /// <summary>What the hooks run once the launcher is there; not on Windows yet (TASK-182).</summary>
+    string Hooked => OperatingSystem.IsWindows() ? Exe : launcher;
 
     static void Put(string path, string text)
     {
@@ -193,7 +193,7 @@ public sealed class CopilotAdapterTests : IDisposable
         Adapter();
         Assert.Contains($"  ok    factory and pinned skills listed from {release}\n", Doctor());
         Assert.Contains($"  ok    hooks run {Exe}\n", Doctor());
-        if (OperatingSystem.IsLinux())
+        if (!OperatingSystem.IsWindows())
         {
             Launcher();
             Assert.Contains($"  warn  the hooks run {Exe}, not the launcher, so they stay on that release after an upgrade\n" + Fix, Doctor());

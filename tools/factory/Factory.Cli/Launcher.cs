@@ -4,7 +4,7 @@ namespace Factory.Cli;
 
 /// <summary>
 /// The launcher, ~/.local/bin/factory (decision-18): a small script that runs the release the
-/// nearest factory.yml names, so nothing else has to name a release's folder. Linux only until TASK-180.
+/// nearest factory.yml names, so nothing else has to name a release's folder. Linux and macOS; Windows until TASK-182.
 /// </summary>
 public static class Launcher
 {
@@ -12,7 +12,7 @@ public static class Launcher
 
     public enum State { Missing, Older, Current, Newer, Foreign }
 
-    public static bool Supported => OperatingSystem.IsLinux();
+    public static bool Supported => !OperatingSystem.IsWindows();
 
     static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "bin");
 

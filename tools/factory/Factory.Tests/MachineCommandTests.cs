@@ -167,7 +167,7 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("  ok    backlog 1.2.3\n", r.Stdout);
         Assert.Contains($"  ok    test-skills {skillsSha[..7]}\n", r.Stdout);
         Assert.Contains("  warn  factory binary is a local build", r.Stdout);
-        Assert.Contains(OperatingSystem.IsLinux() ? "eval \"$(factory env)\"" : $"eval \"$({rel}/bin/factory env)\"", r.Stdout);
+        Assert.Contains(!OperatingSystem.IsWindows() ? "eval \"$(factory env)\"" : $"eval \"$({rel}/bin/factory env)\"", r.Stdout);
         foreach (var f in new[] { "bin/backlog", "bin/openspec", "bin/factory", "toolkit/docs/conventions.md", "toolkit/docs/bridges.md", "toolkit/templates/workspace/CLAUDE.md",
                      "toolkit/tools/factory/.build/factory", "toolkit/tools/factory/.build/factory.local-build", "skills/test-skills/README.md",
                      "toolkit/skills/factory-hello/SKILL.md" })
@@ -187,7 +187,7 @@ public sealed class MachineCommandTests : IDisposable
     [Fact]
     public void Install_writes_the_launcher_and_leaves_anything_else_there_alone()
     {
-        if (!OperatingSystem.IsLinux()) return;
+        if (OperatingSystem.IsWindows()) return;
         var r = Factory("install");
         Assert.Contains($"  ok    launcher {LauncherFile}\n", r.Stdout);
         Assert.Contains("  export PATH=\"$HOME/.local/bin:$PATH\"\n", r.Stdout);
@@ -221,7 +221,7 @@ public sealed class MachineCommandTests : IDisposable
     [Fact]
     public void Doctor_checks_the_launcher_and_path_without_failing()
     {
-        if (!OperatingSystem.IsLinux()) return;
+        if (OperatingSystem.IsWindows()) return;
         Install();
         var r = Factory("doctor", "--check");
         Assert.Equal(0, r.ExitCode);

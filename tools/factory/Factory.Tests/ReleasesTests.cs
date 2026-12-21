@@ -26,7 +26,7 @@ public sealed class ReleasesTests : IDisposable
 
     public void Dispose() => run.Dispose();
 
-    static bool Skip => !OperatingSystem.IsLinux();
+    static bool Skip => OperatingSystem.IsWindows();
     static bool SkipTerminal => Skip || !FactoryRun.HasTerminal;
 
     /// <summary>A release of 2 MB that the launcher can run, with a link out of it.</summary>
