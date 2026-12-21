@@ -1,10 +1,10 @@
 ---
 id: TASK-180
 title: The launcher, factory releases and the AI tool setup work on macOS and Windows
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T20:21:30Z'
-updated_date: '2026-12-21T20:50:25Z'
+updated_date: '2026-12-21T21:25:32Z'
 labels:
   - build
   - launcher-other-os
@@ -20,7 +20,10 @@ references:
 documentation:
   - openspec/specs/install/spec.md
   - openspec/specs/releases/spec.md
-  - openspec/changes/launcher-other-os/proposal.md
+  - openspec/changes/archive/2026-12-21-launcher-other-os/proposal.md
+modified_files:
+  - docs/user-guide.md
+  - docs/distribution.md
 priority: low
 ordinal: 198000
 ---
@@ -33,10 +36,10 @@ The bootstrap installs the toolkit on macOS and Windows (TASK-41), but three thi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On macOS and Windows, after factory install and the PATH line it prints, a bare factory runs the release the nearest factory.yml names, else the newest
-- [ ] #2 factory releases lists and removes releases on macOS and Windows as the releases spec says
-- [ ] #3 The hooks factory adapter claude-code and factory adapter copilot write run on Windows, checked by tests that run in ci-other-os
-- [ ] #4 docs/user-guide.md and docs/distribution.md drop the Linux only notes
+- [x] #1 On macOS and Windows, after factory install and the PATH line it prints, a bare factory runs the release the nearest factory.yml names, else the newest
+- [x] #2 factory releases lists and removes releases on macOS and Windows as the releases spec says
+- [x] #3 The hooks factory adapter claude-code and factory adapter copilot write run on Windows, checked by tests that run in ci-other-os
+- [x] #4 docs/user-guide.md and docs/distribution.md drop the Linux only notes
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,3 +47,9 @@ The bootstrap installs the toolkit on macOS and Windows (TASK-41), but three thi
 <!-- SECTION:NOTES:BEGIN -->
 Promoted to change launcher-other-os (decision-22: the Windows launcher is a copy of factory.exe). Built in slices TASK-181 to TASK-184; this task closes the change: it checks the criteria above across the slices and does the docs (#4).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Built as change launcher-other-os (decision-22) in TASK-181 to TASK-184; docs/user-guide.md and docs/distribution.md drop the Linux only notes. #1 is checked by tests on each OS (launcher.sh under macOS sh; the AOT factory.exe copied to the launcher path on Windows), not yet by a real install there: the published 0.6.0 has Linux binaries only, so the bootstrap workflow's new bare-factory step warns until the next release, then checks it.
+<!-- SECTION:FINAL_SUMMARY:END -->
