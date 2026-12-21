@@ -153,6 +153,41 @@ It never overwrites a file that is already there, and refuses a repo that some w
 
 **In Claude Code:** `/factory-register <path>` looks at the repo, asks who its team is, which workspace it belongs in and what footprint the team agreed to, then runs `factory register` and completes the repo doc. Use it when you are unsure of any of those; the command alone does the same writing.
 
+### Say how you test, release and operate: the playbook
+
+How your software is tested, released and operated is yours to say, in a `playbook.md`. Write it in your own words and link whatever you want used: scripts, skills, CI jobs, docs. It has no required structure; one sentence is a complete playbook. Agents read it before testing, releasing or taking up production work ([workflow.md](workflow.md) §1).
+
+Where it goes:
+
+| For | File |
+|---|---|
+| One repo at footprint `none` | `targets/<name>/agents/playbook.md` in your workspace (the repo shows no change) |
+| One repo at `specs` or `full` | `docs/agents/playbook.md` in the repo, sent through the team's normal review |
+| Every repo in the workspace | `playbook.md` at the workspace root: the default, and a repo's own playbook wins where the two differ |
+
+An example that links a script and a skill:
+
+```markdown
+# Playbook
+
+- **Test:** the CI runs the tests on each pull request; don't run the slow suite locally.
+- **Release:** merging to main deploys to staging; do that freely. To release to production,
+  run `scripts/release.sh <version>`, then use the `release-notes` skill to write the notes.
+  Ask me before running the script.
+- **Operate:** production bugs come in as GitHub issues labelled `bug`; take them as tasks.
+  The platform team handles incidents.
+```
+
+What it changes:
+
+- An action the playbook clearly allows (above, deploying to staging) needs no ask. Anything it does not mention keeps the ask-first rule.
+- It never widens the repo's footprint or overrides the team's rules: if it says "push to main" and the team requires pull requests, the agent opens a pull request and tells you about the conflict.
+- With no playbook, or for a stage it leaves out, agents do the default: tests as the change's specs ask, archiving the change at release, and production work entering as tasks. They deploy and monitor nothing, and never stop only because there is no playbook.
+- Where it is silent on something the work needs (say, how versions are numbered), the agent asks and offers to add your answer. A preference you give in a session ("from now on, deploy to staging after each merge") goes into the playbook in that session.
+- When an agent finds itself repeating the same steps, it offers to turn them into a script or skill linked from the playbook, and writes one only if you say yes.
+
+Workspaces made before this rule get it with `factory refresh`.
+
 ### Refresh a repo's map
 
 `factory map` keeps a registered repo's groma map current. Run it after a change to the repo's structure merges (a new project, module or service):

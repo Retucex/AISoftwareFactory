@@ -647,6 +647,24 @@ public sealed class MachineCommandTests : IDisposable
     }
 
     [Fact]
+    public void Init_writes_the_playbook_rule()
+    {
+        if (Skip) return;
+        Install();
+        var n = Path.Combine(run.Root, "pb-ws");
+        Assert.Equal(0, Factory("init", n).ExitCode);
+        var claude = File.ReadAllText(Path.Combine(n, "CLAUDE.md"));
+        Assert.Contains("Follow the playbook in test, release and operate", claude);
+        Assert.Contains("`targets/<repo>/agents/playbook.md` at `footprint: none`", claude);
+        Assert.Contains("`docs/agents/playbook.md` in the repo at `specs` and `full`", claude);
+        Assert.Contains("the repo's wins", claude);
+        Assert.Contains("an action it does not mention keeps the ask-first rule", claude);
+        Assert.Contains("never widens a repo's footprint or overrides its team's rules", claude);
+        Assert.Contains("Never stop only because there is no playbook", claude);
+        Assert.Contains("write it only on a yes", claude);
+    }
+
+    [Fact]
     public void Init_makes_a_team_workspace_its_own_store()
     {
         if (Skip) return;

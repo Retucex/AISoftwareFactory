@@ -55,6 +55,7 @@ workspace/
   factory.yml         kind (personal, team, org), toolkit version, tiers: (§4.4), stores: its own
                       (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
+  playbook.md         optional: the default playbook for all its repos (below)
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
@@ -68,7 +69,8 @@ workspace/
     .openspec-store/    makes it an OpenSpec store (used with --store <id>)
     openspec/           that repo's specs
     GLOSSARY.md         that repo's product terms
-    agents/             tracker, triage-label, domain and standards docs for the skills
+    agents/             tracker, triage-label, domain and standards docs for the skills,
+                        and the repo's playbook.md (optional)
     groma/              that repo's architecture map
 ```
 
@@ -81,6 +83,8 @@ Each `repos/` doc says where that repo's factory files live, with one key:
 | `none` | workspace `targets/<repo>/` (a store) | workspace `backlog/`, or the team's issue tracker | workspace `targets/<repo>/`, through an excluded `.groma` symlink | Lone adopter in a shared repo |
 | `specs` | in the repo | workspace `backlog/`, or the team's issue tracker | in the repo | Team keeps specs and the map next to the code |
 | `full` | in the repo | in the repo | in the repo | Team uses the factory day to day; every solo or greenfield repo |
+
+**Playbook.** A `playbook.md` says in the operator's own words what the factory does in test, release and operate, linking any skills, scripts, CI jobs or docs ([decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md)). It has no frontmatter and no schema, and no command parses it. A repo's lives beside the skills' config: `targets/<repo>/agents/playbook.md` at `none`, `docs/agents/playbook.md` in the repo at `specs` and `full`. One at the workspace root is the default for all repos; where the two differ on a point, the repo's wins. Agents read both before testing, releasing or taking up production work (the workspace `CLAUDE.md` rule; workflow §1).
 
 Agents always resolve paths through the `repos/` doc, so moving a repo from `none` to `full` is: move its `targets/<repo>/` folders into the repo, move its tasks, change one key.
 

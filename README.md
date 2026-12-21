@@ -23,7 +23,7 @@ The factory covers every stage, from first idea to long-term upkeep. Stages are 
 7. **Release**: ship it.
 8. **Operate**: fix, update and evolve it over time.
 
-What the factory does in test, release and operate is up to the operator, who will say so in a **playbook**: their own words, linking any skills and scripts they want used (planned, TASK-169). Without one, the factory keeps the record (what was required, what shipped, what came back) and leaves deploying and monitoring to the team's own tools.
+What the factory does in test, release and operate is up to the operator, who says so in a **playbook**: their own words, linking any skills and scripts they want used. Without one, the factory keeps the record (what was required, what shipped, what came back) and leaves deploying and monitoring to the team's own tools.
 
 How work moves through them is in [docs/workflow.md](docs/workflow.md).
 
