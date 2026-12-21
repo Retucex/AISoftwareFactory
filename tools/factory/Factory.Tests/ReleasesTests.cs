@@ -51,6 +51,9 @@ public sealed class ReleasesTests : IDisposable
         return dir;
     }
 
+    /// <summary>A path written inside a JSON string: a Windows path's \\ escaped.</summary>
+    static string Json(string path) => path.Replace("\\", "\\\\");
+
     string HomeFile(string path, string text)
     {
         var file = Path.GetFullPath(Path.Combine(run.Home, path)); // one kind of separator, as the CLI prints it
@@ -295,7 +298,6 @@ public sealed class ReleasesTests : IDisposable
         foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
         var link = Path.Combine(run.Root, "current");
         Directory.CreateSymbolicLink(link, Path.Combine(home, "0.4.0"));
-        static string Json(string path) => path.Replace("\\", "\\\\"); // a Windows path inside a JSON string
         var file = HomeFile(".claude/settings.json", settings.Replace("@", Json(home)).Replace("~link", Json(link)));
         AssertInUse("0.4.0", file);
     }
@@ -304,7 +306,7 @@ public sealed class ReleasesTests : IDisposable
     public void Keeps_what_the_copilot_settings_name()
     {
         foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
-        AssertInUse("0.4.0", HomeFile(".copilot/settings.json", $"{{\"skillDirectories\":[\"{home}/0.4.0/toolkit/skills\"]}}"));
+        AssertInUse("0.4.0", HomeFile(".copilot/settings.json", $"{{\"skillDirectories\":[\"{Json(home)}/0.4.0/toolkit/skills\"]}}"));
     }
 
     [Fact]
