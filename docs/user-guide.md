@@ -11,7 +11,7 @@ tags: [guide, install, workspace, sessions]
 This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
 
 > [!note] Early days
-> The toolkit is at 0.6.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code; GitHub Copilot CLI works too, and the places it differs say so.
+> The toolkit is at 0.7.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code; GitHub Copilot CLI works too, and the places it differs say so.
 
 ## The idea in one minute
 
@@ -24,7 +24,7 @@ This guide is for people who use the factory on their own products. It says what
 Once per machine. You need Node 22.20 or newer, npm and git. Clone the toolkit at a release tag and run the bootstrap: it downloads the factory binary for your machine, checks its sha256 against the lockfile, and installs the pinned tools.
 
 ```sh
-git clone --depth 1 --branch v0.6.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
+git clone --depth 1 --branch v0.7.0 https://github.com/Retucex/AISoftwareFactory factory-toolkit
 sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
 eval "$(~/.local/bin/factory env)"
 factory doctor
@@ -45,8 +45,8 @@ factory doctor
 
 Put the `factory env` line in your PowerShell profile (`$PROFILE`) to have `backlog`, `openspec` and `groma` in every shell; it names no version.
 
-> [!note] macOS and Windows need a newer release
-> Release 0.6.0 has binaries for Linux only: the bootstrap, the launcher and `factory releases` work on macOS and Windows from the release after it.
+> [!note] macOS and Windows need 0.7.0
+> Releases up to 0.6.0 have binaries for Linux only: the bootstrap, the launcher and `factory releases` work on macOS and Windows from 0.7.0.
 
 If you work on the factory CLI itself and have the .NET SDK, build it instead of downloading: `dotnet publish tools/factory/Factory.Cli`, then `tools/factory/factory install`. Doctor then reports the binary as a local build.
 
@@ -75,7 +75,7 @@ factory adapter copilot
 It writes `~/.copilot/settings.json` (the old file is kept beside it) with the same skills, under the same names (`/factory`, `/factory-<verb>`, `/implement`), the session hooks and the guard. Run `copilot update` first if your copy is old: early versions such as 1.0.28 do not read that file. Run it again after an upgrade; `--remove` takes it all out. You can set up both tools on one machine. Details and differences: [adapters/copilot](../adapters/copilot/README.md).
 
 > [!note] Needs a newer release
-> `factory adapter copilot` comes with the release after 0.6.0.
+> `factory adapter copilot` needs toolkit 0.7.0 or newer.
 
 > [!note] Needs a current install
 > The hooks run the launcher, so they follow the newest installed release. Set up before the launcher existed, they name one release's folder: `factory doctor` says so, and `factory adapter claude-code` moves them.
@@ -531,15 +531,15 @@ Toolkit releases in /home/you/.local/share/factory
 When a listed workspace or your AI tool's settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
 
 > [!note] Which release
-> `factory releases` needs toolkit 0.6.0 or newer on Linux, and the release after 0.6.0 on macOS and Windows.
+> `factory releases` needs toolkit 0.6.0 or newer on Linux, and 0.7.0 or newer on macOS and Windows.
 
 ## What works today
 
 | Step | Today | Planned |
 |---|---|---|
-| Install | `bootstrap.sh` (Linux; macOS after 0.6.0), `bootstrap.ps1` (Windows, after 0.6.0), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot` (after 0.6.0); the launcher on every OS (macOS and Windows after 0.6.0) | |
+| Install | `bootstrap.sh` (Linux, macOS), `bootstrap.ps1` (Windows), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot`; the launcher on every OS | |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
-| Remove old releases | `factory releases`, `factory releases --remove` (macOS and Windows after 0.6.0) | |
+| Remove old releases | `factory releases`, `factory releases --remove` | |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |

@@ -4,7 +4,7 @@ title: The launcher, factory releases and the AI tool setup work on macOS and Wi
 status: Done
 assignee: []
 created_date: '2026-12-21T20:21:30Z'
-updated_date: '2026-12-21T21:25:32Z'
+updated_date: '2026-12-21T21:42:14Z'
 labels:
   - build
   - launcher-other-os
@@ -46,6 +46,8 @@ The bootstrap installs the toolkit on macOS and Windows (TASK-41), but three thi
 
 <!-- SECTION:NOTES:BEGIN -->
 Promoted to change launcher-other-os (decision-22: the Windows launcher is a copy of factory.exe). Built in slices TASK-181 to TASK-184; this task closes the change: it checks the criteria above across the slices and does the docs (#4).
+
+Released as v0.7.0 (release run 50904397735, all six platforms). Bootstrap run 50905304842 installed it on osx-arm64 (after a rerun for an npm network error), osx-x64 and win-x64: install wrote the launcher and a bare factory version printed 0.7.0 on each, so #1 is now checked by a real install too.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

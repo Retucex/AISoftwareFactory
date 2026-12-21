@@ -57,7 +57,7 @@ A release is cut by hand with the `release` workflow ([`.github/workflows/releas
 1. Each platform builds on its own runner, since native AOT does not cross-compile across operating systems. Each build runs the tests, publishes the binary and runs the tests again against it where it can run (`win-arm64` is built on x64 and not run). Linux builds also check the glibc floor. macOS and Windows x64 builds also install the new binary with their bootstrap, from a local server and into a throwaway home, and run `doctor` (`try-bootstrap.sh`). The scripts are in `tools/factory/release/`.
 2. With `dry_run` off, a last job writes the version and each binary's `url` and `sha256` into `factory.lock.yml`, commits that to `main`, tags it `v<version>`, and creates the release with the binaries and a `SHA256SUMS` file attached.
 
-A release needs all six platforms: when a runner is unavailable, run the workflow again later. Releases up to 0.6.0 have Linux binaries only.
+A release needs all six platforms: when a runner is unavailable, run the workflow again later. Releases up to 0.6.0 have Linux binaries only; 0.7.0 is the first with all six.
 
 **Which workflow tests what:**
 
