@@ -14,7 +14,7 @@ Where files live is in [conventions.md](conventions.md). This doc covers how wor
 
 Ideation, requirements, research, design, build, test, release, operate. A stage is a **label** for what kind of work something is, not a gate: work can move back and forth, and small work skips stages.
 
-**Test, release and operate are the operator's to set.** They do it in a playbook: a `playbook.md` in their own words, linking the skills, scripts, CI jobs or docs they want used, per repo or as the workspace's default (where each lives: [conventions](conventions.md) §2.3), written by hand or with the opt-in `/factory-playbook` (planned, TASK-170). See [decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md). With no playbook, the factory keeps the record and hands off the rest to the team's own tools; it deploys and monitors nothing:
+**Test, release and operate are the operator's to set.** They do it in a playbook: a `playbook.md` in their own words, linking the skills, scripts, CI jobs or docs they want used, per repo or as the workspace's default (where each lives: [conventions](conventions.md) §2.3), written by hand or with the opt-in `/factory-playbook`. See [decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md). With no playbook, the factory keeps the record and hands off the rest to the team's own tools; it deploys and monitors nothing:
 
 - **Test:** tests as the change's specs ask (§2 step 5).
 - **Release:** archiving the change (§2 step 6). Version numbers, publishing, deploying and rollback are the team's.
@@ -116,6 +116,7 @@ The factory owns the skills that carry its flow: where an upstream skill fits a 
 - **`factory-glossary`** (fork of `domain-modeling`): keep the glossary and decisions current, writing them where the repo's footprint puts them.
 - **`factory-retro`:** look back on the session it runs in, on request only: findings, a follow-up the person agrees for each, and the memories that belong in the workspace, written to `knowledge/retros/`.
 - **`factory-landscape`:** aggregate repo maps into the team or org `architecture/`: one `system` doc per system, its relationships read through groma, text written by hand kept, and unreadable repos named and skipped.
+- **`factory-playbook`:** opt-in; write or change a repo's or the workspace's `playbook.md` (§1). It reads the repo's CI, release scripts and contributing guide, says how the repo seems to test and release, then offers the common flows for each stage (its `flows.md`, naming no tool), best fit first, with "describe it yourself" and "skip". It shows the playbook before writing it, and keeps the text of stages the person did not change. `factory-register` offers it once.
 
 ## 9. What you type
 
@@ -127,6 +128,7 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Starting a workspace | `factory init` (terminal) | `factory.yml`, `knowledge/`, `backlog/` created |
 | Not sure what's next | `/factory` | Where you are, and the next command |
 | A new repo to work on | `/factory-register` | Asks about team and footprint, then registers it |
+| Saying how you test, release and operate | `/factory-playbook`, or edit `playbook.md` by hand | The playbook agents follow in those stages, for one repo or the workspace |
 | Shaping an idea | `/factory-grill` | Design-tree interview from the living specs; Requirements written to the idea doc, glossary and decisions updated |
 | Accepting an idea | `/factory-promote` | OpenSpec change written; repo created if new |
 | Splitting a change | `/factory-slice` | Vertical slices as Backlog.md tasks with dependencies, checked against the specs |

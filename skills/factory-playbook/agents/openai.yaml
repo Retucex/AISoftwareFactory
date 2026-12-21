@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Playbook"
+  short_description: "Write or change the playbook for test, release and operate"
+policy:
+  allow_implicit_invocation: false

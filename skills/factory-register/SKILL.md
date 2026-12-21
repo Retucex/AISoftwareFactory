@@ -52,4 +52,8 @@ Run `factory index --workspace <workspace>` and fix what it reports about the re
 
 With a team tracker, run `factory issue <issue URL>` on one existing issue: it prints the issue's title and state. If it fails, pass on what it says, usually a login the person must do.
 
-You are done when these hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review. Name the next step: `/factory-grill` with an idea for the repo.
+You are done when these hold and the repo doc has no empty section. Show the person the files to commit in the workspace and, at `specs` or `full`, the new files in the repo, which go through the team's normal review.
+
+## 5. Offer the playbook
+
+Registration is complete. Offer the playbook once: `/factory-playbook <repo>`, for the person to type, writes how this repo is tested, released and operated. It is optional; when they decline, drop it and report nothing missing, since the factory follows its default for those stages. Then name the next step: `/factory-grill` with an idea for the repo.

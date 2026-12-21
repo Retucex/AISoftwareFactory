@@ -47,6 +47,7 @@ For work these rows do not cover:
 - Reports to sort: `/triage`.
 - A question for another team: `/to-questionnaire`.
 - Which of the team's or org's systems use which: `/factory-landscape`.
+- How a repo, or every repo in the workspace, is tested, released and operated: `/factory-playbook`.
 - Anything else upstream's skills do (a hard bug, a prototype, a review): `/ask-matt` routes among them. Where it names `grill-with-docs`, `to-tickets` or `domain-modeling`, the factory's own are `/factory-grill`, `/factory-slice` and `/factory-glossary`.
 
 ## 3. Answer

@@ -4,7 +4,7 @@ title: Agents follow a repo's playbook in test, release and operate
 status: Done
 assignee: []
 created_date: '2026-12-20T04:44:14Z'
-updated_date: '2026-12-21T02:43:18Z'
+updated_date: '2026-12-21T02:49:08Z'
 labels:
   - ready-for-agent
   - operator-playbook
@@ -14,8 +14,8 @@ references:
     backlog/decisions/decision-21 -
     An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md
 documentation:
-  - openspec/changes/operator-playbook/specs/playbook/spec.md
-  - openspec/changes/operator-playbook/specs/init/spec.md
+  - openspec/changes/archive/2026-12-20-operator-playbook/specs/playbook/spec.md
+  - openspec/changes/archive/2026-12-20-operator-playbook/specs/init/spec.md
 modified_files:
   - templates/workspace/CLAUDE.md
   - docs/conventions.md
