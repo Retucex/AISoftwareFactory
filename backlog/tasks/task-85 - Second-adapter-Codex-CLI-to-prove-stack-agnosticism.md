@@ -4,7 +4,7 @@ title: 'Second adapter: Codex CLI, to prove stack agnosticism'
 status: To Do
 assignee: []
 created_date: '2026-12-16T16:04:18Z'
-updated_date: '2026-12-21T02:47:28Z'
+updated_date: '2026-12-21T20:12:21Z'
 labels:
   - build
 dependencies: []
@@ -29,3 +29,9 @@ The factory has one adapter (Claude Code) and one model family in practice, so s
 - [ ] #4 The bench runs the three reference tasks through a Codex adapter (smoke run, one trial each)
 - [ ] #5 Each Claude-specific assumption found is fixed, isolated and named stack specific, or filed as a task
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-21: Copilot CLI came first after all, as change copilot-adapter (TASK-177, TASK-178). Reusable here: --json hook output, the guard's reading of apply_patch text, and CopilotAdapter's listing of published skills without forks.
+<!-- SECTION:NOTES:END -->

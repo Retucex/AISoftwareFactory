@@ -81,10 +81,10 @@ public static class Program
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]
                                               bring a workspace's CLAUDE.md and agents/ docs up to the templates
-          factory adapter claude-code [--remove]
-                                              set up Claude Code: pinned skills, session hooks, guard
-          factory hook session-start|notices|guard
-                                              the hooks Claude Code runs (adapter installs them)
+          factory adapter claude-code|copilot [--remove]
+                                              set up Claude Code or Copilot CLI: skills, session hooks, guard
+          factory hook session-start|notices|guard [--json]
+                                              the hooks the AI tool runs (adapter installs them)
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it
           factory issue <url>                 an issue or pull request of a team's tracker as JSON, read live (docs/bridges.md)

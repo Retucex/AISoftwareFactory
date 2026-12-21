@@ -104,7 +104,7 @@ Skills the factory uses unmodified need no diff review, but `factory-grill` call
   sh factory-toolkit/tools/factory/bootstrap.sh     # --skip-optional leaves groma off PATH
   eval "$(~/.local/bin/factory env)"
   factory doctor
-  factory adapter claude-code    # the adapter step, per AI tool (§5)
+  factory adapter claude-code    # the adapter step, per AI tool (§5): claude-code or copilot
   ```
 
   The bootstrap runs on Linux x64 and arm64 (glibc only, §1.1). macOS and Windows (a PowerShell bootstrap) are TASK-41. The `bootstrap` workflow checks a fresh machine with only node, npm and git on both CPUs.
@@ -139,8 +139,9 @@ The npm tools' own dependencies are locked too: the toolkit ships [`tools/factor
 - runs each pinned tool (`<tool> --version`) and fails when one is installed at the right version but does not run, as when a platform binary was left out;
 - reports groma as missing without failing;
 - on Linux, checks that the launcher is there and current, offering to write it, and that `~/.local/bin` is on `PATH`; these only warn;
-- once the adapter is set up, fails when the hooks run a file that does not exist, and warns when they name a release although the launcher is there;
+- once an adapter is set up, fails when the hooks run a file that does not exist, and warns when they name a release although the launcher is there;
 - once `factory adapter claude-code` has been run (its hooks or the `factory` marketplace are in the settings): fails when the factory skills are missing from the release or registered from another release's folder, or when a fork the lockfile lists has no deny rule, naming the fix (`factory install`, `factory adapter claude-code`); and names an upstream skills plugin also installed from another marketplace (such as `mattpocock-skills@claude-plugins-official`) as information only, never removing it or offering to;
+- once `factory adapter copilot` has been run: fails when the skills its settings list are not exactly this release's, naming the fix;
 - warns when a factory skill or subagent in the release does not have the model its tier maps to ([conventions.md](conventions.md) §4.4), as after a reinstall or an edit to `tiers:`, and fails when `tiers:` in the default workspace's `factory.yml` cannot be used;
 - stops with a clear message when the workspace asks for another toolkit version.
 
@@ -199,6 +200,8 @@ Skills read their config through a pointer in the agent's context, never through
 
 The hooks are `factory hook <name>`, run through the launcher (from the release's folder where there is no launcher), and do nothing on any error. Run the command again after `factory init` adds a workspace or after an upgrade; `--remove` takes the hooks, skills and deny rules out.
 
+**Copilot CLI** ([research](../knowledge/research/copilot-cli-adapter.md)): `factory adapter copilot` ([adapters/copilot](../adapters/copilot/README.md)) writes the same three hooks at user level, and lists the factory skills and each published upstream skill as folders, without the forked originals. Three things differ from Claude Code: a session hook's text reaches the model only as JSON (`factory hook session-start --json`), a guard that cannot run blocks every edit, so its command first checks that the program is there, and no setting gives sessions read access to the workspace, so Copilot asks once per repo.
+
 The workspaces on a machine are listed, one path per line, in `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, written by `factory init` (TASK-19). The first entry is the **default workspace**: the place `factory register` suggests, never where work lands automatically. In a repo nobody has registered, the hooks and the guard do nothing. Starting in the workspace with `--add-dir` keeps working.
 
 > [!note] Facts behind this (Claude Code 2.1.346)
@@ -215,4 +218,4 @@ Two ways in, split by kind of work, the same with every AI tool:
 
 **A person starts each flow.** The upstream orchestrators (`wayfinder`, `implement`, `triage`, `to-questionnaire`) are user-only by design and stay that way, and so are the factory skills that start a flow (all but `factory-glossary`, which `factory-grill` calls, and `factory-retro`, which a plain request for a look back loads): they publish to issue trackers and start work, so a human decides when. No skill can start them, so `/factory` recommends rather than chains. Inside a flow, agents work on their own (for example, `/implement` builds the slices it is given, running `tdd` and `code-review` without further prompts). `/factory` hands it the current `ready-for-agent` frontier.
 
-**Same names everywhere.** Factory skills live in the toolkit's `skills/` folder, one `factory-<verb>/SKILL.md` each (frontmatter `name: factory-<verb>`) with its `agents/openai.yaml`; the front door is `factory/SKILL.md`. The folder's `.claude-plugin/` manifests make it a Claude Code marketplace with one plugin, `factory`; they are Claude Code specific and other tools ignore them. In Claude Code a skill runs as `/factory-<verb>`, or `/factory:factory-<verb>` when another command claims the bare name (checked with Claude Code 2.1.352). Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.
+**Same names everywhere.** Factory skills live in the toolkit's `skills/` folder, one `factory-<verb>/SKILL.md` each (frontmatter `name: factory-<verb>`) with its `agents/openai.yaml`; the front door is `factory/SKILL.md`. The folder's `.claude-plugin/` manifests make it a Claude Code marketplace with one plugin, `factory`; they are Claude Code specific and other tools ignore them. In Claude Code a skill runs as `/factory-<verb>`, or `/factory:factory-<verb>` when another command claims the bare name (checked with Claude Code 2.1.352). In Copilot CLI it runs as `/factory-<verb>` too, since its adapter lists skill folders and not the plugin. Factory skills are written once as `SKILL.md`, named `factory-<verb>`, and use upstream's two-flag pattern (`disable-model-invocation` in `SKILL.md`, `policy.allow_implicit_invocation` in `agents/openai.yaml`) so a skill is user-only in every tool or in none. Adapters only install them and wire the context pointer; where a tool has no slash commands, its adapter says how to invoke a skill by name. The one usage table is in [workflow.md](workflow.md) §9; adapters may add syntax notes, never a different flow.

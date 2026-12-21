@@ -280,6 +280,14 @@ public sealed class ReleasesTests : IDisposable
     }
 
     [Fact]
+    public void Keeps_what_the_copilot_settings_name()
+    {
+        if (Skip) return;
+        foreach (var v in new[] { Own, "0.4.0", "0.1.0" }) Release(v);
+        AssertInUse("0.4.0", HomeFile(".copilot/settings.json", $"{{\"skillDirectories\":[\"{home}/0.4.0/toolkit/skills\"]}}"));
+    }
+
+    [Fact]
     public void Keeps_the_newest_and_what_the_launchers_path_or_a_link_names()
     {
         if (Skip) return;
@@ -325,6 +333,8 @@ public sealed class ReleasesTests : IDisposable
         File.Delete(Path.Combine(run.Home, ".claude", "settings.json"));
         File.CreateSymbolicLink(Path.Combine(run.Home, ".claude", "settings.json"), Path.Combine(run.Root, "not mounted"));
         AssertInDoubt(Path.Combine(run.Home, ".claude", "settings.json"));
+        File.Delete(Path.Combine(run.Home, ".claude", "settings.json"));
+        AssertInDoubt(HomeFile(".copilot/settings.json", "{ \"hooks\": "));
     }
 
     void AssertInDoubt(string names)

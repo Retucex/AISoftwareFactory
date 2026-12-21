@@ -66,7 +66,7 @@ factory.yml       This repo's own workspace config
 docs/             Conventions, workflow, distribution, user guide, bridges, benchmarks, usage report
 templates/        OKF templates (idea, research, question, repo), task template, workspace files, agent docs (templates/agents/)
 tools/            The factory CLI (tools/factory/) and the benchmark harness (tools/bench/)
-adapters/         One folder per AI tool (adapters/<tool>/); claude-code so far
+adapters/         One folder per AI tool (adapters/<tool>/): claude-code, copilot
 boards/           Obsidian views over the board
 skills/           The factory's own skills, as a Claude Code plugin (more planned: TASK-81, TASK-82, TASK-139)
 ```
@@ -75,7 +75,7 @@ This repo is also its own workspace (`footprint: full`): its ideas and research 
 
 ## Status
 
-Version 0.6.0, Linux only. Working today: the pinned install and `factory doctor`, the factory's own skills from idea to slices (`/factory`, `/factory-register`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`) and `/factory-retro` to look back on a session, workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, the benchmark harness, `/factory-landscape` for the team and org view, `factory releases` to remove old releases, model tiers, the operator's playbook for test, release and operate (by hand or with `/factory-playbook`), and GitHub Issues as a repo's tracker (on trial). Building and the rest of the flow run on the upstream skills. `/factory-footprint`, bridges for other trackers, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
+Version 0.6.0, Linux only. Working today: the pinned install and `factory doctor`, the factory's own skills from idea to slices (`/factory`, `/factory-register`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`) and `/factory-retro` to look back on a session, workspaces (`factory init`, `factory register` at any footprint, `factory refresh`), the Claude Code adapter, the Copilot CLI adapter (on `main`, in the next release), `factory links` and `factory view` over tasks, changes, specs and docs, `factory usage`, the benchmark harness, `/factory-landscape` for the team and org view, `factory releases` to remove old releases, model tiers, the operator's playbook for test, release and operate (by hand or with `/factory-playbook`), and GitHub Issues as a repo's tracker (on trial). Building and the rest of the flow run on the upstream skills. `/factory-footprint`, bridges for other trackers, and macOS and Windows are planned. The full list, with the task for each planned step, is the user guide's [What works today](docs/user-guide.md#what-works-today) table. Work is tracked in `backlog/`.
 
 To use the factory on your own products, start with the [user guide](docs/user-guide.md).
 

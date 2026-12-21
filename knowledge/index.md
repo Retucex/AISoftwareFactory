@@ -35,6 +35,7 @@
 | [Brownfield slice on TeensyPilot](research/brownfield-slice-teensypilot.md) | stable | What broke taking TeensyPilot at footprint none from install to all twelve built slices (TASK-6.1 to 6.7). |
 | [Cloning referenced stores with the machine's git credentials](research/cloning-referenced-stores.md) | stable | When doctor clones or contacts a store's remote today, and whether it should ask, only print, or never clone. |
 | [Codex CLI as the second adapter](research/codex-cli-adapter.md) | draft | How Codex CLI loads instructions, skills and hooks and logs tokens, and how each adapter duty maps onto it. |
+| [GitHub Copilot CLI as an adapter](research/copilot-cli-adapter.md) | stable | How Copilot CLI loads instructions, skills and hooks and logs tokens, tried hands-on, and what the adapter does. |
 | [Design review decisions and tool facts (2026-12-10)](research/design-review-2026-12-10.md) | draft | The 33 owner-approved decisions from the grilling review, and the OpenSpec and Backlog.md facts behind them. |
 | [Factory CLI language](research/factory-cli-language.md) | stable | Should tools/factory move off POSIX shell, and to what? C# against TypeScript, Go and Python, with a spike. |
 | [How fast the factory CLI is, and where its time goes](research/factory-cli-speed.md) | stable | Baseline times of the factory's reading commands and view, what made them faster, the targets and CI's margin. |

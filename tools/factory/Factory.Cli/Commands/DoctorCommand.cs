@@ -5,7 +5,7 @@ namespace Factory.Cli.Commands;
 /// <summary>
 /// `factory doctor [--yes|--check] [--workspace DIR]`: checks this machine against a workspace:
 /// prerequisites, factory.yml, the release's binary and pinned tools, an AI tool's adapter
-/// setup (Claude Code), and its OpenSpec stores.
+/// setup (Claude Code, Copilot CLI), and its OpenSpec stores.
 /// Offers each fix; --yes takes them, except cloning a referenced store, which only a person's
 /// yes does (decision-20); --check (or no terminal) only reports.
 /// </summary>
@@ -121,6 +121,7 @@ public static class DoctorCommand
         if (Launcher.Supported) CheckLauncher(output, Confirm);
 
         if (!AdapterCommand.Check(toolkit, output)) problems = true;
+        if (!CopilotAdapter.Check(toolkit, output)) problems = true;
 
         if (workspace is not null && config!.Items("stores") is { Count: > 0 } stores)
         {

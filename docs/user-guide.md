@@ -11,7 +11,7 @@ tags: [guide, install, workspace, sessions]
 This guide is for people who use the factory on their own products. It says what to do, in order, and marks what works today and what is planned. For the reasons behind each choice, follow the links. Terms (workspace, product repo, footprint, adapter) are in [GLOSSARY.md](../GLOSSARY.md).
 
 > [!note] Early days
-> The toolkit is at 0.6.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code, the only adapter so far.
+> The toolkit is at 0.6.0. Several steps are still done by hand; each one names the task that will script it. The examples use Claude Code; GitHub Copilot CLI works too, and the places it differs say so.
 
 ## The idea in one minute
 
@@ -51,6 +51,17 @@ factory adapter claude-code
 
 It writes your user-level Claude Code settings (the old file is kept as `settings.json.factory-backup`): the factory's own skills as the plugin `factory` (they run as `/factory-<verb>`) and the pinned skills as a plugin (they show as `mattpocock-skills:<skill>`), a deny rule for each upstream skill the factory has forked, the session hook and guard from step 4, and read access to your workspaces. Run it again after `factory init` adds a workspace, and after an upgrade. `--remove` takes the hooks, skills and deny rules out. Details: [adapters/claude-code](../adapters/claude-code/README.md).
 
+For GitHub Copilot CLI:
+
+```sh
+factory adapter copilot
+```
+
+It writes `~/.copilot/settings.json` (the old file is kept beside it) with the same skills, under the same names (`/factory`, `/factory-<verb>`, `/implement`), the session hooks and the guard. Run `copilot update` first if your copy is old: early versions such as 1.0.28 do not read that file. Run it again after an upgrade; `--remove` takes it all out. You can set up both tools on one machine. Details and differences: [adapters/copilot](../adapters/copilot/README.md).
+
+> [!note] Needs a newer release
+> `factory adapter copilot` comes with the release after 0.6.0.
+
 > [!note] Needs a current install
 > The hooks run the launcher, so they follow the newest installed release. Set up before the launcher existed, they name one release's folder: `factory doctor` says so, and `factory adapter claude-code` moves them.
 
@@ -58,7 +69,7 @@ It writes your user-level Claude Code settings (the old file is kept as `setting
 
 You pick the model of your session, and the factory never changes it. A factory skill or subagent whose work runs apart from your session can ask for a **tier** instead of a model: `fast` for cheap work such as searching, `deep` for hard reasoning. `default` is your session's model. None of today's factory skills asks for `fast` or `deep`, so for now this changes nothing.
 
-With Claude Code, `fast` is Haiku and `deep` is Opus. To use other models, add this to the `factory.yml` of your default workspace, then run `factory adapter claude-code` again:
+Tiers apply in Claude Code only; in Copilot CLI everything runs on your session's model. With Claude Code, `fast` is Haiku and `deep` is Opus. To use other models, add this to the `factory.yml` of your default workspace, then run `factory adapter claude-code` again:
 
 ```yaml
 tiers:
@@ -242,6 +253,8 @@ The session hook finds the workspace that registered the repo (by its `origin` U
 
 Starting in the workspace still works too: `cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product`.
 
+With Copilot CLI, start `copilot` instead; the same hooks run. The first time a session in a product repo reads your workspace, Copilot asks for access to the folder: allow it, and let it remember. For a one-off run, pass it yourself: `copilot -p "..." --add-dir ~/source/repos/my-factory`.
+
 > [!note] Today
 > Checked in print mode (`claude -p`). The check in an interactive session, and after `/clear`, is TASK-5.
 
@@ -274,7 +287,7 @@ Build and test for Linux only. macOS and Windows wait for TASK-41.
 
 It ends on its own when the task is Done, the change is archived or the date has passed. With neither `until` nor `expires`, it holds until you set `status: inactive`.
 
-With the Claude Code adapter, every session loads the active notices when it starts, and again after `/clear` or a compaction. A session in a registered product repo gets the ones that apply there. A session started in your workspace gets all of them, those with `repos` labelled. After upgrading from a toolkit without notices, run `factory adapter claude-code` again to add the hook.
+With an adapter set up, every session loads the active notices when it starts, and again after `/clear` or a compaction. A session in a registered product repo gets the ones that apply there. A session started in your workspace gets all of them, those with `repos` labelled. After upgrading from a toolkit without notices, run `factory adapter claude-code` again to add the hook.
 
 To see them yourself:
 
@@ -470,7 +483,7 @@ At the end of a session worth learning from, type `/factory-retro` or ask "what 
 A workspace keeps the text its templates had when it was made: the workspace `CLAUDE.md`, and the tracker, triage-label, domain and standards docs in `targets/<repo>/agents/` for each repo at footprint `none`. To bring them up to a newer toolkit:
 
 1. Commit or stash your changes in the workspace. Refresh never touches a file with uncommitted changes, so anything it replaces stays in git.
-2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` again too: the hooks follow on their own, but the skills are registered from one release's folder.
+2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` or `factory adapter copilot` again too: the hooks follow on their own, but the skills are registered from one release's folder.
 3. Run `factory refresh --check` to list the files behind the templates, then `factory refresh` to update them.
 
 For each file that differs, refresh shows a diff of what it would write and asks. Your own edits (a rule you added to `CLAUDE.md`, the team's labels in `triage-labels.md`) are merged with the new template against the last render, which `init`, `register` and `refresh` record in `.factory/rendered`. A clean merge keeps them. When your edit and the template change the same lines, applying writes conflict markers (`<<<<<<< yours`) for you to resolve. A file with no recorded render, such as one in a workspace made before this command existed, cannot be merged: its diff shows your lines as removed (`-`), and you decide.
@@ -498,9 +511,9 @@ Toolkit releases in /home/you/.local/share/factory
   0.4.0        299 MB  unused
 ```
 
-`--remove` needs a terminal, asks about one release at a time and deletes only those you answer `y` to. It never offers a release that a workspace on this machine names, that runs now, that is on this shell's `PATH`, that the launcher runs, or that your Claude Code settings name (run `factory adapter claude-code` to move those to the current release). Your store clones in `stores/` and anything else that is not a release are left alone.
+`--remove` needs a terminal, asks about one release at a time and deletes only those you answer `y` to. It never offers a release that a workspace on this machine names, that runs now, that is on this shell's `PATH`, that the launcher runs, or that your Claude Code or Copilot CLI settings name (run the adapter command again to move those to the current release). Your store clones in `stores/` and anything else that is not a release are left alone.
 
-When a listed workspace or your Claude Code settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
+When a listed workspace or your AI tool's settings cannot be read, it removes nothing, since any release may be in use. It names the problem: for a workspace you deleted, remove its line from `~/.config/factory/workspaces`. If another shell's profile still names a release's folder (`.../0.4.0/bin/factory env`), change that line to `eval "$(factory env)"` first: only the `PATH` of the shell you are in is checked. To get a removed release back, install it again (step 1).
 
 > [!note] Linux only
 > `factory releases` needs toolkit 0.6.0 or newer and works on Linux only (macOS and Windows: TASK-41).
@@ -509,7 +522,7 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 
 | Step | Today | Planned |
 |---|---|---|
-| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code` | macOS and Windows (TASK-41) |
+| Install | `bootstrap.sh` (Linux), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot` (after 0.6.0) | macOS and Windows (TASK-41) |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` (Linux) | macOS and Windows (TASK-41) |
 | Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
@@ -522,6 +535,6 @@ When a listed workspace or your Claude Code settings cannot be read, it removes 
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
-| See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
+| See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Copilot CLI (TASK-178); other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |
 | Check the factory still works | `node tools/bench/continue/run.mjs` ([benchmarks.md](benchmarks.md)) | The full benchmark across toolkit versions (TASK-28) |

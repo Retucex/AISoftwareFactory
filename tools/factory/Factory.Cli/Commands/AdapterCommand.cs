@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory adapter claude-code [--remove]`: the Claude Code adapter step
+/// `factory adapter claude-code|copilot [--remove]`. Copilot CLI is <see cref="CopilotAdapter"/>; this is the Claude Code step
 /// (distribution.md §2, §5; decision-5). Once per machine, after `factory install`,
 /// it writes the user's Claude Code settings:
 ///
@@ -26,18 +26,20 @@ namespace Factory.Cli.Commands;
 /// </summary>
 public static class AdapterCommand
 {
-    const string Usage = "adapter: usage: factory adapter claude-code [--remove]";
+    const string Usage = "adapter: usage: factory adapter claude-code|copilot [--remove]";
     const string GuardMatcher = "Write|Edit|MultiEdit|NotebookEdit";
 
     public static int Run(string[] args, Output output)
     {
-        if (args.Length == 0 || args[0] != "claude-code") throw new FactoryException(Usage);
+        if (args.Length == 0 || args[0] is not ("claude-code" or "copilot")) throw new FactoryException(Usage);
         var remove = args[1..] switch
         {
             [] => false,
             ["--remove"] => true,
             _ => throw new FactoryException(Usage),
         };
+
+        if (args[0] == "copilot") return CopilotAdapter.Run(remove, output);
 
         var toolkit = Toolkit.Locate();
         var release = Machine.ReleaseDir(toolkit.Version);
@@ -73,7 +75,7 @@ public static class AdapterCommand
             return 0;
         }
 
-        var exe = Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
+        var exe = ReleaseBinary(release);
         if (!File.Exists(exe)) throw new FactoryException($"adapter: toolkit {toolkit.Version} is not installed ({exe} missing); run: factory install");
         var mapping = Tiers.ForMachine(output);
         output.Say($"Setting up Claude Code for toolkit {toolkit.Version} in {settingsPath}");
@@ -177,16 +179,7 @@ public static class AdapterCommand
 
         if (!CheckTiers(own, output)) ok = false;
 
-        foreach (var hook in OurHooks(settings).Select(Program).Distinct(StringComparer.Ordinal))
-        {
-            if (!File.Exists(hook)) { output.Bad($"the hooks run {hook}, which does not exist"); output.Say(fix); ok = false; }
-            else if (Launcher.Ready && hook != Launcher.File)
-            {
-                output.Warn($"the hooks run {hook}, not the launcher, so they stay on that release after an upgrade");
-                output.Say(fix);
-            }
-            else output.Ok($"hooks run {hook}");
-        }
+        if (!CheckHooks(settings, fix, output)) ok = false;
 
         var plugins = Plugins(release, output, quiet: true);
         var deny = (settings["permissions"]?["deny"] as JsonArray ?? [])
@@ -210,6 +203,23 @@ public static class AdapterCommand
             var (plugin, market) = (key[..at], key[(at + 1)..]);
             if (ours.Any(o => o.Plugin == plugin) && !ours.Contains((plugin, market)))
                 output.Info($"{plugin} is also installed outside the factory, from {market} (left as it is)");
+        }
+        return ok;
+    }
+
+    /// <summary>doctor's check that the hooks an adapter wrote run a program that is there. False when one does not.</summary>
+    internal static bool CheckHooks(JsonObject settings, string fix, Output output)
+    {
+        var ok = true;
+        foreach (var hook in OurHooks(settings).Select(Program).Distinct(StringComparer.Ordinal))
+        {
+            if (!File.Exists(hook)) { output.Bad($"the hooks run {hook}, which does not exist"); output.Say(fix); ok = false; }
+            else if (Launcher.Ready && hook != Launcher.File)
+            {
+                output.Warn($"the hooks run {hook}, not the launcher, so they stay on that release after an upgrade");
+                output.Say(fix);
+            }
+            else output.Ok($"hooks run {hook}");
         }
         return ok;
     }
@@ -261,30 +271,31 @@ public static class AdapterCommand
     }
 
     /// <summary>
-    /// Every string in the user-level Claude Code files that can name a release's folder: the hooks and
+    /// Every string in the user-level Claude Code and Copilot CLI files that can name a release's folder: the hooks and
     /// skills this adapter wrote, and the person's own lines. A file that cannot be read adds a doubt.
     /// </summary>
     internal static IEnumerable<(string File, IReadOnlyList<string> Strings)> SettingsTexts(List<string> doubts)
     {
         var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
-        foreach (var dir in new[] { ConfigDir, home }.Distinct(StringComparer.Ordinal))
-            foreach (var name in new[] { "settings.json", "settings.local.json", Path.Combine("plugins", "known_marketplaces.json") })
+        var files = new[] { ConfigDir, home }.Distinct(StringComparer.Ordinal)
+            .SelectMany(dir => new[] { "settings.json", "settings.local.json", Path.Combine("plugins", "known_marketplaces.json") }.Select(name => Path.Combine(dir, name)))
+            .Concat(CopilotAdapter.SettingsFiles);
+        foreach (var file in files)
+        {
+            if (Releases.Read(file, doubts) is not { } text || string.IsNullOrWhiteSpace(text)) continue;
+            var strings = new List<string>();
+            try
             {
-                var file = Path.Combine(dir, name);
-                if (Releases.Read(file, doubts) is not { } text || string.IsNullOrWhiteSpace(text)) continue;
-                var strings = new List<string>();
-                try
-                {
-                    using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-                    Strings(doc.RootElement, strings);
-                }
-                catch (JsonException e)
-                {
-                    doubts.Add($"{file} cannot be read: {e.Message}");
-                    continue;
-                }
-                yield return (file, strings);
+                using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                Strings(doc.RootElement, strings);
             }
+            catch (JsonException e)
+            {
+                doubts.Add($"{file} cannot be read: {e.Message}");
+                continue;
+            }
+            yield return (file, strings);
+        }
     }
 
     static void Strings(JsonElement e, List<string> into)
@@ -295,7 +306,7 @@ public static class AdapterCommand
             foreach (var p in e.EnumerateObject()) { into.Add(p.Name); Strings(p.Value, into); }
     }
 
-    static bool HasOurHooks(JsonObject settings) => OurHooks(settings).Any();
+    internal static bool HasOurHooks(JsonObject settings) => OurHooks(settings).Any();
 
     /// <summary>The commands of the hooks this adapter wrote.</summary>
     static IEnumerable<string> OurHooks(JsonObject settings) =>
@@ -308,6 +319,8 @@ public static class AdapterCommand
     static string Program(string command)
     {
         var program = command[..command.LastIndexOf(" hook ", StringComparison.Ordinal)];
+        // Copilot's guard checks first that the program is there: test ! -x <program> || <program> hook guard --json.
+        if (program.StartsWith("test ! -x ", StringComparison.Ordinal)) program = program[(program.LastIndexOf(" || ", StringComparison.Ordinal) + 4)..];
         return program is ['"', .., '"'] ? program[1..^1].Replace("\\\"", "\"") : program;
     }
 
@@ -318,7 +331,11 @@ public static class AdapterCommand
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
 
     /// <summary>The factory's own skills in a release: the toolkit copy's skills/ folder.</summary>
-    static string FactorySkills(string release) => Path.Combine(release, "toolkit", "skills");
+    internal static string FactorySkills(string release) => Path.Combine(release, "toolkit", "skills");
+
+    /// <summary>The factory binary in a release.</summary>
+    internal static string ReleaseBinary(string release) =>
+        Path.Combine(release, "toolkit", "tools", "factory", ".build", OperatingSystem.IsWindows() ? "factory.exe" : "factory");
 
     /// <summary>
     /// The plugin marketplaces in the release: the factory skills, then each skills repo
@@ -374,7 +391,7 @@ public static class AdapterCommand
         return rules;
     }
 
-    static JsonObject Group(string? matcher, string command)
+    internal static JsonObject Group(string? matcher, string command)
     {
         var group = new JsonObject();
         if (matcher is not null) group["matcher"] = matcher;
@@ -382,13 +399,16 @@ public static class AdapterCommand
         return group;
     }
 
-    /// <summary>True for a hook command this adapter wrote, from any release.</summary>
-    internal static bool IsOurs(string command) =>
-        command.Contains("factory", StringComparison.Ordinal) &&
-        (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook notices", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
+    /// <summary>True for a hook command an adapter wrote, from any release.</summary>
+    internal static bool IsOurs(string command)
+    {
+        if (command.EndsWith(" --json", StringComparison.Ordinal)) command = command[..^" --json".Length];
+        return command.Contains("factory", StringComparison.Ordinal) &&
+            (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook notices", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
+    }
 
     /// <summary>Takes out every hook this adapter wrote; groups left empty go too.</summary>
-    static void RemoveHooks(JsonObject settings)
+    internal static void RemoveHooks(JsonObject settings)
     {
         if (settings["hooks"] is not JsonObject hooks) return;
         foreach (var evt in new[] { "SessionStart", "PreToolUse" })
@@ -407,23 +427,23 @@ public static class AdapterCommand
         if (hooks.Count == 0) settings.Remove("hooks");
     }
 
-    static JsonObject Obj(JsonObject parent, string key)
+    internal static JsonObject Obj(JsonObject parent, string key)
     {
         if (parent[key] is JsonObject o) return o;
         if (parent[key] is not null) throw new FactoryException($"adapter: settings key {key} is not an object; fix it by hand");
         return (JsonObject)(parent[key] = new JsonObject());
     }
 
-    static JsonArray Arr(JsonObject parent, string key)
+    internal static JsonArray Arr(JsonObject parent, string key)
     {
         if (parent[key] is JsonArray a) return a;
         if (parent[key] is not null) throw new FactoryException($"adapter: settings key {key} is not a list; fix it by hand");
         return (JsonArray)(parent[key] = new JsonArray());
     }
 
-    static string Quote(string path) => path.Contains(' ') || path.Contains('"') ? "\"" + path.Replace("\"", "\\\"") + "\"" : path;
+    internal static string Quote(string path) => path.Contains(' ') || path.Contains('"') ? "\"" + path.Replace("\"", "\\\"") + "\"" : path;
 
-    static JsonObject Load(string path)
+    internal static JsonObject Load(string path)
     {
         if (!File.Exists(path)) return [];
         try
@@ -441,7 +461,7 @@ public static class AdapterCommand
     }
 
     /// <summary>Writes the settings, keeping the previous file as settings.json.factory-backup.</summary>
-    static void Save(string path, JsonObject settings)
+    internal static void Save(string path, JsonObject settings)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (File.Exists(path)) File.Copy(path, path + ".factory-backup", overwrite: true);
