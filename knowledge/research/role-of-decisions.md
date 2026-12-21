@@ -22,7 +22,7 @@ sources:
 
 Decisions touch most steps of the workflow. Do they earn that upkeep, and what is a decision for, next to specs, proposals, conventions and `CLAUDE.md` rules?
 
-The owner confirmed this scope on 2026-12-21. The recommendation is still a proposal: nothing in it is agreed yet.
+The owner confirmed this scope on 2026-12-21. The owner agreed the recommendation the same day.
 
 ## Findings
 
@@ -74,4 +74,4 @@ Keep decisions and the `Decisions:` line, and make two changes:
 
 The first version of this review (2026-12-19) also made the `Decisions:` line optional. That is withdrawn: the case for item 1 rests on every author having written the line.
 
-No task exists for any of this until the owner agrees (TASK-160, criterion 3).
+Agreed by the owner on 2026-12-21. Item 1 is TASK-172, the one slice of the change `drop-related-pairs`; item 2 is TASK-173.
