@@ -5,7 +5,7 @@
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
-toolkit: 0.6.0
+toolkit: 0.7.0
 node: 22.20.0          # minimum; OpenSpec 2.3.0 needs >=22.20.0
 
 packages:              # npm packages, installed into the per-user factory folder
@@ -142,8 +142,20 @@ scanners:              # groma scanner plugins, each compatible with the groma p
 
 binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
   - platform: linux-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.6.0/factory-linux-arm64
-    sha256: 3f559df1352d59720bc683b95cd894ad332ea1370eb2551489e879409c9795d0
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-linux-arm64
+    sha256: 917d3955ee3a20609b42656d37674baefa8aeb2651352c05e73923db42216dda
   - platform: linux-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.6.0/factory-linux-x64
-    sha256: 59aa293a8436998e158de2c8cfec2f3921dbb88ad965dbda510d9448999830d4
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-linux-x64
+    sha256: 9b2f313b606909fc6946a5ec6433640b758cd98c95b835cf21a8ca29218e2e20
+  - platform: osx-arm64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-osx-arm64
+    sha256: 819a8433054bdb71c4adb0f371872f3680f60e45129712db856ec79d35f45eca
+  - platform: osx-x64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-osx-x64
+    sha256: 5361350e17f5f579244cf7e4c4801462df39e381d4d0b2945a51caf251999446
+  - platform: win-arm64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-win-arm64.exe
+    sha256: 4fc793f33f6abe0f4bb9040b996537bab53c66954177164cad43bc14cc9cdad7
+  - platform: win-x64
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.7.0/factory-win-x64.exe
+    sha256: 275208ab93c94d7bdc1fc0fde2c633fd6f50f9f040909f5b18fde3b3c0b3a04f
