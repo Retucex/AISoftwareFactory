@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-16T19:42:16Z'
+updated_date: '2026-12-22T20:30:44Z'
 id: decision-5
 title: Claude Code sessions get the workspace context from a user-level hook
 date: '2026-12-12T02:31:07Z'
@@ -13,6 +13,7 @@ People start sessions in the product repo by habit. With the old approach (start
 ### Related
 
 - no change: built (TASK-8) before this repo used OpenSpec changes for its own work
+- decision-23: amends this for folders outside a repo and repos with no origin
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

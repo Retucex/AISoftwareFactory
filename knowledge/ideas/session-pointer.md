@@ -24,7 +24,7 @@ The owner asked on 2026-12-21 about starting sessions from `~`. It pairs with [s
 ## Requirements
 
 > [!note] Narrowed on 2026-12-22
-> The owner chose to load the workspace in full in a folder that directly holds registered repos, such as `~/source/repos`. The pointer covers every other folder outside a repo, so items 1 and 4 below hold only there. See [work-from-any-folder](work-from-any-folder.md), part A; promote the two as one change.
+> The owner chose to load the workspace in full in a folder with registered repos below it, such as `~/source/repos`, though never in `~` itself. The pointer covers every other folder outside a repo, so items 1 and 4 below hold only there. See [work-from-any-folder](work-from-any-folder.md), part A; promote the two as one change.
 
 Settled by grilling on 2026-12-21, as part of [start-anywhere.md](start-anywhere.md), and split out when that one was promoted.
 

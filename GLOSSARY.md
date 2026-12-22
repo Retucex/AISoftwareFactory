@@ -30,6 +30,14 @@ _Avoid_: spec repo, requirements hub
 Backlog.md's own feature for showing several child projects on one board. Always written in full; never the bare word "workspace".
 _Avoid_: workspace (unqualified)
 
+**Global**:
+Belonging to a workspace but to none of its registered repos; said of a task, doc, decision or change.
+_Avoid_: shared, common, workspace task
+
+**Unassigned**:
+Said of a task that names neither a repo nor global, so nobody has said where it belongs.
+_Avoid_: unlabelled, orphan
+
 **Footprint**:
 How much of the factory a product repo's team has let into the repo: `none`, `specs` or `full`.
 _Avoid_: adoption level, mode, profile
