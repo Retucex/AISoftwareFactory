@@ -93,9 +93,25 @@ Each kind of question has exactly one home:
 
 ## 6. Decisions
 
-Recorded with `backlog decision create` in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Only for choices that are hard to reverse, surprising without context, and the result of a real trade-off. Decisions about a shared repo are also published through its team's channel. Cite the research a decision rests on by its path; once the decision is accepted, run `factory index` and set each research note it reports as looking stable to `stable` ([conventions.md](conventions.md) §4.1).
+Someone who settles a choice puts it where the people who need it will look:
 
-**A decision or a change's proposal.** Both record a why. A change says why this work is being done: the problem it solves. A decision says why this way and not another: the trade-off, which stays in force until superseded and can span several changes, or none. (Specs say what must be true; tasks say what to do.) A choice made while shaping a change becomes a decision when it passes the test above, and the proposal names it on its `Decisions:` line; otherwise it stays in the proposal's What Changes. When a change builds a decision, the decision holds the reasoning and the alternatives, and the proposal states the problem and links to it instead of repeating them.
+| What it is | Where it goes |
+|---|---|
+| What the product must do, checkable from outside | A spec requirement |
+| How one change does it, of interest only while building or reading that change | A bullet in its proposal (What Changes) |
+| A rule people or agents follow from now on | `conventions.md` or `workflow.md`; in `CLAUDE.md` when an agent needs it in every session |
+| Why one option was picked over others, when it is hard to reverse and would surprise a reader | A decision. The rule or requirement it leads to still goes in its own home above, and links the decision |
+| A rule that ends | A notice |
+
+The test in one line: if nobody would ask "why on earth this way?", it is not a decision.
+
+**Recording one.** `backlog decision create` writes it in `backlog/decisions/` (statuses `proposed`, `accepted`, `rejected`, `superseded`). Decisions about a shared repo are also published through its team's channel. Cite the research a decision rests on by its path; once the decision is accepted, run `factory index` and set each research note it reports as looking stable to `stable` ([conventions.md](conventions.md) §4.1).
+
+**One choice per decision.** A decision with several points looks built as soon as a change builds one of them. Split it, or give each point its own Related bullet saying what builds it ([conventions.md](conventions.md) §5.1).
+
+**A task labelled `decision`** ends in a decision only when its answer passes the test above. Otherwise the answer goes where the table says, and the task's notes name that place. Then take the `decision` label off the task, or `factory index --review` keeps listing it as one with no decision.
+
+**A decision and the change that builds it.** The decision holds the reasoning and the alternatives, stays in force until superseded, and can span several changes, or none. The proposal states the problem, names the decision on its `Decisions:` line and links to it instead of repeating it.
 
 **Research that replaces research.** A new note on a topic an existing note covers makes the old one `deprecated`, with `superseded_by` naming the new note. A note found wrong with no replacement yet is `deprecated` with `superseded_by` empty, and the research to replace it goes on the board.
 

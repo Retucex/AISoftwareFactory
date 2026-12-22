@@ -2,7 +2,7 @@
 type: research
 title: What decisions are for in the workflow (TASK-160)
 description: Each step that writes, reads or checks decisions, whether to keep it, and what counts as a decision.
-status: draft
+status: stable
 stage: research
 tags: [workflow, decisions, backlog-md, openspec]
 repos: []
