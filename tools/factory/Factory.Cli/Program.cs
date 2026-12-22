@@ -91,7 +91,7 @@ public static class Program
                                               an item (task, decision, change, spec, doc) and what links to it
           factory issue <url>                 an issue or pull request of a team's tracker as JSON, read live (docs/bridges.md)
           factory next [--label L] [--limit N] [--workspace DIR]
-                                              what to work on: tasks in progress, ready tasks, changes to archive or slice
+                                              what to work on, here or in this repo: tasks in progress, ready tasks, changes to archive or slice
           factory notices [list [--all]] [--workspace DIR]
                                               the temporary instructions a session here loads; list shows what ends each
           factory notices add [options] <title> <body>

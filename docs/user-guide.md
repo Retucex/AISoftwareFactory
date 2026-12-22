@@ -327,7 +327,11 @@ It never deletes a notice.
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
-1. **Not sure what's next?** `/factory` says where you are and what to type. In a terminal, `factory next` in your workspace lists the tasks in progress, the ready ones and the changes waiting on you. Neither changes anything.
+1. **Not sure what's next?** `/factory` says where you are and what to type. In a terminal, `factory next` lists the tasks in progress, the ready ones and the changes waiting on you. Neither changes anything. What `factory next` covers depends on where you run it:
+   - **In a workspace** (or anywhere with `--workspace <folder>`): the workspace's board and the changes in its stores.
+   - **In a registered repo:** that repo's work only. At footprint `full` that is its own board and changes, at `specs` the workspace's tasks labelled with the repo's name and the changes in the repo, at `none` those tasks and the changes in the repo's store in the workspace. It reads the checkout or worktree you are in.
+   - **Outside any repo** (your home folder, say): the default workspace, the first one listed on this machine. The first line names it.
+   - **In a repo no workspace registers:** nothing; it names `factory register`.
 2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md), or let the next step write it from what you say.
 3. **Shape it:** `/factory-grill <idea>` reads the specs the idea touches, interviews you, and writes the result to the idea doc's Requirements. It keeps the glossary and decisions up to date as it goes (`factory-glossary`, which also loads on its own when you settle a term or a decision).
 4. **Accept it:** `/factory-promote <idea>` writes the OpenSpec change: a proposal and its delta specs, validated. For a new product it first creates and registers the repo, asking before it creates a remote.
@@ -479,7 +483,7 @@ A research note in `knowledge/research/` is `draft` until something relies on it
   warn  research: knowledge/research/z.md: deprecated with no superseded_by: its replacement research is not done yet
 ```
 
-These are warnings: `factory index --check` still passes. `factory next` ends with a count of them (`Research notes: 3 status warning(s)`) so they are seen at the start of a session. To mark a note replaced, set `status: deprecated` and `superseded_by: <new-note>.md`.
+These are warnings: `factory index --check` still passes. In a workspace, `factory next` ends with a count of them (`Research notes: 3 status warning(s)`) so they are seen at the start of a session. To mark a note replaced, set `status: deprecated` and `superseded_by: <new-note>.md`.
 
 ### Look back on a session
 
@@ -549,7 +553,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
-| See what to work on | `factory next`, run in the workspace: tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | Every registered repo's board, and running it in a registered repo or outside any repo (change `next-all-repos`) |
+| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the default workspace): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | In the workspace, the boards of repos at `full` (TASK-175) and the changes in repos at `specs` and `full` (TASK-176) |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Copilot CLI (TASK-178); other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |

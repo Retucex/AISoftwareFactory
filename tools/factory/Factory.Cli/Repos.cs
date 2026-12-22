@@ -31,13 +31,22 @@ public static class Repos
         return u.TrimEnd('/');
     }
 
-    /// <summary>The git working tree holding <paramref name="dir"/> and its origin URL, or null.</summary>
-    public static (string Top, string Url)? Origin(string dir)
+    /// <summary>The top of the git working tree holding <paramref name="dir"/>, or null outside one.</summary>
+    public static string? Top(string dir)
     {
         var (code, top) = Machine.Run("git", dir, "rev-parse", "--show-toplevel");
-        if (code != 0 || top.Length == 0) return null;
-        var (urlCode, url) = Machine.Run("git", top, "remote", "get-url", "origin");
-        return urlCode == 0 && url.Length > 0 ? (Path.GetFullPath(top), url) : null;
+        return code == 0 && top.Length > 0 ? Path.GetFullPath(top) : null;
+    }
+
+    /// <summary>The git working tree holding <paramref name="dir"/> and its origin URL, or null.</summary>
+    public static (string Top, string Url)? Origin(string dir) =>
+        Top(dir) is { } top && OriginUrl(top) is { } url ? (top, url) : null;
+
+    /// <summary>The origin URL of the working tree at <paramref name="top"/>, or null when it has none.</summary>
+    public static string? OriginUrl(string top)
+    {
+        var (code, url) = Machine.Run("git", top, "remote", "get-url", "origin");
+        return code == 0 && url.Length > 0 ? url : null;
     }
 
     /// <summary>The registration of <paramref name="url"/> in this machine's workspaces, or null.</summary>

@@ -10,13 +10,13 @@ The front door: read the state, say where the person is, and name the one comman
 
 ## 1. Read the state
 
-Find the workspace: the folder with `factory.yml` here or above, or the one the session's start context names. Then, from the workspace:
+Find the workspace: the folder with `factory.yml` here or above, or the one the session's start context names. Then read:
 
-- `factory next`: tasks in progress with their latest note, then ready tasks by priority, then changes ready to archive and changes with no slices yet.
-- `openspec list` for the workspace's own changes, and once per store under `targets/` with `--store <repo>`. For a repo at footprint `specs` or `full`, run it in the repo when that is where the session is.
-- The Ideas table in `knowledge/index.md`.
+- `factory next`, run where the session is: tasks in progress with their latest note, then ready tasks by priority, then changes ready to archive and changes with no slices yet.
+- `openspec list`, run in the workspace for its own changes, and once per store under `targets/` with `--store <repo>`. For a repo at footprint `specs` or `full`, run it in the repo when that is where the session is.
+- The Ideas table in the workspace's `knowledge/index.md`.
 
-In a product repo, keep to that repo: its doc `knowledge/repos/<repo>.md`, and `factory next --label <repo>`. At `full`, its tasks are on its own board: use `backlog task list --plain` there.
+In a product repo, keep to that repo: its doc `knowledge/repos/<repo>.md`, and `factory next` run in the repo, which at every footprint lists that repo's work only.
 
 If the person said what they want to do, read only what bears on it.
 

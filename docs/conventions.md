@@ -295,7 +295,7 @@ These reads go to a tool's files because no command gives the data, or none give
 
 | Reader | Reads | Why |
 |---|---|---|
-| `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml`; the folder names under each store's `openspec/changes/` | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
+| `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml`; the folder names under each store's `openspec/changes/`. In a registered repo, the same files of that repo's board and store | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
 | `factory notices` | The task files and config `factory next` reads, and the folder names under each store's `openspec/changes/` and its `archive/` | It is made to run at every session start, so it needs no Node start-up |
 | `factory index`, `factory relink` | Each task's `documentation` in the task files `factory next` reads, and the folder names under each store's `openspec/changes/archive/` | `backlog task list --json` gives no documentation, and `backlog task view` gives one task per call |
 | `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
