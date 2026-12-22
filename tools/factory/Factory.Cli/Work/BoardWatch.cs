@@ -12,13 +12,14 @@ namespace Factory.Cli.Work;
 public sealed class BoardWatch : IDisposable
 {
     readonly List<FileSystemWatcher> watchers = [];
-    readonly Timer timer;
+    readonly ITimer timer;
     readonly TimeSpan quiet;
 
-    public BoardWatch(IEnumerable<string> folders, TimeSpan quiet, Action changed)
+    /// <param name="clock">What times the quiet; a test gives its own.</param>
+    public BoardWatch(IEnumerable<string> folders, TimeSpan quiet, Action changed, TimeProvider? clock = null)
     {
         this.quiet = quiet;
-        timer = new Timer(_ => changed());
+        timer = (clock ?? TimeProvider.System).CreateTimer(_ => changed(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         foreach (var folder in folders.Distinct())
         {
             if (!Directory.Exists(folder)) continue;
@@ -59,7 +60,10 @@ public sealed class BoardWatch : IDisposable
         return folders.Where(Directory.Exists).Distinct().ToList();
     }
 
-    void OnChange(object sender, FileSystemEventArgs e)
+    void OnChange(object sender, FileSystemEventArgs e) => Event(e);
+
+    /// <summary>One notification from the OS.</summary>
+    internal void Event(FileSystemEventArgs e)
     {
         if (Scratch(e.Name) || (e is RenamedEventArgs r && Scratch(r.Name) && Scratch(r.OldName))) return;
         Poke();

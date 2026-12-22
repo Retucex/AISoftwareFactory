@@ -1,14 +1,19 @@
 ---
 id: TASK-185
 title: The board watcher test passes on Windows every time
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-21T21:22:42Z'
+updated_date: '2026-12-22T01:53:28Z'
 labels:
   - build
 dependencies: []
 references:
   - groma:factory
+modified_files:
+  - tools/factory/Factory.Cli/Work/BoardWatch.cs
+  - tools/factory/Factory.Tests/BoardWatchTests.cs
 priority: low
 ordinal: 203000
 ---
