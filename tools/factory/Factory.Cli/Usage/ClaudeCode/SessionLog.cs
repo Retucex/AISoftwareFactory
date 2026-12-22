@@ -1,13 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static Factory.Cli.Usage.LogJson;
 
 namespace Factory.Cli.Usage.ClaudeCode;
-
-/// <summary>A tool's own running totals for one model, to check transcript sums against.</summary>
-public sealed record ToolTotals(string Model, long Input, long CacheWrite, long CacheRead, long Output);
-
-/// <summary>What an adapter read from one session.</summary>
-public sealed record SessionUsage(string Session, List<UsageRow> Rows, List<ToolTotals> Totals, List<string> Notes);
 
 /// <summary>
 /// STACK SPECIFIC: the Claude Code adapter. Reads one session's transcript,
@@ -30,33 +25,22 @@ public static partial class SessionLog
     public static string ProjectDir(string configDir, string cwd) =>
         Path.Combine(configDir, "projects", NonWord().Replace(Path.GetFullPath(cwd).TrimEnd('/', '\\'), "-"));
 
-    /// <summary>
-    /// The transcript for <paramref name="given"/>: a .jsonl path, or a session id
-    /// (or its start) searched across all projects. Null: the newest session of <paramref name="cwd"/>.
-    /// </summary>
-    public static string Find(string? given, string cwd, string configDir)
+    /// <summary>The newest transcript of a session started in <paramref name="cwd"/>, or null.</summary>
+    public static FileInfo? Newest(string cwd, string configDir)
     {
-        if (string.IsNullOrEmpty(given))
-        {
-            var dir = ProjectDir(configDir, cwd);
-            var newest = Directory.Exists(dir)
-                ? new DirectoryInfo(dir).EnumerateFiles("*.jsonl").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()
-                : null;
-            return newest?.FullName ?? throw new FactoryException($"usage: no Claude Code session for this folder in {dir}");
-        }
-        if (given.EndsWith(".jsonl", StringComparison.Ordinal))
-            return File.Exists(given) ? Path.GetFullPath(given, cwd) : throw new FactoryException($"usage: no such file: {given}");
+        var dir = ProjectDir(configDir, cwd);
+        return Directory.Exists(dir)
+            ? new DirectoryInfo(dir).EnumerateFiles("*.jsonl").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault()
+            : null;
+    }
+
+    /// <summary>The transcripts, across all projects, of the sessions whose id starts with <paramref name="id"/>.</summary>
+    public static List<string> WithId(string id, string configDir)
+    {
         var projects = Path.Combine(configDir, "projects");
-        var hits = Directory.Exists(projects)
-            ? Directory.EnumerateDirectories(projects)
-                .SelectMany(d => Directory.EnumerateFiles(d, given + "*.jsonl")).ToList()
+        return Directory.Exists(projects)
+            ? Directory.EnumerateDirectories(projects).SelectMany(d => Directory.EnumerateFiles(d, id + "*.jsonl")).ToList()
             : [];
-        return hits.Count switch
-        {
-            1 => hits[0],
-            0 => throw new FactoryException($"usage: no session {given} in {projects}"),
-            _ => throw new FactoryException($"usage: {hits.Count} sessions start with {given}; give more of the id"),
-        };
     }
 
     public static SessionUsage Read(string transcript)
@@ -64,7 +48,7 @@ public static partial class SessionLog
         var session = Path.GetFileNameWithoutExtension(transcript);
         var notes = new List<string>();
         var calls = new Dictionary<string, Call>(); // by message.id: one response spans several entries
-        var taskMarks = new List<(DateTimeOffset Time, string Task)>();
+        var taskMarks = new TaskMarks();
         JsonElement? costState = null;
         var interrupts = 0;
 
@@ -81,10 +65,9 @@ public static partial class SessionLog
             }
         }
 
-        taskMarks.Sort((a, b) => a.Time.CompareTo(b.Time));
         var rows = calls.Values
             .OrderBy(c => c.Time).ThenBy(c => c.Agent, StringComparer.Ordinal)
-            .Select(c => c.ToRow(session, TaskAt(taskMarks, c.Time)))
+            .Select(c => c.ToRow(session, taskMarks.At(c.Time)))
             .ToList();
 
         var totals = new List<ToolTotals>();
@@ -129,7 +112,7 @@ public static partial class SessionLog
     }
 
     static void ReadFile(string file, string agent, string agentName, Dictionary<string, Call> calls,
-        List<(DateTimeOffset, string)>? taskMarks, ref JsonElement? costState, ref int interrupts)
+        TaskMarks? taskMarks, ref JsonElement? costState, ref int interrupts)
     {
         foreach (var line in File.ReadLines(file))
         {
@@ -161,43 +144,15 @@ public static partial class SessionLog
         }
     }
 
-    // `backlog task edit 27 -s "In Progress"` starts a task; any other status ends it.
-    [GeneratedRegex(@"backlog\s+task\s+edit\s+([A-Za-z]*-?\d+(?:\.\d+)*)\b[^\n;&|]*?(?:-s|--status)\s+(?:""([^""]+)""|'([^']+)'|(\S+))")]
-    private static partial Regex StatusEdit();
-
     [GeneratedRegex(@"[^A-Za-z0-9]")]
     private static partial Regex NonWord();
 
-    static void AddTaskMarks(JsonElement message, DateTimeOffset time, List<(DateTimeOffset, string)> marks)
+    static void AddTaskMarks(JsonElement message, DateTimeOffset time, TaskMarks marks)
     {
         if (!message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array) return;
         foreach (var block in content.EnumerateArray())
-        {
-            if (Str(block, "type") != "tool_use" || Str(block, "name") != "Bash") continue;
-            if (!block.TryGetProperty("input", out var input)) continue;
-            foreach (Match match in StatusEdit().Matches(Str(input, "command")))
-            {
-                var status = match.Groups[2].Success ? match.Groups[2].Value
-                    : match.Groups[3].Success ? match.Groups[3].Value : match.Groups[4].Value;
-                var id = match.Groups[1].Value.ToUpperInvariant();
-                if (char.IsAsciiDigit(id[0])) id = "TASK-" + id;
-                marks.Add((time, status.Equals("In Progress", StringComparison.OrdinalIgnoreCase) ? id : "-" + id));
-            }
-        }
-    }
-
-    /// <summary>The task in progress at <paramref name="time"/>: set by the last start mark, cleared by its end.</summary>
-    static string TaskAt(List<(DateTimeOffset Time, string Task)> marks, DateTimeOffset? time)
-    {
-        var current = "";
-        if (time is null) return current;
-        foreach (var (t, task) in marks)
-        {
-            if (t > time) break;
-            if (task.StartsWith('-')) { if (task[1..] == current) current = ""; }
-            else current = task;
-        }
-        return current;
+            if (Str(block, "type") == "tool_use" && Str(block, "name") == "Bash" && block.TryGetProperty("input", out var input))
+                marks.Add(Str(input, "command"), time);
     }
 
     static string AgentName(string metaPath, string fallback)
@@ -214,14 +169,6 @@ public static partial class SessionLog
             return fallback;
         }
     }
-
-    internal static string Str(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
-            ? v.GetString()! : "";
-
-    internal static long Long(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
-            && v.TryGetInt64(out var n) ? n : 0;
 
     sealed record Call(string Agent, string AgentName, DateTimeOffset? Time, string Model,
         long Input, long W5, long W1, long Read, long Output)

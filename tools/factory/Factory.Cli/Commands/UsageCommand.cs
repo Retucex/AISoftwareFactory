@@ -1,13 +1,15 @@
 using System.Globalization;
 using Factory.Cli.Usage;
 using Factory.Cli.Usage.ClaudeCode;
+using Factory.Cli.Usage.CopilotCli;
 
 namespace Factory.Cli.Commands;
 
 /// <summary>
 /// `factory usage [SESSION] [--rows] [--from-rows FILE]`: token usage of one
-/// session, per agent, model and task. SESSION is a Claude Code transcript path
-/// or session id; without it, the newest session started in this folder.
+/// session, per agent, model and task. SESSION is the path of a Claude Code
+/// transcript or a Copilot CLI log, or a session id of either; without it, the
+/// newest session started in this folder.
 /// --rows prints the tool-neutral rows instead; --from-rows reports on rows any
 /// adapter wrote ('-' reads stdin). `--starts [--sessions N] [--since DATE]`
 /// reports how this folder's sessions started instead. See docs/usage-report.md.
@@ -62,8 +64,8 @@ public static class UsageCommand
         }
         else
         {
-            var path = SessionLog.Find(session, cwd, SessionLog.ConfigDir());
-            try { read = SessionLog.Read(path); }
+            var path = Find(session, cwd);
+            try { read = CopilotLog.Is(path) ? CopilotLog.Read(path) : SessionLog.Read(path); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 throw new FactoryException($"usage: cannot read {path}");
@@ -80,6 +82,31 @@ public static class UsageCommand
         if (rows.Count == 0) throw new FactoryException("usage: no model calls found");
         UsageReport.Render(output, rows, read?.Totals, read?.Notes);
         return 0;
+    }
+
+    /// <summary>
+    /// The log for <paramref name="given"/>: a .jsonl path, or a session id (or its start)
+    /// in any tool's logs. Null: the newest session started in <paramref name="cwd"/>, whichever tool ran it.
+    /// </summary>
+    static string Find(string? given, string cwd)
+    {
+        string claude = SessionLog.ConfigDir(), copilot = CopilotAdapter.ConfigDir;
+        if (string.IsNullOrEmpty(given))
+            return new[] { SessionLog.Newest(cwd, claude), CopilotLog.Newest(cwd, copilot) }
+                .OfType<FileInfo>().MaxBy(f => f.LastWriteTimeUtc)?.FullName
+                ?? throw new FactoryException($"usage: no Claude Code or Copilot CLI session for this folder in {claude} or {copilot}");
+        if (given.EndsWith(".jsonl", StringComparison.Ordinal))
+        {
+            var file = Path.GetFullPath(given, cwd);
+            return File.Exists(file) ? file : throw new FactoryException($"usage: no such file: {given}");
+        }
+        List<string> hits = [.. SessionLog.WithId(given, claude), .. CopilotLog.WithId(given, copilot)];
+        return hits.Count switch
+        {
+            1 => hits[0],
+            0 => throw new FactoryException($"usage: no session {given} in {claude} or {copilot}"),
+            _ => throw new FactoryException($"usage: {hits.Count} sessions start with {given}; give more of the id"),
+        };
     }
 
     static int Starts(string? fromRows, bool rowsOnly, int? count, DateTimeOffset? since, string cwd, Output output, TextReader stdin)

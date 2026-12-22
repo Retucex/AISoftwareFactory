@@ -22,7 +22,7 @@ static partial class CopilotAdapter
     const string Fix = "        fix: factory adapter copilot";
 
     /// <summary>Copilot CLI's user folder: COPILOT_HOME, else ~/.copilot.</summary>
-    static string ConfigDir =>
+    internal static string ConfigDir =>
         Environment.GetEnvironmentVariable("COPILOT_HOME") is { Length: > 0 } d ? d : DefaultDir;
 
     static string DefaultDir => Path.Combine(Paths.Home, ".copilot");

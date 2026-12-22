@@ -58,7 +58,7 @@ No user-level setting gives every session read access to a folder. Outside the s
 
 ### Usage
 
-`~/.copilot/session-state/<id>/events.jsonl` holds one `session.usage_record` per model call, with `model`, `inputTokens`, `outputTokens`, `cacheReadTokens` and `cacheWriteTokens`, and `tool.execution_start` for each tool call (tried). In the mock's numbers `inputTokens` includes the cached part. That is enough for usage rows ([usage-report.md](../../docs/usage-report.md) §2).
+`~/.copilot/session-state/<id>/events.jsonl` holds one `session.usage_record` per model call, with `model`, `inputTokens`, `outputTokens`, `cacheReadTokens` and `cacheWriteTokens`, and `tool.execution_start` for each tool call (tried). `inputTokens` includes the cached parts, read and written: the event schema shipped with 1.0.129 says so, and the per-model totals of 14 real sessions of versions 1.0.15 to 1.0.18 fit it (such as 5 calls with 135k input, 103k of it cached, and a context of 21k at the end). A subagent's calls carry its `agentId` (tried). Those early versions write no `session.usage_record`. That is enough for usage rows ([usage-report.md](../../docs/usage-report.md) §2).
 
 ### Versions
 

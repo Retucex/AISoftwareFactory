@@ -46,7 +46,7 @@
 | [Onboarding slice on TeensyPilot](research/onboarding-slice-teensypilot.md) | stable | What broke moving TeensyPilot from footprint none to full by hand, and taking a change through at full (TASK-12). |
 | [Organisation-wide architecture with groma.md](research/org-architecture.md) | draft | How per-repo groma.md maps roll up into a team and org architecture landscape that agents can query cheaply. |
 | [Parallel sessions in git worktrees](research/parallel-sessions-worktrees.md) | stable | Running parallel agent sessions on one repo in git worktrees, and keeping the board consistent; sources and a try. |
-| [What decisions are for in the workflow (TASK-160)](research/role-of-decisions.md) | draft | Each step that writes, reads or checks decisions, whether to keep it, and what counts as a decision. |
+| [What decisions are for in the workflow (TASK-160)](research/role-of-decisions.md) | stable | Each step that writes, reads or checks decisions, whether to keep it, and what counts as a decision. |
 | [Session handoffs](research/session-handoffs.md) | stable | Does the factory need handoff notes? Tested by starting a fresh session from the board and docs alone. |
 | [What a fresh session loads and how agents find their way (TASK-141)](research/session-load-audit.md) | stable | Start context of 63 sessions, what fills it, how agents read docs and find items, and where to save. |
 | [What one small session loaded and did (TASK-143)](research/session-load-task-143.md) | stable | Context loaded at start, steps taken and result for a session that added one task, with the waste it showed. |

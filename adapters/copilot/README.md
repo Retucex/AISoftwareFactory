@@ -24,7 +24,7 @@ A session started in the workspace needs none of this for its instructions: Copi
 - **Access to the workspace is asked for.** Copilot has no setting that lets every session read a folder. It asks the first time a session in another repo reads the workspace, and can remember the answer for that repo. With `copilot -p`, pass `--add-dir <workspace>`.
 - **Slash commands need an interactive session.** `copilot -p "/factory-grill"` sends the words as plain text.
 - **Model tiers are not applied.** Every skill runs on the session's model. No shipped skill asks for `fast` or `deep` yet.
-- **`factory usage` does not read Copilot's session logs yet** (TASK-178).
+- **`factory usage` reads Copilot's session logs, but `factory usage --starts` does not** ([usage-report.md](../../docs/usage-report.md) §4). Sessions of early versions, such as 1.0.28, hold no token counts per call.
 
 As in Claude Code, the guard does not see files a shell command writes, so it is a backstop.
 

@@ -559,6 +559,6 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
 | See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the default workspace): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
-| See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Copilot CLI (TASK-178); other AI tools: an adapter writing the same rows |
-| See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |
+| See what a session cost | `factory usage` (Claude Code and Copilot CLI sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
+| See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Other AI tools, Copilot CLI included: an adapter writing the same rows |
 | Check the factory still works | `node tools/bench/continue/run.mjs`, and `node tools/bench/compare.mjs` to compare toolkit versions ([benchmarks.md](benchmarks.md)) | |

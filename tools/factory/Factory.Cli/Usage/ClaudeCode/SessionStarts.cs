@@ -49,19 +49,19 @@ public static class SessionStarts
         var pending = new Dictionary<string, List<(DocRead Read, StartRow Row)>>(); // by tool call, until its result
         foreach (var e in Entries(transcript))
         {
-            var cwd = SessionLog.Str(e, "cwd");
+            var cwd = LogJson.Str(e, "cwd");
             if (cwd.Length > 0) folder ??= cwd;
-            if (SessionLog.Str(e, "type") == "user") { DropFailed(e, pending, rows); continue; }
-            if (SessionLog.Str(e, "type") != "assistant" || !e.TryGetProperty("message", out var m) || m.ValueKind != JsonValueKind.Object) continue;
+            if (LogJson.Str(e, "type") == "user") { DropFailed(e, pending, rows); continue; }
+            if (LogJson.Str(e, "type") != "assistant" || !e.TryGetProperty("message", out var m) || m.ValueKind != JsonValueKind.Object) continue;
             if (e.TryGetProperty("isSidechain", out var sc) && sc.ValueKind == JsonValueKind.True) continue;
             // Claude Code writes its own messages (an API error, say) as a response with no tokens.
             if (context == 0 && m.TryGetProperty("usage", out var u))
-                context = SessionLog.Long(u, "input_tokens") + SessionLog.Long(u, "cache_creation_input_tokens") + SessionLog.Long(u, "cache_read_input_tokens");
+                context = LogJson.Long(u, "input_tokens") + LogJson.Long(u, "cache_creation_input_tokens") + LogJson.Long(u, "cache_read_input_tokens");
             if (!m.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array) continue;
             foreach (var block in content.EnumerateArray())
             {
-                if (SessionLog.Str(block, "type") != "tool_use" || !block.TryGetProperty("input", out var input)) continue;
-                var tool = SessionLog.Str(block, "name");
+                if (LogJson.Str(block, "type") != "tool_use" || !block.TryGetProperty("input", out var input)) continue;
+                var tool = LogJson.Str(block, "name");
                 var text = Text(input);
                 rows.Add(new StartRow(session, started, StartRow.Call, 0, tool, "", text.Length > MaxText ? text[..MaxText] : text));
                 var reads = DocReads(tool, input, Base(cwd.Length > 0 ? cwd : folder))
@@ -69,7 +69,7 @@ public static class SessionStarts
                         r.Whole ? StartRow.Whole : StartRow.Section, Shown(r.Path, folder)))).ToList();
                 if (reads.Count == 0) continue;
                 rows.AddRange(reads.Select(r => r.Row));
-                pending[SessionLog.Str(block, "id")] = reads;
+                pending[LogJson.Str(block, "id")] = reads;
             }
         }
         if (context == 0) return [];
@@ -84,11 +84,11 @@ public static class SessionStarts
             || !m.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array) return;
         foreach (var block in content.EnumerateArray())
         {
-            if (SessionLog.Str(block, "type") != "tool_result" || !pending.Remove(SessionLog.Str(block, "tool_use_id"), out var reads)) continue;
+            if (LogJson.Str(block, "type") != "tool_result" || !pending.Remove(LogJson.Str(block, "tool_use_id"), out var reads)) continue;
             var error = block.TryGetProperty("is_error", out var err) && err.ValueKind == JsonValueKind.True;
             var said = !block.TryGetProperty("content", out var c) ? ""
                 : c.ValueKind == JsonValueKind.String ? c.GetString()!
-                : c.ValueKind == JsonValueKind.Array ? string.Join('\n', c.EnumerateArray().Select(b => SessionLog.Str(b, "text"))) : "";
+                : c.ValueKind == JsonValueKind.Array ? string.Join('\n', c.EnumerateArray().Select(b => LogJson.Str(b, "text"))) : "";
             // A shell call can fail in one command and print docs in the others, so there only the missing file counts.
             foreach (var (read, row) in reads)
                 if (row.Tool == "Read" ? error : said.Contains($"{read.Named}: No such file", StringComparison.Ordinal))
@@ -101,8 +101,8 @@ public static class SessionStarts
 
     static List<DocRead> DocReads(string tool, JsonElement input, string cwd)
     {
-        if (tool == "Bash") return ShellDocReads.Find(SessionLog.Str(input, "command"), cwd);
-        var path = SessionLog.Str(input, "file_path");
+        if (tool == "Bash") return ShellDocReads.Find(LogJson.Str(input, "command"), cwd);
+        var path = LogJson.Str(input, "file_path");
         if (tool != "Read" || !path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return [];
         var part = input.TryGetProperty("offset", out _) || input.TryGetProperty("limit", out _);
         return [new DocRead(Path.GetFullPath(path, cwd), path, !part)];
@@ -112,7 +112,7 @@ public static class SessionStarts
     static string Text(JsonElement input)
     {
         foreach (var key in (string[])["command", "file_path", "pattern", "skill", "query", "description"])
-            if (SessionLog.Str(input, key) is { Length: > 0 } s) return s;
+            if (LogJson.Str(input, key) is { Length: > 0 } s) return s;
         return "";
     }
 
@@ -127,7 +127,7 @@ public static class SessionStarts
     static DateTimeOffset? Started(string transcript)
     {
         foreach (var e in Entries(transcript))
-            if (DateTimeOffset.TryParse(SessionLog.Str(e, "timestamp"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)) return t;
+            if (DateTimeOffset.TryParse(LogJson.Str(e, "timestamp"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)) return t;
         return null;
     }
 

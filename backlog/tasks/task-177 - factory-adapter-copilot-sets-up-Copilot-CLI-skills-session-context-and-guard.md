@@ -4,7 +4,7 @@ title: 'factory adapter copilot sets up Copilot CLI: skills, session context and
 status: Done
 assignee: []
 created_date: '2026-12-21T20:06:00Z'
-updated_date: '2026-12-21T20:12:21Z'
+updated_date: '2026-12-22T01:53:46Z'
 labels:
   - build
   - ready-for-agent
@@ -14,9 +14,10 @@ references:
   - groma:adaptercommand
   - groma:hookcommand
 documentation:
-  - openspec/changes/copilot-adapter/specs/copilot-adapter/spec.md
-  - openspec/changes/copilot-adapter/specs/hook/spec.md
   - knowledge/research/copilot-cli-adapter.md
+  - >-
+    openspec/changes/archive/2026-12-21-copilot-adapter/specs/copilot-adapter/spec.md
+  - openspec/changes/archive/2026-12-21-copilot-adapter/specs/hook/spec.md
 modified_files:
   - README.md
   - docs/distribution.md

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Factory.Cli.Usage.ClaudeCode;
 
 namespace Factory.Cli.Usage;
 

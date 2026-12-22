@@ -1,7 +1,7 @@
 ---
 type: convention
 title: Usage report
-description: factory usage reports an agent session's tokens per agent, model and task, and how sessions start; the tool-neutral row format adapters write; the Claude Code adapter.
+description: factory usage reports an agent session's tokens per agent, model and task, and how sessions start; the tool-neutral row format adapters write; the Claude Code and Copilot CLI adapters.
 status: draft
 tags: [tokens, cost, benchmark, adapters]
 ---
@@ -11,8 +11,8 @@ tags: [tokens, cost, benchmark, adapters]
 `factory usage` shows where an agent session's tokens went: per agent (main thread and each subagent), per model and per task, with a cost-weighted total, context size and cache misses. It is the measuring tool behind [CLAUDE.md](../CLAUDE.md) rule 5 and the benchmark (TASK-28). Why these numbers: [benchmarking-token-usage](../knowledge/research/benchmarking-token-usage.md).
 
 ```sh
-factory usage                       # the newest session started in this folder
-factory usage 9205fda7              # a session id, or its start, from any project
+factory usage                       # the newest session started in this folder, in either AI tool
+factory usage 9205fda7              # a session id, or its start, from any project and either tool
 factory usage path/to/session.jsonl
 factory usage 9205fda7 --rows > rows.tsv   # the rows, for other tools
 factory usage --from-rows rows.tsv  # report on rows any adapter wrote ('-' reads stdin)
@@ -23,7 +23,7 @@ It has three parts, so other AI tools can plug in:
 
 1. An **adapter** per AI tool reads that tool's logs and writes **usage rows** (§2). Only the adapter knows the tool.
 2. The **row format** (§1) is the contract. It names no tool.
-3. The **report** reads rows only. It knows model price multipliers (§4), which belong to the model vendor, not the tool.
+3. The **report** reads rows only. It knows model price multipliers (§5), which belong to the model vendor, not the tool.
 
 ## 1. Report
 
@@ -40,7 +40,7 @@ By agent and model
 | Column | Meaning |
 |---|---|
 | input, write, read, output | Uncached input, cache writes (both TTLs), cache reads, output (thinking included). |
-| weighted | Cost-weighted total in units of the model's own base input price (§4). It survives price changes. Units of different models are not one currency; the report says so when a session mixes models. |
+| weighted | Cost-weighted total in units of the model's own base input price (§5). It survives price changes. Units of different models are not one currency; the report says so when a session mixes models. |
 | peak ctx, mean ctx | Tokens the model read per call (input + write + read): the driver of cache-read cost and of context rot. |
 | misses | Calls that wrote at least 10k tokens to the cache after the same agent sat idle for 5 minutes or more: the context was written again because the cache expired. Count and tokens written. A cold start (an agent's first call) is not a miss. |
 
@@ -113,7 +113,7 @@ The rows behind `--starts`, in the same tab-separated form. A session has one `s
 | `extent` | `whole` or `section` | On a `read` row, how much of the doc was read; empty on the others. |
 | `text` | text | On a `call` row, what it ran or opened, cut to a readable length; on a `read` row, the doc's path, relative to the session's folder when inside it. |
 
-**Writing an adapter for another tool.** Read the tool's local logs or its telemetry (the research doc lists where Codex CLI and Gemini CLI keep them), count each API response once, and write usage rows, start rows or both. `factory usage --from-rows` (with `--starts` for start rows) then reports on them unchanged. An adapter built into `factory` goes in its own folder under `Factory.Cli/Usage/`, like `ClaudeCode/`.
+**Writing an adapter for another tool.** Read the tool's local logs or its telemetry (the research doc lists where Codex CLI and Gemini CLI keep them), count each API response once, and write usage rows, start rows or both. `factory usage --from-rows` (with `--starts` for start rows) then reports on them unchanged. An adapter built into `factory` goes in its own folder under `Factory.Cli/Usage/`, like `ClaudeCode/` and `CopilotCli/`.
 
 ## 3. The Claude Code adapter
 
@@ -155,7 +155,20 @@ In sessions with none of these, the transcript and `cost-state` match to the tok
 
 The shell part is `ShellDocReads.cs`, which any adapter for a tool with a shell can use.
 
-## 4. Model rates
+## 4. The Copilot CLI adapter
+
+> [!note] Stack specific
+> Everything in this section is GitHub Copilot CLI's, read from logs and the event schema of version 1.0.129 (December 2026). Copilot marks the entry it reads as internal, so it may change; the code is `tools/factory/Factory.Cli/Usage/CopilotCli/`.
+
+- **Where it reads:** `~/.copilot/session-state/<session>/events.jsonl` (`COPILOT_HOME` replaces `~/.copilot`). The first entry, `session.start`, gives the folder the session started in.
+- **Calls:** one `session.usage_record` per model call, subagents' calls included. Each has an accounting identity, and the adapter counts each identity once.
+- **Input:** Copilot's `inputTokens` includes the tokens read from and written to the cache, by its own schema, so the adapter takes both off. It does not say how long a cache write lives; writes go in `cache_write_5m`.
+- **Subagents** are entries with an `agentId`, named from `subagent.started` (`agentName: agentDescription`).
+- **Tasks** are found as in §3.2, in the main thread's shell commands.
+- **Not there:** side rows and the check against the tool's own totals, since every call has its record; and `--starts`, which reads Claude Code's sessions only.
+- **Early versions,** 1.0.15 to 1.0.28 among them, write no usage records. `factory usage` says so for such a session.
+
+## 5. Model rates
 
 The weighted total multiplies each token kind by its price relative to the model's base input price. The table is in `Factory.Cli/Usage/ModelRates.cs`; it is **stack specific** (Anthropic models) and holds only the families measured:
 
