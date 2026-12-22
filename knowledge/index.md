@@ -9,15 +9,15 @@
 |---|---|---|
 | [Backfill specs in a brownfield repo](ideas/brownfield-spec-backfill.md) | new | How a brownfield repo gets its first specs (grow with the work, touched backfill, full backfill) and a backfill skill. |
 | [Relationships between repos, and an overseer over many workspaces](ideas/cross-repo-relationships.md) | new | How repos depend on each other (uses, builds, deploys, documents), and acting on it across workspaces. |
-| [Register many repos, repos with no origin, and leave no trace](ideas/easier-registration.md) | exploring | Register a folder of repos at once, recognise repos with no origin, and skip the map to leave a repo untouched. |
+| [Register many repos, repos with no origin, and leave no trace](ideas/easier-registration.md) | promoted | Register a folder of repos at once, recognise repos with no origin, and skip the map to leave a repo untouched. |
 | [Shipping the factory's own skills](ideas/factory-skills.md) | promoted | Where factory skills live, how releases and adapters ship them, and leaving out forked upstream originals. |
-| [Tasks, docs and decisions that belong to no repo](ideas/global-work.md) | exploring | A task can be global, said with a label; one that names neither a repo nor global is reported. |
+| [Tasks, docs and decisions that belong to no repo](ideas/global-work.md) | promoted | A task can be global, said with a label; one that names neither a repo nor global is reported. |
 | [Repos whose system is not shippable code](ideas/non-code-systems.md) | new | The lifecycle on pipeline, docs and other non-code repos: what spec, map, test, release and operate mean. |
 | [Notices loaded into every session](ideas/notices.md) | promoted | Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own. |
 | [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | promoted | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
 | [A pointer to the workspaces in sessions started outside any repo](ideas/session-pointer.md) | promoted | A session started in ~ or another folder outside git gets a few lines naming the workspaces and their repos. |
 | [See what's next across all product repos](ideas/start-anywhere.md) | promoted | factory next covers every registered repo, and works inside a repo and outside any workspace. |
-| [Switch between repos in factory view](ideas/view-repo-switch.md) | exploring | factory view shows all work, global work or one repo's, and every list follows the choice. |
+| [Switch between repos in factory view](ideas/view-repo-switch.md) | promoted | factory view shows all work, global work or one repo's, and every list follows the choice. |
 | [Work on any registered repo, or on none, from any folder](ideas/work-from-any-folder.md) | promoted | Sessions, tasks and factory view follow the repo being worked on, not the start folder; some work has no repo. |
 
 ## Questions

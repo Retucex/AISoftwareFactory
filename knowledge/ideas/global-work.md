@@ -2,9 +2,10 @@
 type: idea
 title: Tasks, docs and decisions that belong to no repo
 description: A task can be global, said with a label; one that names neither a repo nor global is reported.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
+change: global-work
 tags: [workspace, tasks, docs]
 repos: []
 ---

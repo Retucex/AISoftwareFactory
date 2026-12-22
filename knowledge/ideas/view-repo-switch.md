@@ -2,9 +2,10 @@
 type: idea
 title: Switch between repos in factory view
 description: factory view shows all work, global work or one repo's, and every list follows the choice.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
+change: view-repo-switch
 tags: [view, workspace]
 repos: []
 ---
