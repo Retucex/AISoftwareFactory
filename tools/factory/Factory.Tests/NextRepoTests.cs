@@ -64,11 +64,11 @@ public sealed class NextRepoTests : RepoTestBase
             Changes with no slices yet in teensypilot (1)
               search
 
-            Details: backlog task view <id>. Start one: backlog task edit <id> -s "In Progress".
-
-            """.ReplaceLineEndings("\n"), r.Stdout);
+            Details: backlog task view <id>. Start one: backlog task edit <id> -s "In Progress". Run them in the folder of the task's board:
+              teensypilot: 
+            """.ReplaceLineEndings("\n") + repo + "\n", r.Stdout);
         // Its name as the label means all of its own board, whatever labels its tasks carry.
-        Assert.Equal(["TASK-1", "clamp:", "search"], Ids(run.RunIn(repo, "next", "--label", "TeensyPilot")));
+        Assert.Equal(["TASK-1", "clamp:", "search", "teensypilot:"], Ids(run.RunIn(repo, "next", "--label", "TeensyPilot")));
         Assert.Equal(["clamp:"], Ids(run.RunIn(repo, "next", "--label", "clamp")));
     }
 
@@ -137,7 +137,7 @@ public sealed class NextRepoTests : RepoTestBase
     [Fact]
     public void The_workspace_option_in_a_repo_gives_the_whole_workspace_as_before()
     {
-        Setup("full");
+        Setup("none");
         Board(repo, ("TASK-1", "To Do", "[]"));
 
         var r = run.RunIn(repo, "next", "--workspace", run.Workspace);

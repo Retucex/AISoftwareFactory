@@ -9,7 +9,8 @@ namespace Factory.Cli.Commands;
 /// still blocks it; then To Do tasks whose dependencies are all done, by
 /// priority; then active changes with every slice done (to archive) and those
 /// with no slices yet. For a fresh session and for `continue` (workflow.md §1).
-/// Ends with a count of research status warnings, when there are any. In a
+/// Ends with a count of research status warnings, when there are any. A
+/// workspace's list takes in the boards of its repos at footprint full. In a
 /// registered repo it covers that repo's work only; outside any repo, the
 /// default workspace.
 /// </summary>
@@ -50,13 +51,22 @@ public static class NextCommand
     /// </summary>
     sealed record Place(string BoardDir, List<Store> Stores, string? Repo = null, bool Shared = false, bool Fallback = false);
 
+    /// <summary>A board that was read, and the folder backlog finds it from. <paramref name="Repo"/> names the repo whose own board it is (null: the workspace's).</summary>
+    sealed record Source(string Folder, string? Repo, Board Board)
+    {
+        public string Name => Repo ?? "workspace";
+    }
+
     /// <summary>A task to show, with what still blocks it on its own board.</summary>
-    sealed record TaskItem(BacklogTask Task, List<string> WaitsOn);
+    sealed record TaskItem(BacklogTask Task, List<string> WaitsOn, Source From);
 
     sealed record ChangeItem(string Name, string? Repo);
 
-    /// <summary>What was read, in the order it is shown. <paramref name="Done"/> is the board's last status.</summary>
-    sealed record Work(string Done, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research);
+    /// <summary>
+    /// What was read, in the order it is shown. <paramref name="Boards"/> starts with the board of the place itself.
+    /// <paramref name="Skipped"/>: a line for each repo that could not be read.
+    /// </summary>
+    sealed record Work(List<Source> Boards, List<string> Skipped, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research);
 
     /// <summary>
     /// --workspace or a factory.yml here or above gives the workspace; else a registered repo gives its own
@@ -89,29 +99,79 @@ public static class NextCommand
 
     static Work Read(Place place, string? label)
     {
-        var cmp = StringComparer.OrdinalIgnoreCase;
-        // The repo's own name selects all of its work: its own board may not repeat the name on each task.
-        if (cmp.Equals(label, place.Repo)) label = null;
-        Board board;
-        try { board = Board.Load(place.BoardDir); }
+        Source own;
+        try { own = new Source(place.BoardDir, place.Shared ? null : place.Repo, Board.Load(place.BoardDir)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new FactoryException("next: reading backlog/ failed");
         }
+        List<Source> boards = [own];
+        List<string> skipped = [];
+        var tasks = Tasks(own, place.Shared ? place.Repo : null, label);
+        if (place.Repo is null)
+        {
+            foreach (var (source, items, why) in RepoBoards(place.BoardDir, label))
+            {
+                if (source is null) { skipped.Add(why); continue; }
+                boards.Add(source);
+                tasks.AddRange(items);
+            }
+        }
 
-        var tasks = board.Tasks
-            .Where(t => !place.Shared || t.Labels.Contains(place.Repo!, cmp))
-            .Where(t => label is null || t.Labels.Contains(label, cmp))
-            .Select(t => new TaskItem(t, board.OpenDependencies(t))).ToList();
         // Blocked ones last: they cannot be resumed until what they wait on is done.
-        var inProgress = tasks.Where(i => board.InProgress(i.Task))
+        var inProgress = tasks.Where(i => i.From.Board.InProgress(i.Task))
             .OrderBy(i => i.WaitsOn.Count > 0).ThenBy(i => i.Task.PriorityRank).ThenByDescending(i => i.Task.Updated, StringComparer.Ordinal).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        var ready = tasks.Where(i => Board.Is(i.Task.Status, board.ToDo) && i.WaitsOn.Count == 0)
+        var ready = tasks.Where(i => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0)
             .OrderBy(i => i.Task.PriorityRank).ThenBy(i => i.Task.Ordinal ?? int.MaxValue).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        var (finished, unsliced) = Changes(place.Stores, board, label);
-        return new Work(board.Done, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir) : 0);
+        // In the repo the label names, every change is that repo's.
+        var (finished, unsliced) = Changes(place.Stores, own.Board, Board.Is(label ?? "", place.Repo ?? "") ? null : label);
+        return new Work(boards, skipped, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir) : 0);
+    }
+
+    /// <summary>
+    /// The tasks of one board that carry <paramref name="repo"/> and <paramref name="label"/> (null: any). The name of
+    /// the repo whose work this is selects all of it: a repo's own board may not repeat the name on each task.
+    /// </summary>
+    static List<TaskItem> Tasks(Source from, string? repo, string? label)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        if (label is not null && cmp.Equals(label, from.Repo)) label = null;
+        return from.Board.Tasks
+            .Where(t => repo is null || t.Labels.Contains(repo, cmp))
+            .Where(t => label is null || t.Labels.Contains(label, cmp))
+            .Select(t => new TaskItem(t, from.Board.OpenDependencies(t), from)).ToList();
+    }
+
+    /// <summary>
+    /// The board of each repo registered at full, from the checkout recorded on this machine, or why it was skipped.
+    /// A repo that is the workspace itself is left out: its board is the workspace's.
+    /// </summary>
+    static List<(Source? Source, List<TaskItem> Tasks, string Why)> RepoBoards(string ws, string? label)
+    {
+        var full = Repos.Registered(ws).Where(r => r.Footprint == "full").ToList();
+        if (full.Count == 0) return [];
+        var self = Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
+        // Each takes git calls and a read of its board, so they run side by side.
+        var reads = full.Where(r => self is null || Repos.NormalizeUrl(r.Url) != self).Select(r => Task.Run(() => One(r))).ToArray();
+        return reads.Select(t => t.GetAwaiter().GetResult()).Where(b => b.Source?.Folder != ws).ToList();
+
+        (Source? Source, List<TaskItem> Tasks, string Why) One(Repos.RepoDoc doc)
+        {
+            try
+            {
+                if (Repos.Checkout(ws, doc) is not { } top)
+                    return (null, [], $"Skipped {doc.Id}: this machine has no checkout of it recorded; run: factory map <path to its checkout>");
+                var source = new Source(top, doc.Id, Board.Load(top));
+                return (source, Tasks(source, null, label), "");
+            }
+            // ArgumentException: two of its tasks have the same ID.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException)
+            {
+                return (null, [], $"Skipped {doc.Id}: its board could not be read ({Machine.Checkout(ws, doc.Id)}/backlog)");
+            }
+        }
     }
 
     static int Research(string root)
@@ -153,9 +213,14 @@ public static class NextCommand
     static void Print(Place place, Work work, string? label, int limit, Output output)
     {
         var scope = (place.Repo is null ? "" : $" in {place.Repo}") + (label is null ? "" : $" labelled {label}");
+        var shown = work.Ready.Take(limit).ToList();
+        // The folders to run backlog in, once a task listed is on a repo's own board.
+        var listed = work.InProgress.Concat(shown).Select(i => i.From).ToHashSet();
+        var folders = listed.Any(b => b.Repo is not null) ? work.Boards.Where(listed.Contains).ToList() : [];
         if (place.Fallback)
         {
-            output.Say($"Not in a repo, so this is the default workspace: {place.BoardDir}. Run the commands below there.");
+            output.Say($"Not in a repo, so this is the default workspace: {place.BoardDir}. Run the commands below there"
+                + (folders.Count > 0 ? ", but those for a task in its board's folder, given at the end." : "."));
             output.Say("");
         }
 
@@ -163,31 +228,37 @@ public static class NextCommand
         else
         {
             output.Say($"In progress{scope} ({work.InProgress.Count}): resume one of these first");
-            foreach (var (t, waitsOn) in work.InProgress)
+            foreach (var i in work.InProgress)
             {
-                output.Say(Line(t));
-                if (waitsOn.Count > 0) output.Say($"      waits on: {string.Join(", ", waitsOn)} (not {work.Done})");
-                if (t.Note.Length > 0) output.Say($"      note: {Clip(t.Note, 400)}");
+                output.Say(Line(i, mark: place.Repo is null));
+                if (i.WaitsOn.Count > 0) output.Say($"      waits on: {string.Join(", ", i.WaitsOn)} (not {i.From.Board.Done})");
+                if (i.Task.Note.Length > 0) output.Say($"      note: {Clip(i.Task.Note, 400)}");
             }
         }
         output.Say("");
         if (work.Ready.Count == 0) output.Say($"Ready to start{scope}: none");
         else
         {
-            var shown = work.Ready.Take(limit).ToList();
             output.Say($"Ready to start{scope}, by priority ({work.Ready.Count}{(shown.Count < work.Ready.Count ? $", first {shown.Count}" : "")})");
-            foreach (var i in shown) output.Say(Line(i.Task));
+            foreach (var i in shown) output.Say(Line(i, mark: place.Repo is null));
+            if (work.Boards.Count > 1 && shown.Count < work.Ready.Count)
+                output.Say("  Ready by repo: " + string.Join(", ", work.Boards
+                    .Select(b => (b.Name, Count: work.Ready.Count(i => i.From == b))).Where(b => b.Count > 0).Select(b => $"{b.Name} {b.Count}")));
         }
         output.Say("");
-        Section($"Changes ready to archive{scope}, all slices {work.Done}", work.Finished.Select(Archive).ToList());
+        Section($"Changes ready to archive{scope}, all slices {work.Boards[0].Board.Done}", work.Finished.Select(Archive).ToList());
         Section($"Changes with no slices yet{scope}", work.Unsliced.Select(c => $"  {c.Name}{(c.Repo is null ? "" : $"  [{c.Repo}]")}").ToList());
         if (work.Research > 0)
         {
             output.Say($"Research notes: {work.Research} status warning(s); factory index lists them.");
             output.Say("");
         }
+        foreach (var s in work.Skipped) output.Say(s);
+        if (work.Skipped.Count > 0) output.Say("");
         // In a repo whose tasks are on the workspace's board, backlog finds them only from the workspace.
-        output.Say($"Details{(place.Shared ? $", in {place.BoardDir}" : "")}: backlog task view <id>. Start one: backlog task edit <id> -s \"In Progress\".");
+        output.Say($"Details{(place.Shared ? $", in {place.BoardDir}" : "")}: backlog task view <id>. Start one: backlog task edit <id> -s \"In Progress\"."
+            + (folders.Count > 0 ? " Run them in the folder of the task's board:" : ""));
+        foreach (var b in folders) output.Say($"  {b.Name}: {b.Folder}");
 
         void Section(string title, List<string> lines)
         {
@@ -204,13 +275,16 @@ public static class NextCommand
         return $"  {c.Name}: factory tasks-md {c.Name}{repo}, openspec archive {c.Name}{store}, then factory relink {c.Name}{repo}";
     }
 
-    static string Line(BacklogTask t)
+    static string Line(TaskItem item, bool mark)
     {
+        var t = item.Task;
+        // IDs can be the same on two boards, so one from a repo's own board has the repo's name beside it.
+        var id = mark && item.From.Repo is { } repo ? $"{t.Id} ({repo})" : t.Id;
         var bits = new List<string>();
         if (t.Priority.Length > 0) bits.Add(t.Priority);
         if (t.Labels.Count > 0) bits.Add(string.Join(", ", t.Labels));
         if (t.AcTotal > 0) bits.Add($"AC {t.AcDone}/{t.AcTotal}");
-        return $"  {t.Id,-9} {t.Title}{(bits.Count > 0 ? $"  [{string.Join("; ", bits)}]" : "")}";
+        return $"  {id,-9} {t.Title}{(bits.Count > 0 ? $"  [{string.Join("; ", bits)}]" : "")}";
     }
 
     static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";

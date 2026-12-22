@@ -1,9 +1,10 @@
 ---
 id: TASK-175
 title: factory next in the workspace lists tasks from repos at full
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T19:59:16Z'
+updated_date: '2026-12-22T01:35:08Z'
 labels:
   - ready-for-agent
   - build
@@ -18,6 +19,12 @@ references:
 documentation:
   - openspec/changes/next-all-repos/specs/next/spec.md
   - openspec/changes/next-all-repos/proposal.md
+modified_files:
+  - tools/factory/Factory.Cli/Commands/NextCommand.cs
+  - tools/factory/Factory.Tests/NextBoardsTests.cs
+  - tools/factory/Factory.Tests/NextRepoTests.cs
+  - docs/user-guide.md
+  - docs/conventions.md
 priority: medium
 ordinal: 193000
 ---
@@ -30,8 +37,14 @@ Slice of change next-all-repos. A repo at footprint full keeps its board in the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 End-to-end tests on a workspace with a real git checkout at full cover each scenario of these requirements in the delta spec: In-progress work first, Filters, Registered repos covered, Ready counts per repo, Folder of each board, Skipped repos named
-- [ ] #2 In a workspace with no repo at full, next prints what it printed before
-- [ ] #3 docs/conventions.md §5.2 names the boards of repos at full among the files factory next reads
-- [ ] #4 docs/user-guide.md describes the shared list, the per-repo ready counts, the skipped repos and --label <repo>
+- [x] #1 End-to-end tests on a workspace with a real git checkout at full cover each scenario of these requirements in the delta spec: In-progress work first, Filters, Registered repos covered, Ready counts per repo, Folder of each board, Skipped repos named
+- [x] #2 In a workspace with no repo at full, next prints what it printed before
+- [x] #3 docs/conventions.md §5.2 names the boards of repos at full among the files factory next reads
+- [x] #4 docs/user-guide.md describes the shared list, the per-repo ready counts, the skipped repos and --label <repo>
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-21: Done. NextCommand.RepoBoards reads the boards of repos at full side by side. For TASK-176: Changes still covers only the workspace's stores against the workspace's board; it needs each repo's checkout with the board that holds its slices (the workspace's at specs, its own at full), and the skipped line for repos at specs.
+<!-- SECTION:NOTES:END -->
