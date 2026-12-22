@@ -1,7 +1,7 @@
 namespace Factory.Tests;
 
-// End to end: factory next in a workspace with a repo at footprint full, whose
-// board is in its own checkout (change next-all-repos).
+// End to end: factory next in a workspace with repos at footprint specs and full,
+// whose boards and changes are in their own checkouts (change next-all-repos).
 public sealed class NextBoardsTests : RepoTestBase
 {
     readonly string shop;
@@ -17,8 +17,8 @@ public sealed class NextBoardsTests : RepoTestBase
         Record(("shop", shop));
     }
 
-    void RepoDoc(string id, string url) => run.Write($"knowledge/repos/{id}.md",
-        FactoryRun.Doc("type: repo", $"title: {id}", "description: A repo.", "status: active", $"resource: {url}", "footprint: full"));
+    void RepoDoc(string id, string url, string footprint = "full") => run.Write($"knowledge/repos/{id}.md",
+        FactoryRun.Doc("type: repo", $"title: {id}", "description: A repo.", "status: active", $"resource: {url}", $"footprint: {footprint}"));
 
     void Record(params (string Id, string Path)[] checkouts) =>
         File.WriteAllLines(Path.Combine(run.Home, ".config", "factory", "checkouts"), checkouts.Select(c => $"{run.Workspace}\t{c.Id}\t{c.Path}"));
@@ -60,7 +60,7 @@ public sealed class NextBoardsTests : RepoTestBase
         var one = run.Run("next", "--label", "shop").Stdout;
         Assert.EndsWith($"board:\n  shop: {shop}\n", one);
         // From outside any repo, the tasks' commands do not all belong in the default workspace.
-        Assert.StartsWith($"Not in a repo, so this is the default workspace: {run.Workspace}. Run the commands below there, but those for a task in its board's folder, given at the end.\n",
+        Assert.StartsWith($"Not in a repo, so this is the default workspace: {run.Workspace}. Run the commands below there, unless another folder is given.\n",
             run.RunIn(run.Home, "next").Stdout);
     }
 
@@ -115,9 +115,110 @@ public sealed class NextBoardsTests : RepoTestBase
         Assert.DoesNotContain("Skipped", r.Stdout);
     }
 
-    [Fact]
-    public void A_repo_with_no_checkout_recorded_is_named_and_the_rest_listed()
+    static void Change(string root, params string[] names)
     {
+        foreach (var n in names) Directory.CreateDirectory(Path.Combine(root, "openspec", "changes", n));
+    }
+
+    static string ChangeLines(RunResult r) => string.Join('\n', r.Stdout.Split('\n').SkipWhile(l => !l.StartsWith("Changes ", StringComparison.Ordinal))
+        .TakeWhile(l => !l.StartsWith("Details", StringComparison.Ordinal) && !l.StartsWith("Skipped", StringComparison.Ordinal))).Trim();
+
+    [Fact]
+    public void Changes_in_a_repo_at_specs_are_matched_to_the_workspaces_board()
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", "specs");
+        Board(run.Workspace, ("W-1", "Done", "low", "labels: [cart, shop]"), ("W-2", "Done", "low", "labels: [pay, shop]"),
+            ("W-3", "In Progress", "low", "labels: [pay, shop]"));
+        Board(shop, ("PF-1", "To Do", "low", "labels: [search]")); // at specs a board in the repo is not the factory's
+        Change(shop, "cart", "pay", "search", "archive");
+
+        var r = run.Run("next");
+
+        Assert.Equal($"""
+            Changes ready to archive, all slices Done (1)
+              cart  [shop]: in {shop}: factory tasks-md cart, openspec archive cart, then factory relink cart
+
+            Changes with no slices yet (1)
+              search  [shop]
+            """.ReplaceLineEndings("\n"), ChangeLines(r));
+        Assert.Equal(["W-3"], Tasks(r));
+        Assert.StartsWith($"Not in a repo, so this is the default workspace: {run.Workspace}. Run the commands below there, unless another folder is given.\n",
+            run.RunIn(run.Home, "next").Stdout);
+        // The printed command acts on that repo's store from the folder given.
+        Assert.Equal(0, run.RunIn(shop, "tasks-md", "cart").ExitCode);
+        Assert.Contains("- [x] W-1 ", Read(shop, "openspec/changes/cart/tasks.md"));
+    }
+
+    [Fact]
+    public void Changes_in_a_repo_at_full_are_matched_to_its_own_board()
+    {
+        Board(run.Workspace, ("W-1", "Done", "low", "labels: [search]"), ("W-2", "To Do", "low", "labels: [cart]"));
+        Board(shop, ("PF-1", "Done", "low", "labels: [cart]"));
+        Change(shop, "cart", "search");
+        Change(run.Workspace, "cart");
+
+        Assert.Equal($"""
+            Changes ready to archive, all slices Done (1)
+              cart  [shop]: in {shop}: factory tasks-md cart, openspec archive cart, then factory relink cart
+
+            Changes with no slices yet (1)
+              search  [shop]
+            """.ReplaceLineEndings("\n"), ChangeLines(run.Run("next")));
+        Assert.Equal(0, run.RunIn(shop, "tasks-md", "cart").ExitCode);
+        Assert.Contains("- [x] PF-1 ", Read(shop, "openspec/changes/cart/tasks.md"));
+    }
+
+    [Theory]
+    [InlineData("specs")]
+    [InlineData("full")]
+    public void A_label_selects_the_changes_of_the_repo_it_names_and_those_it_marks(string footprint)
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
+        (string, string, string, string)[] slices = [("T-1", "Done", "low", "labels: [pay, api]")];
+        Board(run.Workspace, footprint == "specs" ? slices : []);
+        Board(shop, footprint == "full" ? slices : []);
+        Change(shop, "cart", "pay");
+        Change(run.Workspace, "ws-change");
+        Change(Path.Combine(run.Workspace, "targets", "app"), "app-change");
+
+        var named = run.Run("next", "--label", "shop").Stdout;
+        Assert.Contains("Changes with no slices yet labelled shop (1)\n  cart  [shop]\n", named);
+        Assert.Contains("(1)\n  pay  [shop]: in ", named);
+        Assert.DoesNotContain("-change", named);
+        var api = run.Run("next", "--label", "api").Stdout;
+        Assert.Contains("(1)\n  pay  [shop]: in ", api);
+        Assert.DoesNotContain("no slices yet", api);
+        Assert.Contains("(1)\n  cart  [shop]\n", run.Run("next", "--label", "cart").Stdout);
+    }
+
+    [Theory]
+    [InlineData("specs")]
+    [InlineData("full")]
+    public void Changes_that_cannot_be_read_are_named_and_the_rest_listed(string footprint)
+    {
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) return; // no folder it may not read
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
+        Board(run.Workspace, ("W-1", "To Do", "high", ""));
+        Board(shop, ("PF-1", "To Do", "low", ""));
+        Change(shop, "cart");
+        var changes = Path.Combine(shop, "openspec", "changes");
+        File.SetUnixFileMode(changes, UnixFileMode.None);
+        try
+        {
+            var r = run.Run("next");
+            Assert.Equal(0, r.ExitCode);
+            Assert.Equal(footprint == "full" ? ["W-1", "PF-1 (shop)"] : ["W-1"], Tasks(r));
+            Assert.Contains($"\nSkipped the changes of shop: they could not be read ({changes})\n", r.Stdout);
+        }
+        finally { File.SetUnixFileMode(changes, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+    }
+
+    [Theory]
+    [InlineData("specs")]
+    [InlineData("full")]
+    public void A_repo_with_no_checkout_recorded_is_named_and_the_rest_listed(string footprint)
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
         Record();
         Board(run.Workspace, ("W-1", "To Do", "high", ""));
 

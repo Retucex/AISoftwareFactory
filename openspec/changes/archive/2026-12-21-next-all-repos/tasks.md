@@ -4,4 +4,4 @@
 
 - [x] TASK-174 factory next works in a registered repo and outside any repo
 - [x] TASK-175 factory next in the workspace lists tasks from repos at full
-- [ ] TASK-176 factory next in the workspace lists changes from repos at specs and full
+- [x] TASK-176 factory next in the workspace lists changes from repos at specs and full

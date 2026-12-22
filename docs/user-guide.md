@@ -328,11 +328,12 @@ It never deletes a notice.
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
 
 1. **Not sure what's next?** `/factory` says where you are and what to type. In a terminal, `factory next` lists the tasks in progress, the ready ones and the changes waiting on you. Neither changes anything. What `factory next` covers depends on where you run it:
-   - **In a workspace** (or anywhere with `--workspace <folder>`): the workspace's board, the board of each registered repo at `full`, and the changes in the workspace's stores. The boards make one list, by priority.
+   - **In a workspace** (or anywhere with `--workspace <folder>`): the workspace's board, the board of each registered repo at `full`, the changes in the workspace's stores, and those in the checkouts of repos at `specs` and `full`. The boards make one list, by priority.
      - A task from a repo's own board has the repo's name beside its ID, and the last lines give the folder to run `backlog` in for each board.
      - `--limit` caps the ready tasks over all boards. When it hides some, a `Ready by repo` line counts them per board.
-     - `--label <repo>` selects every task on that repo's own board, and the workspace's tasks with that label.
-     - A repo at `full` with no checkout recorded on this machine, or whose board cannot be read, is named as skipped. `factory map <path to its checkout>` records a checkout.
+     - `--label <repo>` selects every task on that repo's own board, the workspace's tasks with that label, and that repo's changes.
+     - A change from a repo's checkout has the repo's name beside it. Once all its slices are done, the line gives the folder to run its commands in.
+     - A repo at `specs` or `full` with no checkout recorded on this machine, or whose board or changes cannot be read, is named as skipped. `factory map <path to its checkout>` records a checkout.
    - **In a registered repo:** that repo's work only. At footprint `full` that is its own board and changes, at `specs` the workspace's tasks labelled with the repo's name and the changes in the repo, at `none` those tasks and the changes in the repo's store in the workspace. It reads the checkout or worktree you are in.
    - **Outside any repo** (your home folder, say): the default workspace, the first one listed on this machine. The first line names it.
    - **In a repo no workspace registers:** nothing; it names `factory register`.
@@ -557,7 +558,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
-| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the default workspace): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | In the workspace, the changes in repos at `specs` and `full` (TASK-176) |
+| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the default workspace): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code sessions; [usage-report.md](usage-report.md)) | Copilot CLI (TASK-178); other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Same |

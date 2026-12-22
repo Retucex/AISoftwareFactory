@@ -10,7 +10,8 @@ namespace Factory.Cli.Commands;
 /// priority; then active changes with every slice done (to archive) and those
 /// with no slices yet. For a fresh session and for `continue` (workflow.md §1).
 /// Ends with a count of research status warnings, when there are any. A
-/// workspace's list takes in the boards of its repos at footprint full. In a
+/// workspace's list takes in the boards of its repos at footprint full, and the
+/// changes in the checkouts of those at specs and full. In a
 /// registered repo it covers that repo's work only; outside any repo, the
 /// default workspace.
 /// </summary>
@@ -60,7 +61,8 @@ public static class NextCommand
     /// <summary>A task to show, with what still blocks it on its own board.</summary>
     sealed record TaskItem(BacklogTask Task, List<string> WaitsOn, Source From);
 
-    sealed record ChangeItem(string Name, string? Repo);
+    /// <summary>A change to show. <paramref name="RunIn"/>: the checkout that holds it, where its commands run (null: they run from here).</summary>
+    sealed record ChangeItem(string Name, string? Repo, string? RunIn);
 
     /// <summary>
     /// What was read, in the order it is shown. <paramref name="Boards"/> starts with the board of the place itself.
@@ -108,13 +110,17 @@ public static class NextCommand
         List<Source> boards = [own];
         List<string> skipped = [];
         var tasks = Tasks(own, place.Shared ? place.Repo : null, label);
+        // In the repo the label names, every change is that repo's.
+        var (finished, unsliced) = Changes(place.Stores, own.Board, Board.Is(label ?? "", place.Repo ?? "") ? null : label);
         if (place.Repo is null)
         {
-            foreach (var (source, items, why) in RepoBoards(place.BoardDir, label))
+            foreach (var repo in FromRepos(place.BoardDir, own.Board, label))
             {
-                if (source is null) { skipped.Add(why); continue; }
-                boards.Add(source);
-                tasks.AddRange(items);
+                if (repo.Skipped is not null) skipped.Add(repo.Skipped);
+                if (repo.Board is not null) boards.Add(repo.Board);
+                tasks.AddRange(repo.Tasks);
+                finished.AddRange(repo.Finished);
+                unsliced.AddRange(repo.Unsliced);
             }
         }
 
@@ -125,8 +131,6 @@ public static class NextCommand
         var ready = tasks.Where(i => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0)
             .OrderBy(i => i.Task.PriorityRank).ThenBy(i => i.Task.Ordinal ?? int.MaxValue).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        // In the repo the label names, every change is that repo's.
-        var (finished, unsliced) = Changes(place.Stores, own.Board, Board.Is(label ?? "", place.Repo ?? "") ? null : label);
         return new Work(boards, skipped, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir) : 0);
     }
 
@@ -144,32 +148,52 @@ public static class NextCommand
             .Select(t => new TaskItem(t, from.Board.OpenDependencies(t), from)).ToList();
     }
 
-    /// <summary>
-    /// The board of each repo registered at full, from the checkout recorded on this machine, or why it was skipped.
-    /// A repo that is the workspace itself is left out: its board is the workspace's.
-    /// </summary>
-    static List<(Source? Source, List<TaskItem> Tasks, string Why)> RepoBoards(string ws, string? label)
-    {
-        var full = Repos.Registered(ws).Where(r => r.Footprint == "full").ToList();
-        if (full.Count == 0) return [];
-        var self = Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
-        // Each takes git calls and a read of its board, so they run side by side.
-        var reads = full.Where(r => self is null || Repos.NormalizeUrl(r.Url) != self).Select(r => Task.Run(() => One(r))).ToArray();
-        return reads.Select(t => t.GetAwaiter().GetResult()).Where(b => b.Source?.Folder != ws).ToList();
+    /// <summary>What a registered repo adds to the workspace's list: its own board (at full), its changes, and why any of it is missing.</summary>
+    sealed record RepoWork(Source? Board, List<TaskItem> Tasks, List<ChangeItem> Finished, List<ChangeItem> Unsliced, string? Skipped);
 
-        (Source? Source, List<TaskItem> Tasks, string Why) One(Repos.RepoDoc doc)
+    /// <summary>
+    /// The work each repo at specs or full holds itself, from the checkout recorded on this machine. At specs the
+    /// slices of its changes are on the workspace's board, <paramref name="shared"/>; at full they are on its own.
+    /// A repo that is the workspace itself is left out: its board and changes are the workspace's.
+    /// </summary>
+    static List<RepoWork> FromRepos(string ws, Board shared, string? label)
+    {
+        var repos = Repos.Registered(ws).Where(r => r.Footprint is "specs" or "full").ToList();
+        if (repos.Count == 0) return [];
+        var self = Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
+        // Each takes git calls and reads of its files, so they run side by side.
+        var reads = repos.Where(r => self is null || Repos.NormalizeUrl(r.Url) != self).Select(r => Task.Run(() => One(r))).ToArray();
+        return reads.Select(t => t.GetAwaiter().GetResult()).OfType<RepoWork>().ToList();
+
+        RepoWork? One(Repos.RepoDoc doc)
         {
+            if (Repos.Checkout(ws, doc) is not { } top)
+                return new RepoWork(null, [], [], [], $"Skipped {doc.Id}: this machine has no checkout of it recorded; run: factory map <path to its checkout>");
+            if (top == ws) return null;
+            Source? own = null;
+            List<TaskItem> tasks = [];
+            if (doc.Footprint == "full")
+            {
+                try
+                {
+                    own = new Source(top, doc.Id, Board.Load(top));
+                    tasks = Tasks(own, null, label);
+                }
+                // ArgumentException: two of its tasks have the same ID.
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException)
+                {
+                    // Without its board, nothing says which of its changes are sliced or done.
+                    return new RepoWork(null, [], [], [], $"Skipped {doc.Id}: its board could not be read ({Path.Combine(top, "backlog")})");
+                }
+            }
             try
             {
-                if (Repos.Checkout(ws, doc) is not { } top)
-                    return (null, [], $"Skipped {doc.Id}: this machine has no checkout of it recorded; run: factory map <path to its checkout>");
-                var source = new Source(top, doc.Id, Board.Load(top));
-                return (source, Tasks(source, null, label), "");
+                var (finished, unsliced) = Changes([new Store(top, doc.Id)], own?.Board ?? shared, label, runIn: top);
+                return new RepoWork(own, tasks, finished, unsliced, null);
             }
-            // ArgumentException: two of its tasks have the same ID.
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException)
+            catch (FactoryException)
             {
-                return (null, [], $"Skipped {doc.Id}: its board could not be read ({Machine.Checkout(ws, doc.Id)}/backlog)");
+                return new RepoWork(own, tasks, [], [], $"Skipped the changes of {doc.Id}: they could not be read ({Path.Combine(top, "openspec", "changes")})");
             }
         }
     }
@@ -185,7 +209,7 @@ public static class NextCommand
     /// yet. With a label, only the change it names, the changes with a slice that
     /// carries it, and those in the store of the repo it names.
     /// </summary>
-    static (List<ChangeItem> Finished, List<ChangeItem> Unsliced) Changes(List<Store> stores, Board board, string? label)
+    static (List<ChangeItem> Finished, List<ChangeItem> Unsliced) Changes(List<Store> stores, Board board, string? label, string? runIn = null)
     {
         var cmp = StringComparer.OrdinalIgnoreCase;
         List<ChangeItem> finished = [], unsliced = [];
@@ -198,8 +222,8 @@ public static class NextCommand
                     if (label is not null && !cmp.Equals(label, change) && !cmp.Equals(label, repo)
                         && !board.Tasks.Any(t => t.Labels.Contains(change, cmp) && t.Labels.Contains(label, cmp))) continue;
                     var slices = LinkCheck.SliceStatuses(change, board.Tasks.Select(t => (t.Status, t.Labels)));
-                    if (slices.Count == 0) unsliced.Add(new ChangeItem(change, repo));
-                    else if (LinkCheck.AllDone(slices, board.Done)) finished.Add(new ChangeItem(change, repo));
+                    if (slices.Count == 0) unsliced.Add(new ChangeItem(change, repo, runIn));
+                    else if (LinkCheck.AllDone(slices, board.Done)) finished.Add(new ChangeItem(change, repo, runIn));
                 }
             }
         }
@@ -220,7 +244,7 @@ public static class NextCommand
         if (place.Fallback)
         {
             output.Say($"Not in a repo, so this is the default workspace: {place.BoardDir}. Run the commands below there"
-                + (folders.Count > 0 ? ", but those for a task in its board's folder, given at the end." : "."));
+                + (folders.Count > 0 || work.Finished.Any(c => c.RunIn is not null) ? ", unless another folder is given." : "."));
             output.Say("");
         }
 
@@ -271,6 +295,9 @@ public static class NextCommand
 
     static string Archive(ChangeItem c)
     {
+        // In its own checkout a repo's change needs no option: each command finds the repo's store from there.
+        if (c.RunIn is not null)
+            return $"  {c.Name}  [{c.Repo}]: in {c.RunIn}: factory tasks-md {c.Name}, openspec archive {c.Name}, then factory relink {c.Name}";
         var (repo, store) = c.Repo is null ? ("", "") : ($" --repo {c.Repo}", $" --store {c.Repo}");
         return $"  {c.Name}: factory tasks-md {c.Name}{repo}, openspec archive {c.Name}{store}, then factory relink {c.Name}{repo}";
     }

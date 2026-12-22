@@ -4,7 +4,7 @@ title: factory next works in a registered repo and outside any repo
 status: Done
 assignee: []
 created_date: '2026-12-21T19:59:16Z'
-updated_date: '2026-12-22T01:32:23Z'
+updated_date: '2026-12-22T01:47:00Z'
 labels:
   - ready-for-agent
   - build
@@ -17,8 +17,8 @@ references:
   - groma:workspace
   - groma:machine
 documentation:
-  - openspec/changes/next-all-repos/specs/next/spec.md
-  - openspec/changes/next-all-repos/proposal.md
+  - openspec/changes/archive/2026-12-21-next-all-repos/specs/next/spec.md
+  - openspec/changes/archive/2026-12-21-next-all-repos/proposal.md
 modified_files:
   - tools/factory/Factory.Cli/Commands/NextCommand.cs
   - tools/factory/Factory.Cli/Repos.cs

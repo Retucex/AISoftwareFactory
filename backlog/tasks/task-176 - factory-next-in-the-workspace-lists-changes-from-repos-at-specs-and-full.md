@@ -1,9 +1,10 @@
 ---
 id: TASK-176
 title: factory next in the workspace lists changes from repos at specs and full
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T19:59:17Z'
+updated_date: '2026-12-22T01:47:00Z'
 labels:
   - ready-for-agent
   - build
@@ -15,8 +16,13 @@ references:
   - groma:linkcheck
   - groma:repos
 documentation:
-  - openspec/changes/next-all-repos/specs/next/spec.md
-  - openspec/changes/next-all-repos/proposal.md
+  - openspec/changes/archive/2026-12-21-next-all-repos/specs/next/spec.md
+  - openspec/changes/archive/2026-12-21-next-all-repos/proposal.md
+modified_files:
+  - tools/factory/Factory.Cli/Commands/NextCommand.cs
+  - tools/factory/Factory.Tests/NextBoardsTests.cs
+  - docs/user-guide.md
+  - docs/conventions.md
 priority: medium
 ordinal: 194000
 ---
@@ -29,9 +35,15 @@ Slice of change next-all-repos. The OpenSpec changes of a repo at specs or full 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 End-to-end tests on real git checkouts at specs and full cover each scenario of these requirements in the delta spec: Changes ready to archive, Changes with no slices, Label filter on changes
-- [ ] #2 A test shows that a repo at specs with no checkout recorded is named as skipped, with the factory map command, and next exits 0
-- [ ] #3 For a finished change in a repo's checkout, a test checks that next names the folder or option each printed command needs to act on that repo's store
-- [ ] #4 docs/conventions.md §5.2 names the change folders in the checkouts of repos at specs and full among the files factory next reads
-- [ ] #5 docs/user-guide.md says that next covers those changes
+- [x] #1 End-to-end tests on real git checkouts at specs and full cover each scenario of these requirements in the delta spec: Changes ready to archive, Changes with no slices, Label filter on changes
+- [x] #2 A test shows that a repo at specs with no checkout recorded is named as skipped, with the factory map command, and next exits 0
+- [x] #3 For a finished change in a repo's checkout, a test checks that next names the folder or option each printed command needs to act on that repo's store
+- [x] #4 docs/conventions.md §5.2 names the change folders in the checkouts of repos at specs and full among the files factory next reads
+- [x] #5 docs/user-guide.md says that next covers those changes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-21: Done. NextCommand.FromRepos reads the board (at full) and the changes (at specs and full) of each repo's checkout. The speed workflow failed on the TASK-175 push (next +16%, 45 to 53 ms, runs overlapping); --check --only next with this slice gave +5% (22 to 23 ms) on the owner's machine, so it was taken as noise.
+<!-- SECTION:NOTES:END -->
