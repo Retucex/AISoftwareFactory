@@ -76,7 +76,6 @@ public static partial class WorkLoader
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
             ArchivedSpecs = c => ArchivedSpecs(StoreOf(ws, c.Repo), c.Folder ?? c.Name),
             DecisionRelated = d => ParseRelated(DecisionText(d)),
-            DecisionText = DecisionText,
             ElementStatus = map.Status,
             LookForElements = map.Look,
         };

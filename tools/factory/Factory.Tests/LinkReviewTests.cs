@@ -136,6 +136,37 @@ public class IndexReviewTests
         Assert.Equal(["factory links decision-1"], c.GetProperty("look").EnumerateArray().Select(x => x.GetString()));
     }
 
+    [Fact]
+    public void A_decision_and_a_change_with_like_texts_and_no_link_are_not_listed()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        const string topic = "A referenced store is cloned by doctor into the shared stores folder; the registry holds the clone.";
+        using var f = Workspace();
+        f.Write("decision-2.json", "{\"decision\":{\"id\":\"decision-2\",\"content\":\"## Context\\n\\n" + topic + "\\n\\n### Related\\n\\n- no change: a house rule\\n\"}}");
+        f.Write("openspec/changes/store-clones/proposal.md", $"## Why\n\n{topic}\n\n## What Changes\n\nDecisions: none.\n");
+        f.Write("openspec/changes/no-line/proposal.md", "## Why\n\nx\n\n## What Changes\n\n- a\n");
+        f.Write("bin/openspec", """
+            #!/bin/sh
+            case "$1 $2" in
+              "list --all") echo '{"changes":[{"name":"store-clones","archived":false},{"name":"no-line","archived":false}]}' ;;
+              "list --specs") echo '{"specs":[]}' ;;
+              validate*) echo '{"items":[]}' ;;
+              *) exit 9 ;;
+            esac
+            """.Replace("\r\n", "\n"));
+        FactoryRun.MakeExecutable(Path.Combine(f.Workspace, "bin", "openspec"));
+
+        var text = Index(f, "--review");
+        Assert.Equal(0, text.ExitCode);
+        Assert.DoesNotContain("store-clones", text.Stdout[text.Stdout.IndexOf("Review:", StringComparison.Ordinal)..]);
+
+        var json = Index(f, "--review", "--json");
+        using var doc = JsonDocument.Parse(json.Stdout);
+        Assert.Equal(["decision-with-no-change decision-1", "proposal-with-no-decisions-line change:no-line"],
+            doc.RootElement.GetProperty("candidates").EnumerateArray()
+                .Select(c => $"{c.GetProperty("kind").GetString()} {string.Join(' ', c.GetProperty("items").EnumerateArray().Select(i => i.GetString()))}"));
+    }
+
     [Theory]
     [InlineData(new[] { "--json" }, "index: --json needs --review")]
     [InlineData(new[] { "--check", "--review" }, "index: --check lists no candidates; use --review or --check, not both")]
@@ -222,39 +253,6 @@ public class LinkReviewDocTests
 
         // A doc named only in another doc's sources is cited.
         Assert.Empty(UncitedDocs([D("research/old-note")], [], [new(ItemKind.Doc, "research/old-note", "x", "draft")]));
-    }
-}
-
-public class LinkReviewPairTests
-{
-    static readonly (string, string)[] Decisions =
-    [
-        ("decision-1", "Referenced stores are git URLs\nA referenced store is cloned by doctor into the shared stores folder; the registry holds the clone."),
-        ("decision-2", "Proposals use OpenSpec sections\nWhy, What Changes, Capabilities and Impact headings in every proposal."),
-        ("decision-3", "Tasks live on the board\nThe board keeps every task and its status."),
-    ];
-    static readonly (string, string)[] Changes =
-    [
-        ("change:store-clones", "store clones\nDoctor clones a referenced store into the stores folder and registers the clone in the registry."),
-        ("change:imu", "imu\nRead the accelerometer over the board's serial bus."),
-    ];
-
-    [Fact]
-    public void Lists_a_pair_on_the_same_topic_with_no_link()
-    {
-        var found = RelatedPairs(Decisions, Changes, (_, _) => false).ToList();
-        var top = found[0];
-        Assert.Equal("possibly-related", top.Kind);
-        Assert.Equal(["decision-1", "change:store-clones"], top.Items);
-        Assert.Matches(@"^score 0\.\d\d, sharing .*clone", top.Reason);
-        Assert.DoesNotContain(found, c => c.Items.SequenceEqual(["decision-2", "change:imu"]));
-    }
-
-    [Fact]
-    public void A_linked_pair_is_not_listed()
-    {
-        var found = RelatedPairs(Decisions, Changes, (d, c) => d == "decision-1" && c == "change:store-clones").ToList();
-        Assert.DoesNotContain(found, c => c.Items[0] == "decision-1" && c.Items[1] == "change:store-clones");
     }
 }
 

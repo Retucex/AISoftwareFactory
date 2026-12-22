@@ -143,9 +143,6 @@ public sealed partial class WorkGraph
     /// <summary>The entries of a decision's Related list; asked only when needed, then kept.</summary>
     public Func<WorkDecision, IReadOnlyList<RelatedEntry>> DecisionRelated { get; init; } = _ => [];
 
-    /// <summary>A decision's body as Backlog.md shows it; asked only when needed.</summary>
-    public Func<WorkDecision, string> DecisionText { get; init; } = _ => "";
-
     /// <summary>
     /// Whether a groma element exists, given its store's repo (null for the
     /// workspace's own map) and id: "" when it does, else why not

@@ -179,13 +179,6 @@ Review SHALL list a Done task with no change label whose commits (found by `TASK
 - **WHEN** TASK-8's commit edits the code of `register` before `openspec/specs/register/spec.md` was added
 - **THEN** review does not list TASK-8
 
-### Requirement: Possibly related decisions and changes
-Review SHALL list a decision and a change that do not name each other and whose texts overlap strongly, ranked by score, highest first.
-
-#### Scenario: Same topic, no link
-- **WHEN** a decision and a change both centre on referenced stores and neither names the other
-- **THEN** review lists the pair with its score
-
 ### Requirement: Tasks with no acceptance criteria reported
 Index SHALL warn about each task that is not Done and has no acceptance criteria, naming the task and `backlog task edit <id> --ac`. These SHALL be warnings only, even with `--check`. Tasks labelled `map`, `research`, `prototype`, `grilling`, `task` or `needs-triage` SHALL be skipped.
 

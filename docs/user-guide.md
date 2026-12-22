@@ -364,12 +364,11 @@ Where there is a groma map, it also looks up the code each living spec names on 
 `factory index --review` runs the same checks, then lists **candidates**: items that may be missing a link or be out of date, for you or an agent to check by hand. Candidates never change the exit code, and `--check` never lists them. Each comes with the `factory links` commands that look closer. With `--json` it prints them as one JSON document (`kind`, `items`, `reason`, `look`) and sends the usual lines to stderr. It lists:
 
 - an accepted decision whose Related list names no `change:` and has no `- no change: <why>` bullet. Add the change that builds it, or the bullet saying why none does.
-- a Done task labelled `decision` that no decision's Related list names: record the decision, or name the task in the decision it led to.
+- a Done task labelled `decision` that no decision's Related list names: record the decision, name the task in the decision it led to, or, when its answer was no decision, take the label off ([workflow.md](workflow.md) §6).
 - a change, active or archived, whose proposal has no `Decisions:` line.
 - a `> [!question] Guess` callout, in any `.md` file outside `backlog/`, that names a task now Done: check the guess, then drop the callout or say what is still unchecked.
 - a knowledge doc that no task, decision, change proposal or other knowledge doc cites by path or in its `sources:`, and that names no task or change itself (repo docs and notices are skipped).
 - a Done task with no change label whose commits (by its ID in the message) touch the code of a living spec, made after the spec was added. A spec names its code as groma elements on a `Code:` line of its Purpose (conventions §5.1); a spec with none is skipped. It is a fast-lane test after the fact: if the task changed what the spec requires, update the spec through a change; if it kept or restored specified behaviour, leave it.
-- a decision and a change that do not name each other but whose texts share many rare words, highest score first. It is a hint: most pairs it lists are on the same topic without one building the other.
 
 ## 6. See how things link
 

@@ -15,9 +15,9 @@ public static partial class DecisionLinks
     /// <summary>
     /// One change and the decisions its `Decisions:` line names; <see cref="Decisions"/>
     /// is null when the proposal has no such line. <see cref="Repo"/> names its
-    /// targets/&lt;repo&gt;/ store, null for the workspace's own. <see cref="Text"/> is its proposal.
+    /// targets/&lt;repo&gt;/ store, null for the workspace's own.
     /// </summary>
-    public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions, string Text = "");
+    public sealed record ChangeLine(string Name, string? Repo, IReadOnlyList<string>? Decisions);
 
     /// <summary>
     /// What the decision checks and the link review read: the work graph (with
@@ -39,7 +39,7 @@ public static partial class DecisionLinks
     }
 
     static ChangeLine Line(WorkChange c, string? proposal) =>
-        new(c.Name, c.Repo, proposal is null ? null : ParseDecisionsLine(proposal), proposal ?? "");
+        new(c.Name, c.Repo, proposal is null ? null : ParseDecisionsLine(proposal));
 
     /// <summary>Checks the workspace and prints what it finds. Returns the number of problems.</summary>
     public static int Run(string ws, Data data, Output output, bool strict)
