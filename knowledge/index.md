@@ -15,6 +15,7 @@
 | [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | promoted | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
 | [A pointer to the workspaces in sessions started outside any repo](ideas/session-pointer.md) | exploring | A session started in ~ or another folder outside git gets a few lines naming the workspaces and their repos. |
 | [See what's next across all product repos](ideas/start-anywhere.md) | promoted | factory next covers every registered repo, and works inside a repo and outside any workspace. |
+| [Work on any registered repo, or on none, from any folder](ideas/work-from-any-folder.md) | exploring | Sessions, tasks and factory view follow the repo being worked on, not the start folder; some work has no repo. |
 
 ## Questions
 

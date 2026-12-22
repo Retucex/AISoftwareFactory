@@ -23,6 +23,9 @@ The owner asked on 2026-12-21 about starting sessions from `~`. It pairs with [s
 
 ## Requirements
 
+> [!question] In doubt since 2026-12-22
+> The owner has since asked for the default workspace to load in full outside a repo, the opposite of item 4. Do not promote this before that is confirmed: see [work-from-any-folder](work-from-any-folder.md), "Conflict with a settled idea".
+
 Settled by grilling on 2026-12-21, as part of [start-anywhere.md](start-anywhere.md), and split out when that one was promoted.
 
 1. **Where.** The `session-start` hook prints the pointer in any folder outside a git repo, not only `~`. It still prints nothing in an unregistered repo, in a repo with no `origin`, in a folder inside a listed workspace, and on a machine with no workspace listed.
