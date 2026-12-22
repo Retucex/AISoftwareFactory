@@ -2,9 +2,10 @@
 type: idea
 title: Work on any registered repo, or on none, from any folder
 description: Sessions, tasks and factory view follow the repo being worked on, not the start folder; some work has no repo.
-status: exploring
+status: promoted
 stage: requirements
 priority: high
+change: work-from-any-folder
 tags: [sessions, hooks, workspace, view, footprint]
 repos: []
 ---
@@ -40,9 +41,7 @@ The owner asked for it on 2026-12-22. [start-anywhere](start-anywhere.md) has ju
 
 ## Requirements
 
-Settled by grilling on 2026-12-22, in two rounds. Four parts, each a change of its own, built in this order; only part 3 depends on another, part 2.
-
-### 1. Sessions outside a repo, and starting a task
+Settled by grilling on 2026-12-22, in two rounds. The idea held four intents. This doc keeps the first, sessions outside a repo and starting a task, and is promoted with [session-pointer](session-pointer.md), which changes the same hook. The others are ideas of their own: [global-work](global-work.md), then [view-repo-switch](view-repo-switch.md), which needs it, and [easier-registration](easier-registration.md).
 
 **What a session loads**
 
@@ -52,13 +51,13 @@ Settled by grilling on 2026-12-22, in two rounds. Four parts, each a change of i
 4. When repos of several workspaces are below the folder, one loads in full: the default if it has repos there, else the first listed that does. The others get the pointer's lines. Several full sets could give conflicting rules.
 5. An unregistered repo stays as it is: nothing loads.
 
-> [!question] Guess
-> The 10,000-character limit comes from the comment in `HookCommand.cs`; it was not measured again.
+> [!note] Found when promoting, 2026-12-22
+> The limit holds: over 10,000 characters, Claude Code gives the model a file path and a preview of up to 2,000 (its hooks reference). With today's template the hook already prints 10,208 in a registered repo. So the change also makes the hook tell the agent to read the file when its text does not fit, and shortens the template. The owner has not reviewed this addition.
 
 **Commands**
 
 6. `notices`, `links`, `index` and `view` work in any folder outside a repo, writes included. They use the workspace the folder resolves to by item 4, else the default one, and name it in the output.
-7. In a repo, `factory next` lists that repo's work, then one line counting the ready tasks in other repos. `--all` lists everything. Part 2 adds global tasks to the count.
+7. In a repo, `factory next` lists that repo's work, then one line counting the ready tasks in other repos. `--all` lists everything.
 
 **`factory work <task>`**
 
@@ -69,62 +68,17 @@ Settled by grilling on 2026-12-22, in two rounds. Four parts, each a change of i
 12. A task of several repos gives each repo's context. A repo with no checkout on this machine is named, with how to record one.
 13. The workspace `CLAUDE.md` and the `/factory` skill tell agents to run it before work on a task, also when they change repo within a session.
 
-### 2. Global work
-
-1. A task is **global** only with the label `global`, which `factory index` knows and `factory register` refuses as a repo name. It does not combine with a repo label.
-2. A task may carry several repo labels, and then shows under each.
-3. An open task with neither is **unassigned**: `factory index` warns, never failing `--check`, and only on the board of a workspace with a registered repo. A repo's own board at `full` is exempt, since its tasks are that repo's.
-4. A doc is global when its `repos` list is empty, as notices already work. Accepted cost: a doc with a forgotten repo looks global.
-5. A decision belongs to the repo its title starts with (`<repo>: ...`, as the domain docs ask at `none` and `specs`), else it is global. Accepted cost: a mistyped prefix looks global.
-6. A global change lives in the workspace's own `openspec/`. In a personal workspace, which has none, `/factory-promote` creates it when the first one is needed.
-7. `factory work` on a global task gives the workspace and the notices that apply everywhere.
-
-### 3. Switching repo in `factory view`
-
-1. The view shows All, Global or one registered repo. The top bar always names which, and every list and count follows it.
-2. `R` opens a list of the choices with their open-task counts; `[` and `]` step through them.
-3. It opens on the repo the person is in, else on All. `--repo <name>` picks another.
-4. With a repo chosen, it shows that repo's items, plus notices that apply everywhere, since they are in force there. Other global items are one key away. Unassigned tasks show only in All.
-5. Repos at `specs` and `full` are read from their recorded checkouts, and watched, as the workspace is. Items of another board are marked with their repo, since IDs collide, and an update runs in the folder of its own board.
-6. Status, label and sort choices stay when the repo changes. Following a link to an item the choice hides switches to its repo, and `Backspace` switches back.
-7. `g` opens the chosen repo's map when no item says otherwise.
-
-### 4. Registration
-
-1. A repo with no `origin` is matched by its recorded checkout path, worktrees included, by the hooks, the guard and every command. Moving the folder breaks the match, and the message names the command that records the new path.
-2. `factory index` warns when a repo registered without a URL has since gained an `origin`.
-3. `factory register --all <folder>` finds the git repos below the folder that no workspace registers and shows a checklist with nothing ticked, since such a folder also holds other people's projects. With no terminal it only lists them; `--yes` registers them all. All are registered at `none`.
-4. `--no-map` leaves the product repo untouched: no `.groma` link and no exclude line, and so no map. The default keeps the map: agents read less code with it, and git never shows the link.
-
-### Open questions
-
-1. **Which command records a moved checkout?** `factory map <path>` does it today, but it refuses a repo with no `origin` and would create the map `--no-map` left out. Claude recommends letting `factory register <path> --name <repo>` record the new path of a repo already registered. Settle it when part 4 is promoted.
-
 ### Living requirements it changes
 
-- [hook](../../openspec/specs/hook/spec.md): "Session start prints the workspace context", "Guard refuses new factory files" and "Hooks never stop unrelated work" (parts 1, 4).
-- [notices](../../openspec/specs/notices/spec.md): "Session start loads notices" (1).
-- [next](../../openspec/specs/next/spec.md): "Next in a registered repo" (1, 2) and "Next in an unregistered repo" (4).
-- [copilot-adapter](../../openspec/specs/copilot-adapter/spec.md) and [doctor](../../openspec/specs/doctor/spec.md): the new hook (1).
-- [factory-skills](../../openspec/specs/factory-skills/spec.md): "Front door" (1), and `/factory-promote` creating `openspec/` (2).
-- [links](../../openspec/specs/links/spec.md): new, running outside a workspace (1).
-- [index](../../openspec/specs/index/spec.md): "Labels and changes agree" (2), and new ones for running outside a repo (1), unassigned tasks (2) and a gained `origin` (4).
-- [view](../../openspec/specs/view/spec.md): "Same join as links", "Updates through the tools", "Live and parallel work", "Hand-off to groma's map", and new ones for the switch (3).
-- [register](../../openspec/specs/register/spec.md): "Repo name" (2), "Footprint decides where files go", "Nothing overwritten", "Map set up and scanned", and new ones for `--all` and `--no-map` (4).
-- A new spec for `factory work` (1).
+[hook](../../openspec/specs/hook/spec.md), [notices](../../openspec/specs/notices/spec.md), [next](../../openspec/specs/next/spec.md), [copilot-adapter](../../openspec/specs/copilot-adapter/spec.md) and [doctor](../../openspec/specs/doctor/spec.md), with two new specs: `workspace-lookup` and `work`. The change's deltas name each requirement.
 
-It also updates the [user guide](../../docs/user-guide.md) §3, §4 and §6, [conventions](../../docs/conventions.md) §2 and §4, [distribution](../../docs/distribution.md) §5, and the workspace `CLAUDE.md` template.
-
-### Decisions
+### Decisions it rests on
 
 - [decision-23](../../backlog/decisions/decision-23%20-%20Outside-any-repo-a-command-or-session-works-in-the-workspace-its-folder-resolves-to-and-may-write-there.md), recorded from this grilling: outside a repo, work happens in the workspace the folder resolves to, writes included. It amends [decision-5](../../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md).
-- [decision-18](../../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md) holds: workspaces are not merged. Part 3 switches repos inside one workspace.
-- [decision-3](../../backlog/decisions/decision-3%20-%20Zero-footprint-in-repos-whose-team-has-not-opted-in.md) holds.
+- [decision-18](../../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md) and [decision-3](../../backlog/decisions/decision-3%20-%20Zero-footprint-in-repos-whose-team-has-not-opted-in.md) hold.
 - Every other choice here is cheap to reverse, so it is recorded only in this doc.
 
 ### Out of scope
 
-- Merging several workspaces into one list or view. Switching workspaces in the view stays [TASK-168](../../backlog/tasks/task-168%20-%20factory-view-switches-between-this-machines-workspaces.md).
-- Moving a repo from `full` back to `none` ([TASK-81](../../backlog/tasks/task-81%20-%20Skill-factory-footprint-move-a-repo-between-footprints.md)).
-- A map folder outside the repo, which waits on groma ([TASK-7](../../backlog/tasks/task-7%20-%20Ask-groma-upstream-for-an-outside-repo-bundle-path.md)).
+- Merging several workspaces into one list.
 - Loading a repo's context without being asked when a session moves into it: `factory work` is the way.

@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-22T20:35:39Z'
 id: decision-23
 title: >-
   Outside any repo, a command or session works in the workspace its folder
@@ -17,6 +18,8 @@ The owner wants to start anywhere and work on any registered repo, or on none (g
 - decision-18: holds, workspaces are not merged
 - knowledge/ideas/work-from-any-folder.md: the idea and its requirements
 - knowledge/ideas/session-pointer.md: what sessions get in every other folder outside a repo
+- change:work-from-any-folder: builds points 1 to 3
+- knowledge/ideas/easier-registration.md: point 4
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

@@ -2,9 +2,10 @@
 type: idea
 title: A pointer to the workspaces in sessions started outside any repo
 description: A session started in ~ or another folder outside git gets a few lines naming the workspaces and their repos.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
+change: work-from-any-folder
 tags: [sessions, hooks, workspace]
 repos: []
 ---
