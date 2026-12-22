@@ -28,7 +28,7 @@ Tried on 2026-12-22 with this repo's `main` build (after 0.7.0), a fresh config,
 
 Every item belongs either to one or more registered repos or to none (**global**), and the person or agent picks which of these they are working in. The folder they are in only sets the first choice.
 
-- **Sessions:** started outside any repo, they load the default workspace.
+- **Sessions:** started in a folder that holds registered repos, they load the default workspace; elsewhere outside a repo, they get a short pointer to it.
 - **Tasks:** one command starts a task from any folder and gives the context of its repo.
 - **Global work:** tasks and docs can say they belong to no repo.
 - **View:** `factory view` switches between all, global and each repo, and every list follows.
@@ -40,18 +40,21 @@ The owner asked for it on 2026-12-22. [start-anywhere](start-anywhere.md) has ju
 
 ## Requirements
 
-Asked for by the owner on 2026-12-22: the goal above, global tasks and docs, the repo switch in the view, and loading the default workspace outside a repo. The details below are proposals, not yet grilled.
+Settled by the owner on 2026-12-22: the goal above, global tasks and docs with a required `global` label on tasks, the repo switch in the view, and what loads outside a repo (A1, A2). The other details below are proposals, not yet grilled.
 
 > [!question] Guess
 > Every numbered detail below, unless marked as the owner's, is Claude's proposal.
 
 ### A. Sessions outside a repo
 
-1. **Load the default workspace** (owner). In a folder outside any git repo, the session hooks give the default workspace's instructions and its active notices, those with `repos` labelled, as in a session started in the workspace.
-2. **List the registered repos,** each with its footprint and checkout, and name any other workspace on the machine.
-3. **Keep within the output limit.** Claude Code cuts each hook's output at 10,000 characters (per the comment in `HookCommand.cs`), and the workspace `CLAUDE.md` template alone is 9,736 bytes. The repo list needs a hook of its own, or the template must shrink.
-4. **Same fallback in every command** that needs a workspace (`notices`, `links`, `index`, `view`): the default workspace, named in the output. Commands that write say where they wrote.
-5. **An unregistered repo stays as it is:** nothing loads there.
+1. **In a folder that holds registered repos, load the workspace** (owner). In a folder outside any git repo with a registered repo's checkout in it, such as `~/source/repos`, the session hooks give the workspace's instructions and its active notices, those with `repos` labelled.
+2. **In any other folder outside a repo, print the short pointer** (owner), such as in `~`: the few lines [session-pointer](session-pointer.md) settled, with no instructions and no notices.
+3. **"Holds" means directly inside.** Counting checkouts at any depth would make `~` load everything, which the owner ruled out. Repos grouped in subfolders (`~/source/repos/acme/shop`) load from `acme`, not from `repos`.
+4. **Which workspace:** the one that registers the repos in the folder. When several do, the default workspace if it is one of them, else the first listed; the others are named.
+5. **List the registered repos** with the instructions, each with its footprint and checkout.
+6. **Keep within the output limit.** Claude Code cuts each hook's output at 10,000 characters (per the comment in `HookCommand.cs`), and the workspace `CLAUDE.md` template alone is 9,736 bytes. The repo list needs a hook of its own, or the template must shrink.
+7. **Same fallback in every command** that needs a workspace (`notices`, `links`, `index`, `view`): the default workspace, named in the output, in any folder outside a repo. Commands that write say where they wrote.
+8. **An unregistered repo stays as it is:** nothing loads there.
 
 ### B. Starting a task
 
@@ -63,7 +66,7 @@ Asked for by the owner on 2026-12-22: the goal above, global tasks and docs, the
 
 ### C. Global tasks and docs
 
-1. **A task** is global when it has the label `global`; `factory register` refuses that name for a repo. A task with neither that label nor a repo's is **unassigned**, and `factory index` warns about it.
+1. **A task** is global only when it has the label `global` (owner); `factory register` refuses that name for a repo. A task with neither that label nor a repo's is **unassigned**, and `factory index` warns about it.
 2. **A doc** is global when its `repos` list is empty, which is already how notices work. No new key.
 3. **In a repo,** `factory next` lists only that repo's work, as now, and ends with a count of ready global tasks.
 4. **A global change** lives in the workspace's own `openspec/`. A personal workspace has none today, so its global tasks take the fast lane until it does.
@@ -87,13 +90,11 @@ Asked for by the owner on 2026-12-22: the goal above, global tasks and docs, the
 ### Open questions
 
 1. **Does a decision have a repo?** Backlog.md decisions have no labels, so the view cannot sort them by repo. Options: show them all in every choice, or derive the repo from their Related links. Claude recommends showing them all first.
-2. **Is the label `global` right,** or should a task with no repo label simply count as global? The second is less typing but keeps problem 4.
-3. **Should a session in a repo load global tasks' context?** Proposed no: a count only.
-4. **Does "outside a repo" include the home folder?** As written, yes: every session there pays for the full instructions. The alternative is only folders that hold a registered checkout somewhere below them.
+2. **Should a session in a repo load global tasks' context?** Proposed no: a count only.
 
-### Conflict with a settled idea
+### Relation to session-pointer
 
-[session-pointer](session-pointer.md), grilled on 2026-12-21, settled the opposite of A1: a few lines naming the workspaces and no full text, since most sessions started outside a repo are about something else. The owner chose loading the workspace on 2026-12-22, but was not shown that earlier answer. Confirm A1 before promoting either; if it holds, session-pointer is dropped in favour of this doc.
+[session-pointer](session-pointer.md), grilled on 2026-12-21, settled a short pointer for every folder outside a repo, since most sessions started there are about something else. The owner narrowed it on 2026-12-22: it now covers the folders A1 does not. Both change the same hook, so promote them as one change.
 
 ### Living requirements it changes
 
@@ -106,13 +107,13 @@ Asked for by the owner on 2026-12-22: the goal above, global tasks and docs, the
 
 ### Decisions it touches
 
-- [decision-5](../../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md): it makes the default workspace only a suggestion, never where work lands automatically. A1 and A4 change that, so they need a decision that amends it. Its matching by `origin` alone also changes (E1).
+- [decision-5](../../backlog/decisions/decision-5%20-%20Claude-Code-sessions-get-the-workspace-context-from-a-user-level-hook.md): it makes the default workspace only a suggestion, never where work lands automatically. A1 and A7 change that, so they need a decision that amends it. Its matching by `origin` alone also changes (E1).
 - [decision-18](../../backlog/decisions/decision-18%20-%20The-factory-keeps-one-release-folder-per-version-and-store-clones-beside-them-and-a-launcher-on-PATH-picks-the-version.md) holds: workspaces are not merged. D switches repos inside one workspace; switching workspaces stays [TASK-168](../../backlog/tasks/task-168%20-%20factory-view-switches-between-this-machines-workspaces.md).
 - [decision-3](../../backlog/decisions/decision-3%20-%20Zero-footprint-in-repos-whose-team-has-not-opted-in.md) holds.
 
 ### Size
 
-Too much for one change. Suggested changes, in order: A with B (sessions and starting a task), C (global work), D (the view, which needs C), E (registration, independent).
+Too much for one change. Suggested changes, in order: A with B and session-pointer (sessions and starting a task), C (global work), D (the view, which needs C), E (registration, independent).
 
 ### Out of scope
 
