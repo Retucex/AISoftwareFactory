@@ -44,8 +44,7 @@ TASK-81 should reuse register's code for each of these: `Rendered.Tracker`, `Wri
 
 The workspace board uses the prefix `pf`, and a new repo board defaults to `task`. To keep the numbers, PF-1 to PF-12 became TASK-1 to TASK-12. Every reference to them was rewritten: dependencies, prose, and the archived change's generated `tasks.md`. That only worked because the repo board was empty. A repo whose board already holds tasks needs a renumbering map. Nothing outside the factory referred to `PF-n` (commit messages and PR #1 were checked), so the rename broke nothing.
 
-> [!question] Guess
-> Keeping numbers and changing only the prefix is the better default. The other option, keeping `pf` as the repo's prefix, would leave a personal workspace's prefix in a team's repo.
+The owner settled this for the supported move on 2026-12-22: only open tasks move, recreated with new IDs, and each board keeps its own prefix ([move-footprint](../ideas/move-footprint.md)).
 
 #### 3. Archiving a change leaves its tasks' documentation links stale
 
