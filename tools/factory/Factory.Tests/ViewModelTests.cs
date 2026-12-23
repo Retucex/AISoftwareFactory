@@ -383,6 +383,142 @@ public class ViewModelTests
         Assert.Equal(("label:cli", "T-2"), (m.Filter, m.Selected!.Id));
     }
 
+    static WorkDoc Repo(string name) => new("repos/" + name, "repo", name, "active", [], "", []);
+
+    /// <summary>A workspace that registers api and shop, with items of each, of both, of none and unassigned.</summary>
+    static WorkGraph TwoRepos(params WorkTask[] more) => new()
+    {
+        Tasks =
+        [
+            T("T-1", labels: ["api"], deps: ["T-2", "T-4", "T-5"]), T("T-2", labels: ["Shop"]), T("T-3", labels: ["api", "shop"], priority: "high"),
+            T("T-4", labels: ["global"]), T("T-5"), T("T-6", "Done", ["api"]), .. more,
+        ],
+        TaskStatuses = ["To Do", "Done"],
+        Decisions = [new("decision-1", "API: Paging uses cursors", "accepted"), new("decision-2", "One board", "accepted")],
+        Changes = [new("paging", "in-progress", false, "api"), new("cart", "in-progress", false, "shop"), new("own", "in-progress", false, null)],
+        Specs = [new("pages", "api"), new("baskets", "shop"), new("cli", null)],
+        Docs =
+        [
+            new("ideas/all", "idea", "Global idea", "draft", [], "", []), new("ideas/api", "idea", "API idea", "draft", [], "", ["api"]),
+            N("api-only", repos: "api"), N("everywhere"), N("shop-only", repos: "shop"), Repo("api"), Repo("shop"),
+        ],
+        DeltaSpecs = _ => [],
+    };
+
+    static ViewModel Chosen(string repo) => new(TwoRepos(), choice: RepoChoice.Of(repo));
+
+    static List<string> Everything(ViewModel m)
+    {
+        m.SetList(null);
+        return Ids(m);
+    }
+
+    [Fact]
+    public void A_chosen_repo_lists_what_belongs_to_it_and_the_notices_for_every_repo()
+    {
+        var m = Chosen("api");
+        Assert.Equal(["T-1", "T-3"], Ids(m)); // T-3 is of both repos; T-6 is done
+        Assert.Equal(["api", "shop"], m.LabelChoices());
+        Assert.Equal(["T-1", "T-3", "T-6", "decision-1", "paging", "pages", "ideas/api", "notices/api-only", "notices/everywhere", "repos/api"], Everything(m));
+        m.SetList(Docs("idea"));
+        Assert.Equal(["ideas/api"], Ids(m));
+        Assert.Equal(["T-2", "T-3"], Ids(Chosen("shop")));
+    }
+
+    [Fact]
+    public void Global_lists_what_belongs_to_no_repo_and_only_All_the_unassigned_tasks()
+    {
+        var m = new ViewModel(TwoRepos());
+        Assert.Contains("T-5", Everything(m));
+        m.Choose(RepoChoice.Global);
+        Assert.Equal(["T-4", "decision-2", "own", "cli", "ideas/all", "notices/everywhere"], Ids(m));
+        Assert.DoesNotContain(Docs("repo"), m.Lists()); // no repo doc is global
+    }
+
+    [Fact]
+    public void Stepping_goes_through_All_Global_and_the_repos_and_around()
+    {
+        var m = new ViewModel(TwoRepos());
+        string Step(int by) { m.CycleChoice(by); return m.Choice.Name; }
+        Assert.Equal(["Global", "api", "shop", "All", "Global"], new[] { 1, 1, 1, 1, 1 }.Select(Step));
+        Assert.Equal(["All", "shop"], new[] { -1, -1 }.Select(Step));
+    }
+
+    [Fact]
+    public void Each_choice_counts_its_open_tasks()
+    {
+        var m = new ViewModel(TwoRepos());
+        Assert.Equal([("All", 5), ("Global", 1), ("api", 2), ("shop", 2)], m.Choices().Select(c => (c.Name, m.OpenTasks(c))));
+    }
+
+    [Fact]
+    public void A_choice_keeps_the_filters_the_sort_and_a_selection_still_listed()
+    {
+        var m = new ViewModel(TwoRepos());
+        m.ToggleAllStatuses();
+        while (m.LabelFilter != "api") m.CycleLabel();
+        while (m.Sort != SortBy.Priority) m.CycleSort();
+        m.Select(2);
+        Assert.Equal(["T-3", "T-1", "T-6"], Ids(m));
+        Assert.Equal("T-6", m.Selected!.Id);
+        m.Choose(RepoChoice.Of("api"));
+        Assert.Equal("T-6", m.Selected!.Id);
+        m.Choose(RepoChoice.Of("shop"));
+        Assert.Equal(("api", SortBy.Priority, "any", "T-3"), (m.LabelFilter, m.Sort, m.StatusSummary(), m.Selected!.Id));
+    }
+
+    [Theory]
+    [InlineData("T-2", "shop")]
+    [InlineData("T-4", "Global")]
+    [InlineData("T-5", "All")]
+    public void A_link_to_a_hidden_item_chooses_whose_it_is_and_back_returns(string to, string chosen)
+    {
+        var m = Chosen("api");
+        Assert.Null(m.Jump(m.Links.Single(l => l.Item.Id == to).Item));
+        Assert.Equal((chosen, to), (m.Choice.Name, m.Selected!.Id));
+        Assert.True(m.Back());
+        Assert.Equal(("api", "T-1"), (m.Choice.Name, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void A_link_to_a_listed_item_keeps_the_choice()
+    {
+        var m = new ViewModel(TwoRepos());
+        Assert.Null(m.Jump(m.Links.Single(l => l.Item.Id == "T-2").Item));
+        Assert.Equal(RepoChoice.All, m.Choice);
+    }
+
+    [Fact]
+    public void A_reload_keeps_the_choice_until_its_repo_is_no_longer_registered()
+    {
+        var m = Chosen("api");
+        m.Reload(TwoRepos(T("T-7", labels: ["api"])));
+        Assert.Equal(["T-1", "T-3", "T-7"], Ids(m));
+        Assert.Null(m.Jump(m.Links.Single(l => l.Item.Id == "T-2").Item)); // back would return to api
+        m.Reload(Graph(Repo("shop")));
+        Assert.Equal("shop", m.Choice.Name);
+        Assert.True(m.Back());
+        Assert.Equal(RepoChoice.All, m.Choice);
+    }
+
+    [Fact]
+    public void G_opens_the_map_of_the_items_repo_else_of_the_chosen_one()
+    {
+        var m = new ViewModel(TwoRepos());
+        WorkItem Item(string id) => TwoRepos().Find(id).First();
+        Assert.Equal(["shop", "api", "api", null], new[] { "T-2", "T-3", "paging", "T-4" }.Select(id => m.RepoForMap(Item(id))));
+        m.Choose(RepoChoice.Of("shop"));
+        // T-3 is of both repos, so the chosen one is meant; T-4 is of none.
+        Assert.Equal(["shop", "api", "shop", "shop"], new[] { "T-3", "T-1", "T-4", "notices/everywhere" }.Select(id => m.RepoForMap(Item(id))));
+        Assert.Equal("shop", m.RepoForMap(null));
+
+        // From there to groma, as `g` does: shop's map, the element's own, and none.
+        static string? Maps(string? repo) => repo is "shop" or "api" ? "targets/" + repo : null;
+        Assert.Equal("targets/shop", GromaHandOff.For(Item("T-4"), null, true, Maps, m.RepoForMap(Item("T-4"))).Cwd);
+        Assert.Equal("targets/api", GromaHandOff.For(Item("T-4"), new(ItemKind.Element, "e", "e", "", "api"), true, Maps, m.RepoForMap(Item("T-4"))).Cwd);
+        Assert.Equal("shop has no groma map; run: factory map shop", GromaHandOff.For(Item("T-4"), null, true, _ => null, m.RepoForMap(Item("T-4"))).Message);
+    }
+
     static WorkDoc D(string id, string type, string status, params (string Key, string Value)[] keys) =>
         new(id, type, $"Doc {id}", status, [], "", [], Keys: keys.ToDictionary(k => k.Key, k => k.Value));
 
@@ -728,6 +864,7 @@ public class ViewCommandTests
     [Theory]
     [InlineData]
     [InlineData("--list")]
+    [InlineData("--repo", "api")]
     public void Refuses_to_start_without_a_terminal(params string[] args)
     {
         using var f = new FactoryRun();

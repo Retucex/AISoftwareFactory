@@ -1,12 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Factory.Cli;
 
 namespace Factory.Tests;
 
 // End to end: which workspace the commands use in a folder that is in no repo and no workspace
 // (decision-23, spec workspace-lookup), and what the session hooks give a session there. The workspaces are outside the home folder, the checkouts in it.
-public sealed class WorkspaceLookupTests : RepoTestBase
+public sealed partial class WorkspaceLookupTests : RepoTestBase
 {
     const string Default = "Not in a repo, so this is the default workspace: ";
     const string Below = "Not in a repo, so this is the workspace of the repos below this folder: ";
@@ -186,9 +187,9 @@ public sealed class WorkspaceLookupTests : RepoTestBase
     }
 
     /// <summary>factory view in <paramref name="dir"/>, in a terminal of 160 by 40, quit with a key.</summary>
-    RunResult View(string dir) =>
+    RunResult View(string dir, string args = "") =>
         run.RunProgram("/usr/bin/script", dir, "q", [("FACTORY_HOME", factoryHome), ("CALLS", calls), ("SHELL", "/bin/sh"), ("TERM", "xterm-256color")],
-            "-qec", $"stty cols 160 rows 40; '{FactoryRun.Binary}' view", "/dev/null");
+            "-qec", $"stty cols 160 rows 40; '{FactoryRun.Binary}' view {args}", "/dev/null");
 
     [Fact]
     public void View_opens_the_resolved_workspace_and_its_title_is_the_folder()
@@ -259,12 +260,48 @@ public sealed class WorkspaceLookupTests : RepoTestBase
             }
     }
 
+    /// <summary>The view's first screen has this title and choice of repo.</summary>
+    void AssertOpens(string title, string choice, RunResult r)
+    {
+        Assert.Contains($"factory view: {title}", r.Stdout);
+        Assert.Matches($@"repo\s{choice}\s", AnsiEscape().Replace(r.Stdout, ""));
+    }
+
+    [GeneratedRegex(@"\x1b\[[0-9;?]*[ -/]*[@-~]")] private static partial Regex AnsiEscape();
+
     [Fact]
-    public void View_in_a_repo_finds_no_workspace_registered_or_not()
+    public void View_in_a_registered_repo_opens_its_workspace_on_that_repo()
     {
         if (!FactoryRun.HasTerminal) return;
-        foreach (var dir in new[] { Checkout(ws2, "src/shop"), repo })
-            Assert.Contains("factory: view: no factory.yml here or above", View(dir).Stdout);
+        var shop = Checkout(ws2, "src/shop");
+        Checkout(ws2, "src/api");
+        AssertOpens(ws2, "shop", View(shop));
+        AssertOpens(ws2, "shop", View(Directory.CreateDirectory(Path.Combine(shop, "lib")).FullName));
+        AssertOpens(ws2, "api", View(shop, "--repo API"));
+        AssertOpens("ws2", "shop", View(shop, $"--workspace '{ws2}'"));
+        AssertOpens("ws", "All", View(shop, $"--workspace '{run.Workspace}'"));
+        AssertOpens("ws2", "All", View(ws2));
+        AssertOpens("ws2", "shop", View(ws2, "--repo shop"));
+    }
+
+    [Fact]
+    public void View_fails_on_an_unknown_repo_and_lists_the_registered_ones()
+    {
+        if (!FactoryRun.HasTerminal) return;
+        Checkout(ws2, "src/shop");
+        Checkout(ws2, "src/api");
+        var r = View(ws2, "--repo shp");
+        Assert.NotEqual(0, r.ExitCode);
+        Assert.Contains($"factory: view: no repo is registered as shp in {ws2}; its repos: api, shop", r.Stdout);
+    }
+
+    [Fact]
+    public void View_in_an_unregistered_repo_names_factory_register()
+    {
+        if (!FactoryRun.HasTerminal) return;
+        var r = View(repo);
+        Assert.NotEqual(0, r.ExitCode);
+        Assert.Contains($"factory: view: no workspace on this machine registers {repo}; add it with: factory register {repo}", r.Stdout);
     }
 
     static readonly RunResult Nothing = new(0, "", "");

@@ -46,6 +46,15 @@ public sealed class GromaHandOffTests : IDisposable
     }
 
     [Fact]
+    public void An_item_of_no_repo_opens_the_chosen_repos_map_but_an_element_its_own()
+    {
+        Assert.Equal("targets/teensypilot", GromaHandOff.For(Task, null, true, Maps, "teensypilot").Cwd);
+        Assert.Equal("targets/teensypilot", GromaHandOff.For(Change, null, true, Maps, "shop").Cwd);
+        Assert.Equal("ws", GromaHandOff.For(Task, OwnElement, true, Maps, "teensypilot").Cwd);
+        Assert.Equal("shop has no groma map; run: factory map shop", GromaHandOff.For(Task, null, true, Maps, "shop").Message);
+    }
+
+    [Fact]
     public void No_map_says_so_and_names_factory_map()
     {
         var r = GromaHandOff.For(Change, null, true, _ => null);

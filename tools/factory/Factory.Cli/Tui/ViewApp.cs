@@ -22,7 +22,7 @@ public sealed class ViewApp
         ? [("Enter", "follow"), ("Bksp", "back"), ("Tab", "links/text"), ("e", "update"), ("g", "groma map"), ("v", "two panes"), ("Esc", "close"), ("q", "quit")]
         :
     [
-        ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("s", "status"), ("S", "any status"), .. QuickKeys,
+        ("Enter", listOnly ? "open" : "links/follow"), ("v", listOnly ? "two panes" : "list only"), ("Bksp", "back"), ("Tab", "pane"), ("/", "filter"), ("R", "repo"), ("[/]", "previous/next repo"), ("s", "status"), ("S", "any status"), .. QuickKeys,
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-9", "list"), ("t/T", "next/previous list"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
@@ -258,7 +258,7 @@ public sealed class ViewApp
         }
         if (key.IsCtrl || key.IsAlt) return false;
         // A key that changes the list shows it.
-        if (popup && key.AsRune.Value is '/' or 's' or 'S' or 'l' or 'L' or 't' or 'T' or 'c' or 'o' or 'O' or >= '0' and <= '9') ClosePopup(list);
+        if (popup && key.AsRune.Value is '/' or 'R' or '[' or ']' or 's' or 'S' or 'l' or 'L' or 't' or 'T' or 'c' or 'o' or 'O' or >= '0' and <= '9') ClosePopup(list);
         switch (key.AsRune.Value)
         {
             case 'q':
@@ -286,6 +286,13 @@ public sealed class ViewApp
                 Note("Reloaded.");
                 DrawAll();
                 return true;
+            case 'R':
+                PickRepo();
+                return true;
+            case '[' or ']':
+                model.CycleChoice(key.AsRune.Value == ']' ? 1 : -1);
+                DrawAll();
+                return true;
             case 's':
                 PickStatuses();
                 return true;
@@ -294,7 +301,7 @@ public sealed class ViewApp
                 DrawAll();
                 return true;
             case 'l' or 'L':
-                if (model.LabelChoices().Count == 0) Note("Only tasks have labels.");
+                if (model.LabelChoices().Count == 0) Note(model.Kind == ItemKind.Task ? "No task here has a label." : "Only tasks have labels.");
                 model.CycleLabel(key.AsRune.Value == 'l' ? 1 : -1);
                 DrawAll();
                 return true;
@@ -532,8 +539,18 @@ public sealed class ViewApp
         });
     }
 
-    /// <summary>A list to pick from; returns the index picked, or null on Esc or Cancel.</summary>
-    int? Pick(string title, IReadOnlyList<string> choices)
+    /// <summary>The repo popup: All, Global and each registered repo, with its open tasks.</summary>
+    void PickRepo()
+    {
+        var choices = model.Choices();
+        var width = choices.Max(c => c.Name.Length);
+        if (Pick("Show the items of", choices.Select(c => $"{c.Name.PadRight(width)}  {model.OpenTasks(c)} open").ToList(), choices.IndexOf(model.Choice)) is not { } n) return;
+        model.Choose(choices[n]);
+        DrawAll();
+    }
+
+    /// <summary>A list to pick from, starting on <paramref name="at"/>; returns the index picked, or null on Esc or Cancel.</summary>
+    int? Pick(string title, IReadOnlyList<string> choices, int at = 0)
     {
         using var dialog = new Dialog { Title = title };
         dialog.SetScheme(Palette.Scheme);
@@ -553,7 +570,7 @@ public sealed class ViewApp
         dialog.Add(pick);
         dialog.AddButton(new Button { Text = "Cancel" });
         dialog.AddButton(new Button { Text = "OK", IsDefault = true });
-        pick.SelectedItem = 0;
+        pick.SelectedItem = at;
         pick.SetFocus();
         Modal(() => app.Run(dialog));
         if (chosen is null && dialog.Result == 1) chosen = pick.SelectedItem;
@@ -740,7 +757,12 @@ public sealed class ViewApp
         try
         {
             if (filter.Text != model.Filter) filter.Text = model.Filter;
-            var bar = new List<Span>();
+            var bar = new List<Span>
+            {
+                new(SpanView.Whole("repo "), Tone.Muted),
+                new(SpanView.Whole(model.Choice.Name) + "   ", model.Choice == RepoChoice.All ? Tone.Subtle : Tone.Label),
+                new(SpanView.Whole("│  "), Tone.Muted),
+            };
             foreach (var l in model.Lists().Select(l => (ItemList?)l).Append(null))
             {
                 var on = model.List == l;

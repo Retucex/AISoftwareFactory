@@ -283,6 +283,29 @@ public sealed partial class WorkGraph
     public IEnumerable<WorkItem> All() =>
         Tasks.Select(Item).Concat(Decisions.Select(Item)).Concat(Changes.Select(Item)).Concat(Specs.Select(Item)).Concat(Docs.Select(Item));
 
+    /// <summary>The registered repos, by name: those with a doc directly in knowledge/repos/.</summary>
+    public IReadOnlyList<string> Repos => repos ??= Docs.Where(d => d.Id.StartsWith(RepoDocsFolder, StringComparison.Ordinal))
+        .Select(d => d.Id[RepoDocsFolder.Length..]).Where(name => !name.Contains('/')).ToList();
+
+    const string RepoDocsFolder = "repos/";
+    List<string>? repos;
+    Dictionary<(ItemKind, string, string?), ItemOwner>? owners;
+
+    /// <summary>The repos <paramref name="item"/>, one of <see cref="All"/>, belongs to (spec item-ownership); worked out for every item when first asked.</summary>
+    public ItemOwner OwnerOf(WorkItem item)
+    {
+        if (owners is null)
+        {
+            var rule = new ItemOwners(Repos);
+            owners = [];
+            void Add(WorkItem i, ItemOwner owner) => owners.TryAdd((i.Kind, i.Id, i.Repo), owner);
+            foreach (var t in Tasks) Add(Item(t), rule.OfTask(t.Labels));
+            foreach (var d in Decisions) Add(Item(d), rule.OfDecision(d.Title));
+            foreach (var d in Docs) Add(Item(d), rule.OfDoc(d.Id, d.Repos));
+        }
+        return owners.TryGetValue((item.Kind, item.Id, item.Repo), out var known) ? known : ItemOwners.OfStore(item.Repo);
+    }
+
     /// <summary>
     /// The items <paramref name="query"/> names: a task or decision ID, a change
     /// name, a spec id, or a doc's ID or path (`research/x`, `knowledge/research/x.md`),

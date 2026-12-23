@@ -137,6 +137,72 @@ public class ViewAppTests
         Assert.Equal("T-2", m.Selected!.Id);
     }
 
+    static ViewModel WithRepos() => new(new WorkGraph
+    {
+        Tasks = [T("T-1", "T-2") with { Labels = ["api"] }, T("T-2") with { Labels = ["shop"] }, T("T-3")],
+        TaskStatuses = ["To Do", "Done"], Decisions = [], Changes = [], Specs = [], DeltaSpecs = _ => [],
+        Docs = [new("repos/api", "repo", "api", "active", [], "", []), new("repos/shop", "repo", "shop", "active", [], "", [])],
+    }, i => $"Text of {i.Id}.");
+
+    [Fact]
+    public void R_opens_the_repos_with_their_open_tasks_enter_applies_and_esc_does_not()
+    {
+        var m = WithRepos();
+        Play(s => View(m, s),
+            new("repo All", "", new Key('O')),
+            new("(reversed)", "", new Key('R')),
+            new("shop    1 open", "", Key.CursorDown),
+            new("All     3 open", "", Key.CursorDown),
+            new("Global  0 open", "", Key.CursorDown),
+            new("api     1 open", "", Key.Enter),
+            new("repo shop", "1 open", new Key('R')), // starts on shop
+            new("shop    1 open", "", Key.CursorUp),
+            new("api     1 open", "", Key.Esc),
+            new("repo shop", "1 open", Key.Q));
+        Assert.Equal((RepoChoice.Of("shop"), "T-2", true), (m.Choice, m.Selected!.Id, m.Reversed));
+    }
+
+    [Fact]
+    public void The_repo_popup_shows_the_chosen_repo_of_many()
+    {
+        var m = new ViewModel(new WorkGraph
+        {
+            Tasks = [], Decisions = [], Changes = [], Specs = [], DeltaSpecs = _ => [],
+            Docs = [.. Enumerable.Range(10, 20).Select(n => new WorkDoc($"repos/r{n}", "repo", $"r{n}", "active", [], "", []))],
+        }, choice: RepoChoice.Of("r29"));
+        Play(s => View(m, s), new("repo r29", "", new Key('R')), new("r29     0 open", "r10     0 open", Key.Esc), new("repo r29", "0 open", Key.Q));
+    }
+
+    [Fact]
+    public void Brackets_step_through_the_repos_and_close_the_popup()
+    {
+        var m = WithRepos();
+        Play(s => View(m, s, listOnly: true),
+            new("repo All", "", new Key(']')),
+            new("repo Global", "", new Key('[')),
+            new("repo All", "", new Key('[')),
+            new("repo shop", Popup, Key.Enter),
+            new("Text of T-2.", "", new Key('[')),
+            new("repo api", Popup, Key.Q));
+        Assert.Equal("T-1", m.Selected!.Id);
+    }
+
+    [Fact]
+    public void Following_a_link_to_another_repo_names_it_and_backspace_returns()
+    {
+        var m = WithRepos();
+        m.Choose(RepoChoice.Of("api"));
+        Play(s => View(m, s),
+            new("Text of T-1.", "", Key.Enter),
+            new("depends on", "", Key.Enter),
+            new("repo shop", "", Key.Backspace),
+            new("repo api", "", Key.Q));
+    }
+
+    [Fact]
+    public void The_help_lists_the_keys_for_the_repo() =>
+        Play(s => View(Model(), s), new("R repo", "", Key.F1), new("[/] previous/next repo", "", Key.Q));
+
     [Fact]
     public void Esc_leaves_the_statuses_and_the_selection_as_they_were()
     {

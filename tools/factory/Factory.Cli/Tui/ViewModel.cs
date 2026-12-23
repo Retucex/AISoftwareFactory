@@ -10,6 +10,7 @@ namespace Factory.Cli.Tui;
 /// kind, or one type of doc) that pass the filter, sorted, the selected item,
 /// its links, and the jumps taken so far. Each list keeps its own filter text,
 /// statuses shown, label and sort; only the task list starts with a status hidden.
+/// The choice of All, Global or one repo (<see cref="Choice"/>) holds for every list.
 /// The screen code in <see cref="ViewApp"/> only draws this and passes keys on.
 /// It never changes an item: <see cref="UpdatesFor"/> names the owning tools'
 /// commands, and the screen runs them.
@@ -34,7 +35,7 @@ public sealed class ViewModel
     // Content is read off the UI thread; `generation` drops a read that a reload made stale.
     readonly ConcurrentDictionary<(ItemKind, string, string?), string> contents = new();
     int generation;
-    readonly Stack<(State State, WorkItem Item)> history = new();
+    readonly Stack<(RepoChoice Choice, State State, WorkItem Item)> history = new();
     // Each list keeps its own filter, quick filters and sort; "all" is keyed as Reference.
     readonly Dictionary<ItemList, State> states = [];
 
@@ -43,8 +44,10 @@ public sealed class ViewModel
 
     /// <param name="content">An item's full text as Markdown (<see cref="ItemContent"/>); asked once per item, then kept.</param>
     /// <param name="today">The date research goes stale against; the real one by default.</param>
-    public ViewModel(WorkGraph graph, Func<WorkItem, string>? content = null, Func<DateOnly>? today = null)
+    /// <param name="choice">The repo to open on; All by default.</param>
+    public ViewModel(WorkGraph graph, Func<WorkItem, string>? content = null, Func<DateOnly>? today = null, RepoChoice choice = default)
     {
+        Choice = choice;
         this.today = today ?? ResearchStatus.Today;
         this.graph = graph;
         this.content = content ?? (_ => "");
@@ -52,6 +55,56 @@ public sealed class ViewModel
         hidden = HiddenAtStart(List);
         Refresh(null);
     }
+
+    /// <summary>Whose items the lists show.</summary>
+    public RepoChoice Choice { get; private set; }
+
+    /// <summary>All, Global, then each registered repo, in the order `[` and `]` step through.</summary>
+    public List<RepoChoice> Choices() => [RepoChoice.All, RepoChoice.Global, .. graph.Repos.Select(RepoChoice.Of)];
+
+    /// <summary>How many tasks <paramref name="choice"/> shows that are not done.</summary>
+    public int OpenTasks(RepoChoice choice)
+    {
+        var done = HiddenAtStart(new(ItemKind.Task));
+        return graph.Tasks.Select(graph.Item).Count(i => !done.Contains(i.Status) && Shows(choice, i));
+    }
+
+    /// <summary>Shows the items of <paramref name="choice"/>; the list, its filters and sort stay, and so does the selected item when it is still listed.</summary>
+    public void Choose(RepoChoice choice)
+    {
+        Choice = choice;
+        Refresh(Selected);
+    }
+
+    /// <summary>Steps through <see cref="Choices"/>, around at the ends.</summary>
+    public void CycleChoice(int step = 1)
+    {
+        var choices = Choices();
+        Choose(choices[(choices.IndexOf(Choice) + step + choices.Count) % choices.Count]);
+    }
+
+    /// <summary>Whether <paramref name="choice"/> shows an item: with a repo chosen its own, and the notices for every repo.</summary>
+    bool Shows(RepoChoice choice, WorkItem i)
+    {
+        if (choice == RepoChoice.All) return true;
+        var owner = graph.OwnerOf(i);
+        return choice.Repo is not { } repo ? owner.Global
+            : owner.Repos.Contains(repo, StringComparer.OrdinalIgnoreCase) || (i.Kind == ItemKind.Notice && owner.Global);
+    }
+
+    /// <summary>The choice that shows an item the current one hides: its repo, Global, or All for one no other choice shows.</summary>
+    RepoChoice ChoiceFor(WorkItem i) =>
+        RegisteredRepo(i) is { } repo ? RepoChoice.Of(repo) : graph.OwnerOf(i).Global ? RepoChoice.Global : RepoChoice.All;
+
+    /// <summary>The registered repo an item belongs to, the chosen one when it is among several; null for none.</summary>
+    string? RegisteredRepo(WorkItem i)
+    {
+        var repos = graph.Repos.Where(r => graph.OwnerOf(i).Repos.Contains(r, StringComparer.OrdinalIgnoreCase)).ToList();
+        return Choice.Repo is { } chosen && repos.Contains(chosen) ? chosen : repos.FirstOrDefault();
+    }
+
+    /// <summary>The repo whose groma map `g` opens for <paramref name="item"/>: the item's own, else the chosen one; null for the workspace's map.</summary>
+    public string? RepoForMap(WorkItem? item) => (item is null ? null : RegisteredRepo(item)) ?? Choice.Repo;
 
     /// <summary>The list shown; null lists everything.</summary>
     public ItemList? List { get; private set; } = new(ItemKind.Task);
@@ -108,7 +161,7 @@ public sealed class ViewModel
     /// </summary>
     public List<ItemList> Lists()
     {
-        var present = graph.Docs.Select(d => ListOf(graph.Item(d))).ToHashSet();
+        var present = graph.Docs.Select(graph.Item).Where(i => Shows(Choice, i)).Select(ListOf).ToHashSet();
         if (List is { } now) present.Add(now);
         return Numbered
             .Concat(present.Where(l => !Numbered.Contains(l))
@@ -166,9 +219,9 @@ public sealed class ViewModel
         return order.Where(present.Contains).Concat(present.Where(st => !order.Contains(st)).Order(StringComparer.OrdinalIgnoreCase)).ToList();
     }
 
-    /// <summary>The labels on tasks, by name; other kinds have none.</summary>
+    /// <summary>The labels on the tasks of the choice, by name; other kinds have none.</summary>
     public List<string> LabelChoices() => Kind is ItemKind.Task
-        ? graph.Tasks.SelectMany(t => t.Labels).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList()
+        ? graph.Tasks.Where(t => Shows(Choice, graph.Item(t))).SelectMany(t => t.Labels).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList()
         : [];
 
     /// <summary>The task list starts without done tasks (the board's last status); every other list starts whole.</summary>
@@ -251,7 +304,7 @@ public sealed class ViewModel
     public void Select(int index) => Selected = index >= 0 && index < Rows.Count ? Rows[index] : null;
 
     /// <summary>
-    /// A fresh read of the workspace; the list, filters, sort and selection stay
+    /// A fresh read of the workspace; the choice of repo, list, filters, sort and selection stay
     /// where they can. When the selected item is no longer listed (a task just
     /// set to Done), the one now in its place is selected.
     /// </summary>
@@ -267,8 +320,8 @@ public sealed class ViewModel
     }
 
     /// <summary>
-    /// Selects <paramref name="target"/>, switching to its list and clearing
-    /// the filters when they hide it. Returns why it cannot, or null.
+    /// Selects <paramref name="target"/>, switching to its list, and choosing its
+    /// repo and clearing the filters when they hide it. Returns why it cannot, or null.
     /// </summary>
     public string? Jump(WorkItem target)
     {
@@ -279,7 +332,7 @@ public sealed class ViewModel
         var found = graph.All().FirstOrDefault(i => Same(i, target));
         if (found is null)
             return $"{target.KindName} {target.Id} is not in this workspace" + (target.Status.Length > 0 ? $" ({target.Status})" : "");
-        if (Selected is not null) history.Push((Now, Selected));
+        if (Selected is not null) history.Push((Choice, Now, Selected));
         Show(found);
         return null;
     }
@@ -288,7 +341,8 @@ public sealed class ViewModel
     public bool Back()
     {
         if (history.Count == 0) return false;
-        var (state, item) = history.Pop();
+        var (choice, state, item) = history.Pop();
+        Choice = Choices().Contains(choice) ? choice : RepoChoice.All;
         (List, Filter, hidden, LabelFilter, Sort, Reversed) = state;
         Refresh(item);
         if (Selected is null || !Same(Selected, item)) Show(item);
@@ -324,6 +378,8 @@ public sealed class ViewModel
 
     void Show(WorkItem item)
     {
+        // An item that is gone since (Back) says nothing about whose it was.
+        if (!Shows(Choice, item) && graph.All().Any(i => Same(i, item))) Choice = ChoiceFor(item);
         if (List is { } l && l != ListOf(item)) SetList(ListOf(item));
         Refresh(item);
         // Filters that hide the target go, its status first; the sort stays.
@@ -341,6 +397,8 @@ public sealed class ViewModel
         tasks = graph.Tasks.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         docs = graph.Docs.ToDictionary(d => d.Id, StringComparer.Ordinal);
+        // The chosen repo may have lost its registration.
+        if (Choice != RepoChoice.All && !Choices().Contains(Choice)) Choice = RepoChoice.All;
     }
 
     void Refresh(WorkItem? keep)
@@ -404,7 +462,8 @@ public sealed class ViewModel
 
     WorkDoc? DocOf(WorkItem i) => i.Kind == ItemKind.Doc ? docs.GetValueOrDefault(i.Id) : null;
 
-    bool InList(WorkItem i) => List is null || ListOf(i) == List;
+    /// <summary>Whether the list shown holds the item, before its filters: of its kind and type, and of the choice.</summary>
+    bool InList(WorkItem i) => (List is null || ListOf(i) == List) && Shows(Choice, i);
 
     /// <summary>What an item is called: a doc by its type, any other by its kind.</summary>
     string NameOf(WorkItem i) => ListOf(i).Name;
@@ -572,6 +631,20 @@ public sealed class ViewModel
     static bool Finished(string status) => StatusTone(status) is Tone.Done or Tone.Muted;
 
     static string Squash(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+}
+
+/// <summary>Whose items the view shows: all, the global ones, or one registered repo's (<see cref="Repo"/>).</summary>
+public readonly record struct RepoChoice
+{
+    public static readonly RepoChoice All;
+    public static readonly RepoChoice Global = new() { IsGlobal = true };
+    public static RepoChoice Of(string repo) => new() { Repo = repo };
+
+    public string? Repo { get; private init; }
+    public bool IsGlobal { get; private init; }
+
+    /// <summary>What the view calls it.</summary>
+    public string Name => Repo ?? (IsGlobal ? "Global" : "All");
 }
 
 /// <summary>One list of the view: a kind, or for knowledge docs one type ("" for a doc without one).</summary>
