@@ -18,10 +18,12 @@ namespace Factory.Cli.Commands;
 /// --no-map sets up no map and writes `map: none` in the repo doc; at none the repo is then untouched.
 ///
 /// --tracker names the team's issue tracker, when it has one that owns status (decision-1).
+///
+/// --all registers the repos a person picks from a folder: <see cref="RegisterFolder"/>.
 /// </summary>
 public static partial class RegisterCommand
 {
-    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>";
+    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>\n       factory register --all <folder> [--workspace DIR] [--yes] [--no-map]";
 
     public static int Run(string[] args, string cwd, Output output, TextReader input)
     {
@@ -29,6 +31,7 @@ public static partial class RegisterCommand
         var footprint = "none";
         var yes = false;
         var noMap = false;
+        var all = false;
         for (var i = 0; i < args.Length; i++)
         {
             string Value() => i + 1 < args.Length ? args[++i] : throw new FactoryException($"register: {args[i]} needs a value");
@@ -42,14 +45,21 @@ public static partial class RegisterCommand
                 case "--tracker-project": project = Value(); break;
                 case "--yes": yes = true; break;
                 case "--no-map": noMap = true; break;
+                case "--all": all = true; break;
                 case var a when a.StartsWith('-'): throw new FactoryException($"register: unknown option {a}");
                 default:
-                    if (repo is not null) throw new FactoryException("register: one repo only");
+                    if (repo is not null) throw new FactoryException(all ? "register: --all takes one folder" : "register: one repo only");
                     repo = args[i];
                     break;
             }
         }
         if (repo is null) throw new FactoryException(Usage);
+        if (all)
+        {
+            if (footprint != "none" || (name ?? description ?? tracker ?? project) is not null)
+                throw new FactoryException("register: --all registers at none and takes only --workspace, --yes and --no-map; register a repo that needs more by itself");
+            return RegisterFolder.Run(repo, workspace, yes, noMap, cwd, output, input);
+        }
         if (footprint is not ("none" or "specs" or "full"))
             throw new FactoryException($"register: --footprint must be none, specs or full, not {footprint}");
 
@@ -181,7 +191,7 @@ public static partial class RegisterCommand
     }
 
     /// <summary>Lists the machine's workspaces and asks which one; the default is the first.</summary>
-    static string Choose(string title, bool yes, Output output, TextReader input)
+    internal static string Choose(string title, bool yes, Output output, TextReader input)
     {
         var list = Machine.Workspaces().Where(w => File.Exists(Path.Combine(w, Workspace.ConfigFile))).ToList();
         if (list.Count == 0)

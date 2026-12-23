@@ -177,6 +177,19 @@ factory register --no-map ~/source/repos/my-product
 
 At `none`, register then changes nothing at all in the repo's folder, `.git/info/exclude` included. The cost: with no map to look things up in, agents find their way by searching and opening files, so they read more code and use more tokens. By default a repo gets its map, and at `none` git never shows the link to it. The repo doc records the choice as `map: none`, so `factory map` with no repo skips the repo and `factory index` does not ask for a map. To get the map later, run `factory map <name>`: it sets the map up as register would and takes the key out of the repo doc.
 
+**A folder of repos.** On a new machine, or with many repos in one folder, register them together:
+
+```sh
+factory register --all ~/source/repos
+```
+
+It finds the git repos below the folder, at any depth, that no workspace on this machine registers. It leaves out workspaces, worktrees and repos inside another repo, and does not follow links. After asking for the workspace, it registers each repo you picked there, at `none`, as `factory register <repo>` would. You pick them in a checklist where nothing is ticked at first, since such a folder often holds other people's projects too: type numbers to tick or untick (`1 3-5`, `all`, `none`), then press Enter on an empty line to confirm. Enter with nothing ticked registers nothing.
+
+- `--yes` skips the checklist, registers every repo found and takes the default workspace unless `--workspace` names one. Run without a terminal, as an agent does, and without `--yes`, the command only lists the repos.
+- `--no-map` leaves out every map, so no repo in the folder is changed.
+- A repo that cannot be registered does not stop the others. The end of the output names each with the reason, and the command exits non-zero. When two repos have the same folder name, register the second by itself with `--name`.
+- For `specs`, `full` or `--tracker`, register the repo by itself.
+
 **Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
@@ -567,7 +580,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Install | `bootstrap.sh` (Linux, macOS), `bootstrap.ps1` (Windows), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot`; the launcher on every OS | |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
-| Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
+| Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

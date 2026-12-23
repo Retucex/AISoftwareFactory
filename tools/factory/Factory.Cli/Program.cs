@@ -80,6 +80,9 @@ public static class Program
                            [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>
                                               add a product repo to a workspace; --tracker: the team's issue tracker;
                                               --no-map: no groma map, so at none the repo is left untouched
+          factory register --all <folder> [--workspace DIR] [--yes] [--no-map]
+                                              pick from the unregistered git repos below a folder, to add at none;
+                                              without a terminal it only lists them; --yes adds them all
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

@@ -1,13 +1,15 @@
 ---
 name: factory-register
-description: Add a product repo to a workspace, after asking about its team and footprint.
-argument-hint: "<path to the repo>"
+description: Add a product repo, or the repos picked from a folder, to a workspace, after asking about its team and footprint.
+argument-hint: "<path to the repo, or to a folder of repos>"
 disable-model-invocation: true
 ---
 
 # Factory Register
 
 Settle where a repo belongs and how much of the factory its team lets in, then run `factory register`. The command does the writing; this skill gets its inputs right, because moving a repo afterwards is work.
+
+Given a folder that holds many repos rather than one repo, follow [FOLDER.md](FOLDER.md) instead: it says which of these steps each repo still needs.
 
 ## 1. Look before asking
 
