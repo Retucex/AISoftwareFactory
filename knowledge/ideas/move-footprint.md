@@ -23,4 +23,14 @@ The owner wants product repos free of factory files (2026-12-22). TeensyPilot is
 
 ## Requirements
 
-Being grilled since 2026-12-22. Nothing is settled yet.
+Being grilled since 2026-12-22.
+
+### Round 1, settled with the owner on 2026-12-22
+
+1. A registered repo moves from any footprint to any other. The move to `none` is built first.
+2. `factory footprint <repo> <none|specs|full>` does the move, and the skill `/factory-footprint` asks the questions before it, as `factory register` and `/factory-register` do.
+3. When tasks change boards, only open ones move: each is recreated through Backlog.md and gets a new ID. Finished ones stay in the old board's git history, and the repo doc names the last commit that holds it. Copying task files was ruled out, since conventions §5.2 allows no write to a tool's files. Accepted cost: finished tasks no longer show in `factory view` or `factory links`.
+4. All decisions move, whatever their status, recreated on the new board; on the workspace's they get the `<repo>:` title prefix. The command prints old and new numbers side by side.
+5. In the product repo the command prepares a new branch. A person reviews it, commits and opens the pull request.
+6. Git history is never rewritten. After a move to `none`, the files stay in past commits.
+7. The command refuses to start when the repo or the workspace has uncommitted changes, or when a task of the repo is In Progress, other worktrees and branches included. Open changes nobody is working on move with the specs.
