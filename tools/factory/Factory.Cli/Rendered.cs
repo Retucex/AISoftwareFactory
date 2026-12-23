@@ -5,7 +5,7 @@ namespace Factory.Cli;
 /// <summary>
 /// The workspace files the factory renders from its templates and keeps in step with them
 /// (`factory refresh`): the workspace CLAUDE.md and, for each repo at footprint none, its
-/// targets/&lt;id&gt;/agents/ docs. Glossaries and factory.yml are the owner's from the start.
+/// targets/&lt;id&gt;/agents/ docs (<see cref="FootprintLayout"/>). Glossaries and factory.yml are the owner's from the start.
 ///
 /// <see cref="Manifest"/> records the git blob of each file's last render, one
 /// `&lt;blob&gt; &lt;path&gt;` line per file: the base of refresh's three-way merge.
@@ -80,23 +80,6 @@ public static class Rendered
         return string.IsNullOrWhiteSpace(prefix) ? "task" : prefix.Trim();
     }
 
-    /// <summary>
-    /// The agents/ docs of repo <paramref name="id"/> at footprint none, as paths relative to the workspace;
-    /// <paramref name="team"/> null means its tasks live in Backlog.md.
-    /// </summary>
-    public static List<(string Rel, string Text)> AgentDocs(string templates, string id, string ws, TeamTracker? team)
-    {
-        var fill = new Dictionary<string, string> { ["repo"] = id, ["workspace"] = ws };
-        var dir = $"targets/{id}/agents/";
-        return
-        [
-            (dir + "issue-tracker.md", team is null ? Tracker(templates, id, ws, ws) : Tracker(templates, id, team, ws, inRepo: false)),
-            (dir + "triage-labels.md", Fill(templates, Path.Combine("agents", "triage-labels.md"), fill)),
-            (dir + "domain.md", Fill(templates, Path.Combine("agents", "domain-none.md"), fill)),
-            (dir + "standards.md", Fill(templates, Path.Combine("agents", "standards.md"), fill)),
-        ];
-    }
-
     /// <summary>Every rendered file of workspace <paramref name="ws"/>, as this toolkit renders it now.</summary>
     public static List<(string Rel, string Text)> All(Toolkit toolkit, string ws, Output output)
     {
@@ -120,7 +103,8 @@ public static class Rendered
                 output.Warn($"knowledge/repos/{id}.md is at footprint none but targets/{id}/ is missing; skipped");
                 continue;
             }
-            files.AddRange(AgentDocs(templates, id, ws, TeamTracker.OfRepoDoc(templates, doc)));
+            var layout = new FootprintLayout(templates, RegisteredRepo.OfDoc(templates, ws, id, checkout: null), "none");
+            files.AddRange(layout.AgentDocs().Select(f => (f.Rel, f.Text)));
         }
         return files;
     }

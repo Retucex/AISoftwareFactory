@@ -88,16 +88,19 @@ public static partial class RegisterCommand
         if (IsUnder(repo, ws) || IsUnder(ws, repo))
             throw new FactoryException("register: the repo and the workspace must not contain each other");
 
+        var layout = new FootprintLayout(templates,
+            new RegisteredRepo(id, title, ws, repo, team) { Url = url, Description = description, NoMap = noMap }, footprint);
+
         // A repo is registered in exactly one workspace (conventions §2.2).
-        var docRel = $"knowledge/repos/{id}.md";
+        var docRel = layout.RepoDocRel;
         if (File.Exists(Path.Combine(ws, docRel))) throw new FactoryException($"register: {id} is already registered in {ws} ({docRel})");
         if (url.Length > 0)
             foreach (var other in Machine.Workspaces().Append(ws).Distinct())
                 if (RegisteredAt(other, url) is { } doc)
                     throw new FactoryException($"register: {url} is already registered in {other} ({doc})");
-        var target = Path.Combine(ws, "targets", id);
-        if (footprint == "none" && Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
-            throw new FactoryException($"register: targets/{id} exists and is not empty");
+        var target = layout.SpecsDir;
+        if (layout.Store is not null && Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
+            throw new FactoryException($"register: {layout.Store} exists and is not empty");
 
         var openspec = Machine.Tool(toolkit, "openspec");
         if (openspec is null && !(footprint != "none" && Directory.Exists(Path.Combine(repo, "openspec"))))
@@ -107,21 +110,19 @@ public static partial class RegisterCommand
             throw new FactoryException($"register: backlog is not installed; run: factory install");
 
         output.Say($"Registering {title} as {id} in {ws} (footprint {footprint})");
-        var fill = new Dictionary<string, string> { ["repo"] = id, ["title"] = title, ["workspace"] = ws };
         if (team is not null) output.Say($"Issue tracker: {team.Tool}, issues in {team.Project} (--tracker-project names another)");
 
-        if (footprint == "none")
+        if (layout.Store is { } store)
         {
             // OpenSpec sets a store up only in a new or empty folder, so this goes first.
             var (code, outText) = Machine.Run(openspec!, ws, "store", "setup", id, "--path", target, "--no-init-git");
             if (code != 0) throw new FactoryException($"register: openspec store setup failed\n{outText}");
-            output.Ok($"OpenSpec store {id} in targets/{id}/ (registered on this machine)");
-            AddStore(Path.Combine(ws, Workspace.ConfigFile), id, $"targets/{id}");
+            output.Ok($"OpenSpec store {id} in {store}/ (registered on this machine)");
+            AddStore(Path.Combine(ws, Workspace.ConfigFile), id, store);
             output.Ok($"factory.yml lists store {id}");
-            WriteNew(Path.Combine(target, "GLOSSARY.md"), Render(templates, "repo-glossary.md", fill), output, $"targets/{id}/GLOSSARY.md");
+            WriteNew(layout.Glossary(), output);
             // The agents/ docs follow the templates (factory refresh), so their renders are recorded.
-            var written = Rendered.AgentDocs(templates, id, ws, team)
-                .Where(f => WriteNew(Path.Combine(ws, f.Rel), f.Text, output, f.Rel)).ToList();
+            var written = layout.AgentDocs().Where(f => WriteNew(f, output)).Select(f => (f.Rel, f.Text)).ToList();
             if (!Rendered.Record(ws, written))
                 output.Warn("the workspace is not a git repository: factory refresh will not be able to merge edits to these docs");
         }
@@ -134,8 +135,7 @@ public static partial class RegisterCommand
                 if (code != 0) throw new FactoryException($"register: openspec init failed\n{outText}");
                 output.Ok("product repo: openspec/ (openspec init --tools none)");
             }
-            WriteNew(Path.Combine(repo, "GLOSSARY.md"), Render(templates, "repo-glossary.md", fill), output, "product repo: GLOSSARY.md");
-            var agents = Path.Combine(repo, "docs", "agents");
+            WriteNew(layout.Glossary(), output);
             if (footprint == "full")
             {
                 if (Directory.Exists(Path.Combine(repo, "backlog"))) output.Ok("product repo: backlog/ already there");
@@ -146,17 +146,16 @@ public static partial class RegisterCommand
                     if (code != 0) throw new FactoryException($"register: backlog init failed\n{outText}");
                     output.Ok("product repo: backlog/ (backlog init)");
                 }
-                WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, null, repo), output, "product repo: docs/agents/issue-tracker.md");
             }
-            if (team is not null)
-                WriteNew(Path.Combine(agents, "issue-tracker.md"), Rendered.Tracker(templates, id, team, ws, inRepo: true), output, "product repo: docs/agents/issue-tracker.md");
-            WriteAgents(templates, agents, footprint, fill, output);
+            // After backlog init: the tracker doc has the board's task prefix.
+            foreach (var file in layout.AgentDocs()) WriteNew(file, output);
         }
         Machine.RecordCheckout(ws, id, repo);
         if (noMap) output.Ok($"map: left out (--no-map); to get one later, run: factory map {id}");
-        else SetUpMap(toolkit, ws, id, title, footprint, repo, output);
+        else SetUpMap(toolkit, layout, output);
 
-        WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description, team, noMap), output, docRel);
+        if (layout.Description.Length > 120) throw new FactoryException("register: --description must be at most 120 characters");
+        WriteNew(layout.RepoDoc(), output);
         if (url.Length == 0) output.Warn($"no origin remote: set resource: in {docRel} once the repo has one (sessions find the workspace by it)");
         if (IndexCommand.Run(["--workspace", ws], cwd, output) != 0) throw new FactoryException("register: factory index failed");
 
@@ -171,11 +170,13 @@ public static partial class RegisterCommand
     /// The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.
     /// At footprint none this makes the only changes in the product repo: the exclude entry and the .groma link.
     /// </summary>
-    static void SetUpMap(Toolkit toolkit, string ws, string id, string title, string footprint, string repo, Output output)
+    static void SetUpMap(Toolkit toolkit, FootprintLayout layout, Output output)
     {
+        var (id, title, _, checkout, _) = layout.Repo;
+        var (footprint, repo) = (layout.Footprint, checkout!);
         if (footprint == "none")
             output.Ok(AddExclude(repo, GromaMap.Link) ? "product repo: .groma added to .git/info/exclude" : "product repo: .groma already in .git/info/exclude");
-        var dir = GromaMap.DirFor(ws, id, footprint, repo);
+        var dir = layout.MapDir;
         if (Machine.Tool(toolkit, "groma") is not { } groma)
         {
             output.Warn($"map: groma is not installed, so the repo has no map; once it is (factory install), run: factory map {id}");
@@ -234,48 +235,6 @@ public static partial class RegisterCommand
     /// <summary>A repo name as a kebab-case id: lowercase, other characters runs become '-'.</summary>
     public static string Slug(string name) => NonSlugRegex().Replace(name.ToLowerInvariant(), "-").Trim('-');
 
-    static string Render(string templates, string file, Dictionary<string, string> fill) => Rendered.Fill(templates, file, fill);
-
-    /// <summary>The skills' docs in the product repo (footprint specs and full), for the team to keep.</summary>
-    static void WriteAgents(string templates, string agents, string footprint, Dictionary<string, string> fill, Output output)
-    {
-        foreach (var (file, template) in new[] { ("triage-labels.md", "triage-labels.md"), ("domain.md", $"domain-{footprint}.md"), ("standards.md", "standards.md") })
-            WriteNew(Path.Combine(agents, file), Render(templates, Path.Combine("agents", template), fill), output, "product repo: docs/agents/" + file);
-    }
-
-    static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description, TeamTracker? team, bool noMap)
-    {
-        description ??= $"{title}: product repo, footprint {footprint}.";
-        if (description.Length > 120) throw new FactoryException("register: --description must be at most 120 characters");
-        var lines = Render(templates, "repo.md", []).Split('\n').ToList();
-        var end = lines.IndexOf("---", 1);
-        for (var i = 1; i < end; i++)
-        {
-            lines[i] = lines[i] switch
-            {
-                "title:" => $"title: {title}",
-                "description:" => $"description: {description}",
-                "resource:" => url.Length > 0 ? $"resource: {url}" : "resource:",
-                "footprint: none" => $"footprint: {footprint}",
-                "store:" => footprint == "none" ? $"store: {id}" : "",
-                "map:" => noMap ? "map: none" : "",
-                "tracker:" => team is null ? "" : $"tracker: {team.Tool}",
-                "tracker_project:" => team is null ? "" : $"tracker_project: {team.Project}",
-                var l => l,
-            };
-        }
-        var tasks = team is null
-            ? $"tasks are in this workspace's `backlog/`, labelled `{id}`"
-            : $"the team's issue tracker (`{team.Tool}`, `{team.Project}`) owns the status of its work, and the working copies are in this workspace's `backlog/`, labelled `{id}`";
-        var where = footprint == "none"
-            ? $"Specs (OpenSpec store `{id}`), glossary and the skills' config are in this workspace's `targets/{id}/`; {tasks}."
-            : footprint == "specs"
-                ? $"Specs, glossary and the skills' config (`docs/agents/`) are in the repo; {tasks}."
-                : "Specs, glossary, tasks and the skills' config (`docs/agents/`) are in the repo.";
-        var text = string.Join('\n', lines.Where((l, i) => !(i < end && l.Length == 0)));
-        return text.Replace("## How to get context\n", $"## How to get context\n\n{where}\n");
-    }
-
     /// <summary>Adds a store to factory.yml's `stores:` list, keeping the rest of the file as written.</summary>
     internal static void AddStore(string configPath, string id, string path)
     {
@@ -312,15 +271,17 @@ public static partial class RegisterCommand
     }
 
     /// <summary>Writes a new file; an existing one is kept, never overwritten. False when kept.</summary>
-    static bool WriteNew(string path, string text, Output output, string label)
+    static bool WriteNew(FootprintFile file, Output output)
     {
+        var path = file.FullPath;
+        var label = file.InRepo ? "product repo: " + file.Rel : file.Rel;
         if (File.Exists(path))
         {
             output.Ok($"{label} already there, kept");
             return false;
         }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, text, new UTF8Encoding(false));
+        File.WriteAllText(path, file.Text, new UTF8Encoding(false));
         output.Ok(label);
         return true;
     }
