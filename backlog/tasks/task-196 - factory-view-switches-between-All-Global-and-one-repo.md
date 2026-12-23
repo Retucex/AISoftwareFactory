@@ -1,9 +1,10 @@
 ---
 id: TASK-196
 title: factory view switches between All, Global and one repo
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:48Z'
+updated_date: '2026-12-23T05:23:28Z'
 labels:
   - ready-for-agent
   - build

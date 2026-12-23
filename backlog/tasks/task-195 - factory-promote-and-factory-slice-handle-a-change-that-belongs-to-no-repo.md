@@ -1,9 +1,10 @@
 ---
 id: TASK-195
 title: factory-promote and factory-slice handle a change that belongs to no repo
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:47Z'
+updated_date: '2026-12-23T05:23:28Z'
 labels:
   - ready-for-agent
   - build

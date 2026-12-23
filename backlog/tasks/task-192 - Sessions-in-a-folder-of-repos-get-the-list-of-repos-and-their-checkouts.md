@@ -1,9 +1,10 @@
 ---
 id: TASK-192
 title: Sessions in a folder of repos get the list of repos and their checkouts
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:19Z'
+updated_date: '2026-12-23T05:23:28Z'
 labels:
   - ready-for-agent
   - build

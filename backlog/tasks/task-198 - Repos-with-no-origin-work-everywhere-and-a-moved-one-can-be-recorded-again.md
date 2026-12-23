@@ -1,9 +1,10 @@
 ---
 id: TASK-198
 title: Repos with no origin work everywhere, and a moved one can be recorded again
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:49Z'
+updated_date: '2026-12-23T05:23:28Z'
 labels:
   - ready-for-agent
   - build
