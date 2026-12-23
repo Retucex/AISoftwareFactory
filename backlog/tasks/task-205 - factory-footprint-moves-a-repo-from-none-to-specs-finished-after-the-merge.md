@@ -1,9 +1,10 @@
 ---
 id: TASK-205
 title: factory footprint moves a repo from none to specs, finished after the merge
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:56:32Z'
+updated_date: '2026-12-23T05:25:07Z'
 labels:
   - ready-for-agent
   - build

@@ -4,7 +4,7 @@
 
 - [x] TASK-186 Sessions get the workspace's rules when they are over the hook output limit
 - [x] TASK-187 factory next, notices, links, index and view work in any folder outside a repo
-- [ ] TASK-189 factory next in a repo counts the ready tasks in other repos, and --all lists them
+- [x] TASK-189 factory next in a repo counts the ready tasks in other repos, and --all lists them
 - [x] TASK-190 factory work gives a task's context from any folder
 - [x] TASK-191 Sessions started outside a repo load the workspace, or a short pointer to it
 - [ ] TASK-192 Sessions in a folder of repos get the list of repos and their checkouts

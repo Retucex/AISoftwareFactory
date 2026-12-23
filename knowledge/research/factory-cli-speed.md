@@ -134,3 +134,4 @@ The first trial also showed that the fixture was not fixed: its clone had this r
 | Date | Reference | Why | Other commands since the last one |
 |---|---|---|---|
 | 2026-12-19 | `bbacd33` | the first: all of TASK-161's improvements are in it | (none) |
+| 2026-12-23 | `6a19183` | `next` is 40% faster (TASK-188), so the gain is kept; `bbacd33` also no longer builds, since its YamlDotNet 18.1.1 has a known vulnerability | each within 4% (speed run 51255137138) |

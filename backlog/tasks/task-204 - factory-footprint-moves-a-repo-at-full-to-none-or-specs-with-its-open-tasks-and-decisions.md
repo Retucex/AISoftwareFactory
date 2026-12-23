@@ -3,9 +3,10 @@ id: TASK-204
 title: >-
   factory footprint moves a repo at full to none or specs, with its open tasks
   and decisions
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:56:31Z'
+updated_date: '2026-12-23T05:25:07Z'
 labels:
   - ready-for-agent
   - build

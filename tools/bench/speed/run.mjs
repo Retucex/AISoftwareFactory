@@ -43,7 +43,7 @@ export const over = (times) => Object.keys(times).filter((n) => median(times[n])
  * The version --check compares with, in CI and by hand. It stays put, so that small slowdowns add up
  * against it until one fails. When it may move: docs/benchmarks.md §5.
  */
-export const REFERENCE = "bbacd339bad1e7501e287bd09b81c70d5f7dd93b";
+export const REFERENCE = "6a19183fb28dd793e2ca2238ca5c07d8f9abb7d0";
 
 /**
  * How much slower than REFERENCE a median may be: over both the share and the ms counts as slower. The
