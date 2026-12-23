@@ -140,6 +140,16 @@ public static class Rendered
         return true;
     }
 
+    /// <summary>Drops the records of the files below <paramref name="folder"/> (`targets/api/`), which are gone.</summary>
+    public static void Forget(string ws, string folder)
+    {
+        var path = Path.Combine(ws, Manifest);
+        if (!File.Exists(path)) return;
+        var lines = File.ReadAllLines(path);
+        var kept = lines.Where(l => !l[(l.IndexOf(' ') + 1)..].StartsWith(folder, StringComparison.Ordinal)).ToList();
+        if (kept.Count < lines.Length) File.WriteAllText(path, string.Concat(kept.Select(l => l + "\n")), Output.Utf8);
+    }
+
     /// <summary>Whether <paramref name="dir"/> is inside a git working tree.</summary>
     public static bool InGit(string dir) => Machine.Run("git", dir, "rev-parse", "--is-inside-work-tree").Code == 0;
 

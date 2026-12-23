@@ -45,6 +45,9 @@ public abstract class FootprintTestBase : RepoTestBase
                   printf ']}\n' ;;
               "store register") [ -f "$3/openspec/config.yaml" ] || { echo 'Error: no healthy OpenSpec root'; exit 1; }
                   mkdir -p "$3/.openspec-store"; echo "id: $5" > "$3/.openspec-store/store.yaml"; printf '%s\t%s\n' "$5" "$3" >> "$reg" ;;
+              "store setup") mkdir -p "$5/openspec/specs" "$5/openspec/changes/archive" "$5/.openspec-store"
+                  echo 'schema: spec-driven' > "$5/openspec/config.yaml"; echo "id: $3" > "$5/.openspec-store/store.yaml"; printf '%s\t%s\n' "$3" "$5" >> "$reg" ;;
+              "store unregister") grep -v "^$3	" "$reg" > "$reg.next"; mv "$reg.next" "$reg" ;;
               "init "*) mkdir -p openspec/specs openspec/changes/archive; echo 'schema: spec-driven' > openspec/config.yaml
                   : > openspec/specs/.gitkeep; : > openspec/changes/archive/.gitkeep ;;
               "list --specs") echo '{"specs":[]}' ;;
@@ -129,6 +132,22 @@ public abstract class FootprintTestBase : RepoTestBase
         Assert.True(File.Exists(Path.Combine(ws, Doc)));
     }
 
+    /// <summary>Registers the repo at none with an open change, a playbook and a glossary in the workspace; then the second worktree.</summary>
+    protected void AtNone(params string[] register)
+    {
+        CommitAll(repo);
+        Git(repo, "push", "-q", "-u", "origin", "main");
+        var r = In(run.Root, ["register", "--workspace", ws, .. register, repo]);
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Put(ws, $"targets/{Id}/openspec/specs/motor/spec.md", "# motor\n");
+        Put(ws, $"targets/{Id}/openspec/changes/add-imu/proposal.md", "## Why\n");
+        Put(ws, $"targets/{Id}/agents/playbook.md", "# Playbook\n\nAsk first.\n");
+        Put(ws, $"targets/{Id}/GLOSSARY.md", "# Terms\n\n**Arming**: motors may spin.\n");
+        Git(repo, "worktree", "add", "-q", "-b", "imu", worktree);
+        CommitAll(ws);
+        Assert.Equal("", Git(ws, "status", "--porcelain") + Git(repo, "status", "--porcelain"));
+    }
+
     /// <summary>What a refused move must leave as it was: both working trees, the branches and the machine's lists.</summary>
     protected string State()
     {
@@ -156,14 +175,15 @@ public abstract class FootprintTestBase : RepoTestBase
         Git(repo, "pull", "-q", "--ff-only");
     }
 
-    protected void PassesChecks()
+    protected void PassesChecks(bool atNone = true)
     {
         var doctor = In(ws, "doctor", "--check");
         Assert.True(doctor.ExitCode == 0 && doctor.Stdout.EndsWith("All good.\n", StringComparison.Ordinal), doctor.Stdout + doctor.Stderr);
-        Assert.Contains($"  ok    {Id} registered\n", doctor.Stdout);
+        if (atNone) Assert.Contains($"  ok    {Id} registered\n", doctor.Stdout);
         var index = In(ws, "index", "--check");
         Assert.True(index.ExitCode == 0, index.Stdout + index.Stderr);
         Assert.DoesNotContain("  warn  ", index.Stdout);
-        Assert.Contains("1 task(s) and 1 change(s) agree", index.Stdout);
+        // The changes of a repo at specs are in its checkout, which the workspace does not count.
+        Assert.Contains($"1 task(s) and {(atNone ? 1 : 0)} change(s) agree", index.Stdout);
     }
 }

@@ -227,7 +227,17 @@ It refuses, and changes nothing, when:
 - the workspace is on another toolkit version than the command: run `factory refresh` first;
 - the skills' config in the repo was edited, and there is no terminal to ask in. In a terminal it shows the edits and asks before dropping them. A `playbook.md`, or any other file you added there, moves unchanged.
 
-The other moves are planned: `full` to `none` or `specs` (TASK-204), `none` to `specs` (TASK-205) and to `full` (TASK-206). `/factory-footprint`, which first asks for the team's agreement, is planned too (TASK-81).
+**Into the repo.** Once the team has agreed to keep the specs beside the code, a repo at `none` moves to `specs` with the same command, run twice. In between, the workspace stays in charge: the footprint, `factory next` and the specs in `targets/<name>/` are as they were.
+
+1. **Prepare.** `factory footprint teensypilot specs` puts the specs, open changes and archive, glossary, playbook and map on a new branch of the repo, `factory-footprint-specs`, uncommitted. It writes the skills' config there for `specs` and has groma add its block to the repo's `AGENTS.md` or `CLAUDE.md`. In the workspace it only writes a record of the move, `.factory/moves/<name>`: commit it. Review and commit the branch, push it, and have its pull request merged.
+2. **Finish.** After the merge, run the same command again. It checks that the default branch has the files, sets the footprint and removes `targets/<name>/`, the store and the `.groma` link. Review the workspace and commit it. Run before the merge, it says that the files are not on the default branch, and changes nothing.
+
+- **When the workspace's copies changed in between,** the second run shows the differences and stops, because finishing removes those copies. Bring the changes to the repo's default branch yourself, then answer yes, or pass `--yes` where there is no terminal.
+- **To give the move up,** run the command with the footprint the repo has now, `factory footprint teensypilot none`. It forgets the move and names the branch, for you to delete.
+- It refuses for the reasons above, and also when the repo already has an `openspec/`, a `GLOSSARY.md` or another file where the move would write.
+- Until you finish, groma does not work in a checkout that is on the branch, or has the merge: it finds both `groma/` and the `.groma` link there. It works again after the second run. A checkout on another machine keeps a dead `.groma` link, which does no harm; delete it when you like.
+
+The other moves are planned: `full` to `none` or `specs` (TASK-204), and any to `full` (TASK-206). `/factory-footprint`, which first asks for the team's agreement, is planned too (TASK-81).
 
 ### Say how you test, release and operate: the playbook
 
@@ -667,7 +677,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
 | Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | |
-| Move a repo to another footprint | `factory footprint <repo> none`, from `specs` | The other moves (TASK-204 to TASK-206); `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
+| Move a repo to another footprint | `factory footprint <repo> none`, from `specs`; `factory footprint <repo> specs`, from `none`, run again after the merge | The moves from and to `full` (TASK-204, TASK-206); `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

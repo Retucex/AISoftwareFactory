@@ -12,9 +12,9 @@ public sealed class ProductRepo(string top)
     /// <param name="Files">Every path it tracks, with forward slashes.</param>
     public sealed record Commit(string Sha, string Name, string Branch, string? Remote, IReadOnlySet<string> Files);
 
-    /// <summary>`git status` of <paramref name="dir"/> and below, untracked files included whatever the person's settings; takes no lock.</summary>
-    public static (int Code, string Stdout, string Stderr) Status(string dir) =>
-        Machine.RunSplit("git", dir, "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal", "--", ".");
+    /// <summary>`git status` of <paramref name="dir"/> and below, without <paramref name="except"/>, untracked files included whatever the person's settings; takes no lock.</summary>
+    public static (int Code, string Stdout, string Stderr) Status(string dir, params string[] except) =>
+        Machine.RunSplit("git", dir, ["--no-optional-locks", "status", "--porcelain", "--untracked-files=normal", "--", ".", .. except.Select(e => ":(exclude)" + e)]);
 
     /// <summary>Fetches the remote's default branch, or takes the local one when there is no remote. Changes no branch and no file.</summary>
     public Commit Latest()
@@ -52,6 +52,24 @@ public sealed class ProductRepo(string top)
 
     /// <summary>A tracked file's text at <paramref name="commit"/>, line ends as \n.</summary>
     public string Text(Commit commit, string rel) => Git($"cannot read {rel}", "show", $"{commit.Sha}:{rel}").ReplaceLineEndings("\n");
+
+    /// <summary>The files below <paramref name="folder"/> that git tracks in the checkout, path to blob, as staged.</summary>
+    public Dictionary<string, string> Tracked(string folder) =>
+        // <mode> <blob> <stage>\t<path>
+        Git("git ls-files failed", "ls-files", "-s", "-z", "--", folder).Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .ToDictionary(l => l[(l.IndexOf('\t') + 1)..], l => l.Split(' ')[1], StringComparer.Ordinal);
+
+    /// <summary>The files of the checkout that git ignores, in the top folders of <paramref name="paths"/>.</summary>
+    public IReadOnlyList<string> Ignored(IEnumerable<string> paths) =>
+        Git("git ls-files failed", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", .. paths.Select(p => ":(icase)" + p.Split('/')[0]).Distinct()])
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The files that commits after <paramref name="since"/> added to <paramref name="commit"/>, also those gone since; none when that commit is not here.</summary>
+    public IReadOnlyList<string> Added(string since, Commit commit)
+    {
+        var (code, names, _) = Machine.RunSplit("git", top, "log", "--format=", "--name-only", "-z", "--no-renames", "--diff-filter=A", $"{since}..{commit.Sha}");
+        return code == 0 ? names.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim('\n')).ToList() : [];
+    }
 
     /// <summary>How many commits the local default branch has on <paramref name="paths"/> that <paramref name="commit"/> does not.</summary>
     public int NotPushed(Commit commit, IEnumerable<string> paths)

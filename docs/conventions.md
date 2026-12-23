@@ -57,6 +57,7 @@ workspace/
   GLOSSARY.md         the workspace's own terms
   playbook.md         optional: the default playbook for all its repos (below)
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
+  .factory/moves/<repo>  a move into the repo that waits for its merge; `factory footprint` writes and deletes it
   knowledge/
     index.md          rebuilt by `factory index`, never by hand
     ideas/  research/  questions/  retros/  notices/
@@ -89,7 +90,7 @@ Each `repos/` doc says where that repo's factory files live, with one key:
 
 **Playbook.** A `playbook.md` says in the operator's own words what the factory does in test, release and operate, linking any skills, scripts, CI jobs or docs ([decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md)). It has no frontmatter and no schema, and no command parses it. A repo's lives beside the skills' config: `targets/<repo>/agents/playbook.md` at `none`, `docs/agents/playbook.md` in the repo at `specs` and `full`. One at the workspace root is the default for all repos; where the two differ on a point, the repo's wins. Agents read both before testing, releasing or taking up production work (the workspace `CLAUDE.md` rule; workflow §1).
 
-Agents always resolve paths through the `repos/` doc, so a repo can move to another footprint: `factory footprint <repo> <none|specs|full>` moves its files, updates the repo doc and the stores, and leaves the edits uncommitted, in the product repo on a new branch. So far it moves a repo from `specs` to `none`; the other moves are planned (TASK-204 to TASK-206). How to run it: [user-guide.md](user-guide.md) §3.
+Agents always resolve paths through the `repos/` doc, so a repo can move to another footprint: `factory footprint <repo> <none|specs|full>` moves its files, updates the repo doc and the stores, and leaves the edits uncommitted, in the product repo on a new branch. Files that leave the repo do so at once. Files that enter it take effect after the merge: until the command is run again, the repo doc and the workspace's copies stay as they are, and hold. So far it moves a repo between `none` and `specs`; the moves from and to `full` are planned (TASK-204, TASK-206). How to run it: [user-guide.md](user-guide.md) §3.
 
 Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is in [hands-on checks](../knowledge/research/tool-hands-on-checks.md).
 
@@ -325,7 +326,7 @@ Add a row here before adding a reader; an upstream command that gives the data r
 
 **The one write.** `factory register` and `factory map` set `automaticUpdates` to `false` in a groma map's `config.json`, and change nothing else in it. groma's background scanner updates otherwise move a map's scanners off the lockfile's versions after each scan, and only groma's interactive Plugins screen sets the key ([decision-15](../backlog/decisions/decision-15%20-%20The-factory-turns-off-gromas-automatic-scanner-updates-in-each-map-it-sets-up-the-one-write-to-a-tools-file.md)). A groma command for the setting retires it (TASK-112).
 
-`factory footprint` moves a repo's `openspec/` and `groma/` folders whole and changes nothing in them. It takes the block `groma init` wrote out of the repo's `AGENTS.md` or `CLAUDE.md`, which no groma command does.
+`factory footprint` moves a repo's `openspec/` and `groma/` folders whole and changes nothing in them. It takes the block `groma init` wrote out of the repo's `AGENTS.md` or `CLAUDE.md`, which no groma command does; to add it, it runs `groma init`, which leaves a map that exists as it is.
 
 ## 6. Token-lean rules for agents
 

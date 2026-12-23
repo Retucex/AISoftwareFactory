@@ -36,6 +36,26 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
         return (code, (stdout + stderr).Trim());
     }
 
+    /// <summary>
+    /// Has groma add its block to the instructions file of a repo whose groma/ holds a map already: groma init leaves
+    /// such a map as it is. groma refuses a repo with two map folders, so a <see cref="Link"/> is set aside for the call.
+    /// </summary>
+    internal static void AddBlock(string groma, string repo)
+    {
+        var link = Path.Combine(repo, Link);
+        var target = new FileInfo(link).LinkTarget;
+        if (target is not null) File.Delete(link);
+        try
+        {
+            var (code, stdout, stderr) = Machine.RunTool(groma, repo, "init", "--directory", "groma");
+            if (code != 0) throw new FactoryException($"groma init failed\n{(stdout + stderr).Trim()}");
+        }
+        finally
+        {
+            if (target is not null) File.CreateSymbolicLink(link, target);
+        }
+    }
+
     const string BlockStart = "<!-- groma:start -->", BlockEnd = "<!-- groma:end -->";
 
     /// <summary>Takes groma's block out of an instructions file, and the file too when it held nothing else; false when it has none.</summary>

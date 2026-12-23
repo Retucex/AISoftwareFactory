@@ -36,7 +36,8 @@ public static class MoveChecks
         var product = new ProductRepo(checkout);
 
         if (!Rendered.InGit(ws)) throw new FactoryException($"footprint: {ws} is not a git repository, so what the move changes there could not be reviewed or undone");
-        Clean("the workspace", ws);
+        // The record of a prepared move may wait for its commit: only this command reads or changes it.
+        Clean("the workspace", ws, PreparedMove.RelOf(doc.Id));
         Clean(doc.Id, checkout);
         NoneInProgress(from.BoardDir, doc.Id);
 
@@ -45,9 +46,9 @@ public static class MoveChecks
         return new Move(from, layout, product, openspec, noMap);
     }
 
-    static void Clean(string name, string dir)
+    static void Clean(string name, string dir, params string[] except)
     {
-        var (code, stdout, stderr) = ProductRepo.Status(dir);
+        var (code, stdout, stderr) = ProductRepo.Status(dir, except);
         if (code != 0) throw new FactoryException($"footprint: git status failed in {dir}: {stderr.Trim()}");
         var changed = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         if (changed.Length == 0) return;

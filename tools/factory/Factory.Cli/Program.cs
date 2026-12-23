@@ -87,9 +87,11 @@ public static class Program
           factory register --all <folder> [--workspace DIR] [--yes] [--no-map]
                                               pick from the unregistered git repos below a folder, to add at none;
                                               without a terminal it only lists them; --yes adds them all
-          factory footprint [--workspace DIR] [--no-map] <repo> <none|specs|full>
+          factory footprint [--workspace DIR] [--no-map] [--yes] <repo> <none|specs|full>
                                               move a repo's factory files to another footprint, on a branch you review
-                                              (so far only specs to none); --no-map: give up its map
+                                              (so far specs to none, and none to specs, which the same command
+                                              finishes after the merge); --no-map: give up its map;
+                                              --yes: later changes in the workspace are carried over
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

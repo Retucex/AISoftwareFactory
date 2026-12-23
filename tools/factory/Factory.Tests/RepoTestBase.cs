@@ -106,14 +106,20 @@ public abstract class RepoTestBase : IDisposable
     /// GROMA_DISCOVER replaces discover's answer; GROMA_SCAN_ERROR adds a scanner error to the scan's output;
     /// the Backlog.md work source is a `worksources` file, and GROMA_NO_BACKLOG makes adding it fail,
     /// as does a `backlog` first on PATH that is not the release's (real groma installs one globally when it finds none);
+    /// As real groma, init leaves a map that exists and a block that is there, and nothing works with two map folders.
     /// GROMA_DRIFT (`&lt;id&gt; &lt;source&gt;`) moves a scanner during the scan, as real groma sometimes does.
     /// </summary>
     protected void StubGroma() => Stub(Path.Combine(bin, "groma"), $$"""
         echo "groma $*" >> "$CALLS"
         if [ -e .groma ]; then d=.groma; else d=groma; fi
+        if [ -e .groma ] && [ -e groma/project.md ]; then echo 'Both groma/ and .groma/ exist; keep one Groma directory'; exit 1; fi
         case "$1" in
-          init) mkdir -p "$4"; echo '---' > "$4/project.md"; : > "$4/plugins"; echo '{"scanners": [], "webHost": "127.0.0.1"}' > "$4/config.json"
+          init) for to; do :; done
+                if [ ! -e "$to/project.md" ]; then
+                  mkdir -p "$to"; echo '---' > "$to/project.md"; : > "$to/plugins"; echo '{"scanners": [], "webHost": "127.0.0.1"}' > "$to/config.json"
+                fi
                 if [ -e CLAUDE.md ]; then f=CLAUDE.md; else f=AGENTS.md; fi
+                if [ -e "$f" ] && grep -q 'groma:start' "$f"; then exit 0; fi
                 printf '\n<!-- groma:start -->\nUse groma.\n<!-- groma:end -->\n' >> "$f" ;;
           scanner) if [ -n "$GROMA_DISCOVER" ]; then echo "$GROMA_DISCOVER"; else echo '{{Discover}}'; fi ;;
           plugin) case "$2" in

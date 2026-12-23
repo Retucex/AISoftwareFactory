@@ -293,6 +293,40 @@ public static partial class RegisterCommand
         File.WriteAllText(configPath, string.Join('\n', lines) + "\n");
     }
 
+    /// <summary>Takes a store out of factory.yml's `stores:` list, keeping the rest of the file as written.</summary>
+    internal static void RemoveStore(string configPath, string id)
+    {
+        var lines = File.ReadAllText(configPath).Split('\n').ToList();
+        var list = lines.FindIndex(l => l.StartsWith("stores:", StringComparison.Ordinal));
+        if (list < 0) return;
+        // The list runs to the next line that starts a key; an item from its dash to the next one.
+        bool InList(int i) => i < lines.Count && (lines[i].Length == 0 || lines[i][0] is ' ' or '\t' or '-' or '\r');
+        bool Dash(int i) => lines[i].TrimStart().StartsWith('-');
+        for (var start = list + 1; InList(start); start++)
+        {
+            if (!Dash(start)) continue;
+            var end = start + 1;
+            while (InList(end) && !Dash(end) && lines[end].Trim() is { Length: > 0 } l && !l.StartsWith('#')) end++;
+            if (!lines[start..end].Any(l => FlatYaml.GetScalar(l.TrimStart(' ', '\t', '-'), "id") == id)) continue;
+            lines.RemoveRange(start, end - start);
+            break;
+        }
+        var any = false;
+        for (var i = list + 1; InList(i); i++) any |= Dash(i);
+        if (!any && !EmptyListRegex().IsMatch(lines[list])) lines[list] = "stores: []" + lines[list]["stores:".Length..];
+        File.WriteAllText(configPath, string.Join('\n', lines));
+    }
+
+    /// <summary>Takes a line out of the repo's .git/info/exclude.</summary>
+    internal static void RemoveExclude(string repo, string entry)
+    {
+        var (code, rel) = Machine.Run("git", repo, "rev-parse", "--git-path", "info/exclude");
+        var path = Path.GetFullPath(rel, repo);
+        if (code != 0 || !File.Exists(path)) return;
+        var lines = File.ReadAllText(path).Split('\n');
+        File.WriteAllText(path, string.Join('\n', lines.Where(l => l.Trim() != entry)));
+    }
+
     /// <summary>Adds a line to the repo's .git/info/exclude; false when it is there already.</summary>
     internal static bool AddExclude(string repo, string entry)
     {
