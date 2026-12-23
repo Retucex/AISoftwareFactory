@@ -28,8 +28,10 @@ Check each `> [!question] Guess` callout you can against the code or docs now. A
 |---|---|
 | a registered repo at footprint `none` | in the workspace, with `--store <repo>` on every command |
 | a registered repo at `specs` or `full` | in the repo |
-| the workspace itself | at its root |
 | a product with no repo yet | in the new repo, after [NEW-PRODUCT.md](NEW-PRODUCT.md) |
+| the workspace itself, or anything else that belongs to no registered repo (a **global** change) | at the workspace's root, in its own `openspec/` |
+
+A personal workspace has no `openspec/` until its first global change. When it is missing, create it before any other `openspec` command, at the workspace's root: `openspec init --tools none --no-animation .`
 
 An existing repo no workspace registers is registered first: stop and name `/factory-register <repo>`.
 
