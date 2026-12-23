@@ -24,12 +24,12 @@ public static partial class ResearchStatus
     /// <summary>Decision statuses that no longer rely on what they cite.</summary>
     static readonly string[] Retired = ["rejected", "superseded"];
 
-    /// <summary>The warnings for a workspace, as `path: message`, sorted by path.</summary>
-    public static List<string> Check(string root, DateOnly today)
+    /// <summary>The warnings for a workspace, as `path: message`, sorted by path. <paramref name="board"/>: its board, when the caller has read it.</summary>
+    public static List<string> Check(string root, DateOnly today, Board? board = null)
     {
         var notes = LoadNotes(root);
         if (notes.Count == 0) return [];
-        var (citers, done) = LoadCiters(root, notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal));
+        var (citers, done) = LoadCiters(root, notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal), board);
         return Warnings(notes, citers, done, today, p => File.Exists(System.IO.Path.Combine(root, p)));
     }
 
@@ -118,12 +118,11 @@ public static partial class ResearchStatus
     }
 
     /// <summary>Decisions and tasks (open and completed, not archived), and the board's done status.</summary>
-    static (List<Citer> Citers, string Done) LoadCiters(string root, IReadOnlySet<string> notes)
+    static (List<Citer> Citers, string Done) LoadCiters(string root, IReadOnlySet<string> notes, Board? board)
     {
         var citers = new List<Citer>();
         var backlog = System.IO.Path.Combine(root, "backlog");
-        var done = "Done";
-        if (File.Exists(System.IO.Path.Combine(backlog, "config.yml"))) done = Board.Load(root, "index").Done;
+        if (board is null && File.Exists(System.IO.Path.Combine(backlog, "config.yml"))) board = Board.Load(root, "index");
 
         var decisions = System.IO.Path.Combine(backlog, "decisions");
         if (Directory.Exists(decisions))
@@ -134,6 +133,12 @@ public static partial class ResearchStatus
                 if (fm.Get("id") is { Length: > 0 } id)
                     citers.Add(new Citer(id, fm.Get("status"), true, Cited(text, notes)));
             }
+        if (board is not null)
+        {
+            citers.AddRange(board.Tasks.Select((t, i) => new Citer(t.Id, t.Status, false, Cited(board.Texts[i], notes))));
+            return (citers, board.Done);
+        }
+        // Task files with no config.yml: not a board, but they cite notes all the same.
         foreach (var folder in new[] { "tasks", "completed" })
         {
             var dir = System.IO.Path.Combine(backlog, folder);
@@ -144,7 +149,7 @@ public static partial class ResearchStatus
                 if (Board.ReadTask(text) is { } t) citers.Add(new Citer(t.Id, t.Status, false, Cited(text, notes)));
             }
         }
-        return (citers, done);
+        return (citers, "Done");
     }
 
     // knowledge/research/<name>, with or without .md: a bare path, a reference, or a markdown link target.

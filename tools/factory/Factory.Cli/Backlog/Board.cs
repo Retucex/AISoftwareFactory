@@ -25,6 +25,9 @@ public sealed partial class Board
     public required IReadOnlyList<string> Statuses { get; init; }
     public required IReadOnlyList<BacklogTask> Tasks { get; init; }
 
+    /// <summary>The text of each task's file, in the order of <see cref="Tasks"/>, so nothing that has the board reads the files again.</summary>
+    public required IReadOnlyList<string> Texts { get; init; }
+
     /// <summary>The status new tasks get: config default_status, else the first status.</summary>
     public required string ToDo { get; init; }
 
@@ -37,10 +40,13 @@ public sealed partial class Board
     /// <summary>Dependencies of <paramref name="t"/> that are on the board and not done.</summary>
     public List<string> OpenDependencies(BacklogTask t)
     {
-        var byId = Tasks.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+        // Built once: `next` asks for every task on the board.
+        byId ??= Tasks.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
         // A dependency not on the board was archived or completed elsewhere: it no longer blocks.
         return t.Dependencies.Where(d => byId.TryGetValue(d, out var dep) && !Is(dep.Status, Done)).ToList();
     }
+
+    Dictionary<string, BacklogTask>? byId;
 
     public static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -56,14 +62,20 @@ public sealed partial class Board
         if (todo.Length == 0) todo = statuses[0];
 
         var tasks = new List<BacklogTask>();
+        var texts = new List<string>();
         foreach (var folder in new[] { "tasks", "completed" })
         {
             var tasksDir = Path.Combine(dir, folder);
             if (!Directory.Exists(tasksDir)) continue;
             foreach (var f in Directory.EnumerateFiles(tasksDir, "*.md"))
-                if (ReadTask(File.ReadAllText(f)) is { } t) tasks.Add(t);
+            {
+                var text = File.ReadAllText(f);
+                if (ReadTask(text) is not { } t) continue;
+                tasks.Add(t);
+                texts.Add(text);
+            }
         }
-        return new Board { Statuses = statuses, Tasks = tasks, ToDo = todo };
+        return new Board { Statuses = statuses, Tasks = tasks, Texts = texts, ToDo = todo };
     }
 
     /// <summary>A task from its file text; null when it has no id.</summary>
@@ -121,7 +133,7 @@ public sealed partial class Board
     {
         var scalars = new Dictionary<string, string>();
         var lists = new Dictionary<string, List<string>>();
-        var lines = text.Split('\n');
+        var lines = Head(text).Split('\n');
         if (lines.Length == 0 || lines[0].TrimEnd() != "---") return (scalars, lists);
         string? cur = null;
         int i;
@@ -161,6 +173,18 @@ public sealed partial class Board
                 parts.Add(lines[++i].Trim());
             return string.Join(style[0] == '>' ? " " : "\n", parts).Trim();
         }
+    }
+
+    /// <summary><paramref name="text"/> up to and with the line that closes its frontmatter, so the body is not split into lines; all of it when none does.</summary>
+    static string Head(string text)
+    {
+        for (var at = text.IndexOf("\n---", StringComparison.Ordinal); at >= 0; at = text.IndexOf("\n---", at + 1, StringComparison.Ordinal))
+        {
+            var end = text.IndexOf('\n', at + 1);
+            if (end < 0) return text;
+            if (text.AsSpan(at + 1, end - at - 1).TrimEnd().Length == 3) return text[..end];
+        }
+        return text;
     }
 
     /// <summary>`[a, "b c"]` → [a, b c]; empty for anything else.</summary>

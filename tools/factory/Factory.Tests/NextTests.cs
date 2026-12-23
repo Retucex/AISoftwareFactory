@@ -62,6 +62,14 @@ public class BoardTests
     public void Unquotes_titles(string line, string expected) =>
         Assert.Equal(expected, Board.ReadTask($"---\nid: X-1\n{line}\n---\n")!.Title);
 
+    [Theory]
+    [InlineData("---\nid: X-1\ntitle: a\n---\nid: X-2\n\n---\n\nmore\n", "X-1")] // a rule in the body
+    [InlineData("---\r\nid: X-1\r\n--- \r\nid: X-2\r\n", "X-1")] // Windows line ends, a space after the fence
+    [InlineData("---\nid: X-1\n--- not a fence\n----\nid: X-2\n---\n", "X-2")] // lines that only start like one
+    [InlineData("---\nid: X-1\n---", "X-1")]
+    [InlineData("---\nid: X-1\n", "X-1")] // never closed
+    public void Frontmatter_ends_at_its_closing_fence(string text, string id) => Assert.Equal(id, Board.ReadTask(text)!.Id);
+
     [Fact]
     public void A_file_without_an_id_is_not_a_task() => Assert.Null(Board.ReadTask("---\ntitle: x\n---\n"));
 }

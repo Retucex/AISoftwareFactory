@@ -129,7 +129,7 @@ public static class NextCommand
         var ready = tasks.Where(i => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0)
             .OrderBy(i => i.Task.PriorityRank).ThenBy(i => i.Task.Ordinal ?? int.MaxValue).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        return new Work(boards, skipped, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir) : 0);
+        return new Work(boards, skipped, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir, own.Board) : 0);
     }
 
     /// <summary>
@@ -196,9 +196,9 @@ public static class NextCommand
         }
     }
 
-    static int Research(string root)
+    static int Research(string root, Board board)
     {
-        try { return Okf.ResearchStatus.Check(root, Okf.ResearchStatus.Today()).Count; }
+        try { return Okf.ResearchStatus.Check(root, Okf.ResearchStatus.Today(), board).Count; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
     }
 
