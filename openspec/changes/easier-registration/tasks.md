@@ -4,4 +4,4 @@
 
 - [ ] TASK-198 Repos with no origin work everywhere, and a moved one can be recorded again
 - [x] TASK-199 factory register --no-map leaves a repo untouched
-- [ ] TASK-200 factory register --all registers the repos a person picks from a folder
+- [x] TASK-200 factory register --all registers the repos a person picks from a folder
