@@ -9,10 +9,14 @@ namespace Factory.Cli.Work;
 /// wanted (<see cref="Look"/>) a few views of systems and containers answer for nearly
 /// all, and only an element they do not list is asked for on its own.
 /// </summary>
-public sealed class MapElements(string ws, ToolReads reads)
+/// <param name="storeOf">The folder that holds the map of a repo (null: the workspace's own).</param>
+/// <param name="find">Where a tool is; by default as every command finds it.</param>
+public sealed class MapElements(Func<string?, string> storeOf, ToolReads reads, Func<string, string?>? find = null)
 {
     /// <summary>Up to this many elements of one map are asked for one by one.</summary>
     const int Few = 3;
+
+    readonly Func<string, string?> find = find ?? LinkCheck.Find;
 
     // By store: the elements its systems and containers list.
     readonly ConcurrentDictionary<string, Lazy<Task<HashSet<string>>>> listed = new(StringComparer.Ordinal);
@@ -20,8 +24,8 @@ public sealed class MapElements(string ws, ToolReads reads)
     /// <summary>Starts finding out about elements that <see cref="Status"/> will be asked for, without waiting.</summary>
     public void Look(IEnumerable<(string? Repo, string Id)> wanted)
     {
-        if (LinkCheck.Find("groma") is not { } groma) return;
-        foreach (var map in wanted.Distinct().GroupBy(w => WorkLoader.StoreOf(ws, w.Repo), w => w.Id))
+        if (find("groma") is not { } groma) return;
+        foreach (var map in wanted.Distinct().GroupBy(w => storeOf(w.Repo), w => w.Id))
         {
             if (!WorkLoader.HasMap(map.Key)) continue;
             var ids = map.ToList();
@@ -36,9 +40,9 @@ public sealed class MapElements(string ws, ToolReads reads)
     /// </summary>
     public string Status(string? repo, string id)
     {
-        var store = WorkLoader.StoreOf(ws, repo);
+        var store = storeOf(repo);
         if (!WorkLoader.HasMap(store)) return "no map";
-        if (LinkCheck.Find("groma") is not { } groma) return "not checked";
+        if (find("groma") is not { } groma) return "not checked";
         if (listed.TryGetValue(store, out var found) && found.Value.GetAwaiter().GetResult().Contains(id)) return "";
         return reads.Run(groma, store, View(id)).Code == 0 ? "" : "not found";
     }

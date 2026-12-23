@@ -18,13 +18,13 @@ public class ViewAppTests
 
     static ViewModel Model() => new(Graph(T("T-1", "T-2"), T("T-2"), T("T-3")), i => $"Text of {i.Id}.");
 
-    /// <summary>One key to press once the screen shows <paramref name="Shows"/> and not <paramref name="Hides"/>.</summary>
-    sealed record Step(string Shows, string Hides, Key Press);
+    /// <summary>One key to press, after <paramref name="Do"/>, once the screen shows <paramref name="Shows"/> and not <paramref name="Hides"/>.</summary>
+    internal sealed record Step(string Shows, string Hides, Key Press, Action? Do = null);
 
     /// <summary>Runs the view through the steps; a screen that never comes fails with the last one seen. Returns what Run does.</summary>
-    static ViewApp.HandOffRequest? Play(Func<Func<IApplication>, ViewApp> make, params Step[] steps) => PlayAt(120, make, steps);
+    internal static ViewApp.HandOffRequest? Play(Func<Func<IApplication>, ViewApp> make, params Step[] steps) => PlayAt(120, make, steps);
 
-    static ViewApp.HandOffRequest? PlayAt(int width, Func<Func<IApplication>, ViewApp> make, params Step[] steps)
+    internal static ViewApp.HandOffRequest? PlayAt(int width, Func<Func<IApplication>, ViewApp> make, params Step[] steps)
     {
         var at = 0;
         var last = "";
@@ -39,7 +39,10 @@ public class ViewAppTests
                 Tick();
                 last = app.Driver!.ToString() ?? "";
                 if (at < steps.Length && last.Contains(steps[at].Shows) && (steps[at].Hides == "" || !last.Contains(steps[at].Hides)))
+                {
+                    steps[at].Do?.Invoke();
                     app.Keyboard.RaiseKeyDownEvent(steps[at++].Press);
+                }
                 else if (DateTime.UtcNow > deadline) app.RequestStop();
                 return false;
             });

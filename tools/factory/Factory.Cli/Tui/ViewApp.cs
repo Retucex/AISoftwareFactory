@@ -49,6 +49,9 @@ public sealed class ViewApp
     /// <summary>Start with the selected item's popup open (list-only mode), when the view comes back from groma.</summary>
     public bool ResumePopup { get; init; }
 
+    /// <summary>Reads what the model was not given yet, off the UI thread, once the first screen and its item are drawn; null when it has all.</summary>
+    public Func<WorkGraph>? Rest { get; init; }
+
     /// <summary>Makes the initialised application to run in; tests give one with no terminal.</summary>
     public Func<IApplication> Screen { get; init; } = () => Application.Create().Init();
 
@@ -74,11 +77,19 @@ public sealed class ViewApp
     Dialog? quitting;
     // A change on disk is being read (reloading), or came in while that, an update or a dialog was under way (pending).
     bool reloading, pending;
+    // Bumped on every read shown; a read that began before the last one is older, and dropped.
+    int shownReads;
+    // What the status line last said of the chosen repo.
+    string choiceNote = "";
+    BoardWatch? watch;
     // After a reload that kept the same item, the text's scroll position to put back.
     int? keepAt;
     // How long the watched folders must be quiet before the view reads them again.
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
     readonly StatusLine said = new();
+    // The longest the rest waits for the first item's text, as while the selection keeps moving.
+    static readonly TimeSpan RestAfter = TimeSpan.FromSeconds(1);
+    bool restRead;
     // How long a one-off note stays before the key legend comes back.
     static readonly TimeSpan NoteFor = TimeSpan.FromSeconds(4);
 
@@ -175,10 +186,17 @@ public sealed class ViewApp
             links.SelectedItem = at;
             links.SetFocus();
         }
-        using var watch = new BoardWatch(watched, Settle, () => app.Invoke(Changed));
+        SayChoice();
+        using var watching = watch = new BoardWatch(watched, Settle, () => app.Invoke(Changed));
+        // The first item's text comes first: reading the repos beside it would hold it up. With nothing to show it for, or the chosen repo waiting, at once.
+        if (!right.Visible || model.Selected is null || model.ChoiceNote.Length > 0) app.Invoke(ReadRest);
+        else app.AddTimeout(RestAfter, () => { ReadRest(); return false; });
         app.Run(win);
         return leaving;
     }
+
+    /// <summary>Watches more folders, found while the workspace's repos are read; from any thread.</summary>
+    public void Watch(IReadOnlyList<string> folders) => watch?.Add(folders);
 
     /// <summary>`g`: stop the view so groma's own map can have the terminal, or say why it cannot.</summary>
     void HandOff()
@@ -253,6 +271,7 @@ public sealed class ViewApp
             }
             Note(model.Back() ? "" : "No earlier item.");
             DrawAll();
+            SayChoice(again: false);
             if (popup) FocusDetail();
             return true;
         }
@@ -285,6 +304,7 @@ public sealed class ViewApp
                 Reread(load());
                 Note("Reloaded.");
                 DrawAll();
+                SayChoice(again: false);
                 return true;
             case 'R':
                 PickRepo();
@@ -292,6 +312,7 @@ public sealed class ViewApp
             case '[' or ']':
                 model.CycleChoice(key.AsRune.Value == ']' ? 1 : -1);
                 DrawAll();
+                SayChoice();
                 return true;
             case 's':
                 PickStatuses();
@@ -365,6 +386,7 @@ public sealed class ViewApp
         }
         Say("");
         DrawAll();
+        SayChoice(again: false);
         if (popup) FocusDetail();
         else list.SetFocus();
     }
@@ -410,6 +432,7 @@ public sealed class ViewApp
     bool Reread(WorkGraph fresh)
     {
         var before = model.Selected;
+        shownReads++;
         model.Reload(fresh);
         var same = before is not null && model.Selected is { } now && now.Kind == before.Kind && now.Repo == before.Repo
             && string.Equals(now.Id, before.Id, StringComparison.OrdinalIgnoreCase);
@@ -449,6 +472,7 @@ public sealed class ViewApp
         try { app.Run(dialog); }
         finally { quitting = null; }
         if (dialog.Data is true) app.RequestStop(win);
+        else if (pending) Changed();
     }
 
     /// <summary>
@@ -520,7 +544,7 @@ public sealed class ViewApp
             {
                 busy = false;
                 // The update's own writes are read below; a change from elsewhere meanwhile is in that read too.
-                pending = false;
+                if (fresh is not null) pending = false;
                 if (!outcome.Ok)
                 {
                     Say($"{u.Name} failed.");
@@ -531,10 +555,12 @@ public sealed class ViewApp
                 {
                     Reread(fresh);
                     DrawAll();
+                    SayChoice(again: false);
                 }
                 var last = outcome.Message.Split('\n')[^1];
                 if (reloadError is not null) Say($"Done, but reloading failed: {reloadError}");
                 else Note(last.Length > 0 ? $"Done: {last}" : "Done.");
+                if (pending) Changed();
             });
         });
     }
@@ -547,6 +573,19 @@ public sealed class ViewApp
         if (Pick("Show the items of", choices.Select(c => $"{c.Name.PadRight(width)}  {model.OpenTasks(c)} open").ToList(), choices.IndexOf(model.Choice)) is not { } n) return;
         model.Choose(choices[n]);
         DrawAll();
+        SayChoice();
+    }
+
+    /// <summary>
+    /// Says why the chosen repo's own board or specs are not shown, until the next key; nothing when they are.
+    /// With <paramref name="again"/> false only when that changed, as after a read.
+    /// </summary>
+    void SayChoice(bool again = true)
+    {
+        var note = model.ChoiceNote;
+        if (note == choiceNote && !again) return;
+        if (note.Length > 0 || (choiceNote.Length > 0 && said.Message == choiceNote)) Say(note);
+        choiceNote = note;
     }
 
     /// <summary>A list to pick from, starting on <paramref name="at"/>; returns the index picked, or null on Esc or Cancel.</summary>
@@ -677,7 +716,18 @@ public sealed class ViewApp
     /// selection, the link and the text's scroll where they can stay. Waits
     /// while an update runs or a dialog is open.
     /// </summary>
-    void Changed()
+    void Changed() => Read(load);
+
+    /// <summary>Reads <see cref="Rest"/>, the first time it is asked.</summary>
+    void ReadRest()
+    {
+        if (Rest is null || restRead) return;
+        restRead = true;
+        Read(Rest);
+    }
+
+    /// <summary>Reads off the UI thread and shows the result, as <see cref="Changed"/> says.</summary>
+    void Read(Func<WorkGraph> read)
     {
         if (busy || modal || quitting is not null || reloading)
         {
@@ -686,19 +736,28 @@ public sealed class ViewApp
         }
         pending = false;
         reloading = true;
+        var before = shownReads;
         Task.Run(() =>
         {
             WorkGraph? fresh = null;
             string? error = null;
-            try { fresh = load(); }
+            try { fresh = read(); }
             catch (FactoryException e) { error = e.Message; }
             app.Invoke(() =>
             {
                 reloading = false;
-                // An update started meanwhile reads the workspace itself when it ends.
-                if (busy) return;
-                if (fresh is null) Note($"Reading the change failed: {error}");
-                else Reload(fresh);
+                // An update started meanwhile reads the workspace itself when it ends, and a dialog keeps what is behind it.
+                if (busy || modal || quitting is not null)
+                {
+                    pending = true;
+                    return;
+                }
+                // Since `r` or an update read it again, this read is the older one.
+                if (before == shownReads)
+                {
+                    if (fresh is null) Note($"Reading the change failed: {error}");
+                    else Reload(fresh);
+                }
                 if (pending) Changed();
             });
         });
@@ -710,6 +769,7 @@ public sealed class ViewApp
         var same = Reread(fresh);
         keepAt = same && right.Visible ? scroll : null;
         DrawAll();
+        SayChoice(again: false);
         if (!same || !right.Visible) return;
         if (link is { } l && l < model.Links.Count) links.SelectedItem = l;
         if (peek is not null)
@@ -855,14 +915,21 @@ public sealed class ViewApp
         app.AddTimeout(TimeSpan.FromMilliseconds(120), () =>
         {
             if (request != textRequest) return false;
-            if (model.CachedContent(item) is { } cached) SetText(cached);
+            if (model.CachedContent(item) is { } cached) Shown(cached);
             else Task.Run(() =>
             {
                 var read = model.ContentOf(item);
-                app.Invoke(() => { if (request == textRequest) SetText(read); });
+                app.Invoke(() => { if (request == textRequest) Shown(read); });
             });
             return false;
         });
+    }
+
+    /// <summary>The selected item's text is there; whatever was left for after it can start.</summary>
+    void Shown(string markdown)
+    {
+        SetText(markdown);
+        ReadRest();
     }
 
     void SetText(string markdown)

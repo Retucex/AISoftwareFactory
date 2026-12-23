@@ -11,7 +11,9 @@ namespace Factory.Cli.Work;
 /// </summary>
 public sealed class BoardWatch : IDisposable
 {
-    readonly List<FileSystemWatcher> watchers = [];
+    // By folder; the lock is for Add, which comes from the thread that reads the repos.
+    readonly Dictionary<string, FileSystemWatcher> watchers = new(StringComparer.Ordinal);
+    bool disposed;
     readonly ITimer timer;
     readonly TimeSpan quiet;
 
@@ -20,8 +22,15 @@ public sealed class BoardWatch : IDisposable
     {
         this.quiet = quiet;
         timer = (clock ?? TimeProvider.System).CreateTimer(_ => changed(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        foreach (var folder in folders.Distinct())
+        Add(folders);
+    }
+
+    /// <summary>Watches these folders too; one already watched is not watched twice. Safe to call from any thread.</summary>
+    public void Add(IEnumerable<string> folders)
+    {
+        foreach (var folder in folders)
         {
+            lock (watchers) if (disposed || watchers.ContainsKey(folder)) continue;
             if (!Directory.Exists(folder)) continue;
             try
             {
@@ -33,7 +42,8 @@ public sealed class BoardWatch : IDisposable
                 // A lost event (the OS buffer overflowed) may have been a change: read again.
                 w.Error += (_, _) => Poke();
                 w.EnableRaisingEvents = true;
-                watchers.Add(w);
+                lock (watchers)
+                    if (disposed || !watchers.TryAdd(folder, w)) w.Dispose();
             }
             // Out of watches (inotify's per-user limit) or a folder gone: the view still reloads on r.
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
@@ -60,6 +70,10 @@ public sealed class BoardWatch : IDisposable
         return folders.Where(Directory.Exists).Distinct().ToList();
     }
 
+    /// <summary>The folders the view reads in the checkout <paramref name="top"/> of a repo: its store and map, and at footprint full its board.</summary>
+    public static List<string> RepoFolders(string top, bool full) =>
+        ((string[])[.. full ? ["backlog"] : Array.Empty<string>(), "openspec", "groma", ".groma"]).Select(d => Path.Combine(top, d)).Where(Directory.Exists).ToList();
+
     void OnChange(object sender, FileSystemEventArgs e) => Event(e);
 
     /// <summary>One notification from the OS.</summary>
@@ -82,7 +96,11 @@ public sealed class BoardWatch : IDisposable
 
     public void Dispose()
     {
-        foreach (var w in watchers) w.Dispose();
+        lock (watchers)
+        {
+            disposed = true;
+            foreach (var w in watchers.Values) w.Dispose();
+        }
         timer.Dispose();
     }
 }

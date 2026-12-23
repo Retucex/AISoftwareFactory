@@ -67,7 +67,7 @@ public class ElsewhereTests
             [new(Wa, [File("TASK-1", "Done"), File("TASK-9", "In Progress")])], [new(Br, "origin/task-2")]);
         var m = new ViewModel(new WorkGraph
         {
-            Tasks = [T("TASK-1"), T("TASK-2"), .. f.Only], Elsewhere = f.States, ElsewhereText = f.Texts,
+            Tasks = [T("TASK-1"), T("TASK-2"), .. f.Only], Elsewhere = f.States, ElsewhereText = f.Texts.ToDictionary(t => ((string?)null, t.Key), t => t.Value),
             TaskStatuses = ["To Do", "In Progress", "Done"],
             Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [],
         }, _ => "from backlog");

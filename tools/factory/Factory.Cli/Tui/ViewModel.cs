@@ -28,7 +28,7 @@ public sealed class ViewModel
     static readonly string[] Priorities = ["high", "medium", "low"];
 
     WorkGraph graph;
-    Dictionary<string, WorkTask> tasks = [];
+    Dictionary<(string? Repo, string Id), WorkTask> tasks = [];
     Dictionary<string, WorkDoc> docs = [];
     readonly Func<DateOnly> today;
     readonly Func<WorkItem, string> content;
@@ -65,9 +65,17 @@ public sealed class ViewModel
     /// <summary>How many tasks <paramref name="choice"/> shows that are not done.</summary>
     public int OpenTasks(RepoChoice choice)
     {
-        var done = HiddenAtStart(new(ItemKind.Task));
-        return graph.Tasks.Select(graph.Item).Count(i => !done.Contains(i.Status) && Shows(choice, i));
+        return graph.Tasks.Count(t => !t.Status.Equals(DoneOn(t.Repo), StringComparison.OrdinalIgnoreCase) && Shows(choice, graph.Item(t)));
     }
+
+    /// <summary>What to say of the chosen repo when its own board or specs are not all shown: why, and what to do; "" when they are.</summary>
+    public string ChoiceNote => Choice.Repo is { } repo ? graph.Unread.GetValueOrDefault(repo, "") : "";
+
+    /// <summary>The done status of the board of <paramref name="repo"/> (null: the workspace's): its last.</summary>
+    string DoneOn(string? repo) => graph.StatusesOf(repo) is { Count: > 0 } s ? s[^1] : "Done";
+
+    /// <summary>Every board's task statuses: the workspace's in its order, then what the repos' own boards add.</summary>
+    List<string> BoardStatuses() => graph.TaskStatuses.Concat(graph.RepoStatuses.Values.SelectMany(s => s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>Shows the items of <paramref name="choice"/>; the list, its filters and sort stay, and so does the selected item when it is still listed.</summary>
     public void Choose(RepoChoice choice)
@@ -144,7 +152,7 @@ public sealed class ViewModel
     {
         if (contents.TryGetValue(Key(i), out var text)) return text;
         var gen = Volatile.Read(ref generation);
-        try { text = TaskOf(i) is { OnlyIn: { } place } && graph.ElsewhereText.TryGetValue(i.Id, out var raw)
+        try { text = TaskOf(i) is { OnlyIn: { } place } && graph.ElsewhereText.TryGetValue((i.Repo, i.Id), out var raw)
                 ? $"*Not on this board: read from {place}.*\n\n" + ItemContent.DocMarkdown(raw)
                 : content(i); }
         catch (FactoryException e) { text = $"*Could not read it:* {e.Message}"; }
@@ -215,7 +223,7 @@ public sealed class ViewModel
     {
         var present = graph.All().Where(i => InList(i)).Select(i => i.Status)
             .Where(st => st.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var order = Kind is null or ItemKind.Task ? graph.TaskStatuses : [];
+        var order = Kind is null or ItemKind.Task ? BoardStatuses() : [];
         return order.Where(present.Contains).Concat(present.Where(st => !order.Contains(st)).Order(StringComparer.OrdinalIgnoreCase)).ToList();
     }
 
@@ -224,9 +232,9 @@ public sealed class ViewModel
         ? graph.Tasks.Where(t => Shows(Choice, graph.Item(t))).SelectMany(t => t.Labels).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList()
         : [];
 
-    /// <summary>The task list starts without done tasks (the board's last status); every other list starts whole.</summary>
+    /// <summary>The task list starts without done tasks (each board's last status); every other list starts whole.</summary>
     HashSet<string> HiddenAtStart(ItemList? list) =>
-        Statuses(list?.Kind is ItemKind.Task ? [graph.TaskStatuses.Count > 0 ? graph.TaskStatuses[^1] : "Done"] : []);
+        Statuses(list?.Kind is ItemKind.Task ? graph.RepoStatuses.Keys.Select(DoneOn).Prepend(DoneOn(null)) : []);
 
     static HashSet<string> Statuses(IEnumerable<string> names) => new(names, StringComparer.OrdinalIgnoreCase);
 
@@ -237,7 +245,7 @@ public sealed class ViewModel
     /// </summary>
     public List<(string Status, bool Shown)> StatusBoxes()
     {
-        var names = (Kind is ItemKind.Task ? graph.TaskStatuses : []).Concat(StatusChoices()).Concat(hidden.Where(s => s.Length > 0))
+        var names = (Kind is ItemKind.Task ? BoardStatuses() : []).Concat(StatusChoices()).Concat(hidden.Where(s => s.Length > 0))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (names.Count > 0 && graph.All().Any(i => InList(i) && i.Status.Length == 0)) names.Add("");
         return names.Select(s => (s, !hidden.Contains(s))).ToList();
@@ -310,7 +318,12 @@ public sealed class ViewModel
     /// </summary>
     public void Reload(WorkGraph fresh)
     {
+        var tasks = new ItemList(ItemKind.Task);
+        var start = HiddenAtStart(tasks);
         graph = fresh;
+        // A board read since may have another done status; a list still as it starts hides that too.
+        if (List == tasks && start.SetEquals(hidden)) hidden = HiddenAtStart(tasks);
+        if (states.TryGetValue(tasks, out var kept) && start.SetEquals(kept.Hidden)) states[tasks] = kept with { Hidden = HiddenAtStart(tasks) };
         Interlocked.Increment(ref generation);
         contents.Clear();
         Index();
@@ -362,7 +375,7 @@ public sealed class ViewModel
                 return [];
             case ItemKind.Task when TaskOf(item) is { } t:
                 var dependents = graph.Links(item).Where(l => l.Relation == "needed-by" && !Finished(l.Item.Status)).Select(l => l.Item.Id).ToList();
-                return Updates.ForTask(t, graph.TaskStatuses.Count > 0 ? graph.TaskStatuses : StatusChoices(), dependents);
+                return Updates.ForTask(t, graph.StatusesOf(t.Repo) is { Count: > 0 } statuses ? statuses : StatusChoices(), dependents, item.Checkout);
             case ItemKind.Change:
                 return Updates.ForChange(item);
             case ItemKind.Notice:
@@ -394,8 +407,8 @@ public sealed class ViewModel
 
     void Index()
     {
-        tasks = graph.Tasks.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        // Two boards can both have a TASK-1.
+        tasks = graph.Tasks.GroupBy(t => TaskKey(t.Repo, t.Id)).ToDictionary(g => g.Key, g => g.First());
         docs = graph.Docs.ToDictionary(d => d.Id, StringComparer.Ordinal);
         // The chosen repo may have lost its registration.
         if (Choice != RepoChoice.All && !Choices().Contains(Choice)) Choice = RepoChoice.All;
@@ -458,7 +471,9 @@ public sealed class ViewModel
         _ => "",
     };
 
-    WorkTask? TaskOf(WorkItem i) => i.Kind == ItemKind.Task ? tasks.GetValueOrDefault(i.Id) : null;
+    WorkTask? TaskOf(WorkItem i) => i.Kind == ItemKind.Task ? tasks.GetValueOrDefault(TaskKey(i.Repo, i.Id)) : null;
+
+    static (string?, string) TaskKey(string? repo, string id) => (repo, id.ToUpperInvariant());
 
     WorkDoc? DocOf(WorkItem i) => i.Kind == ItemKind.Doc ? docs.GetValueOrDefault(i.Id) : null;
 
@@ -507,7 +522,7 @@ public sealed class ViewModel
         var spans = new List<Span>();
         if (TaskOf(i) is { OnlyIn: not null }) spans.Add(new("only ", Tone.Medium));
         var first = true;
-        foreach (var e in graph.ElsewhereOf(i.Id))
+        foreach (var e in graph.ElsewhereOf(i.Id, i.Repo))
         {
             if (!first) spans.Add(new("  ", Tone.Text));
             first = false;
@@ -596,7 +611,7 @@ public sealed class ViewModel
         if (LabelsOf(i) is { Count: > 0 } labels) lines.Add([new("labels ", Tone.Muted), new(string.Join(", ", labels), Tone.Label)]);
         if (TaskOf(i) is { OnlyIn: { } only }) lines.Add([new($"not on this board; read from {only}", Tone.Medium)]);
         if (i.Kind == ItemKind.Task)
-            foreach (var e in graph.ElsewhereOf(i.Id))
+            foreach (var e in graph.ElsewhereOf(i.Id, i.Repo))
             {
                 var line = new List<Span> { new("in ", Tone.Muted), new(e.Place.Detail, Tone.Subtle) };
                 line.Add(e.Status.Length > 0 ? new($"  {e.Status}", StatusTone(e.Status)) : new("  (named after it)", Tone.Muted));

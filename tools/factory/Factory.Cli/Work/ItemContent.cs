@@ -15,32 +15,34 @@ namespace Factory.Cli.Work;
 /// </summary>
 public static partial class ItemContent
 {
-    public static string Load(string ws, WorkItem item)
+    /// <param name="find">Where a tool is; by default as every command finds it.</param>
+    public static string Load(string ws, WorkItem item, Func<string, string?>? find = null)
     {
+        string Tool(string name) => (find ?? LinkCheck.Find)(name) ?? throw new FactoryException($"view: {LinkCheck.Missing(name)}");
+        var store = item.StoreIn(ws);
         switch (item.Kind)
         {
             case ItemKind.Task:
-                return TaskMarkdown(LinkCheck.Call(Tool("backlog"), ws, "task", "view", item.Id, "--json"));
+                return TaskMarkdown(LinkCheck.Call(Tool("backlog"), store, "task", "view", item.Id, "--json"));
             case ItemKind.Decision:
-                return DecisionMarkdown(LinkCheck.Call(Tool("backlog"), ws, "decision", "view", item.Id, "--json"));
+                return DecisionMarkdown(LinkCheck.Call(Tool("backlog"), store, "decision", "view", item.Id, "--json"));
             case ItemKind.Change when item.Status == WorkGraph.Archived && item.Folder is not null:
                 return ArchivedChangeMarkdown(Path.Combine(ws, item.ArchiveDir), item.ArchiveDir);
             case ItemKind.Change when item.Status == WorkGraph.Archived:
                 return "*OpenSpec does not show an archived change.* Its files are under `openspec/changes/archive/`.";
             case ItemKind.Change or ItemKind.Spec when item.Status != "proposed":
-                var store = item.Repo is null ? ws : Path.Combine(ws, "targets", item.Repo);
                 return StripAnsi(LinkCheck.Call(Tool("openspec"), store, "show", item.Id,
                     "--type", item.Kind == ItemKind.Change ? "change" : "spec", "--no-interactive"));
             case ItemKind.Doc or ItemKind.Notice:
                 var file = Path.Combine(ws, "knowledge", item.Id + ".md");
                 return File.Exists(file) ? DocMarkdown(File.ReadAllText(file)) : $"*No file at knowledge/{item.Id}.md.*";
             case ItemKind.Element when item.Status.Length == 0:
-                return "```\n" + LinkCheck.Call(Tool("groma"), item.Repo is null ? ws : Path.Combine(ws, "targets", item.Repo),
-                    "view", item.Id, "--plain").TrimEnd() + "\n```\n";
+                return "```\n" + LinkCheck.Call(Tool("groma"), store, "view", item.Id, "--plain").TrimEnd() + "\n```\n";
             case ItemKind.Element:
                 return $"*groma element {item.Id}: {item.Status}.*";
             case ItemKind.Reference:
-                return ReferenceMarkdown(ws, item.Id);
+                // On a repo's own board a path may also name a file of the workspace, as for a task's documentation.
+                return ReferenceMarkdown(item.Checkout is { } top && ReferenceFile(top, item.Id) is null && ReferenceFile(ws, item.Id) is not null ? ws : item.Checkout ?? ws, item.Id);
             default:
                 return "";
         }
@@ -87,9 +89,7 @@ public static partial class ItemContent
     {
         var r = reference.Trim();
         if (r.Contains("://", StringComparison.Ordinal)) return $"*{r} is a web link; open it in a browser.*\n";
-        // A `#heading` or `:line` after the path names a place in the file; show the whole file.
-        var path = r.Split('#')[0];
-        if (Colon().Match(path) is { Success: true } m) path = path[..m.Index];
+        var path = ReferencePath(r);
         var root = Path.GetFullPath(ws);
         var full = Path.GetFullPath(Path.Combine(root, path));
         if (path.Length == 0 || !(full + Path.DirectorySeparatorChar).StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
@@ -107,8 +107,16 @@ public static partial class ItemContent
         return $"{fence}{ext}\n{text.TrimEnd('\n')}\n{fence}\n";
     }
 
-    static string Tool(string name) =>
-        LinkCheck.Find(name) ?? throw new FactoryException($"view: {LinkCheck.Missing(name)}");
+    /// <summary>The path a reference starts with: a `#heading` or `:line` after it names a place in the file, and the whole file is shown.</summary>
+    static string ReferencePath(string reference)
+    {
+        var path = reference.Split('#')[0];
+        return Colon().Match(path) is { Success: true } m ? path[..m.Index] : path;
+    }
+
+    /// <summary>The file or folder <paramref name="reference"/> names in <paramref name="root"/>, or null.</summary>
+    static string? ReferenceFile(string root, string reference) =>
+        Path.Combine(root, ReferencePath(reference.Trim())) is var file && Path.Exists(file) ? file : null;
 
     /// <summary>A task's description, criteria, plan, notes, summary and comments, from `backlog task view --json`.</summary>
     public static string TaskMarkdown(string json)

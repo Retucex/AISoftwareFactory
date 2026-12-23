@@ -8,21 +8,27 @@ namespace Factory.Cli.Work;
 public enum ItemKind { Task, Decision, Change, Spec, Doc, Notice, Element, Reference }
 
 /// <summary>
-/// One item of a workspace. <see cref="Repo"/> names the targets/&lt;repo&gt;/
-/// store a change, spec or groma element lives in; null for the workspace's own
-/// store and for everything else.
-/// </summary>
-/// <summary>
-/// One item. <see cref="Folder"/> is an archived change's folder under
+/// One item of a workspace. <see cref="Repo"/> names the repo whose store a change, spec
+/// or groma element lives in, or whose own board a task or decision is on; null for the
+/// workspace's own and for everything else. <see cref="Checkout"/> is that repo's checkout when
+/// the item is in it (footprint specs or full); null when it is in the workspace, under targets/&lt;repo&gt;/ or not.
+/// <see cref="Folder"/> is an archived change's folder under
 /// openspec/changes/archive/ (`2026-12-16-name`); null for anything else.
 /// <see cref="Reason"/> says why a notice is inactive; null for anything else.
 /// </summary>
-public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null, string? Reason = null)
+public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null, string? Reason = null,
+    string? Checkout = null)
 {
     public string KindName => Kind.ToString().ToLowerInvariant();
 
     /// <summary>The owning tool's command that shows this item, run from the workspace root.</summary>
-    public string Open => Kind switch
+    public string Open => Checkout is null || Kind == ItemKind.Reference || (Kind == ItemKind.Change && Status == WorkGraph.Archived && Folder is not null) ? Command
+        : $"cd {Quoted(Checkout)} && {(this with { Checkout = null, Repo = null }).Command}";
+
+    /// <summary>A folder as a shell takes it.</summary>
+    internal static string Quoted(string folder) => folder.Contains(' ') ? $"\"{folder}\"" : folder;
+
+    string Command => Kind switch
     {
         ItemKind.Task => $"backlog task view {Id}",
         ItemKind.Decision => $"backlog decision view {Id}",
@@ -38,8 +44,11 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
 
     string Store => Repo is null ? "" : $" --store {Repo}";
 
-    /// <summary>An archived change's folder, relative to the workspace root.</summary>
-    public string ArchiveDir => (Repo is null ? "" : $"targets/{Repo}/") + $"openspec/changes/archive/{Folder}";
+    /// <summary>An archived change's folder, relative to the workspace root; its full path when it is in a checkout.</summary>
+    public string ArchiveDir => (Checkout is not null ? $"{Checkout.Replace('\\', '/')}/" : Repo is null ? "" : $"targets/{Repo}/") + $"openspec/changes/archive/{Folder}";
+
+    /// <summary>The folder the owning tool's commands for this item run in, in workspace <paramref name="ws"/>.</summary>
+    public string StoreIn(string ws) => Checkout ?? WorkLoader.StoreOf(ws, Repo);
 }
 
 /// <summary>
@@ -52,10 +61,12 @@ public sealed record Link(string Relation, WorkItem Item, string? Via = null);
 /// A Backlog.md task; <see cref="Updated"/> is its ISO 8601 updatedAt, for sorting.
 /// <see cref="OnlyIn"/> names the place (<see cref="Place"/>) a task not on this
 /// checkout's board was read from; null for a task on the board.
+/// <see cref="Repo"/> is the repo whose own board it is on; null for the workspace's.
 /// </summary>
 public sealed record WorkTask(string Id, string Title, string Status, IReadOnlyList<string> Labels,
     string? Parent, IReadOnlyList<string> Dependencies, IReadOnlyList<string> References,
-    string Priority = "", string Updated = "", IReadOnlyList<string>? Assignees = null, string? OnlyIn = null);
+    string Priority = "", string Updated = "", IReadOnlyList<string>? Assignees = null, string? OnlyIn = null,
+    string? Repo = null);
 
 /// <summary>
 /// Somewhere other than this checkout that holds work: another worktree, or a
@@ -68,11 +79,12 @@ public sealed record Place(string Name, string Detail);
 /// <summary>
 /// A task's state in another <see cref="Place"/>: <see cref="Status"/> is its
 /// status there when that differs from this board's, or "" when the place only
-/// holds the task's ID in its name.
+/// holds the task's ID in its name. <see cref="Repo"/> is the repo whose own board the task is on; null for the workspace's.
 /// </summary>
-public sealed record TaskElsewhere(string TaskId, Place Place, string Status);
+public sealed record TaskElsewhere(string TaskId, Place Place, string Status, string? Repo = null);
 
-public sealed record WorkDecision(string Id, string Title, string Status);
+/// <summary>A Backlog.md decision; <see cref="Repo"/> is the repo whose own board it is on, null for the workspace's.</summary>
+public sealed record WorkDecision(string Id, string Title, string Status, string? Repo = null);
 
 /// <summary>
 /// One entry of a decision's Related list: <see cref="Name"/> as `factory links`
@@ -125,14 +137,31 @@ public sealed partial class WorkGraph
     /// <summary>The board's task statuses in their configured order (`backlog config get statuses`).</summary>
     public IReadOnlyList<string> TaskStatuses { get; init; } = [];
 
+    /// <summary>The checkouts items were read from, by repo: those at footprint specs and full (<see cref="WorkReader"/>).</summary>
+    public IReadOnlyDictionary<string, string> Checkouts { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The statuses of each repo that has a board of its own (footprint full), in its order.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> RepoStatuses { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>For a repo whose own board or specs are not, or not all, in this graph: why, and what to do.</summary>
+    public IReadOnlyDictionary<string, string> Unread { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The statuses of the board of <paramref name="repo"/> (null: the workspace's), in its order.</summary>
+    public IReadOnlyList<string> StatusesOf(string? repo) => repo is null ? TaskStatuses : RepoStatuses.GetValueOrDefault(repo) ?? [];
+
+    /// <summary>The repo whose own board has the slices of the changes in <paramref name="store"/>; null when they are on the workspace's.</summary>
+    string? BoardOf(string? store) => store is not null && RepoStatuses.ContainsKey(store) ? store : null;
+
+    string? CheckoutOf(string? repo) => repo is null ? null : Checkouts.GetValueOrDefault(repo);
+
     /// <summary>Tasks' states in other worktrees and branches (decision-12); empty unless asked for.</summary>
     public IReadOnlyList<TaskElsewhere> Elsewhere { get; init; } = [];
 
-    /// <summary>The file text of each task that is only elsewhere (<see cref="WorkTask.OnlyIn"/>), by ID.</summary>
-    public IReadOnlyDictionary<string, string> ElsewhereText { get; init; } = new Dictionary<string, string>();
+    /// <summary>The file text of each task that is only elsewhere (<see cref="WorkTask.OnlyIn"/>), by its board's repo and its ID.</summary>
+    public IReadOnlyDictionary<(string? Repo, string Id), string> ElsewhereText { get; init; } = new Dictionary<(string?, string), string>();
 
-    /// <summary>The other places that hold task <paramref name="id"/>, in the order they were read.</summary>
-    public List<TaskElsewhere> ElsewhereOf(string id) => Elsewhere.Where(e => Cmp.Equals(e.TaskId, id)).ToList();
+    /// <summary>The other places that hold task <paramref name="id"/> of the board of <paramref name="repo"/>, in the order they were read.</summary>
+    public List<TaskElsewhere> ElsewhereOf(string id, string? repo = null) => Elsewhere.Where(e => e.Repo == repo && Cmp.Equals(e.TaskId, id)).ToList();
 
     /// <summary>The specs an active change has deltas for; asked only when needed, then kept.</summary>
     public required Func<WorkChange, IReadOnlyList<string>> DeltaSpecs { get; init; }
@@ -154,7 +183,7 @@ public sealed partial class WorkGraph
     public Action<IEnumerable<(string? Repo, string Id)>> LookForElements { get; init; } = _ => { };
 
     readonly Dictionary<WorkChange, IReadOnlyList<string>> deltas = [];
-    readonly Dictionary<string, List<WorkItem>> related = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<WorkDecision, List<WorkItem>> related = [];
     readonly Dictionary<(string?, string), string> elements = [];
     readonly Dictionary<string, List<WorkItem>> cites = new(StringComparer.OrdinalIgnoreCase);
 
@@ -183,27 +212,36 @@ public sealed partial class WorkGraph
     WorkItem Element(string? repo, string id)
     {
         if (!elements.TryGetValue((repo, id), out var status)) elements[(repo, id)] = status = ElementStatus(repo, id);
-        return new(ItemKind.Element, id, id, status, repo);
+        return new(ItemKind.Element, id, id, status, repo, Checkout: CheckoutOf(repo));
     }
 
-    /// <summary>Whether a task reference names the groma element <paramref name="e"/>.</summary>
-    static bool Names(string reference, WorkItem e) =>
-        GromaRef(reference) is { } g && Cmp.Equals(g.Repo, e.Repo) && Cmp.Equals(g.Id, e.Id);
+    /// <summary>The element a `groma:` reference names on the board of <paramref name="board"/>: with no repo in it, one of that board's own map.</summary>
+    static (string? Repo, string Id)? GromaRef(string reference, string? board) => GromaRef(reference) is { } g ? (g.Repo ?? board, g.Id) : null;
+
+    /// <summary>The elements a task's references name.</summary>
+    public static IEnumerable<(string? Repo, string Id)> ElementsOf(WorkTask t) => t.References.Select(r => GromaRef(r, t.Repo)).OfType<(string?, string)>();
+
+    /// <summary>Whether a reference of task <paramref name="t"/> names the groma element <paramref name="e"/>.</summary>
+    static bool Names(WorkTask t, WorkItem e) => ElementsOf(t).Any(g => Cmp.Equals(g.Repo, e.Repo) && Cmp.Equals(g.Id, e.Id));
 
     static bool Same(WorkItem a, WorkItem b) => a.Kind == b.Kind && Cmp.Equals(a.Id, b.Id) && Cmp.Equals(a.Repo, b.Repo);
 
-    /// <summary>The items a decision's Related list names, each entry resolved as <see cref="Find"/> does; an entry naming nothing is a reference.</summary>
+    /// <summary>The items a decision's Related list names, each entry resolved as <see cref="Find"/> does, but an ID only on the decision's own board; an entry naming nothing is a reference.</summary>
     public List<WorkItem> Related(WorkDecision d)
     {
-        if (related.TryGetValue(d.Id, out var items)) return items;
+        if (related.TryGetValue(d, out var items)) return items;
         items = [];
         foreach (var entry in DecisionRelated(d).Where(e => !e.NoChange))
         {
-            var found = Find(entry.Name);
+            var found = GromaRef(entry.Name, d.Repo) is { Repo: { } map } g ? Find($"{GromaPrefix}{map}/{g.Id}")
+                : Find(entry.Name).Where(i => i.Kind is not (ItemKind.Task or ItemKind.Decision) || i.Repo == d.Repo).ToList();
+            // On a repo's own board a change or spec is that repo's when it has one of that name.
+            if (d.Repo is not null && found.Any(OfStore)) found.RemoveAll(i => i.Kind is ItemKind.Change or ItemKind.Spec && !OfStore(i));
+            bool OfStore(WorkItem i) => i.Kind is ItemKind.Change or ItemKind.Spec && i.Repo == d.Repo;
             if (found.Count == 0 && entry.Target is { } target && DocId(target) is { } doc) found = Find("doc:" + doc);
             items.AddRange(found.Count > 0 ? found : [new(ItemKind.Reference, entry.Name, entry.Name, "")]);
         }
-        return related[d.Id] = items;
+        return related[d] = items;
     }
 
     /// <summary>
@@ -248,8 +286,8 @@ public sealed partial class WorkGraph
         {
             var id = b.Groups[2].Value;
             return b.Groups[1].Value == "decisions"
-                ? Decisions.FirstOrDefault(d => Cmp.Equals(d.Id, id)) is { } d ? Item(d) : null
-                : Tasks.FirstOrDefault(t => Cmp.Equals(t.Id, id)) is { } t ? Item(t) : null;
+                ? Decisions.FirstOrDefault(d => d.Repo is null && Cmp.Equals(d.Id, id)) is { } d ? Item(d) : null
+                : TaskOn(null, id) is { } t ? Item(t) : null;
         }
         if (StoreFile().Match(path) is { Success: true } m)
         {
@@ -270,10 +308,10 @@ public sealed partial class WorkGraph
     [GeneratedRegex(@"^backlog/(tasks|completed|decisions)/([A-Za-z]+-\d+(?:\.\d+)*)(?![\w.-])[^/]*\.md$")] private static partial Regex BoardFile();
     [GeneratedRegex(@"^(?:targets/(?<repo>[^/]+)/)?openspec/(?<kind>changes/archive|changes|specs)/(?<name>[^/]+)(?:/|$)")] private static partial Regex StoreFile();
 
-    public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status);
-    public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status);
-    public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo, c.Archived ? c.Folder : null);
-    public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo);
+    public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status, t.Repo, Checkout: CheckoutOf(t.Repo));
+    public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status, d.Repo, Checkout: CheckoutOf(d.Repo));
+    public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo, c.Archived ? c.Folder : null, Checkout: CheckoutOf(c.Repo));
+    public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo, Checkout: CheckoutOf(s.Repo));
     /// <summary>A notice's status is its effective one, whatever its file says.</summary>
     public WorkItem Item(WorkDoc d) => d.Notice is { } n
         ? new(ItemKind.Notice, d.Id, d.Title, n.Active ? "active" : "inactive", Reason: n.Reason)
@@ -299,8 +337,8 @@ public sealed partial class WorkGraph
             var rule = new ItemOwners(Repos);
             owners = [];
             void Add(WorkItem i, ItemOwner owner) => owners.TryAdd((i.Kind, i.Id, i.Repo), owner);
-            foreach (var t in Tasks) Add(Item(t), rule.OfTask(t.Labels));
-            foreach (var d in Decisions) Add(Item(d), rule.OfDecision(d.Title));
+            foreach (var t in Tasks) Add(Item(t), rule.OfTask(t.Labels, t.Repo));
+            foreach (var d in Decisions) Add(Item(d), rule.OfDecision(d.Title, d.Repo));
             foreach (var d in Docs) Add(Item(d), rule.OfDoc(d.Id, d.Repos));
         }
         return owners.TryGetValue((item.Kind, item.Id, item.Repo), out var known) ? known : ItemOwners.OfStore(item.Repo);
@@ -319,7 +357,7 @@ public sealed partial class WorkGraph
         if (GromaRef(q) is { } g)
         {
             var e = Element(g.Repo, g.Id);
-            return e.Status.Length == 0 || Tasks.Any(t => t.References.Any(r => Names(r, e))) ? [e] : [];
+            return e.Status.Length == 0 || Tasks.Any(t => Names(t, e)) ? [e] : [];
         }
         ItemKind? kind = null;
         var colon = q.IndexOf(':');
@@ -372,16 +410,16 @@ public sealed partial class WorkGraph
     {
         var links = item.Kind switch
         {
-            ItemKind.Task => TaskLinks(item.Id),
+            ItemKind.Task => TaskLinks(item),
             ItemKind.Change => ChangeLinks(item),
             ItemKind.Spec => SpecLinks(item),
             ItemKind.Doc or ItemKind.Notice => DocLinks(item.Id),
-            ItemKind.Decision => DecisionLinks(item.Id),
+            ItemKind.Decision => DecisionLinks(item),
             ItemKind.Element => ElementLinks(item),
             _ => [],
         };
         if (item.Kind != ItemKind.Reference)
-            links.AddRange(Decisions.Where(d => !Cmp.Equals(d.Id, item.Id) && Related(d).Any(r => Same(r, item)))
+            links.AddRange(Decisions.Where(d => !Same(Item(d), item) && Related(d).Any(r => Same(r, item)))
                 .Select(d => new Link("decision", Item(d))));
         links.AddRange(Docs.Where(d => Cites(d).Any(c => Same(c, item))).Select(d => new Link("cited-by", Item(d))));
         return links.Distinct()
@@ -399,30 +437,35 @@ public sealed partial class WorkGraph
 
     static bool Numbered(string id) => id.LastIndexOf('-') is > 0 and var d && d < id.Length - 1 && id[(d + 1)..].All(c => char.IsAsciiDigit(c) || c == '.');
 
-    List<Link> TaskLinks(string id)
+    /// <summary>The links of a task: an ID on it is one of its own board's, and so is a change whose slice it is.</summary>
+    List<Link> TaskLinks(WorkItem item)
     {
-        var t = Tasks.First(x => Cmp.Equals(x.Id, id));
+        var t = Tasks.First(x => x.Repo == item.Repo && Cmp.Equals(x.Id, item.Id));
         var links = new List<Link>();
-        if (t.Parent is { Length: > 0 } parent) links.Add(new("parent", TaskOrMissing(parent)));
-        links.AddRange(Tasks.Where(x => Cmp.Equals(x.Parent, t.Id)).Select(x => new Link("subtask", Item(x))));
-        links.AddRange(t.Dependencies.Select(d => new Link("depends-on", TaskOrMissing(d))));
-        links.AddRange(Tasks.Where(x => x.Dependencies.Contains(t.Id, Cmp)).Select(x => new Link("needed-by", Item(x))));
+        if (t.Parent is { Length: > 0 } parent) links.Add(new("parent", TaskOrMissing(parent, t.Repo)));
+        links.AddRange(Tasks.Where(x => x.Repo == t.Repo && Cmp.Equals(x.Parent, t.Id)).Select(x => new Link("subtask", Item(x))));
+        links.AddRange(t.Dependencies.Select(d => new Link("depends-on", TaskOrMissing(d, t.Repo))));
+        links.AddRange(Tasks.Where(x => x.Repo == t.Repo && x.Dependencies.Contains(t.Id, Cmp)).Select(x => new Link("needed-by", Item(x))));
         foreach (var label in t.Labels)
         {
-            links.AddRange(Changes.Where(c => Cmp.Equals(c.Name, label)).Select(c => new Link("change", Item(c))));
-            links.AddRange(RepoDocs(label).Select(d => new Link("repo", Item(d))));
+            links.AddRange(Changes.Where(c => Cmp.Equals(c.Name, label) && BoardOf(c.Repo) == t.Repo).Select(c => new Link("change", Item(c))));
+            // A repo's own board has only its own tasks, whatever their labels.
+            if (t.Repo is null) links.AddRange(RepoDocs(label).Select(d => new Link("repo", Item(d))));
         }
-        LookForElements(t.References.Select(GromaRef).OfType<(string? Repo, string Id)>().Where(e => !elements.ContainsKey(e)));
+        if (t.Repo is not null) links.AddRange(RepoDocs(t.Repo).Select(d => new Link("repo", Item(d))));
+        LookForElements(ElementsOf(t).Where(e => !elements.ContainsKey(e)));
         foreach (var r in t.References)
         {
-            if (GromaRef(r) is { } g)
+            if (GromaRef(r, t.Repo) is { } g)
             {
                 links.Add(new("element", Element(g.Repo, g.Id)));
                 continue;
             }
             var doc = DocId(r) is { } did ? Docs.FirstOrDefault(d => Cmp.Equals(d.Id, did)) : null;
-            links.Add(doc is null ? new("reference", new(ItemKind.Reference, r, r, "")) : new("doc", Item(doc)));
+            links.Add(doc is null ? new("reference", new(ItemKind.Reference, r, r, "", t.Repo, Checkout: CheckoutOf(t.Repo))) : new("doc", Item(doc)));
         }
+        // The docs are the workspace's, so the task IDs in them are its board's.
+        if (t.Repo is not null) return links;
         links.AddRange(Docs.Where(d => d.Tasks.Contains(t.Id, Cmp)).Select(d => new Link("doc", Item(d))));
         links.AddRange(EndedBy(t.Id));
         return links;
@@ -431,7 +474,7 @@ public sealed partial class WorkGraph
     List<Link> ChangeLinks(WorkItem item)
     {
         var links = new List<Link>();
-        links.AddRange(Tasks.Where(t => t.Labels.Contains(item.Id, Cmp)).Select(t => new Link("task", Item(t))));
+        links.AddRange(SlicesOf(item.Id, item.Repo).Select(t => new Link("task", Item(t))));
         var change = Changes.FirstOrDefault(c => Cmp.Equals(c.Name, item.Id) && c.Repo == item.Repo && !c.Archived)
             ?? Changes.First(c => Cmp.Equals(c.Name, item.Id) && c.Repo == item.Repo);
         foreach (var spec in SpecsOf(change))
@@ -440,7 +483,7 @@ public sealed partial class WorkGraph
             // A spec an active change adds is not a living spec until the change is archived;
             // one an archived change named may since have been removed.
             links.Add(new("spec", known is not null ? Item(known)
-                : new(ItemKind.Spec, spec, spec, change.Archived ? "not found" : "proposed", item.Repo)));
+                : new(ItemKind.Spec, spec, spec, change.Archived ? "not found" : "proposed", item.Repo, Checkout: item.Checkout)));
         }
         links.AddRange(Docs.Where(d => Cmp.Equals(d.Change, item.Id)).Select(d => new Link("doc", Item(d))));
         links.AddRange(EndedBy(Notices.ChangePrefix + item.Id));
@@ -448,8 +491,11 @@ public sealed partial class WorkGraph
         return links;
     }
 
-    List<Link> DecisionLinks(string id) =>
-        Related(Decisions.First(d => Cmp.Equals(d.Id, id))).Select(i => new Link(i.Kind switch
+    /// <summary>The tasks labelled with a change, on the board that has the slices of its store.</summary>
+    IEnumerable<WorkTask> SlicesOf(string change, string? store) => Tasks.Where(t => t.Repo == BoardOf(store) && t.Labels.Contains(change, Cmp));
+
+    List<Link> DecisionLinks(WorkItem item) =>
+        Related(Decisions.First(d => d.Repo == item.Repo && Cmp.Equals(d.Id, item.Id))).Select(i => new Link(i.Kind switch
         {
             ItemKind.Doc when i.Id.StartsWith("repos/", StringComparison.Ordinal) => "repo",
             ItemKind.Reference => "reference",
@@ -457,7 +503,7 @@ public sealed partial class WorkGraph
         }, i)).ToList();
 
     List<Link> ElementLinks(WorkItem item) =>
-        Tasks.Where(t => t.References.Any(r => Names(r, item)))
+        Tasks.Where(t => Names(t, item))
             .Select(t => new Link("task", Item(t)))
             .Concat(item.Repo is null ? [] : RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))))
             .ToList();
@@ -466,7 +512,7 @@ public sealed partial class WorkGraph
     {
         var changes = Changes.Where(c => c.Repo == item.Repo && SpecsOf(c).Contains(item.Id, Cmp)).ToList();
         var links = changes.Select(c => new Link("change", Item(c))).ToList();
-        links.AddRange(changes.SelectMany(c => Tasks.Where(t => t.Labels.Contains(c.Name, Cmp)).Select(t => new Link("task", Item(t), c.Name))));
+        links.AddRange(changes.SelectMany(c => SlicesOf(c.Name, c.Repo).Select(t => new Link("task", Item(t), c.Name))));
         if (item.Repo is not null) links.AddRange(RepoDocs(item.Repo).Select(d => new Link("repo", Item(d))));
         return links;
     }
@@ -487,7 +533,7 @@ public sealed partial class WorkGraph
         if (doc.Type == "repo" && doc.Id.StartsWith("repos/", StringComparison.Ordinal))
         {
             var name = doc.Id["repos/".Length..];
-            links.AddRange(Tasks.Where(t => t.Labels.Contains(name, Cmp)).Select(t => new Link("task", Item(t))));
+            links.AddRange(Tasks.Where(t => t.Repo is null ? t.Labels.Contains(name, Cmp) : Cmp.Equals(t.Repo, name)).Select(t => new Link("task", Item(t))));
             links.AddRange(Changes.Where(c => Cmp.Equals(c.Repo, name)).Select(c => new Link("change", Item(c))));
             links.AddRange(Specs.Where(s => Cmp.Equals(s.Repo, name)).Select(s => new Link("spec", Item(s))));
         }
@@ -509,6 +555,8 @@ public sealed partial class WorkGraph
     IEnumerable<WorkDoc> RepoDocs(string name) =>
         Docs.Where(d => d.Type == "repo" && Cmp.Equals(d.Id, "repos/" + name));
 
-    WorkItem TaskOrMissing(string id) =>
-        Tasks.FirstOrDefault(t => Cmp.Equals(t.Id, id)) is { } t ? Item(t) : new(ItemKind.Task, id, "", "not on the board");
+    WorkTask? TaskOn(string? board, string id) => Tasks.FirstOrDefault(t => t.Repo == board && Cmp.Equals(t.Id, id));
+
+    WorkItem TaskOrMissing(string id, string? board = null) =>
+        TaskOn(board, id) is { } t ? Item(t) : new(ItemKind.Task, id, "", "not on the board", board);
 }

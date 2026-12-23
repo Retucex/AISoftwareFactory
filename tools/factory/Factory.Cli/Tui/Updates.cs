@@ -7,12 +7,13 @@ public enum Ask { Nothing, Choice, Text, Confirm }
 
 /// <summary>
 /// One command of an owning tool (`backlog`, `openspec`, `groma`, or `factory` itself), run from the
-/// store of <see cref="Repo"/>: targets/&lt;repo&gt;/, or the workspace root when null.
+/// store of <see cref="Repo"/>: its <see cref="Checkout"/> when it keeps its files there, else
+/// targets/&lt;repo&gt;/; the workspace root when null.
 /// </summary>
-public sealed record ToolCall(string Tool, string? Repo, IReadOnlyList<string> Args)
+public sealed record ToolCall(string Tool, string? Repo, IReadOnlyList<string> Args, string? Checkout = null)
 {
     /// <summary>The command as a person would type it from the workspace root.</summary>
-    public string Text => (Repo is null ? "" : $"cd targets/{Repo} && ") + string.Join(' ', Args.Prepend(Tool).Select(Quote));
+    public string Text => (Checkout is not null ? $"cd {WorkItem.Quoted(Checkout)} && " : Repo is null ? "" : $"cd targets/{Repo} && ") + string.Join(' ', Args.Prepend(Tool).Select(Quote));
 
     static string Quote(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./@:,".Contains(c)) ? a : $"\"{a.Replace("\"", "\\\"")}\"";
 }
@@ -51,8 +52,10 @@ public static class Updates
 
     /// <summary>A task's updates: status, labels, assignee, priority, comment, and archive as wontfix.</summary>
     /// <param name="dependents">Tasks that depend on this one; an archived task still blocks them.</param>
-    public static List<Update> ForTask(WorkTask t, IReadOnlyList<string> statuses, IReadOnlyList<string> dependents)
+    /// <param name="checkout">The checkout whose board has the task; null for the workspace's board.</param>
+    public static List<Update> ForTask(WorkTask t, IReadOnlyList<string> statuses, IReadOnlyList<string> dependents, string? checkout = null)
     {
+        ToolCall Backlog(string[] args) => new("backlog", t.Repo, args, checkout);
         IReadOnlyList<Step> Edit(params string[] args) => [new(Backlog(["task", "edit", t.Id, .. args]))];
         var updates = new List<Update>
         {
@@ -84,15 +87,17 @@ public static class Updates
     public static List<Update> ForChange(WorkItem change)
     {
         if (change.Status == WorkGraph.Archived) return [];
-        var store = change.Repo is null ? "" : $" --store {change.Repo}";
-        var repo = change.Repo is null ? "" : $" --repo {change.Repo}";
+        // In its own checkout a repo's change needs no option: each command finds the store from there.
+        var inCheckout = change.Checkout is not null;
+        var store = change.Repo is null || inCheckout ? "" : $" --store {change.Repo}";
+        var repo = change.Repo is null || inCheckout ? "" : $" --repo {change.Repo}";
         return
         [
-            new("Validate", Ask.Nothing, _ => [new(new ToolCall("openspec", change.Repo, ["validate", change.Id, "--type", "change", "--no-interactive"]))])
+            new("Validate", Ask.Nothing, _ => [new(new ToolCall("openspec", change.Repo, ["validate", change.Id, "--type", "change", "--no-interactive"], change.Checkout))])
                 { Writes = false },
             new("Archive (shows the commands)", Ask.Nothing, _ => [])
             {
-                Shown = "The view does not archive a change (docs/workflow.md §2.6). When its slices are done, run:\n\n"
+                Shown = $"The view does not archive a change (docs/workflow.md §2.6). When its slices are done, run{(inCheckout ? $" in {change.Checkout}" : "")}:\n\n"
                     + $"factory tasks-md {change.Id}{repo}\nopenspec archive {change.Id}{store}\nfactory relink {change.Id}{repo}\n\nor ask an agent to use the archive skill.",
             },
         ];
@@ -109,7 +114,7 @@ public static class Updates
     /// <summary>A groma element's one update: add a tag.</summary>
     public static List<Update> ForElement(WorkItem element) =>
     [
-        new("Add a tag", Ask.Text, tag => [new(new ToolCall("groma", element.Repo, ["edit", element.Id, "--add-tags", tag.Trim()]))]),
+        new("Add a tag", Ask.Text, tag => [new(new ToolCall("groma", element.Repo, ["edit", element.Id, "--add-tags", tag.Trim()], element.Checkout))]),
     ];
 
     /// <summary>Checks an answer before anything runs; returns why it cannot be used, or null.</summary>
@@ -145,8 +150,6 @@ public static class Updates
         }
         return new(true, string.Join('\n', output));
     }
-
-    static ToolCall Backlog(string[] args) => new("backlog", null, args);
 
     /// <summary>`-a`'s value: names split on commas or spaces, each with a leading @; empty clears.</summary>
     public static string Assignees(string text) => string.Join(',',

@@ -49,6 +49,10 @@ public static class Repos
     /// <summary>The git working tree holding <paramref name="dir"/>, or null outside one.</summary>
     public static GitRepo? Here(string dir) => Top(dir) is { } top ? new GitRepo(top, OriginUrl(top)) : null;
 
+    /// <summary>The origin, normalized, of the workspace <paramref name="ws"/> when it is a repo itself, to know the repo doc that is about it.</summary>
+    public static string? SelfUrl(string ws) =>
+        Here(ws) is { Url: { } url } o && Paths.Real(o.Top) == Paths.Real(ws) ? NormalizeUrl(url) : null;
+
     /// <summary>The origin URL of the working tree at <paramref name="top"/>, or null when it has none.</summary>
     public static string? OriginUrl(string top)
     {

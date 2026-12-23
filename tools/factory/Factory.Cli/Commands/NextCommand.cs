@@ -158,7 +158,7 @@ public static class NextCommand
         {
             var others = Repos.Registered(ws).Where(r => r.Id != place.Repo).ToList();
             var full = others.Where(r => r.Footprint == "full").ToList();
-            var self = full.Count > 0 ? Task.Run(() => SelfUrl(ws)) : null;
+            var self = full.Count > 0 ? Task.Run(() => Repos.SelfUrl(ws)) : null;
             var counts = full.Select(r => (Repo: r, Ready: Task.Run(() =>
                 Repos.Checkout(ws, r) is { } top && top != ws ? OwnBoard(top, r.Id, label)?.Tasks.Count(IsReady) ?? 0 : 0))).ToArray();
             var selfUrl = self?.GetAwaiter().GetResult();
@@ -194,10 +194,6 @@ public static class NextCommand
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException) { return null; }
     }
 
-    /// <summary>The origin of the workspace <paramref name="ws"/> when it is a repo itself, to know the repo doc that is about it.</summary>
-    static string? SelfUrl(string ws) =>
-        Repos.Here(ws) is { Url: { } url } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(url) : null;
-
     /// <summary>
     /// The tasks of one board that carry <paramref name="repo"/> and <paramref name="label"/> (null: any). The name of
     /// the repo whose work this is selects all of it: a repo's own board may not repeat the name on each task.
@@ -224,7 +220,7 @@ public static class NextCommand
     {
         var repos = Repos.Registered(ws).Where(r => r.Footprint is "specs" or "full").ToList();
         if (repos.Count == 0) return [];
-        var self = SelfUrl(ws);
+        var self = Repos.SelfUrl(ws);
         // Each takes git calls and reads of its files, so they run side by side.
         var reads = repos.Where(r => self is null || Repos.NormalizeUrl(r.Url) != self).Select(r => Task.Run(() => One(r))).ToArray();
         return reads.Select(t => t.GetAwaiter().GetResult()).OfType<RepoWork>().ToList();
