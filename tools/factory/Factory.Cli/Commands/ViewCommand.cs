@@ -37,14 +37,17 @@ public static class ViewCommand
         if (Console.IsInputRedirected || Console.IsOutputRedirected || !HasSize())
             throw new FactoryException("view: needs an interactive terminal; scripts and agents use factory links --json");
 
-        var root = Workspace.Resolve("view", workspace, cwd);
+        var found = Workspace.Locate("view", workspace, cwd);
+        var root = found.Root;
         WorkGraph Load() => WorkLoader.Load(root, "view", statuses: true, elsewhere: true);
         var model = new ViewModel(Load(), item => ItemContent.Load(root, item));
         int? link = null;
         var popup = false;
         while (true)
         {
-            var app = new ViewApp(model, Load, call => Exec(root, call), Path.GetFileName(root),
+            var app = new ViewApp(model, Load, call => Exec(root, call),
+                // Outside any repo the title is the whole path: nothing else says which workspace this is.
+                found.Message is null ? Path.GetFileName(root) : root,
                 [.. BoardWatch.Folders(root), .. Elsewhere.WatchFolders(root)],
                 (selected, l) => GromaHandOff.For(selected, l, LinkCheck.Find("groma") is not null, repo => GromaHandOff.MapFolder(root, repo)))
             { ResumeLink = link, ListOnly = listOnly, ResumePopup = popup };

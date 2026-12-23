@@ -331,6 +331,17 @@ factory notices list --all   # the inactive ones too, with the reason
 
 It never deletes a notice.
 
+### Which workspace a command uses outside a repo
+
+`factory next`, `notices`, `links`, `index` and `view` also run in a folder that is in no git repo and no workspace. Without `--workspace <folder>`, all five use the same workspace there:
+
+| You run it in | It uses |
+|---|---|
+| A folder with registered repos checked out below it, at any depth, such as `~/source/repos` | Your default workspace if it registers one of them, else the first on the machine's list that does |
+| Any other folder, your home folder and those above it included | Your default workspace |
+
+That includes writes: `factory notices add` writes the notice in that workspace, and `factory index` rebuilds its index. The first line of the output names the workspace's folder; with `--json` that line goes to standard error, and `factory view` shows the folder in its title. With no workspace listed, they fail and name `factory init`. Only checkouts the machine has recorded count (`factory register` and `factory map <path to its checkout>` record one), and only while they exist. In a repo no workspace registers, no workspace is used.
+
 ## 5. Take an idea to a merged PR
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
@@ -343,7 +354,7 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
      - A change from a repo's checkout has the repo's name beside it. Once all its slices are done, the line gives the folder to run its commands in.
      - A repo at `specs` or `full` with no checkout recorded on this machine, or whose board or changes cannot be read, is named as skipped. `factory map <path to its checkout>` records a checkout.
    - **In a registered repo:** that repo's work only. At footprint `full` that is its own board and changes, at `specs` the workspace's tasks labelled with the repo's name and the changes in the repo, at `none` those tasks and the changes in the repo's store in the workspace. It reads the checkout or worktree you are in.
-   - **Outside any repo** (your home folder, say): the default workspace, the first one listed on this machine. The first line names it.
+   - **Outside any repo:** the workspace of the repos below the folder, else the default workspace ([§4](#which-workspace-a-command-uses-outside-a-repo)). The first line names it.
    - **In a repo no workspace registers:** nothing; it names `factory register`.
 2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md), or let the next step write it from what you say.
 3. **Shape it:** `/factory-grill <idea>` reads the specs the idea touches, interviews you, and writes the result to the idea doc's Requirements. It keeps the glossary and decisions up to date as it goes (`factory-glossary`, which also loads on its own when you settle a term or a decision).
@@ -420,7 +431,7 @@ A new field may be added without changing `schemaVersion`; a renamed or removed 
 
 ### The work view
 
-`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; docs show what suits their type (below), and notices what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace (or pass `--workspace <dir>`); it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
+`factory view` browses the same links in the terminal: the workspace's items on the left; on the right, the selected item, its links, and its full text rendered as Markdown. It reads through the same join as `factory links`, so it shows what `factory links` would. The text appears once the selection rests, so holding an arrow key does not wait on each item. It comes from the owning tool: `backlog task view --json` and `backlog decision view --json`, `openspec show` for specs and active changes, `groma view --plain` for groma elements, and the file for knowledge docs and file references. OpenSpec cannot show an archived change, so for one the view reads its archive folder: the proposal, the design if there is one, then each delta spec under its spec's name ([conventions](conventions.md) §5.2). Tasks show their priority in a column next to the status; docs show what suits their type (below), and notices what ends them, or why they are inactive. Colours follow the [Rosé Pine](https://rosepinetheme.com/palette/) palette: IDs in iris, kinds in pine, link relations in rose, labels in foam; to-do statuses in foam, in-progress in gold, done in pine, with done titles dimmed; high priority in love, medium in gold, low in subtle. It needs a terminal with 24-bit colour. Run it from the workspace, from a folder outside any repo ([§4](#which-workspace-a-command-uses-outside-a-repo)), or with `--workspace <dir>`; it needs an interactive terminal, so agents and scripts use `factory links --json` instead.
 
 `v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `9`, `t`, `/`, `s`, `o` and the like) closes the popup first.
 
@@ -565,7 +576,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
-| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the default workspace): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
+| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the workspace of the repos below, else the default one): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code and Copilot CLI sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Other AI tools, Copilot CLI included: an adapter writing the same rows |

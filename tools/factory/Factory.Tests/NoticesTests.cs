@@ -170,7 +170,7 @@ public class NoticesCommandTests : RepoTestBase
         Assert.Equal("factory: notices: --all goes with list: factory notices list --all\n", InWorkspace("--all").Stderr);
         var r = FactoryIn(run.Root, [], null, "notices");
         Assert.Equal(1, r.ExitCode);
-        Assert.Contains("no factory.yml here or above", r.Stderr);
+        Assert.Contains("no workspace is listed on this machine; make one with: factory init <folder>", r.Stderr);
     }
 
     RunResult Hook(string dir) =>

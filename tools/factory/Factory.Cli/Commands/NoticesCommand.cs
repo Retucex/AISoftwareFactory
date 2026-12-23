@@ -72,7 +72,7 @@ public static partial class NoticesCommand
             }
         }
         if (words.Count != 2) throw new FactoryException("notices: add needs a title and a body, each quoted; see factory notices add --help");
-        var (ws, _) = Locate(workspace, cwd);
+        var (ws, _) = Locate(workspace, cwd, output);
         var title = Spaces().Replace(words[0], " ").Trim();
         id ??= RegisterCommand.Slug(title);
         if (id.Length == 0) throw new FactoryException("notices: the title makes no file name; give one with --id");
@@ -115,7 +115,7 @@ public static partial class NoticesCommand
             else throw new FactoryException($"notices: {verb} takes one notice");
         }
         if (given is null) throw new FactoryException($"notices: usage: factory notices {verb} <id> (factory notices list --all shows the ids)");
-        var (ws, _) = Locate(workspace, cwd);
+        var (ws, _) = Locate(workspace, cwd, output);
         // The id, as list shows it, or the doc as factory links takes it.
         var id = given.EndsWith(".md", StringComparison.Ordinal) ? given[..^3] : given;
         foreach (var prefix in new[] { "knowledge/", "notices/" })
@@ -174,7 +174,7 @@ public static partial class NoticesCommand
                 default: throw new FactoryException($"notices: unknown {(args[i].StartsWith('-') ? "option" : "subcommand")} {args[i]}");
             }
         }
-        var (ws, repo) = Locate(workspace, cwd);
+        var (ws, repo) = Locate(workspace, cwd, output);
         if (list) List(Notices.Load(ws, ResearchStatus.Today()), all, output);
         else output.Writer.Write(Render(ws, repo));
         return 0;
@@ -208,7 +208,7 @@ public static partial class NoticesCommand
     public static string ForSession(string dir)
     {
         var (code, top) = Machine.Run("git", dir, "rev-parse", "--show-toplevel");
-        if (Toolkit.FindUp(dir, Workspace.ConfigFile) is { } ws && (code != 0 || Inside(ws, top))
+        if (Toolkit.FindUp(dir, Workspace.ConfigFile) is { } ws && (code != 0 || Paths.Inside(ws, top))
             && Machine.Workspaces().Any(w => Paths.Real(w) == Paths.Real(ws)))
             return Render(ws, null);
         return Repos.Origin(dir) is { } origin && Repos.Find(origin.Url) is { } reg
@@ -228,22 +228,20 @@ public static partial class NoticesCommand
     /// <summary>
     /// The workspace to read and the registered repo <paramref name="cwd"/> is
     /// in, null in the workspace itself. A product checkout kept inside a
-    /// workspace's folder counts as the repo.
+    /// workspace's folder counts as the repo. Outside any repo it is the workspace
+    /// the folder resolves to, which this names in <paramref name="output"/>.
     /// </summary>
-    static (string Workspace, string? Repo) Locate(string? given, string cwd)
+    static (string Workspace, string? Repo) Locate(string? given, string cwd, Output output)
     {
         if (given is not null) return (Workspace.Resolve("notices", given, cwd), null);
         var ws = Toolkit.FindUp(cwd, Workspace.ConfigFile);
-        if (Repos.Origin(cwd) is { } origin && (ws is null || !Inside(ws, origin.Top)) && Repos.Find(origin.Url) is { } reg)
+        if (Repos.Origin(cwd) is { } origin && (ws is null || !Paths.Inside(ws, origin.Top)) && Repos.Find(origin.Url) is { } reg)
             return (reg.Workspace, Path.GetFileNameWithoutExtension(reg.Doc));
-        return (ws ?? throw new FactoryException($"notices: no {Workspace.ConfigFile} here or above, and no workspace on this machine registers this repo"), null);
-    }
-
-    /// <summary>Whether <paramref name="dir"/> is <paramref name="top"/> or under it, links resolved as git does.</summary>
-    static bool Inside(string dir, string top)
-    {
-        var rel = Path.GetRelativePath(Paths.Real(top), Paths.Real(dir));
-        return rel != ".." && !rel.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !Path.IsPathRooted(rel);
+        if (ws is not null) return (ws, null);
+        if (Repos.InGit(cwd)) throw new FactoryException($"notices: no {Workspace.ConfigFile} here or above, and no workspace on this machine registers this repo");
+        var found = Workspace.Locate("notices", null, cwd);
+        if (found.Message is { } message) output.Say(message);
+        return (found.Root, null);
     }
 
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();

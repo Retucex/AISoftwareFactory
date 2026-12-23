@@ -39,10 +39,12 @@ public static class IndexCommand
         }
         if (json && !review) throw new FactoryException("index: --json needs --review");
         if (check && review) throw new FactoryException("index: --check lists no candidates; use --review or --check, not both");
-        var (root, here) = Locate(workspace, cwd);
+        var (found, here) = Locate(workspace, cwd);
+        var root = found.Root;
         var report = output;
         // With --json, stdout carries only the candidates; the usual lines go to stderr.
         if (json) output = new Output(Console.Error);
+        if (found.Message is { } message) output.Say(message);
         // The slow part is the tools' answers: the links' and specs' are read while the rest is checked.
         var reads = new ToolReads();
         var links = Task.Run(() => Backlog.DecisionLinks.Load(root, reads));
@@ -75,13 +77,14 @@ public static class IndexCommand
 
     /// <summary>
     /// The workspace to check, and the registered repo's checkout index was run from, if any: with no
-    /// factory.yml here or above, the workspace is the one that registered the repo here.
+    /// factory.yml here or above, the workspace is the one that registered the repo here, and outside any
+    /// repo the one the folder resolves to.
     /// </summary>
-    static (string Workspace, string? Checkout) Locate(string? given, string cwd)
+    static (Workspace.Found Workspace, string? Checkout) Locate(string? given, string cwd)
     {
         if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null
-            && Repos.Origin(cwd) is { } origin && Repos.Find(origin.Url) is { } reg) return (reg.Workspace, origin.Top);
-        return (Workspace.Resolve("index", given, cwd), null);
+            && Repos.Origin(cwd) is { } origin && Repos.Find(origin.Url) is { } reg) return (new(reg.Workspace, Workspace.Via.Here), origin.Top);
+        return (Workspace.Locate("index", given, cwd), null);
     }
 
     /// <summary>Checks the docs and rebuilds knowledge/index.md, with none of the board and link checks.</summary>

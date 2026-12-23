@@ -34,7 +34,8 @@ public static class Machine
     public static string? Checkout(string ws, string id) =>
         Checkouts().FirstOrDefault(c => c.Workspace == ws && c.Id == id).Path;
 
-    static IEnumerable<(string Workspace, string Id, string Path)> Checkouts() =>
+    /// <summary>Every line of the checkout list as it stands: <see cref="Repos.Recorded"/> gives those that count.</summary>
+    public static IEnumerable<(string Workspace, string Id, string Path)> Checkouts() =>
         File.Exists(CheckoutsFile)
             ? File.ReadAllLines(CheckoutsFile).Select(l => l.Split('\t')).Where(f => f.Length == 3).Select(f => (f[0], f[1], f[2]))
             : [];

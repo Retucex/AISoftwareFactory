@@ -28,6 +28,13 @@ public static class Paths
         return current;
     }
 
+    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or below it, links resolved as git does.</summary>
+    public static bool Inside(string path, string folder)
+    {
+        var rel = Path.GetRelativePath(Real(folder), Real(path));
+        return rel != ".." && !rel.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !Path.IsPathRooted(rel);
+    }
+
     /// <summary>The program <paramref name="name"/> found on PATH, or null.</summary>
     public static string? Which(string name)
     {

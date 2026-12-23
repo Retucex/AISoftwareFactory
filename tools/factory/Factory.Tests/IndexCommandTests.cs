@@ -143,7 +143,7 @@ public class IndexCommandTests
     [Theory]
     [InlineData(new[] { "index", "--bogus" }, "factory: index: unknown option --bogus\n")]
     [InlineData(new[] { "index", "--workspace", "nowhere" }, "factory: index: no factory.yml in nowhere\n")]
-    [InlineData(new[] { "index" }, "factory: index: no factory.yml here or above\n")]
+    [InlineData(new[] { "index" }, "factory: index: no workspace is listed on this machine; make one with: factory init <folder>\n")]
     public void Usage_errors(string[] args, string stderr)
     {
         using var f = new FactoryRun();

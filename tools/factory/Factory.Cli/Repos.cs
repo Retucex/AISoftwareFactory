@@ -91,4 +91,51 @@ public static class Repos
         if (doc.Url.Length == 0) return top;
         return Origin(top) is { } o && NormalizeUrl(o.Url) == NormalizeUrl(doc.Url) ? top : null;
     }
+
+    /// <summary>A registered repo's checkout on this machine: the workspace, the repo doc's id and the folder.</summary>
+    public sealed record RecordedCheckout(string Workspace, string Id, string Path);
+
+    /// <summary>
+    /// The recorded checkouts that count (decision-23): of a workspace listed on this machine that still has the
+    /// repo's doc, in a folder that is still a git checkout. In the order the workspaces are listed. Starts no
+    /// program, so a session hook can call it; <see cref="Checkout"/> also checks the origin.
+    /// </summary>
+    public static IEnumerable<RecordedCheckout> Recorded()
+    {
+        var lines = Machine.Checkouts().Select(c => (Root: Paths.Real(c.Workspace), c.Id, c.Path)).ToList();
+        if (lines.Count == 0) yield break;
+        foreach (var ws in Machine.Workspaces())
+        {
+            var root = Paths.Real(ws);
+            if (!File.Exists(Path.Combine(root, Workspace.ConfigFile))) continue;
+            foreach (var c in lines.Where(c => c.Root == root))
+                if (File.Exists(Path.Combine(root, "knowledge", "repos", c.Id + ".md")) && HasGit(c.Path))
+                    yield return new RecordedCheckout(ws, c.Id, c.Path);
+        }
+    }
+
+    /// <summary>
+    /// The <see cref="Recorded"/> checkouts below <paramref name="dir"/>, at any depth. None for the home folder
+    /// and those above it: they hold everything, so they say nothing about what is worked on there.
+    /// </summary>
+    public static IEnumerable<RecordedCheckout> Below(string dir) =>
+        Paths.Inside(Paths.Home, dir) ? [] : Recorded().Where(c => Paths.Inside(c.Path, dir));
+
+    /// <summary>
+    /// Whether <paramref name="dir"/> is in a git repo, by its files: also true where <see cref="Top"/> finds no
+    /// working tree, in a bare repo or one git refuses to read, so that no work lands elsewhere from there.
+    /// </summary>
+    public static bool InGit(string dir)
+    {
+        for (var d = new DirectoryInfo(Paths.Real(dir)); d is not null; d = d.Parent)
+            if (HasGit(d.FullName) || IsGitDir(d.FullName)) return true;
+        return false;
+    }
+
+    // A worktree's .git is a file that names the real one.
+    static bool HasGit(string dir) => Path.Combine(dir, ".git") is var git && (File.Exists(git) || IsGitDir(git));
+
+    static bool IsGitDir(string dir) =>
+        File.Exists(Path.Combine(dir, "HEAD")) && (File.Exists(Path.Combine(dir, "commondir"))
+            || (Directory.Exists(Path.Combine(dir, "objects")) && Directory.Exists(Path.Combine(dir, "refs"))));
 }

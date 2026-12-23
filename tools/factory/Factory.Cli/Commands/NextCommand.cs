@@ -13,7 +13,7 @@ namespace Factory.Cli.Commands;
 /// workspace's list takes in the boards of its repos at footprint full, and the
 /// changes in the checkouts of those at specs and full. In a
 /// registered repo it covers that repo's work only; outside any repo, the
-/// default workspace.
+/// workspace the folder resolves to (<see cref="Workspace.Outside"/>).
 /// </summary>
 public static class NextCommand
 {
@@ -47,10 +47,10 @@ public static class NextCommand
     /// <summary>
     /// What next covers from where it runs. <paramref name="BoardDir"/> holds the board. <paramref name="Repo"/> is
     /// the one repo covered (null: the whole workspace), and <paramref name="Shared"/> says that the board is the
-    /// workspace's, where that repo's tasks are those labelled with its name. <paramref name="Fallback"/>: the
-    /// default workspace, used because the folder is in no repo.
+    /// workspace's, where that repo's tasks are those labelled with its name. <paramref name="Message"/>: which
+    /// workspace this is, said when the folder is in no repo.
     /// </summary>
-    sealed record Place(string BoardDir, List<Store> Stores, string? Repo = null, bool Shared = false, bool Fallback = false);
+    sealed record Place(string BoardDir, List<Store> Stores, string? Repo = null, bool Shared = false, string? Message = null);
 
     /// <summary>A board that was read, and the folder backlog finds it from. <paramref name="Repo"/> names the repo whose own board it is (null: the workspace's).</summary>
     sealed record Source(string Folder, string? Repo, Board Board)
@@ -72,8 +72,7 @@ public static class NextCommand
 
     /// <summary>
     /// --workspace or a factory.yml here or above gives the workspace; else a registered repo gives its own
-    /// work, read from this checkout; outside any repo it is the machine's default workspace (decision-5:
-    /// fine to read from, never to write to unasked).
+    /// work, read from this checkout; outside any repo it is the workspace the folder resolves to (decision-23).
     /// </summary>
     static Place Locate(string? given, string cwd)
     {
@@ -81,9 +80,8 @@ public static class NextCommand
             return Whole(Workspace.Resolve("next", given, cwd));
         if (Repos.Top(cwd) is not { } top)
         {
-            if (Machine.Workspaces() is not [var first, ..])
-                throw new FactoryException("next: no workspace is listed on this machine; make one with: factory init <folder>");
-            return Whole(Workspace.Resolve("next", first, cwd)) with { Fallback = true };
+            var found = Workspace.Locate("next", null, cwd);
+            return Whole(found.Root) with { Message = found.Message };
         }
         if (Repos.OriginUrl(top) is not { } url || Repos.Find(url) is not { } reg)
             throw new FactoryException($"next: no workspace on this machine registers {top}; add it with: factory register {top}");
@@ -241,9 +239,9 @@ public static class NextCommand
         // The folders to run backlog in, once a task listed is on a repo's own board.
         var listed = work.InProgress.Concat(shown).Select(i => i.From).ToHashSet();
         var folders = listed.Any(b => b.Repo is not null) ? work.Boards.Where(listed.Contains).ToList() : [];
-        if (place.Fallback)
+        if (place.Message is not null)
         {
-            output.Say($"Not in a repo, so this is the default workspace: {place.BoardDir}. Run the commands below there"
+            output.Say($"{place.Message} Run the commands below there"
                 + (folders.Count > 0 || work.Finished.Any(c => c.RunIn is not null) ? ", unless another folder is given." : "."));
             output.Say("");
         }

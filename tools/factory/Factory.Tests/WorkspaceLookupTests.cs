@@ -1,0 +1,272 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Factory.Cli;
+
+namespace Factory.Tests;
+
+// End to end: which workspace the commands use in a folder that is in no repo and no workspace
+// (decision-23, spec workspace-lookup). The workspaces are outside the home folder, the checkouts in it.
+public sealed class WorkspaceLookupTests : RepoTestBase
+{
+    const string Default = "Not in a repo, so this is the default workspace: ";
+    const string Below = "Not in a repo, so this is the workspace of the repos below this folder: ";
+
+    string Src => Path.Combine(run.Home, "src");
+    string CheckoutList => Path.Combine(run.Home, ".config", "factory", "checkouts");
+
+    public WorkspaceLookupTests()
+    {
+        ListWorkspaces(run.Workspace, ws2);
+        Directory.CreateDirectory(Src);
+        // One task per workspace, so next's list shows which board it read.
+        Board(run.Workspace, "W-1");
+        Board(ws2, "X-1");
+    }
+
+    static void Board(string ws, string id)
+    {
+        Directory.CreateDirectory(Path.Combine(ws, "backlog", "tasks"));
+        File.WriteAllText(Path.Combine(ws, "backlog", "config.yml"), "default_status: \"To Do\"\nstatuses: [\"To Do\", \"In Progress\", \"Done\"]\n");
+        File.WriteAllText(Path.Combine(ws, "backlog", "tasks", $"{id.ToLowerInvariant()} - x.md"),
+            $"---\nid: {id}\ntitle: Task {id}\nstatus: To Do\nlabels: []\ndependencies: []\n---\n");
+    }
+
+    /// <summary>A checkout at <paramref name="path"/> under the home folder, with its repo doc in <paramref name="ws"/> and its line in the checkout list.</summary>
+    string Checkout(string ws, string path)
+    {
+        var top = Path.Combine(run.Home, path);
+        var id = Path.GetFileName(path);
+        Directory.CreateDirectory(top);
+        Git(top, "init", "-q");
+        Git(top, "remote", "add", "origin", $"https://example.com/acme/{id}.git");
+        File.WriteAllText(Path.Combine(ws, "knowledge", "repos", $"{id}.md"),
+            FactoryRun.Doc("type: repo", $"title: {id}", "description: A repo.", "status: active", $"resource: https://example.com/acme/{id}.git", "footprint: none"));
+        File.AppendAllText(CheckoutList, $"{ws}\t{id}\t{top}\n");
+        return top;
+    }
+
+    RunResult In(string dir, params string[] args) => FactoryIn(dir, [], null, args);
+
+    /// <summary>The first line next prints, once its list is that of <paramref name="ws"/>.</summary>
+    string Resolved(string dir, string ws)
+    {
+        var r = In(dir, "next");
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.EndsWith(In(ws, "next").Stdout, r.Stdout);
+        return r.Stdout.Split('\n')[0];
+    }
+
+    void AssertDefault(string dir) => Assert.StartsWith($"{Default}{run.Workspace}. ", Resolved(dir, run.Workspace));
+
+    [Fact]
+    public void A_folder_of_repos_resolves_to_the_workspace_that_registers_them_at_any_depth()
+    {
+        Checkout(ws2, "work/acme/shop");
+
+        Assert.StartsWith($"{Below}{ws2}. ", Resolved(Path.Combine(run.Home, "work"), ws2));
+        Assert.StartsWith($"{Below}{ws2}. ", Resolved(Path.Combine(run.Home, "work", "acme"), ws2));
+        AssertDefault(Src);
+    }
+
+    [Fact]
+    public void Repos_of_two_workspaces_resolve_to_the_default_one()
+    {
+        Checkout(ws2, "src/api");
+        Checkout(run.Workspace, "src/shop");
+        Assert.StartsWith($"{Below}{run.Workspace}. ", Resolved(Src, run.Workspace));
+    }
+
+    [Fact]
+    public void A_worktree_counts_as_a_checkout()
+    {
+        var shop = Checkout(ws2, "elsewhere/shop");
+        Git(shop, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c", "--allow-empty");
+        Git(shop, "worktree", "add", "-q", Path.Combine(Src, "tree"));
+        File.WriteAllText(CheckoutList, $"{ws2}\tshop\t{Path.Combine(Src, "tree")}\n");
+        Assert.StartsWith($"{Below}{ws2}. ", Resolved(Src, ws2));
+    }
+
+    [Theory]
+    [InlineData("deleted")]
+    [InlineData("no longer a checkout")]
+    [InlineData("workspace not listed")]
+    [InlineData("repo doc gone")]
+    public void A_checkout_that_is_gone_or_of_no_listed_workspace_does_not_count(string why)
+    {
+        var shop = Checkout(ws2, "src/shop");
+        switch (why)
+        {
+            case "deleted": FactoryRun.DeleteTree(shop); break;
+            case "no longer a checkout": FactoryRun.DeleteTree(Path.Combine(shop, ".git")); break;
+            case "workspace not listed": ListWorkspaces(run.Workspace); break;
+            default: File.Delete(Path.Combine(ws2, "knowledge", "repos", "shop.md")); break;
+        }
+        AssertDefault(Src);
+    }
+
+    [Fact]
+    public void The_home_folder_and_those_above_it_hold_no_repos()
+    {
+        Checkout(ws2, "src/shop");
+        AssertDefault(run.Home);
+        AssertDefault(run.Root);
+        Assert.StartsWith(Below, Resolved(Src, ws2));
+    }
+
+    [Fact]
+    public void A_folder_whose_name_begins_the_checkouts_does_not_hold_it()
+    {
+        Checkout(ws2, "src-old/shop");
+        AssertDefault(Src);
+    }
+
+    [Fact]
+    public void A_notice_is_written_and_changed_in_the_resolved_workspace_which_is_named()
+    {
+        Checkout(ws2, "src/shop");
+        var file = Path.Combine(ws2, "knowledge", "notices", "linux-only.md");
+
+        var add = In(Src, "notices", "add", "Linux only", "Build for Linux only.", "--repos", "shop");
+        Assert.Equal((0, ""), (add.ExitCode, add.Stderr));
+        Assert.StartsWith($"{Below}{ws2}.\n  ok    added {file} ", add.Stdout);
+        Assert.True(File.Exists(file));
+        Assert.Contains("Linux only", Read(ws2, "knowledge/index.md"));
+
+        // As if run in the workspace: every active notice, those for one repo labelled.
+        var shown = In(Src, "notices").Stdout;
+        Assert.Equal($"{Below}{ws2}.\n{In(ws2, "notices").Stdout}", shown);
+        Assert.Contains("## Linux only (repos: shop)", shown);
+        Assert.Equal($"{Below}{ws2}.\n{In(ws2, "notices", "list").Stdout}", In(Src, "notices", "list").Stdout);
+
+        Assert.StartsWith($"{Below}{ws2}.\n", In(Src, "notices", "deactivate", "linux-only").Stdout);
+        Assert.Contains("status: inactive", File.ReadAllText(file));
+        Assert.Equal(0, In(Src, "notices", "rm", "linux-only").ExitCode);
+        Assert.False(File.Exists(file));
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "knowledge", "notices")));
+    }
+
+    [Fact]
+    public void Links_names_the_workspace_and_keeps_its_json_alone_on_standard_output()
+    {
+        if (Skip) return;
+        Checkout(ws2, "src/shop");
+        File.WriteAllText(Path.Combine(ws2, "tasks.json"), """{"tasks":[{"id":"TASK-1","title":"One","status":"To Do","labels":[],"dependencies":[],"references":[]}]}""");
+        Stub(Path.Combine(bin, "backlog"), """
+            if [ "$1 $2" = "task list" ]; then cat tasks.json; exit 0; fi
+            echo '{"decisions":[]}'
+            """);
+
+        var text = In(Src, "links", "TASK-1");
+        Assert.Equal((0, ""), (text.ExitCode, text.Stderr));
+        Assert.Equal($"{Below}{ws2}. Run the commands below there; their paths start there too.\n\n{In(ws2, "links", "TASK-1").Stdout}", text.Stdout);
+
+        var json = In(Src, "links", "TASK-1", "--json");
+        Assert.Equal(0, json.ExitCode);
+        Assert.Equal(In(ws2, "links", "TASK-1", "--json").Stdout, json.Stdout);
+        using (JsonDocument.Parse(json.Stdout)) { }
+        Assert.StartsWith($"{Below}{ws2}. ", json.Stderr);
+    }
+
+    [Fact]
+    public void Index_checks_and_rebuilds_the_resolved_workspace()
+    {
+        if (Skip) return;
+        Checkout(ws2, "src/shop");
+
+        var r = In(Src, "index");
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.StartsWith($"{Below}{ws2}.\n  ok    1 doc(s) valid; knowledge/index.md rebuilt\n", r.Stdout);
+        Assert.True(File.Exists(Path.Combine(ws2, "knowledge", "index.md")));
+        Assert.False(File.Exists(Path.Combine(run.Workspace, "knowledge", "index.md")));
+
+        var json = In(Src, "index", "--review", "--json");
+        Assert.Equal(0, json.ExitCode);
+        Assert.NotNull(JsonNode.Parse(json.Stdout));
+        Assert.StartsWith($"{Below}{ws2}.\n", json.Stderr);
+    }
+
+    /// <summary>factory view in <paramref name="dir"/>, in a terminal of 160 by 40, quit with a key.</summary>
+    RunResult View(string dir) =>
+        run.RunProgram("/usr/bin/script", dir, "q", [("FACTORY_HOME", factoryHome), ("CALLS", calls), ("SHELL", "/bin/sh"), ("TERM", "xterm-256color")],
+            "-qec", $"stty cols 160 rows 40; '{FactoryRun.Binary}' view", "/dev/null");
+
+    [Fact]
+    public void View_opens_the_resolved_workspace_and_its_title_is_the_folder()
+    {
+        if (!FactoryRun.HasTerminal) return;
+        Checkout(ws2, "src/shop");
+        Assert.Contains($"factory view: {ws2}", View(Src).Stdout);
+        var inside = View(ws2).Stdout;
+        Assert.Contains("factory view: ws2", inside);
+        Assert.DoesNotContain($"factory view: {ws2}", inside);
+    }
+
+    [Theory]
+    [InlineData("next")]
+    [InlineData("index")]
+    [InlineData("notices")]
+    [InlineData("notices", "add", "T", "Body.")]
+    [InlineData("links", "TASK-1")]
+    [InlineData("view")]
+    public void With_no_workspace_listed_each_names_factory_init(params string[] args)
+    {
+        if (args[0] == "view" && !FactoryRun.HasTerminal) return;
+        ListWorkspaces();
+        var r = args[0] == "view" ? View(run.Home) : In(run.Home, args);
+        Assert.NotEqual(0, r.ExitCode);
+        Assert.Contains($"factory: {args[0]}: no workspace is listed on this machine; make one with: factory init <folder>", r.Stderr + r.Stdout);
+    }
+
+    [Fact]
+    public void A_default_workspace_that_is_gone_is_named_and_no_other_is_used()
+    {
+        FactoryRun.DeleteTree(run.Workspace);
+        var r = In(run.Home, "notices", "add", "T", "Body.");
+        Assert.Equal((1, $"factory: notices: no factory.yml in {run.Workspace}\n"), (r.ExitCode, r.Stderr));
+    }
+
+    [Theory]
+    [InlineData("next")]
+    [InlineData("index")]
+    [InlineData("notices", "add", "T", "Body.")]
+    [InlineData("links", "TASK-1")]
+    public void In_an_unregistered_repo_no_workspace_is_used(params string[] args)
+    {
+        // A bare repo has no working tree, but it is a repo all the same.
+        var bare = Path.Combine(Src, "bare.git");
+        Directory.CreateDirectory(bare);
+        Git(bare, "init", "-q", "--bare");
+        foreach (var dir in new[] { repo, bare })
+        {
+            var r = In(dir, args);
+            Assert.Equal((1, ""), (r.ExitCode, r.Stdout));
+            Assert.Contains(args[0] == "next" && dir == repo ? "factory register" : "no factory.yml here or above", r.Stderr);
+        }
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "knowledge", "notices")));
+    }
+
+    [Fact]
+    public void In_a_workspace_and_a_registered_repo_nothing_is_said_about_the_lookup()
+    {
+        if (Skip) return;
+        var shop = Checkout(ws2, "src/shop");
+        foreach (var dir in new[] { ws2, shop })
+            foreach (var args in new[] { new[] { "next" }, ["notices", "list"], ["index"] })
+            {
+                var r = In(dir, args);
+                Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+                Assert.DoesNotContain("Not in a repo", r.Stdout);
+            }
+    }
+
+    [Fact]
+    public void Links_and_view_in_a_repo_find_no_workspace_registered_or_not()
+    {
+        if (!FactoryRun.HasTerminal) return;
+        foreach (var dir in new[] { Checkout(ws2, "src/shop"), repo })
+        {
+            Assert.Equal((1, "", "factory: links: no factory.yml here or above\n"), In(dir, "links", "TASK-1") is var r ? (r.ExitCode, r.Stdout, r.Stderr) : default);
+            Assert.Contains("factory: view: no factory.yml here or above", View(dir).Stdout);
+        }
+    }
+}
