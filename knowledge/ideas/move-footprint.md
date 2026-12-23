@@ -2,9 +2,10 @@
 type: idea
 title: Move a repo between footprints
 description: Move a registered repo's specs, glossary, tasks, decisions and map between footprints none, specs and full, either way.
-status: exploring
+status: promoted
 stage: requirements
 priority: medium
+change: move-footprint
 tags: [footprint, register, workspace]
 repos: []
 ---
