@@ -3,9 +3,10 @@ id: TASK-189
 title: >-
   factory next in a repo counts the ready tasks in other repos, and --all lists
   them
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:17Z'
+updated_date: '2026-12-23T05:19:40Z'
 labels:
   - ready-for-agent
   - build
