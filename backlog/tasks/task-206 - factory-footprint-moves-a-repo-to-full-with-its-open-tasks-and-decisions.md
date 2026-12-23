@@ -1,9 +1,10 @@
 ---
 id: TASK-206
 title: factory footprint moves a repo to full, with its open tasks and decisions
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:56:33Z'
+updated_date: '2026-12-23T05:42:49Z'
 labels:
   - ready-for-agent
   - build
