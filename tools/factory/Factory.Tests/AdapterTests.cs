@@ -454,6 +454,58 @@ public sealed class AdapterTests : IDisposable
         }
     }
 
+    /// <summary>What session-start gives a session in the repo, as text and as the additionalContext of --json: the same.</summary>
+    string SessionStart()
+    {
+        var plain = Factory(Event(repo), "hook", "session-start");
+        var json = Factory(Event(repo), "hook", "session-start", "--json");
+        Assert.Equal((0, 0), (plain.ExitCode, json.ExitCode));
+        Assert.Equal(plain.Stdout, JsonNode.Parse(json.Stdout)!["additionalContext"]!.GetValue<string>());
+        return plain.Stdout;
+    }
+
+    [Fact]
+    public void Session_start_names_instructions_that_do_not_fit()
+    {
+        if (Skip) return;
+        run.Write("CLAUDE.md", "Canary: WS-ALPHA\n" + new string('x', 12_000 - 17));
+        var text = SessionStart();
+        Assert.True(text.Length < 10_000, $"{text.Length} characters");
+        Assert.Contains($"{run.Workspace} as {Path.Combine(run.Workspace, "knowledge", "repos", "teensypilot.md")} (footprint: none)", text);
+        Assert.Contains("At footprint none", text);
+        Assert.Contains($"Before anything else, read the whole of {Path.Combine(run.Workspace, "CLAUDE.md")}", text);
+        Assert.DoesNotContain("WS-ALPHA", text);
+
+        // At the limit the text is printed; one character more and it is named.
+        run.Write("CLAUDE.md", "x");
+        var rest = SessionStart().Length - 1;
+        run.Write("CLAUDE.md", new string('x', 10_000 - rest));
+        Assert.Equal(10_000, SessionStart().Length);
+        run.Write("CLAUDE.md", new string('x', 10_001 - rest));
+        Assert.Contains("Before anything else, read the whole of", SessionStart());
+    }
+
+    [Fact]
+    public void Session_start_prints_the_shipped_instructions_with_room_to_spare()
+    {
+        if (Skip) return;
+        // As `factory init` renders it, for the longest kind.
+        var shipped = Rendered.Fill(Path.Combine(FactoryRun.ToolkitDir, "templates"), Path.Combine("workspace", "CLAUDE.md"), new Dictionary<string, string> { ["kind"] = "personal" });
+        run.Write("CLAUDE.md", shipped);
+        var text = SessionStart();
+        Assert.EndsWith(shipped, text);
+        // The room below the hook's limit of 10,000 is for a person's own rules: shorten the template rather than raise this.
+        Assert.True(text.Length <= 9_000, $"{text.Length} characters");
+    }
+
+    [Fact]
+    public void Session_start_without_instructions_names_the_workspace_and_the_repo_doc()
+    {
+        if (Skip) return;
+        File.Delete(Path.Combine(run.Workspace, "CLAUDE.md"));
+        Assert.Contains($"{run.Workspace} as {Path.Combine(run.Workspace, "knowledge", "repos", "teensypilot.md")} (footprint: none)", SessionStart());
+    }
+
     [Fact]
     public void Session_start_names_no_forked_original()
     {

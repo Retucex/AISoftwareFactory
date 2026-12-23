@@ -662,7 +662,9 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Contains("an action it does not mention keeps the ask-first rule", claude);
         Assert.Contains("never widens a repo's footprint or overrides its team's rules", claude);
         Assert.Contains("Never stop only because there is no playbook", claude);
-        Assert.Contains("write it only on a yes", claude);
+        // The rest is in the toolkit doc the rule sends agents to.
+        Assert.Contains("read `docs/workflow.md` §1 in the toolkit", claude);
+        Assert.Contains("writes one only on a yes", File.ReadAllText(Path.Combine(FactoryRun.ToolkitDir, "docs", "workflow.md")));
     }
 
     [Fact]

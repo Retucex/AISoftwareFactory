@@ -11,7 +11,8 @@ namespace Factory.Cli.Commands;
 /// {"permissionDecision": "deny", "permissionDecisionReason": ...} beside the exit code.
 ///
 /// session-start prints the context of the workspace that registered the
-/// session's repo. notices, also run at session start, prints the active notices
+/// session's repo, naming its CLAUDE.md instead of printing it when that would pass
+/// <see cref="OutputLimit"/>. notices, also run at session start, prints the active notices
 /// for that repo, or for the workspace the session started in; it is a hook of
 /// its own because Claude Code cuts each hook's output at 10,000 characters, and
 /// a long workspace CLAUDE.md must not push a notice out. guard refuses a Write or Edit that would add a factory file
@@ -24,6 +25,12 @@ public static class HookCommand
     /// <summary>Paths, relative to the repo root, that only the factory writes at footprint none.</summary>
     static readonly string[] FactoryDirs = ["openspec/", "backlog/", "groma/", "docs/adr/", "docs/agents/"];
     static readonly string[] FactoryFiles = ["GLOSSARY.md", "CONTEXT.md", "CONTEXT-MAP.md"];
+
+    /// <summary>
+    /// The longest hook output Claude Code passes on whole, in characters. It replaces a longer one with a file path
+    /// and a short preview, and does not ask the model to read the file (https://code.claude.com/docs/en/hooks).
+    /// </summary>
+    const int OutputLimit = 10_000;
 
     public static int Run(string[] args, string cwd, Output output, TextReader input, TextWriter error)
     {
@@ -69,9 +76,9 @@ public static class HookCommand
             output.Say("At footprint none, write no factory files (specs, tasks, glossary, ADRs, skill config) in this repo: they go in the workspace. Only .git/info/exclude may change.");
         }
         if (instructions is null) return text.ToString();
-        output.Say($"The workspace instructions follow; resolve their relative paths against {reg.Workspace}.");
-        output.Say("");
-        output.Writer.Write(instructions);
+        var whole = $"{text}The workspace instructions follow; resolve their relative paths against {reg.Workspace}.\n\n{instructions}";
+        if (whole.Length <= OutputLimit) return whole;
+        output.Say($"Before anything else, read the whole of {path}: it holds the workspace instructions, which are too long to print here. Resolve their relative paths against {reg.Workspace}.");
         return text.ToString();
     }
 
