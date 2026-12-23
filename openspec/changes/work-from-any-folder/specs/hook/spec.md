@@ -8,7 +8,7 @@ In a session started in a folder outside any git repo that holds registered repo
 - **THEN** the hook prints that workspace's path and its instructions
 
 ### Requirement: Pointer in any other folder
-In a session started in any other folder outside a git repo and outside every listed workspace, `factory hook session-start` SHALL print, for each listed workspace, its folder, its registered repos and the `factory next --workspace <folder>` command. It SHALL say to run `factory work <task>` before a task, and to read the workspace's `CLAUDE.md`, the repo doc and the repo's notices before other work in a repo. It SHALL NOT print instructions or notices.
+In a session started in any other folder outside a git repo and outside every workspace, `factory hook session-start` SHALL print, for each listed workspace, its folder, its registered repos and the `factory next --workspace <folder>` command. It SHALL say to run `factory work <task>` before a task, and to read the workspace's `CLAUDE.md`, the repo doc and the repo's notices before other work in a repo. It SHALL NOT print instructions or notices.
 
 #### Scenario: Home folder
 - **WHEN** a session starts in `~` and two workspaces are listed
