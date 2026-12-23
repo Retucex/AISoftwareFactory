@@ -1,9 +1,10 @@
 ---
 id: TASK-200
 title: factory register --all registers the repos a person picks from a folder
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:50Z'
+updated_date: '2026-12-23T05:04:41Z'
 labels:
   - ready-for-agent
   - build

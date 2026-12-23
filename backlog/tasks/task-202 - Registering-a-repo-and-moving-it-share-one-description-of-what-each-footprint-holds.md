@@ -3,9 +3,10 @@ id: TASK-202
 title: >-
   Registering a repo and moving it share one description of what each footprint
   holds
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:56:30Z'
+updated_date: '2026-12-23T05:04:41Z'
 labels:
   - ready-for-agent
   - build
