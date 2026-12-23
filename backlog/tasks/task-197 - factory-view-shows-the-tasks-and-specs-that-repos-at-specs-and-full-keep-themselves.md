@@ -3,9 +3,10 @@ id: TASK-197
 title: >-
   factory view shows the tasks and specs that repos at specs and full keep
   themselves
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:48Z'
+updated_date: '2026-12-23T05:32:38Z'
 labels:
   - ready-for-agent
   - build

@@ -73,15 +73,13 @@ public static class ViewCommand
         if (!string.IsNullOrEmpty(given))
         {
             var root = Workspace.Resolve("view", given, cwd);
-            var url = Repos.Origin(cwd) is { } o ? Repos.NormalizeUrl(o.Url) : null;
-            return (root, Path.GetFileName(root), url is null ? null : Repos.Registered(root).Find(d => Repos.NormalizeUrl(d.Url) == url)?.Id);
+            return (root, Path.GetFileName(root), Repos.Here(cwd) is { } at ? Repos.Find(at, [root])?.Id : null);
         }
-        if (Toolkit.FindUp(cwd, Workspace.ConfigFile) is null && Repos.Top(cwd) is { } top)
+        if (Toolkit.FindUp(cwd, Workspace.ConfigFile) is null && Repos.Here(cwd) is { } here)
         {
-            if (Repos.OriginUrl(top) is not { } url || Repos.Find(url) is not { } reg)
-                throw new FactoryException($"view: no workspace on this machine registers {top}; add it with: factory register {top}");
+            if (Repos.Find(here) is not { } reg) throw new FactoryException(Repos.NotRegistered("view", here));
             Workspace.Resolve("view", reg.Workspace, cwd); // a listed folder may have lost its factory.yml
-            return (reg.Workspace, reg.Workspace, Path.GetFileNameWithoutExtension(reg.Doc));
+            return (reg.Workspace, reg.Workspace, reg.Id);
         }
         var found = Workspace.Locate("view", null, cwd);
         return (found.Root, found.Message is null ? Path.GetFileName(found.Root) : found.Root, null);
