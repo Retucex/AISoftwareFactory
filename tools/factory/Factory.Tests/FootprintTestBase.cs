@@ -53,6 +53,7 @@ public abstract class FootprintTestBase : RepoTestBase
               "list --specs") echo '{"specs":[]}' ;;
               "list "*) printf '{"changes":['; sep=
                   for d in openspec/changes/*/; do n=$(basename "$d"); [ -d "$d" ] && [ "$n" != archive ] && { printf '%s{"name":"%s","archived":false}' "$sep" "$n"; sep=,; }; done
+                  for d in openspec/changes/archive/*/; do [ -d "$d" ] && { printf '%s{"name":"%s","archived":true}' "$sep" "$(basename "$d")"; sep=,; }; done
                   printf ']}\n' ;;
               "validate "*) echo '{"items":[]}' ;;
             esac
@@ -115,15 +116,19 @@ public abstract class FootprintTestBase : RepoTestBase
     }
 
     /// <summary>Registers the repo at specs with an open change, a playbook and a glossary, all merged and pushed; then the second worktree.</summary>
-    protected void AtSpecs(params string[] register)
+    protected void AtSpecs(params string[] register) => At("specs", () => { }, register);
+
+    /// <summary><see cref="AtSpecs"/> for another footprint; <paramref name="more"/> adds to the repo before all is merged.</summary>
+    protected void At(string footprint, Action more, params string[] register)
     {
         CommitAll(repo);
-        var r = In(run.Root, ["register", "--workspace", ws, "--footprint", "specs", .. register, repo]);
+        var r = In(run.Root, ["register", "--workspace", ws, "--footprint", footprint, .. register, repo]);
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
         Put(repo, "openspec/specs/motor/spec.md", "# motor\n");
         Put(repo, "openspec/changes/add-imu/proposal.md", "## Why\n");
         Put(repo, "docs/agents/playbook.md", "# Playbook\n\nAsk first.\n");
         Put(repo, "GLOSSARY.md", "# Terms\n\n**Arming**: motors may spin.\n");
+        more();
         CommitAll(repo);
         Git(repo, "push", "-q", "-u", "origin", "main");
         Git(repo, "worktree", "add", "-q", "-b", "imu", worktree);
@@ -175,15 +180,17 @@ public abstract class FootprintTestBase : RepoTestBase
         Git(repo, "pull", "-q", "--ff-only");
     }
 
-    protected void PassesChecks(bool atNone = true)
+    // The changes of a repo at specs are in its checkout, which the workspace does not count.
+    protected void PassesChecks(bool atNone = true) => PassesChecks($"1 task(s) and {(atNone ? 1 : 0)} change(s) agree");
+
+    protected void PassesChecks(string agree)
     {
         var doctor = In(ws, "doctor", "--check");
         Assert.True(doctor.ExitCode == 0 && doctor.Stdout.EndsWith("All good.\n", StringComparison.Ordinal), doctor.Stdout + doctor.Stderr);
-        if (atNone) Assert.Contains($"  ok    {Id} registered\n", doctor.Stdout);
+        if (Read(ws, Doc).Contains("\nstore:")) Assert.Contains($"  ok    {Id} registered\n", doctor.Stdout);
         var index = In(ws, "index", "--check");
         Assert.True(index.ExitCode == 0, index.Stdout + index.Stderr);
         Assert.DoesNotContain("  warn  ", index.Stdout);
-        // The changes of a repo at specs are in its checkout, which the workspace does not count.
-        Assert.Contains($"1 task(s) and {(atNone ? 1 : 0)} change(s) agree", index.Stdout);
+        Assert.Contains(agree, index.Stdout);
     }
 }

@@ -6,6 +6,7 @@ namespace Factory.Cli.Footprints;
 /// <summary>
 /// A move that takes the repo's specs, glossary, skills' config and map out of the product repo, to the
 /// workspace's targets/&lt;repo&gt;/. The new footprint holds when it ends; the branch only removes what is left.
+/// Out of full, the board goes too (<see cref="BoardOut"/>); from full to specs, only the board does.
 /// The workspace has its copies before anything is deleted from the branch.
 /// </summary>
 public static class MoveOut
@@ -13,7 +14,12 @@ public static class MoveOut
     const string OpenSpec = "openspec/", Glossary = "GLOSSARY.md", Map = "groma/", MapState = Map + ".groma-state/";
 
     /// <summary>What leaves the repo. A groma/ that holds no map is the team's own folder.</summary>
-    static string[] Leaving(ProductRepo.Commit latest) => HasMap(latest) ? [OpenSpec, Glossary, SkillsConfig.RepoDir, Map] : [OpenSpec, Glossary, SkillsConfig.RepoDir];
+    static string[] Leaving(Move move, ProductRepo.Commit latest) =>
+    [
+        .. move.To.Footprint == "none" ? new[] { OpenSpec, Glossary, SkillsConfig.RepoDir } : [],
+        .. move.To.Footprint == "none" && HasMap(latest) ? new[] { Map } : [],
+        .. move.From.Footprint == "full" ? new[] { BoardOut.Folder } : [],
+    ];
 
     static bool HasMap(ProductRepo.Commit latest) => latest.Files.Contains(Map + "project.md");
 
@@ -23,7 +29,8 @@ public static class MoveOut
         if (!latest.Files.Contains(OpenSpec + "config.yaml") && !latest.Files.Contains(OpenSpec + "config.yml"))
             throw new FactoryException($"footprint: {latest.Name} of {move.Id} has no openspec/ with a config.yaml; "
                 + "if a pull request adds the factory files, merge it first. Nothing changed");
-        if (move.NoMap || !HasMap(latest)) return;
+        if (move.From.Footprint == "full") BoardOut.Check(move, latest);
+        if (move.To.Footprint != "none" || move.NoMap || !HasMap(latest)) return;
         var link = Path.Combine(move.Product.Top, GromaMap.Link);
         var target = new FileInfo(link).LinkTarget;
         if (latest.Files.Any(f => f == GromaMap.Link || f.StartsWith(GromaMap.Link + "/", StringComparison.Ordinal))
@@ -41,10 +48,13 @@ public static class MoveOut
         bool indexed;
         try
         {
-            var map = !move.NoMap && HasMap(latest);
-            ToWorkspace(move, latest, map, output);
+            var (map, none, full) = (!move.NoMap && HasMap(latest), move.To.Footprint == "none", move.From.Footprint == "full");
+            if (none) ToWorkspace(move, latest, map, output);
+            else BoardOut.KeepSpecs(move, latest, output);
+            if (full) BoardOut.Run(move, latest, output);
             FromRepo(move, latest, output);
-            if (map) LinkMap(move, output);
+            if (map && none) LinkMap(move, output);
+            if (map && full) GromaMap.DropWorkSource(move.Toolkit, repo, output);
             indexed = IndexCommand.Run(["--workspace", ws], ws, output) == 0;
         }
         catch (Exception e) when (e is FactoryException or IOException or UnauthorizedAccessException)
@@ -54,16 +64,18 @@ public static class MoveOut
                 + $"No commit was made. See what it left with git status in {ws} and {repo}; {repo} was on {before} and is now on {branch}.");
         }
 
-        if (move.Product.NotPushed(latest, Leaving(latest)) is > 0 and var n)
-            output.Warn($"your local {latest.Branch} has {n} commit(s) on these files that {latest.Name} does not have; what they change did not move, so carry it over to {move.To.Store}/");
+        if (move.Product.NotPushed(latest, Leaving(move, latest)) is > 0 and var n)
+            output.Warn($"your local {latest.Branch} has {n} commit(s) on these files that {latest.Name} does not have; what they change did not move, so carry it over to {move.To.Store ?? "the workspace's board"}{(move.To.Store is null ? "" : "/")}");
         if (!indexed) output.Warn("factory index found problems (above); fix them, then run factory index");
+        var what = move.To.Footprint == "none" ? "It only removes files that are no longer used."
+            : "It removes the board, which is no longer used, and brings the specs, glossary and skills' config into line.";
         output.Say("");
         output.Say($"{move.Id} is at footprint {move.To.Footprint} now. Nothing is committed; what is left for you:");
         output.Say($"  1. Review the workspace and commit it:  git -C {ws} add -A && git -C {ws} commit -m 'Move {move.Id} to footprint {move.To.Footprint}'");
         output.Say($"  2. Review branch {branch} in {repo} and commit it:  git -C {repo} add -A && git -C {repo} commit -m 'Move the factory files out of the repo'");
         output.Say(latest.Remote is { } remote
-            ? $"  3. Push it (git -C {repo} push -u {remote} {branch}) and open a pull request to {latest.Branch}. It only removes files that are no longer used."
-            : $"  3. Merge it into {latest.Branch}. It only removes files that are no longer used.");
+            ? $"  3. Push it (git -C {repo} push -u {remote} {branch}) and open a pull request to {latest.Branch}. {what}"
+            : $"  3. Merge it into {latest.Branch}. {what}");
         return indexed ? 0 : 1;
     }
 
@@ -131,17 +143,27 @@ public static class MoveOut
     static void FromRepo(Move move, ProductRepo.Commit latest, Output output)
     {
         var repo = move.Product.Top;
-        var folders = Leaving(latest);
+        var folders = Leaving(move, latest);
         var leaving = latest.Files.Where(f => folders.Any(l => l.EndsWith('/') ? f.StartsWith(l, StringComparison.Ordinal) : f == l)).ToList();
         // groma's own state, which git ignores.
-        if (HasMap(latest) && Directory.Exists(Path.Combine(repo, MapState))) Directory.Delete(Path.Combine(repo, MapState), recursive: true);
+        if (folders.Contains(Map) && Directory.Exists(Path.Combine(repo, MapState))) Directory.Delete(Path.Combine(repo, MapState), recursive: true);
         move.Product.Remove(leaving);
+        // Backlog.md makes its folders before it needs them, and git does not keep those.
+        foreach (var folder in folders.Where(l => l.EndsWith('/'))) Prune(Path.Combine(repo, folder));
         output.Ok($"product repo: {leaving.Count} factory files removed{(move.NoMap && HasMap(latest) ? ", the map with them (--no-map)" : "")}");
-        foreach (var file in GromaMap.InstructionFiles.Where(latest.Files.Contains))
+        foreach (var file in GromaMap.InstructionFiles.Where(f => move.To.Footprint == "none" && latest.Files.Contains(f)))
             if (GromaMap.RemoveBlock(Path.Combine(repo, file))) output.Ok($"product repo: groma's block removed from {file}");
         // Never committed, so no other copy exists: the person's to keep or delete.
         foreach (var left in folders.Where(l => Path.Exists(Path.Combine(repo, l))))
             output.Warn($"product repo: {left} still holds files git ignores; they were left there and did not move");
+    }
+
+    /// <summary>Deletes the empty folders in and at <paramref name="dir"/>.</summary>
+    static void Prune(string dir)
+    {
+        if (!Directory.Exists(dir) || new DirectoryInfo(Path.TrimEndingDirectorySeparator(dir)).LinkTarget is not null) return;
+        foreach (var sub in Directory.GetDirectories(dir)) Prune(sub);
+        if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
     }
 
     static void LinkMap(Move move, Output output)

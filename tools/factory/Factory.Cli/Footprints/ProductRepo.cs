@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace Factory.Cli.Footprints;
 
 /// <summary>
 /// The git side of a move in the product repo's checkout: its latest default branch, and a new branch from it
 /// whose edits stay uncommitted. It never commits, pushes or moves an existing branch.
 /// </summary>
-public sealed class ProductRepo(string top)
+public sealed partial class ProductRepo(string top)
 {
     public string Top => top;
 
@@ -70,6 +72,23 @@ public sealed class ProductRepo(string top)
         var (code, names, _) = Machine.RunSplit("git", top, "log", "--format=", "--name-only", "-z", "--no-renames", "--diff-filter=A", $"{since}..{commit.Sha}");
         return code == 0 ? names.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim('\n')).ToList() : [];
     }
+
+    /// <summary>Each line of <paramref name="commit"/>'s text files that mentions one of <paramref name="ids"/>, but in <paramref name="skipped"/> files and folders.</summary>
+    public List<(string File, int Line, string Text)> Mentions(Commit commit, IEnumerable<string> ids, IEnumerable<string> skipped)
+    {
+        var numbers = ids.ToList();
+        if (numbers.Count == 0) return [];
+        // git finds the lines that may, fast; the pattern decides.
+        var prefixes = string.Join('|', numbers.Select(n => n[..n.LastIndexOf('-')]).Distinct(StringComparer.OrdinalIgnoreCase));
+        var (code, stdout, stderr) = Machine.RunSplit("git", top, ["-c", "core.quotePath=false", "-c", "grep.fullName=true", "grep", "-n", "-I", "-i", "--no-color", "-E", $"({prefixes})-[0-9]", commit.Sha,
+            "--", ".", .. skipped.Select(s => ":(exclude,literal)" + s)]);
+        if (code > 1) throw new FactoryException($"git grep failed in {top}: {stderr.Trim()}");
+        var mention = new Regex(MovedText.Mention(numbers), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return stdout.Split('\n').Select(l => Line().Match(l)).Where(m => m.Success && mention.IsMatch(m.Groups[3].Value))
+            .Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value), m.Groups[3].Value)).ToList();
+    }
+
+    [GeneratedRegex(@"^[0-9a-f]+:(.*?):(\d+):(.*)$")] private static partial Regex Line();
 
     /// <summary>How many commits the local default branch has on <paramref name="paths"/> that <paramref name="commit"/> does not.</summary>
     public int NotPushed(Commit commit, IEnumerable<string> paths)

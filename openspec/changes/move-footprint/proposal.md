@@ -31,6 +31,7 @@ Agreed with the owner when the change was sliced (2026-12-22):
 ### Modified Capabilities
 
 - `factory-skills`: the skill `/factory-footprint`.
+- `index`: the decision checks read an archived change's old decision numbers by what they are now, and skip `change:` and `spec:` entries of decisions of a repo at `specs`. Without this, `factory index --check` fails after a move out of `full`.
 
 ## Impact
 

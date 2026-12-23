@@ -130,6 +130,7 @@ public abstract class RepoTestBase : IDisposable
                    fi
                    id=$(echo "$3" | sed 's|^@groma/scanner-||; s|@.*||'); echo "$id $3" >> "$d/plugins" ;;
               update) grep -v "^$3 " "$d/plugins" > "$d/next"; echo "$3 $4" >> "$d/next"; mv "$d/next" "$d/plugins" ;;
+              remove) if [ -e "$d/worksources" ]; then rm "$d/worksources"; else exit 1; fi ;;
               list) while read id src; do printf 'scanner\t%s\tfound\t%s\n' "$id" "$src"; done < "$d/plugins"
                     if [ -e "$d/worksources" ]; then printf 'workSource\tbacklog\tfound\t1.0.0\n'; fi ;;
             esac ;;

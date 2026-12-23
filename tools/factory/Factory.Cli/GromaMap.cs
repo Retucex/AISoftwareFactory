@@ -237,6 +237,20 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
         else output.Warn($"map: {AddBacklog} failed, so the map shows no tasks; run it again in {repo}\n{t}");
     }
 
+    /// <summary>Takes the Backlog.md work source off the map groma finds in <paramref name="repo"/>, whose board has gone. A map without it is left alone.</summary>
+    public static void DropWorkSource(Toolkit toolkit, string repo, Output output)
+    {
+        if (Machine.Tool(toolkit, "groma") is not { } groma)
+        {
+            output.Warn($"map: groma is not installed, so its Backlog.md work source stays; once it is (factory install), run in {repo}: groma plugin remove backlog");
+            return;
+        }
+        if (TryListed(groma, repo) is not { HasWorkSource: true }) return;
+        var (code, stdout, stderr) = Machine.RunTool(groma, repo, "plugin", "remove", "backlog");
+        if (code == 0) output.Ok("map: work source backlog removed, as the repo has no board now");
+        else output.Warn($"map: groma plugin remove backlog failed; run it again in {repo}\n{(stdout + stderr).Trim()}");
+    }
+
     /// <summary>The command that adds the Backlog.md work source to the map groma finds in its folder.</summary>
     public const string AddBacklog = "groma plugin add backlog";
 

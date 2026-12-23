@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Factory.Cli.Footprints;
 using Factory.Cli.Work;
 
 namespace Factory.Cli.Backlog;
@@ -33,10 +34,26 @@ public static partial class DecisionLinks
         if (LinkCheck.Find("backlog") is null) return null;
         if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return null;
         var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads);
-        return new(graph,
-            graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase),
-            graph.Changes.Select(c => Line(c, ReadProposal(ws, c))).ToList());
+        var related = graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
+        var renumbered = OldNumbers.Load(ws);
+        return new(graph, related, graph.Changes.Select(c => Line(c, ReadProposal(ws, c)))
+            .Zip(graph.Changes, (line, c) => c.Archived && renumbered.Count > 0 ? Renumbered(line, related, renumbered) : line).ToList());
     }
+
+    /// <summary>
+    /// An archived change of a repo whose board moved, with the decisions its line names by the numbers they have
+    /// now: it was written before `factory footprint` recreated them, and archived changes are not edited.
+    /// </summary>
+    internal static ChangeLine Renumbered(ChangeLine line, IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related, IReadOnlyList<string[]> record) =>
+        line.Repo is null || line.Decisions is null ? line : line with
+        {
+            Decisions = line.Decisions.Select(id =>
+            {
+                var now = OldNumbers.Now(record, line.Repo, id).Where(related.ContainsKey).Reverse().ToList();
+                // A change archived after the move may name a new number that is also an old one: its decision names it back.
+                return now.Find(n => related[n].Any(e => StringComparer.OrdinalIgnoreCase.Equals(ChangeName(e), line.Name))) ?? now.FirstOrDefault() ?? id;
+            }).ToList(),
+        };
 
     static ChangeLine Line(WorkChange c, string? proposal) =>
         new(c.Name, c.Repo, proposal is null ? null : ParseDecisionsLine(proposal));
@@ -46,7 +63,13 @@ public static partial class DecisionLinks
     {
         var (graph, related, lines) = data;
 
-        var problems = Check(related, lines).Concat(Dangling(related, q => Exists(ws, graph, q))).ToList();
+        // The changes and specs of a repo at specs are in its checkout, which the workspace does not read.
+        var repos = Repos.Registered(ws);
+        var (owners, atSpecs) = (new ItemOwners(repos.Select(r => r.Id)), repos.Where(r => r.Footprint == "specs").Select(r => r.Id).ToHashSet());
+        var unread = graph.Decisions.Where(d => owners.OfDecision(d.Title).Repos.Any(atSpecs.Contains)).Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var checkable = related.ToDictionary(r => r.Key, r => unread.Contains(r.Key) ? r.Value.Where(e => !Prefixed().IsMatch(e.Name.Trim())).ToList() : r.Value);
+
+        var problems = Check(related, lines).Concat(Dangling(checkable, q => Exists(ws, graph, q))).ToList();
         foreach (var p in problems)
             if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
         if (problems.Count == 0 && graph.Decisions.Count > 0)

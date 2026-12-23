@@ -9,7 +9,7 @@ namespace Factory.Cli.Commands;
 /// nothing is committed, pushed or rewritten. Every check that can refuse (<see cref="MoveChecks"/>,
 /// <see cref="ProductRepo.Latest"/>, <see cref="SkillsConfig"/>) comes before the first write.
 ///
-/// Built so far: specs to none (<see cref="MoveOut"/>), and none to specs, which a second run finishes
+/// Built so far: specs to none, and full to none and to specs (<see cref="MoveOut"/>), and none to specs, which a second run finishes
 /// after the merge (<see cref="MoveIn"/>). Giving the present footprint drops a move that waits for it.
 /// </summary>
 public static class FootprintCommand
@@ -56,8 +56,8 @@ public static class FootprintCommand
             var into = MoveChecks.Check(ws, doc, to, noMap);
             return prepared is null ? MoveIn.Prepare(into, output, input) : MoveIn.Finish(into, prepared, yes, output, input);
         }
-        if ((doc.Footprint, to) != ("specs", "none"))
-            throw new FactoryException($"footprint: moving a repo from {doc.Footprint} to {to} is planned but not built yet; so far only specs to none and none to specs are. Nothing changed");
+        if (to == "full")
+            throw new FactoryException($"footprint: moving a repo from {doc.Footprint} to {to} is planned but not built yet. Nothing changed");
 
         var move = MoveChecks.Check(ws, doc, to, noMap);
         var latest = move.Product.Latest();

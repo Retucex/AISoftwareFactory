@@ -11,6 +11,9 @@ public sealed record Move(FootprintLayout From, FootprintLayout To, ProductRepo 
 {
     public string Id => To.Repo.Id;
     public string Workspace => To.Repo.Workspace;
+
+    /// <summary>The toolkit whose release has the other tools the move runs.</summary>
+    public required Toolkit Toolkit { get; init; }
 }
 
 /// <summary>
@@ -39,11 +42,11 @@ public static class MoveChecks
         // The record of a prepared move may wait for its commit: only this command reads or changes it.
         Clean("the workspace", ws, PreparedMove.RelOf(doc.Id));
         Clean(doc.Id, checkout);
-        NoneInProgress(from.BoardDir, doc.Id);
+        NoneInProgress(from, doc.Id);
 
         var layout = new FootprintLayout(templates, repo, to);
         if (layout.Store is { } store) StoreIsFree(ws, doc.Id, store, openspec);
-        return new Move(from, layout, product, openspec, noMap);
+        return new Move(from, layout, product, openspec, noMap) { Toolkit = toolkit };
     }
 
     static void Clean(string name, string dir, params string[] except)
@@ -56,12 +59,21 @@ public static class MoveChecks
             + string.Join('\n', changed.Take(10).Select(l => "  " + l)) + (changed.Length > 10 ? $"\n  and {changed.Length - 10} more" : ""));
     }
 
-    /// <summary>No task of the repo is being worked on: on its board here, or as another worktree or branch holds it.</summary>
-    static void NoneInProgress(string boardDir, string id)
+    /// <summary>
+    /// No task of the repo is being worked on, here or as another worktree or branch holds it: on the workspace's
+    /// board those with its label, and at full every task on its own board.
+    /// </summary>
+    public static void NoneInProgress(FootprintLayout layout, string id)
+    {
+        NoneInProgress(layout.Repo.Workspace, id, all: false);
+        if (layout.Footprint == "full") NoneInProgress(layout.BoardDir, id, all: true);
+    }
+
+    static void NoneInProgress(string boardDir, string id, bool all)
     {
         if (!File.Exists(Path.Combine(boardDir, "backlog", "config.yml"))) return;
         var board = Board.Load(boardDir, "footprint");
-        bool Ours(IReadOnlyList<string> labels) => labels.Contains(id, StringComparer.OrdinalIgnoreCase);
+        bool Ours(IReadOnlyList<string> labels) => all || labels.Contains(id, StringComparer.OrdinalIgnoreCase);
         var found = Elsewhere.Load(boardDir, board.Tasks
             .Select(t => new WorkTask(t.Id, t.Title, t.Status, t.Labels, null, t.Dependencies, [])).ToList());
         var ours = board.Tasks.Where(t => Ours(t.Labels)).Select(t => t.Id)
