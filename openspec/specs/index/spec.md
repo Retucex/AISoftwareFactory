@@ -27,7 +27,7 @@ Index SHALL warn when a research note's status looks wrong given the decisions a
 - **THEN** index warns that the note looks stable and still exits zero
 
 ### Requirement: Labels and changes agree
-Index SHALL read the board and each OpenSpec store (the workspace's own and each `targets/<repo>/`) through their JSON commands and report a task label that names no change, repo or known label, suggesting the nearest change name, and an archived change whose slice tasks are not all Done. These SHALL be warnings, and failures under `--check`. Tasks of a repo at footprint `specs` SHALL be skipped.
+Index SHALL read the board and each OpenSpec store (the workspace's own and each `targets/<repo>/`) through their JSON commands and report a task label that names no change, repo or known label (`global` is one), suggesting the nearest change name, and an archived change whose slice tasks are not all Done. These SHALL be warnings, and failures under `--check`. Tasks of a repo at footprint `specs` SHALL be skipped.
 
 #### Scenario: Typo in a change label
 - **WHEN** a task is labelled `pilot2-flight-cor` and the change `pilot2-flight-core` exists
@@ -93,7 +93,7 @@ Index SHALL report a bullet in a decision's Related list whose item has the form
 - **THEN** index says nothing about it
 
 ### Requirement: Map health reported
-For each registered repo whose map it can read, index SHALL warn when the repo has no map and when the map lists a scanner at a version other than the lockfile's. These SHALL be warnings only, even with `--check`, and each SHALL name `factory map <repo>` as the fix.
+For each registered repo whose map it can read, index SHALL warn when the repo has no map, unless its doc says `map: none`, and when the map lists a scanner at a version other than the lockfile's. These SHALL be warnings only, even with `--check`, and each SHALL name `factory map <repo>` as the fix.
 
 #### Scenario: No map
 - **WHEN** a repo is registered and has no map
@@ -106,6 +106,10 @@ For each registered repo whose map it can read, index SHALL warn when the repo h
 #### Scenario: Workspace's own map
 - **WHEN** the workspace has a map at its root that lists a scanner off the lockfile's version
 - **THEN** index warns and names `factory map .`; a workspace with no map of its own gets no warning
+
+#### Scenario: Map left out on purpose
+- **WHEN** a repo was registered with `--no-map`
+- **THEN** index does not warn that it has no map
 
 ### Requirement: Review mode lists candidates
 `factory index --review` SHALL run the usual checks and then list candidates: items that may be missing a link or be out of date. Candidates SHALL NOT change the exit code, and `factory index --check` SHALL NOT list them. Each candidate SHALL give its kind, the items involved, the reason, and a `factory links` command for each item.
@@ -315,3 +319,29 @@ Index SHALL report a knowledge doc whose `change:` names no active or archived c
 #### Scenario: Wrong name
 - **WHEN** an idea has `change: clamp-pulse`, no store holds it, and every repo's checkout is on this machine
 - **THEN** index reports the idea and the name, and `--check` exits non-zero
+
+### Requirement: Unassigned tasks reported
+On the board of a workspace with at least one registered repo, index SHALL warn about each task that is not Done and is unassigned (`item-ownership`), and about each that has both `global` and a repo's label, naming the labels to add or remove. Neither SHALL fail `--check`.
+
+#### Scenario: Label forgotten
+- **WHEN** a workspace has registered `api` and an open task has the label `ready-for-agent` only
+- **THEN** index warns that the task names no repo and is not `global`, and `--check` passes
+
+#### Scenario: No registered repo
+- **WHEN** a workspace registers no repo
+- **THEN** index reports no unassigned task
+
+#### Scenario: Repo at full
+- **WHEN** a task on the board of a repo at `full` has no repo label
+- **THEN** index does not report it
+
+#### Scenario: Both labels
+- **WHEN** an open task is labelled `global` and `api`
+- **THEN** index warns that the two do not combine
+
+### Requirement: Gained origin reported
+Index SHALL warn, never failing `--check`, when a repo doc has no `resource:` and the repo's recorded checkout has an `origin`, naming the URL to set.
+
+#### Scenario: Repo pushed to a host
+- **WHEN** `notes` was registered with no `origin` and later got one
+- **THEN** index names `knowledge/repos/notes.md` and the URL to put in `resource:`

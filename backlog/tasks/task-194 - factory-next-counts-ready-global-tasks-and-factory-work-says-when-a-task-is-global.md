@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:46Z'
-updated_date: '2026-12-23T05:29:05Z'
+updated_date: '2026-12-23T05:33:00Z'
 labels:
   - ready-for-agent
   - build
@@ -19,10 +19,10 @@ references:
   - groma:nextcommand
   - groma:workgraph
 documentation:
-  - openspec/changes/global-work/specs/next/spec.md
-  - openspec/changes/global-work/specs/work/spec.md
-  - openspec/changes/global-work/specs/item-ownership/spec.md
-  - openspec/changes/global-work/proposal.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/next/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/work/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/item-ownership/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md

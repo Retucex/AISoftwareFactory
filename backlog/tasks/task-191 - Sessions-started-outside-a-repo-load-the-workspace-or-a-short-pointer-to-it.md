@@ -4,7 +4,7 @@ title: Sessions started outside a repo load the workspace, or a short pointer to
 status: Done
 assignee: []
 created_date: '2026-12-22T20:41:19Z'
-updated_date: '2026-12-23T05:21:09Z'
+updated_date: '2026-12-23T05:33:00Z'
 labels:
   - ready-for-agent
   - build
@@ -18,9 +18,10 @@ references:
   - groma:noticescommand
   - groma:repos
 documentation:
-  - openspec/changes/work-from-any-folder/specs/hook/spec.md
-  - openspec/changes/work-from-any-folder/specs/notices/spec.md
-  - openspec/changes/work-from-any-folder/proposal.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/specs/hook/spec.md
+  - >-
+    openspec/changes/archive/2026-12-23-work-from-any-folder/specs/notices/spec.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/proposal.md
 modified_files:
   - adapters/claude-code/README.md
   - adapters/copilot/README.md

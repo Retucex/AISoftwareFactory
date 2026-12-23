@@ -4,7 +4,7 @@ title: factory register --all registers the repos a person picks from a folder
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:50Z'
-updated_date: '2026-12-23T05:09:03Z'
+updated_date: '2026-12-23T05:33:01Z'
 labels:
   - ready-for-agent
   - build
@@ -16,8 +16,9 @@ references:
   - groma:repos
   - groma:program
 documentation:
-  - openspec/changes/easier-registration/specs/register/spec.md
-  - openspec/changes/easier-registration/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-easier-registration/specs/register/spec.md
+  - openspec/changes/archive/2026-12-23-easier-registration/proposal.md
 modified_files:
   - tools/factory/Factory.Cli/Commands/RegisterFolder.cs
   - tools/factory/Factory.Cli/Commands/RegisterCommand.cs

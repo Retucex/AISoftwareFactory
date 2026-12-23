@@ -4,7 +4,7 @@ title: Repos with no origin work everywhere, and a moved one can be recorded aga
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:49Z'
-updated_date: '2026-12-23T05:30:23Z'
+updated_date: '2026-12-23T05:33:01Z'
 labels:
   - ready-for-agent
   - build
@@ -23,12 +23,14 @@ references:
   - groma:mapcommand
   - groma:tasksmdcommand
 documentation:
-  - openspec/changes/easier-registration/specs/repo-lookup/spec.md
-  - openspec/changes/easier-registration/specs/hook/spec.md
-  - openspec/changes/easier-registration/specs/register/spec.md
-  - openspec/changes/easier-registration/specs/map/spec.md
-  - openspec/changes/easier-registration/specs/index/spec.md
-  - openspec/changes/easier-registration/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-easier-registration/specs/repo-lookup/spec.md
+  - openspec/changes/archive/2026-12-23-easier-registration/specs/hook/spec.md
+  - >-
+    openspec/changes/archive/2026-12-23-easier-registration/specs/register/spec.md
+  - openspec/changes/archive/2026-12-23-easier-registration/specs/map/spec.md
+  - openspec/changes/archive/2026-12-23-easier-registration/specs/index/spec.md
+  - openspec/changes/archive/2026-12-23-easier-registration/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/distribution.md

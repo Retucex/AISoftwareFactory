@@ -4,7 +4,7 @@ title: factory links works inside a registered repo
 status: Done
 assignee: []
 created_date: '2026-12-23T04:24:40Z'
-updated_date: '2026-12-23T05:10:16Z'
+updated_date: '2026-12-23T05:33:00Z'
 labels:
   - ready-for-agent
   - build
@@ -16,8 +16,8 @@ references:
   - groma:repos
   - groma:workspace
 documentation:
-  - openspec/changes/work-from-any-folder/specs/links/spec.md
-  - openspec/changes/work-from-any-folder/proposal.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/specs/links/spec.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/proposal.md
 modified_files:
   - docs/user-guide.md
   - tools/factory/Factory.Cli/Commands/LinksCommand.cs

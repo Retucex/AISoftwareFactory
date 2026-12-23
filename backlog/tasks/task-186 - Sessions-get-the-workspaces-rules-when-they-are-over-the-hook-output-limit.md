@@ -4,7 +4,7 @@ title: Sessions get the workspace's rules when they are over the hook output lim
 status: Done
 assignee: []
 created_date: '2026-12-22T20:41:16Z'
-updated_date: '2026-12-23T05:04:51Z'
+updated_date: '2026-12-23T05:32:59Z'
 labels:
   - ready-for-agent
   - build
@@ -13,8 +13,8 @@ dependencies: []
 references:
   - groma:hookcommand
 documentation:
-  - openspec/changes/work-from-any-folder/specs/hook/spec.md
-  - openspec/changes/work-from-any-folder/proposal.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/specs/hook/spec.md
+  - openspec/changes/archive/2026-12-23-work-from-any-folder/proposal.md
 modified_files:
   - adapters/claude-code/README.md
   - adapters/copilot/README.md

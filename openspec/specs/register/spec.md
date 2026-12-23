@@ -16,21 +16,27 @@ Code: `groma:registercommand`, `groma:repos`.
 - **THEN** the repo is registered in the first workspace of the machine list
 
 ### Requirement: Repo name
-The repo's name SHALL be its folder name in lowercase kebab-case unless `--name` gives another, and SHALL be used for its `repos/` doc, its `targets/` folder, its OpenSpec store id and its label.
+The repo's name SHALL be its folder name in lowercase kebab-case unless `--name` gives another, and SHALL be used for its `repos/` doc, its `targets/` folder, its OpenSpec store id and its label. Register SHALL refuse the name `global`, which marks work that belongs to no repo.
 
 #### Scenario: Mixed-case folder
 - **WHEN** the folder is `TeensyPilot`
 - **THEN** the repo is registered as `teensypilot`
 
+#### Scenario: Reserved name
+- **WHEN** the folder is `Global` and no `--name` is given
+- **THEN** register writes nothing, says the name is reserved and names `--name`
+
 ### Requirement: Footprint decides where files go
-Register SHALL write, at footprint `none` (the default), only in the workspace: the store `targets/<name>/` listed in `factory.yml`, its `GLOSSARY.md`, the skills' config in `targets/<name>/agents/` and `knowledge/repos/<name>.md`, changing in the repo only `.git/info/exclude` and the `.groma` symlink it lists. At `specs` it SHALL write the repo doc in the workspace and `openspec/`, `GLOSSARY.md` and `docs/agents/` in the repo; at `full` also `backlog/` and a tracker doc.
+At footprint `none` (the default) register SHALL write only in the workspace: the store `targets/<name>/` listed in `factory.yml`, its `GLOSSARY.md`, the skills' config in `targets/<name>/agents/` and `knowledge/repos/<name>.md`. In the repo it SHALL change only `.git/info/exclude` and the `.groma` symlink it lists.
+
+At `specs` it SHALL write the repo doc in the workspace and `openspec/`, `GLOSSARY.md` and `docs/agents/` in the repo; at `full` also `backlog/` and a tracker doc.
 
 #### Scenario: Footprint none
 - **WHEN** a person registers a repo with no `--footprint`
 - **THEN** `git status` in the repo shows no change
 
 ### Requirement: Nothing overwritten
-Register SHALL NOT overwrite an existing file, SHALL refuse a repo that a workspace on this machine has already registered, and SHALL warn when the repo has no `origin` remote, since sessions find the workspace by its URL.
+Register SHALL NOT overwrite an existing file, SHALL refuse a repo that a workspace on this machine has already registered, except to record its checkout again, and SHALL warn when the repo has no `origin` remote, since it is then recognised only where its checkout is recorded.
 
 #### Scenario: Registered twice
 - **WHEN** a person registers a repo that another workspace on this machine registered
@@ -38,7 +44,7 @@ Register SHALL NOT overwrite an existing file, SHALL refuse a repo that a worksp
 
 #### Scenario: No origin
 - **WHEN** the repo has no `origin` remote
-- **THEN** register still registers it and warns to set `resource:` in the repo doc once it has one
+- **THEN** register still registers it and warns that moving the folder needs `factory register <path> --name <repo>`, and to set `resource:` in the repo doc once it has an `origin`
 
 ### Requirement: Fast-lane test in the tracker doc
 The Backlog.md tracker doc that register writes SHALL tell the agent, where it fetches a ticket to build, to apply the fast-lane test before building, as the workspace instructions do.
@@ -48,7 +54,7 @@ The Backlog.md tracker doc that register writes SHALL tell the agent, where it f
 - **THEN** the doc tells it to ask with a `Q:` comment and `needs-info` instead of building
 
 ### Requirement: Map set up and scanned
-When groma is installed, register SHALL set up the repo's map (`targets/<name>/groma/` at `none`, reached through the `.groma` symlink; `groma/` in the repo otherwise), add each scanner `groma scanner discover` recommends at exactly the version the lockfile's `scanners` section pins, and run a first `groma scan`, then set back any scanner the scan moved off the lockfile's version, and pass on each error a scanner reports.
+When groma is installed and `--no-map` is not given, register SHALL set up the repo's map (`targets/<name>/groma/` at `none`, reached through the `.groma` symlink; `groma/` in the repo otherwise), add each scanner `groma scanner discover` recommends at exactly the version the lockfile's `scanners` section pins, and run a first `groma scan`, then set back any scanner the scan moved off the lockfile's version, and pass on each error a scanner reports.
 
 #### Scenario: C# repo at footprint none
 - **WHEN** a person registers a repo with C# projects and groma is installed
@@ -148,3 +154,36 @@ The tracker doc of a tool other than `backlog` SHALL tell the agent, where it fe
 #### Scenario: Issue that changes a requirement
 - **WHEN** `/implement` fetches an issue that changes a requirement and whose task has no change-name label
 - **THEN** the doc has it ask with a `Q:` comment on the task and take `ready-for-agent` off, and leave it unbuilt
+
+### Requirement: Checkout recorded again
+`factory register <path> --name <repo>`, for a repo already registered, SHALL record the path as its checkout on this machine and change nothing else, when the repo at the path has the registered `origin`, or when neither has one and no checkout exists where one was recorded. Otherwise it SHALL refuse and say why.
+
+#### Scenario: Moved repo with no origin
+- **WHEN** the folder of `notes`, with no `origin`, was moved and a person runs `factory register ~/new/notes --name notes`
+- **THEN** the new path is recorded, the workspace's files are unchanged, and `factory next` works in the folder
+
+#### Scenario: Another project
+- **WHEN** `notes` is still where it was recorded and a person gives another repo with no `origin` the name `notes`
+- **THEN** register refuses and names the recorded checkout
+
+### Requirement: Folder of repos registered
+`factory register --all <folder>` SHALL find the git repos below the folder, at any depth, that no listed workspace registers, leaving out workspaces, worktrees and repos inside another repo. In a terminal it SHALL show them as a checklist with none ticked and register those the person ticks, in one workspace, at `none`. Without a terminal it SHALL only list them, and with `--yes` register them all.
+
+#### Scenario: Pick two of three
+- **WHEN** a person ticks two of the three repos listed and confirms
+- **THEN** those two are registered at `none` in the chosen workspace, and nothing is written for the third
+
+#### Scenario: Agent session
+- **WHEN** it runs without a terminal and without `--yes`
+- **THEN** it lists the repos and registers none
+
+#### Scenario: One fails
+- **WHEN** two of the repos would get the same name
+- **THEN** the second is named with the reason and `--name`, the rest are registered, and it exits non-zero
+
+### Requirement: No map on request
+With `--no-map`, register SHALL set up no map and SHALL write `map: none` in the repo doc. At `none` it SHALL then change nothing in the product repo, `.git/info/exclude` included.
+
+#### Scenario: Untouched repo
+- **WHEN** a person runs `factory register --no-map <repo>` at `none`
+- **THEN** every file in the repo's folder, `.git` included, is as before

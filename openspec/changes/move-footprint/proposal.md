@@ -36,7 +36,7 @@ Agreed with the owner when the change was sliced (2026-12-22):
 
 - Code: a new command, reusing `groma:registercommand`, `groma:refreshcommand`, `groma:gromamap`, `groma:elsewhere` (tasks in progress elsewhere), `groma:repos` and `groma:machine`.
 - Docs: `docs/conventions.md` §2.3 and §5.2 (what the command reads), `docs/workflow.md` §8 and §9, `docs/user-guide.md` §3 and its table of planned steps, `README.md`, and a new `skills/factory-footprint/`.
-- Order: needs `--no-map` and the key `map: none` from [easier-registration](../easier-registration/proposal.md) (TASK-199).
+- Order: needs `--no-map` and the key `map: none` from [easier-registration](../archive/2026-12-23-easier-registration/proposal.md) (TASK-199).
 - TASK-81, which asked for a skill only, becomes the slice for `/factory-footprint`.
 - Testing: end to end through the command, with real git repos that have a remote, a second worktree, open and finished tasks, decisions and an open change. Each move is followed by `factory doctor` and `factory index --check`.
 - First use: TeensyPilot moves from `full` to `none` as soon as that direction works, before the moves into a repo are built. `personal-factory` runs `factory refresh` first, and the owner reviews and merges the pull request.

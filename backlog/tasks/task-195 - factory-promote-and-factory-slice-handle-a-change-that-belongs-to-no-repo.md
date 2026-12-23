@@ -4,7 +4,7 @@ title: factory-promote and factory-slice handle a change that belongs to no repo
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:47Z'
-updated_date: '2026-12-23T05:26:23Z'
+updated_date: '2026-12-23T05:33:01Z'
 labels:
   - ready-for-agent
   - build
@@ -12,8 +12,8 @@ labels:
 dependencies:
   - TASK-193
 documentation:
-  - openspec/changes/global-work/specs/factory-skills/spec.md
-  - openspec/changes/global-work/proposal.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/factory-skills/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/proposal.md
 modified_files:
   - skills/factory-promote/SKILL.md
   - skills/factory-slice/SKILL.md

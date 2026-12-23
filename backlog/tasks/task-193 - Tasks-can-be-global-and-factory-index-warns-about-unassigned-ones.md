@@ -4,7 +4,7 @@ title: Tasks can be global, and factory index warns about unassigned ones
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:46Z'
-updated_date: '2026-12-23T05:21:23Z'
+updated_date: '2026-12-23T05:33:00Z'
 labels:
   - ready-for-agent
   - build
@@ -17,10 +17,10 @@ references:
   - groma:registercommand
   - groma:workgraph
 documentation:
-  - openspec/changes/global-work/specs/item-ownership/spec.md
-  - openspec/changes/global-work/specs/index/spec.md
-  - openspec/changes/global-work/specs/register/spec.md
-  - openspec/changes/global-work/proposal.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/item-ownership/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/index/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/specs/register/spec.md
+  - openspec/changes/archive/2026-12-23-global-work/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md

@@ -57,7 +57,7 @@ Settled by grilling with the owner on 2026-12-22.
 
 ### Living requirements it changes
 
-No living requirement covers a move. It adds a spec for the command, and [factory-skills](../../openspec/specs/factory-skills/spec.md) gains the skill. It relies on `--no-map` and the key `map: none` from the change [easier-registration](../../openspec/changes/easier-registration/proposal.md) (TASK-199), so it is built after that.
+No living requirement covers a move. It adds a spec for the command, and [factory-skills](../../openspec/specs/factory-skills/spec.md) gains the skill. It relies on `--no-map` and the key `map: none` from the change [easier-registration](../../openspec/changes/archive/2026-12-23-easier-registration/proposal.md) (TASK-199), so it is built after that.
 
 ### Decisions taken
 
