@@ -47,4 +47,4 @@ Settled by grilling on 2026-12-22, as part of [work-from-any-folder](work-from-a
 ### Out of scope
 
 - A map folder outside the repo, which waits on groma ([TASK-7](../../backlog/tasks/task-7%20-%20Ask-groma-upstream-for-an-outside-repo-bundle-path.md)).
-- Moving a repo from `full` back to `none` ([TASK-81](../../backlog/tasks/task-81%20-%20Skill-factory-footprint-move-a-repo-between-footprints.md)).
+- Moving a repo from `full` back to `none` ([TASK-81](../../backlog/tasks/task-81%20-%20factory-footprint-gets-the-team-agreement-then-moves-a-repo.md)).

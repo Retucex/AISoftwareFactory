@@ -1,17 +1,21 @@
 ---
 id: TASK-81
-title: 'Skill: /factory-footprint, move a repo between footprints'
+title: factory-footprint gets the team agreement, then moves a repo
 status: To Do
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-23T04:40:00Z'
+updated_date: '2026-12-23T04:56:33Z'
 labels:
+  - ready-for-agent
   - build
+  - move-footprint
 dependencies:
-  - TASK-135
+  - TASK-206
 documentation:
   - knowledge/research/onboarding-slice-teensypilot.md
   - knowledge/ideas/move-footprint.md
+  - openspec/changes/move-footprint/specs/factory-skills/spec.md
+  - openspec/changes/move-footprint/proposal.md
 priority: medium
 ordinal: 89000
 ---
@@ -19,13 +23,14 @@ ordinal: 89000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-workflow.md §9 documents /factory-footprint (team opts in further: folders moved, one key changed) but no task covered it. Move a registered repo's specs, glossary, tasks and map between footprint none, specs and full, through the owning tools, and update knowledge/repos/<repo>.md. TASK-12 is the first real use. See knowledge/research/holistic-gap-review.md §5.
+Slice of change move-footprint. factory footprint does the exact steps, but it cannot know whether the team agreed. In both directions a move changes files others may rely on, so the skill asks who works in the repo and needs a clear yes before it runs the command, then says what to review and how to finish. First asked for as a skill that did the move itself; the grilling split it into a command and this skill.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The skill moves a repo none to specs to full and back, with factory doctor and factory index --check passing after each move
-- [ ] #2 Nothing is written to the product repo before its team opts in; files that move into it go through a PR
+- [ ] #1 Following the skill in a scratch workspace covers each scenario of the delta spec factory-skills, and the task notes hold the results
+- [ ] #2 claude plugin validate skills passes, and the skill is user-only
+- [ ] #3 docs/workflow.md §8 and §9, docs/user-guide.md and README.md no longer call it planned
 <!-- AC:END -->
 
 ## Comments

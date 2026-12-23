@@ -15,12 +15,12 @@ Decisions: none.
 - **The skills' config is rendered again** with the code `register` and `refresh` use, from the templates of the toolkit version the workspace is on. So the command refuses a workspace on another version, as `refresh` does.
 - **`/factory-footprint`** asks for the team's agreement, in both directions, then runs the command.
 
-> [!question] Guess
-> Settled while writing this, not with the owner:
-> - The command leaves its edits in the workspace uncommitted, to review like the branch.
-> - A task that also has another repo's label stays on the workspace's board, and is named.
-> - When the workspace's copies changed before a move into the repo is finished, the person carries the changes over, then confirms (or passes `--yes`) to finish.
-> - Giving the repo's present footprint drops a move that was prepared and not finished.
+Agreed with the owner when the change was sliced (2026-12-22):
+
+- The command leaves its edits in the workspace uncommitted, to review like the branch.
+- A task that also has another repo's label stays on the workspace's board, and is named.
+- When the workspace's copies changed before a move into the repo is finished, the person carries the changes over, then confirms (or passes `--yes`) to finish.
+- Giving the repo's present footprint drops a move that was prepared and not finished.
 
 ## Capabilities
 
@@ -37,7 +37,7 @@ Decisions: none.
 - Code: a new command, reusing `groma:registercommand`, `groma:refreshcommand`, `groma:gromamap`, `groma:elsewhere` (tasks in progress elsewhere), `groma:repos` and `groma:machine`.
 - Docs: `docs/conventions.md` §2.3 and §5.2 (what the command reads), `docs/workflow.md` §8 and §9, `docs/user-guide.md` §3 and its table of planned steps, `README.md`, and a new `skills/factory-footprint/`.
 - Order: needs `--no-map` and the key `map: none` from [easier-registration](../easier-registration/proposal.md) (TASK-199).
-- Replaces TASK-81, which described a skill only.
+- TASK-81, which asked for a skill only, becomes the slice for `/factory-footprint`.
 - Testing: end to end through the command, with real git repos that have a remote, a second worktree, open and finished tasks, decisions and an open change. Each move is followed by `factory doctor` and `factory index --check`.
-- First use: TeensyPilot moves from `full` to `none` as the last task. `personal-factory` runs `factory refresh` first, and the owner reviews and merges the pull request.
+- First use: TeensyPilot moves from `full` to `none` as soon as that direction works, before the moves into a repo are built. `personal-factory` runs `factory refresh` first, and the owner reviews and merges the pull request.
 - Out of scope: moving a repo to another workspace; writing specs for existing code when a repo moves up ([brownfield-spec-backfill](../../../knowledge/ideas/brownfield-spec-backfill.md)); a map folder outside the repo (TASK-7).

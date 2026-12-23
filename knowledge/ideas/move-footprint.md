@@ -16,7 +16,7 @@ A repo's footprint is chosen when it is registered, and changing it is hand work
 
 ## Idea
 
-One supported way to move a registered repo between `none`, `specs` and `full`, in both directions ([TASK-81](../../backlog/tasks/task-81%20-%20Skill-factory-footprint-move-a-repo-between-footprints.md)).
+One supported way to move a registered repo between `none`, `specs` and `full`, in both directions ([TASK-81](../../backlog/tasks/task-81%20-%20factory-footprint-gets-the-team-agreement-then-moves-a-repo.md)).
 
 ## Why now
 
@@ -53,7 +53,7 @@ Settled by grilling with the owner on 2026-12-22.
 **Agreement and first use**
 
 14. The skill `/factory-footprint` asks who else works in the repo and needs a clear yes from someone who can speak for them, in both directions, since moving down takes away files a team may use. The command does not ask.
-15. TeensyPilot moves to `none` as the change's last task. `personal-factory` runs `factory refresh` first, and the owner reviews and merges the pull request.
+15. TeensyPilot moves to `none` as soon as that direction works (the owner, when slicing; first agreed as the change's last task). `personal-factory` runs `factory refresh` first, and the owner reviews and merges the pull request.
 
 ### Living requirements it changes
 
@@ -72,5 +72,4 @@ No living requirement covers a move. It adds a spec for the command, and [factor
 - Writing specs for existing code when a repo moves up ([brownfield-spec-backfill](brownfield-spec-backfill.md)).
 - A map folder outside the repo, which waits on groma (TASK-7).
 
-> [!question] Guess
-> The command leaves its edits in the workspace uncommitted, for the person to review and commit like the branch. Not asked in the grilling.
+The command leaves its edits in the workspace uncommitted, for the person to review and commit like the branch (the owner, when slicing).
