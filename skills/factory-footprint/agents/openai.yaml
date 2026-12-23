@@ -1,0 +1,5 @@
+interface:
+  display_name: "Factory Footprint"
+  short_description: "Move a repo to another footprint, once its team agrees"
+policy:
+  allow_implicit_invocation: false

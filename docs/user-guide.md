@@ -268,7 +268,7 @@ At `full` it also refuses when an open task has a label that only the repo's boa
 - A repo whose tasks are in the team's own tracker cannot move to `full`, where the repo's `backlog/` would own their status. Use `specs`, which keeps the tracker.
 - It also refuses when the repo has a `backlog/` already, or when the workspace's Backlog.md commits by itself (`auto_commit`).
 
-`/factory-footprint`, which first asks for the team's agreement, is planned (TASK-81).
+**In Claude Code:** `/factory-footprint <repo> <none|specs|full>` asks who else works in the repo, and runs the command only once someone who can speak for them has agreed, up or down. Then it tells you which branch to review, what is left for you and what the command warned about. Type it again after the merge to finish a move into the repo, or to give it up. It commits, pushes and opens a pull request only when you ask. When the command has a question for you, about edited skills' config for instance, you answer it in your own terminal.
 
 ### Say how you test, release and operate: the playbook
 
@@ -718,7 +718,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
 | Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | |
-| Move a repo to another footprint | `factory footprint <repo> <none\|specs\|full>`, between any two; into the repo, run again after the merge | `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
+| Move a repo to another footprint | `factory footprint <repo> <none\|specs\|full>`, between any two; into the repo, run again after the merge; `/factory-footprint` asks for the team's agreement first | |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

@@ -1,10 +1,10 @@
 ---
 id: TASK-81
 title: factory-footprint gets the team agreement, then moves a repo
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-23T05:58:43Z'
+updated_date: '2026-12-23T06:02:06Z'
 labels:
   - ready-for-agent
   - build
@@ -16,6 +16,13 @@ documentation:
   - knowledge/ideas/move-footprint.md
   - openspec/changes/move-footprint/specs/factory-skills/spec.md
   - openspec/changes/move-footprint/proposal.md
+modified_files:
+  - skills/factory-footprint/SKILL.md
+  - skills/factory-footprint/agents/openai.yaml
+  - skills/factory/SKILL.md
+  - README.md
+  - docs/workflow.md
+  - docs/user-guide.md
 priority: medium
 ordinal: 89000
 ---
@@ -28,10 +35,24 @@ Slice of change move-footprint. factory footprint does the exact steps, but it c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Following the skill in a scratch workspace covers each scenario of the delta spec factory-skills, and the task notes hold the results
-- [ ] #2 claude plugin validate skills passes, and the skill is user-only
-- [ ] #3 docs/workflow.md §8 and §9, docs/user-guide.md and README.md no longer call it planned
+- [x] #1 Following the skill in a scratch workspace covers each scenario of the delta spec factory-skills, and the task notes hold the results
+- [x] #2 claude plugin validate skills passes, and the skill is user-only
+- [x] #3 docs/workflow.md §8 and §9, docs/user-guide.md and README.md no longer call it planned
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The skill `/factory-footprint` (user-only: `disable-model-invocation`, and `allow_implicit_invocation: false` in agents/openai.yaml) settles who agrees, runs `factory footprint` and relays its output. `/factory` names it too.
+
+Followed by hand on 2026-12-23, by the agent that wrote it (it also played the person; no fresh agent session was run), in a scratch workspace with the pinned real tools, own HOME and FACTORY_HOME and no network, on two repos at `none`:
+
+- **Team not asked** (`api full`): the history shows Ana beside Kim, and the person says that they were not asked. No command was run; the answer is that Ana's agreement is missing, with a message to send. The repo's branches and commit, and its footprint, were unchanged at the end.
+- **Solo repo** (`solo full`): the history shows Kim only, and Kim agrees. The command ran and the answer names branch `factory-footprint-full`, the four steps, the renumbered items, and the warnings (label `hardware` not on the new board, a mention in main.c, WS-3 staying as api has it too).
+- **Around them:** edited skills' config, uncommitted changes and a task in progress were refused with nothing changed; finishing before the merge was refused; giving up dropped the record; after the merge a changed glossary stopped the finish run until it was on main and the person agreed to `--yes`; then the repo went back from `full` to `none`.
+
+Changed from what this showed: the skill says where the missing label goes, since the command's warning does not, and no longer asks for a list of the edits to the skills' config, which the command shows only in a terminal. After the walk the bullets saying what a move means for the team were corrected for moves between `specs` and `full`, where only the board moves.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
