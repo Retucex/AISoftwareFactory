@@ -7,5 +7,5 @@
 - [x] TASK-203 factory footprint moves a repo from specs to none
 - [x] TASK-204 factory footprint moves a repo at full to none or specs, with its open tasks and decisions
 - [x] TASK-205 factory footprint moves a repo from none to specs, finished after the merge
-- [ ] TASK-206 factory footprint moves a repo to full, with its open tasks and decisions
+- [x] TASK-206 factory footprint moves a repo to full, with its open tasks and decisions
 - [ ] TASK-207 TeensyPilot is at none, with no factory files in its repo

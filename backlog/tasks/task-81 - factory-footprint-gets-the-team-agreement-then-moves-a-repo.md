@@ -1,10 +1,10 @@
 ---
 id: TASK-81
 title: factory-footprint gets the team agreement, then moves a repo
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-23T04:56:33Z'
+updated_date: '2026-12-23T05:58:43Z'
 labels:
   - ready-for-agent
   - build
