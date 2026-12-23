@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:46Z'
-updated_date: '2026-12-23T05:27:58Z'
+updated_date: '2026-12-23T05:29:05Z'
 labels:
   - ready-for-agent
   - build
@@ -52,4 +52,6 @@ Slice of change global-work. A session in a repo lists only that repo work, so a
 
 <!-- SECTION:NOTES:BEGIN -->
 factory next counts the ready global tasks in NextCommand.ReadyElsewhere (now OtherReady: InRepos and Global) from the workspace board it already read, and NextCommand.Elsewhere words the closing line. factory work takes a task's repos from ItemOwners (WorkCommand.MatchOf), so a task on a repo's own board is only that repo's, whatever its labels. Known gap in the delta: a repo at full that is the workspace's only registered repo gets no global count, because next reads no workspace board there and counting would add that read at every session start. docs/user-guide.md says so.
+
+On merging, the gap named above was closed: a repo at full that is the only registered one gets the global count too, as the delta says. next then reads the workspace's board there as well, beside the repo's own.
 <!-- SECTION:NOTES:END -->

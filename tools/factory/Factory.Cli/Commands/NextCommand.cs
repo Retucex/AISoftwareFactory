@@ -150,8 +150,7 @@ public static class NextCommand
     /// How many ready tasks the workspace's registered repos other than <paramref name="place"/>'s have: on their own
     /// boards (at full) and on the workspace's, <paramref name="shared"/> (null: not read yet), labelled with their
     /// names; and how many of the workspace's are global. A board that cannot be read counts as none: this is an extra
-    /// to the repo's own list, and --all names it. A repo at full that is the only one registered gets no count of
-    /// global tasks: it would take a read of the workspace's board for that alone, at every session start.
+    /// to the repo's own list, and --all names it.
     /// </summary>
     static OtherReady ReadyElsewhere(Place place, Source? shared, string? label)
     {
@@ -159,7 +158,6 @@ public static class NextCommand
         try
         {
             var others = Repos.Registered(ws).Where(r => r.Id != place.Repo).ToList();
-            if (others.Count == 0 && shared is null) return default;
             var full = others.Where(r => r.Footprint == "full").ToList();
             var self = full.Count > 0 ? Task.Run(() => SelfUrl(ws)) : null;
             var counts = full.Select(r => (Repo: r, Ready: Task.Run(() =>

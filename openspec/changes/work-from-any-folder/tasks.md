@@ -7,5 +7,5 @@
 - [x] TASK-189 factory next in a repo counts the ready tasks in other repos, and --all lists them
 - [x] TASK-190 factory work gives a task's context from any folder
 - [x] TASK-191 Sessions started outside a repo load the workspace, or a short pointer to it
-- [ ] TASK-192 Sessions in a folder of repos get the list of repos and their checkouts
+- [x] TASK-192 Sessions in a folder of repos get the list of repos and their checkouts
 - [x] TASK-201 factory links works inside a registered repo

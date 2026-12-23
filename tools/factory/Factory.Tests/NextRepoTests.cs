@@ -257,12 +257,14 @@ public sealed class NextRepoTests : RepoTestBase
     }
 
     [Theory]
+    [InlineData("full")]
     [InlineData("specs")]
     [InlineData("none")]
     public void Global_tasks_are_counted_when_the_workspace_has_no_other_repo(string footprint)
     {
         ListWorkspaces(run.Workspace);
         RepoDoc("teensypilot", footprint);
+        if (footprint == "full") Board(repo, ("TASK-1", "To Do", "[]"));
         Board(run.Workspace, ("W-1", "To Do", "[global]"));
 
         Assert.EndsWith("\n1 global task ready. To list the whole workspace: factory next --all\n", run.RunIn(repo, "next").Stdout);
