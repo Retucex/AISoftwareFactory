@@ -3,9 +3,10 @@ id: TASK-188
 title: >-
   factory next is back within the speed check's margin, or its slowdown is
   accepted
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:17Z'
+updated_date: '2026-12-23T04:59:29Z'
 labels:
   - ready-for-agent
   - build

@@ -1,9 +1,10 @@
 ---
 id: TASK-186
 title: Sessions get the workspace's rules when they are over the hook output limit
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:16Z'
+updated_date: '2026-12-23T04:59:29Z'
 labels:
   - ready-for-agent
   - build

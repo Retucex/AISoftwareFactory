@@ -1,9 +1,10 @@
 ---
 id: TASK-199
 title: factory register --no-map leaves a repo untouched
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:49Z'
+updated_date: '2026-12-23T04:59:30Z'
 labels:
   - ready-for-agent
   - build
