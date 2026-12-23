@@ -4,7 +4,7 @@ title: factory view switches between All, Global and one repo
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:48Z'
-updated_date: '2026-12-23T05:33:01Z'
+updated_date: '2026-12-23T05:50:07Z'
 labels:
   - ready-for-agent
   - build
@@ -19,9 +19,9 @@ references:
   - groma:workgraph
   - groma:gromahandoff
 documentation:
-  - openspec/changes/view-repo-switch/specs/view/spec.md
-  - openspec/changes/view-repo-switch/proposal.md
   - openspec/changes/archive/2026-12-23-global-work/specs/item-ownership/spec.md
+  - openspec/changes/archive/2026-12-23-view-repo-switch/specs/view/spec.md
+  - openspec/changes/archive/2026-12-23-view-repo-switch/proposal.md
 modified_files:
   - docs/user-guide.md
   - tools/factory/Factory.Cli/Commands/ViewCommand.cs

@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-23T04:20:48Z'
-updated_date: '2026-12-23T05:49:04Z'
+updated_date: '2026-12-23T05:50:07Z'
 labels:
   - ready-for-agent
   - build
@@ -22,8 +22,8 @@ references:
   - groma:updates
   - groma:viewmodel
 documentation:
-  - openspec/changes/view-repo-switch/specs/view/spec.md
-  - openspec/changes/view-repo-switch/proposal.md
+  - openspec/changes/archive/2026-12-23-view-repo-switch/specs/view/spec.md
+  - openspec/changes/archive/2026-12-23-view-repo-switch/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md
