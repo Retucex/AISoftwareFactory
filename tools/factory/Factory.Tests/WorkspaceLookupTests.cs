@@ -124,7 +124,7 @@ public sealed class WorkspaceLookupTests : RepoTestBase
     public void A_notice_is_written_and_changed_in_the_resolved_workspace_which_is_named()
     {
         Checkout(ws2, "src/shop");
-        var file = Path.Combine(ws2, "knowledge", "notices", "linux-only.md");
+        var file = Path.Combine(ws2, "knowledge/notices/linux-only.md"); // as notices prints it, on Windows too
 
         var add = In(Src, "notices", "add", "Linux only", "Build for Linux only.", "--repos", "shop");
         Assert.Equal((0, ""), (add.ExitCode, add.Stderr));

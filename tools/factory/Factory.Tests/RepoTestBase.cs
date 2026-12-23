@@ -133,10 +133,18 @@ public abstract class RepoTestBase : IDisposable
         esac
         """);
 
-    /// <summary>Every entry below <paramref name="dir"/>, .git included, with each file's content and each link's target.</summary>
-    protected static string[] Snapshot(string dir) => new DirectoryInfo(dir).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-        .Select(e => $"{Path.GetRelativePath(dir, e.FullName)} -> {e.LinkTarget} "
-            + (e is FileInfo && e.LinkTarget is null ? Convert.ToHexString(File.ReadAllBytes(e.FullName)) : "")).Order(StringComparer.Ordinal).ToArray();
+    /// <summary>
+    /// Every entry below <paramref name="dir"/>, .git included, with each file's content and each link's target.
+    /// Links are not followed: one may lead back up.
+    /// </summary>
+    protected static string[] Snapshot(string dir)
+    {
+        static IEnumerable<FileSystemInfo> Below(DirectoryInfo d) => d.EnumerateFileSystemInfos()
+            .SelectMany(e => e is DirectoryInfo sub && e.LinkTarget is null ? Below(sub).Prepend(e) : [e]);
+        return Below(new DirectoryInfo(dir))
+            .Select(e => $"{Path.GetRelativePath(dir, e.FullName)} -> {e.LinkTarget} "
+                + (e is FileInfo && e.LinkTarget is null ? Convert.ToHexString(File.ReadAllBytes(e.FullName)) : "")).Order(StringComparer.Ordinal).ToArray();
+    }
 
     protected string[] GromaCalls() => File.Exists(calls) ? File.ReadAllLines(calls).Where(l => l.StartsWith("groma ")).ToArray() : [];
 
