@@ -30,6 +30,7 @@ public sealed class LauncherCopyTests : IDisposable
         var rel = new Release(dir);
         Directory.CreateDirectory(Path.GetDirectoryName(rel.Binary)!);
         File.Copy(FactoryRun.Binary, rel.Binary);
+        FactoryRun.MakeExecutable(rel.Binary);
         File.WriteAllText(Path.Combine(rel.ToolkitCopy, Toolkit.LockFile), $"toolkit: {version}\n");
         if (!OperatingSystem.IsWindows()) rel.Link("factory", rel.Binary);
         return rel.ToolkitCopy;
@@ -39,6 +40,7 @@ public sealed class LauncherCopyTests : IDisposable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(launcher)!);
         File.Copy(FactoryRun.Binary, launcher);
+        FactoryRun.MakeExecutable(launcher);
     }
 
     [Fact]

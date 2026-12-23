@@ -283,6 +283,7 @@ public sealed class ReleasesTests : IDisposable
         Release(Own);
         var bin = Path.Combine(Release("0.4.0"), "toolkit", Factory.Cli.Release.BinaryName);
         File.Copy(FactoryRun.Binary, bin);
+        FactoryRun.MakeExecutable(bin);
         var r = run.RunAt(bin, Env, "releases");
         Assert.Contains("in use", Entry(r, "0.4.0"));
     }
