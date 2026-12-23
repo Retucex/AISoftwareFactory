@@ -138,7 +138,7 @@ factory register ~/source/repos/my-product
 
 It lists the workspaces on this machine and asks which one, suggesting your default workspace (press Enter for it). Choose the widest workspace that works on the repo: a team repo may belong in a team workspace. `--workspace <folder>` names one without asking; `--yes` takes the default.
 
-The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The repo needs an `origin` remote: its URL is how a session finds the workspace that registered it.
+The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The name `global` is refused: it marks work that belongs to no repo. The repo needs an `origin` remote: its URL is how a session finds the workspace that registered it.
 
 `--footprint` says how much of the factory the repo's team lets in ([conventions.md](conventions.md) §2.3). The default is `none`:
 
@@ -407,6 +407,8 @@ A change that changes no requirement (a fix, a refactor, a dependency bump) take
 `factory index` keeps OpenSpec honest along the way: it validates every store (`openspec validate --all`), failing under `--check`, and names each change whose slices are all Done, so it gets archived. It also checks that each decision and the change that builds it name each other: the proposal's `Decisions:` line (the first line of What Changes) and the decision's Related list (`change:<name>`). A one-sided link, a `Decisions:` line naming a decision that does not exist, and a Related entry shaped like an ID (`TASK-7`, `decision-3`, `change:x`, `spec:x`, a `knowledge/` path) that names nothing are warnings, failures under `--check`.
 
 It also warns about each open task with no acceptance criteria: `tasks: TASK-7 has no acceptance criteria; add one with backlog task edit TASK-7 --ac "<criterion>"`. This one still passes under `--check`. Maps, their decision tasks and tasks labelled `needs-triage` are skipped. What a good criterion looks like is in [templates/task.md](../templates/task.md).
+
+**Say whose each task is.** On a workspace's board, label every task with its repo's name, or `global` when it belongs to no registered repo, such as a tool upgrade or research for all of them. Once the workspace has a registered repo, index warns about an open task with neither, and about one with both, and names the command that sets the label. This passes under `--check` too, so a board with older tasks keeps working. Docs, decisions and changes need no label: a doc with no `repos`, a decision whose title does not start with `<repo>:`, and a change in the workspace's own `openspec/` count as global ([conventions.md](conventions.md) §5).
 
 **Repos at `full`** keep their own board and changes, so index also runs these checks there, in the checkout this machine has recorded (`factory register` and `factory map <path>` record it), and starts each line with the repo's name (`links: pilot: ...`). A repo it has no checkout of is named as skipped. You can run `factory index` in the repo too: it checks the workspace that registered it. An idea whose `change:` names no change, in the workspace or in those repos, is a warning, and a failure under `--check`.
 

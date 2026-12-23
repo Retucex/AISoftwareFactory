@@ -20,7 +20,7 @@ When the request does not say why and the repo does not show it, ask the person,
 - Weak: `Search works well.`
 - Solid: `Search returns tasks whose title or description holds the words.`
 
-**Labels** (`-l`): those the board requires: the repo's name for a registered repo's task on a workspace board, then `ready-for-agent`, or `ready-for-human` when it needs a person's judgement or access. Add a kind of work (`build`, `docs`) only when `labels:` in `backlog/config.yml` lists it; `factory index` reports any other.
+**Labels** (`-l`): those the board requires: on a workspace board the repo's name, or `global` for work that belongs to no registered repo, then `ready-for-agent`, or `ready-for-human` when it needs a person's judgement or access. Add a kind of work (`build`, `docs`) only when `labels:` in `backlog/config.yml` lists it; `factory index` reports any other.
 
 ## When it applies
 

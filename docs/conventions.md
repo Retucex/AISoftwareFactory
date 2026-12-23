@@ -142,7 +142,7 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 | `stage` | all but repo | `ideation`, `requirements`, `research`, `design`, `build`, `test`, `release`, `operate` | What kind of work; a label, not a gate |
 | `priority` | idea, question | `high`, `medium`, `low` | Same words Backlog.md uses |
 | `tags` | all | list | OKF core field |
-| `repos` | idea, research, question, notice | list of `repos/` doc names | Which product repos it targets or reads; on a notice, the only repos it applies in (empty: all) |
+| `repos` | idea, research, question, notice | list of `repos/` doc names | Which product repos it targets or reads; on a notice, the only repos it applies in (empty: all). Empty or missing: the doc is global (§5) |
 | `resource` | any | URL or relative path | The thing itself: repo URL, issue, sent ask, contract file |
 | `footprint` | repo | `none`, `specs`, `full` | Where that repo's factory files live (§2.3) |
 | `store` | repo | OpenSpec store id | Store holding its specs at `none` |
@@ -251,6 +251,17 @@ tiers:
 ## 5. Boards
 
 The board is **Backlog.md's own board** (terminal and web UI), with its default statuses `To Do`, `In Progress`, `Done`. Triage and agent-readiness are labels, not statuses (see [workflow.md](workflow.md)). For Obsidian, `boards/work.base` is a Bases view over `backlog/` tasks plus open factory questions, read from frontmatter, so it never drifts. It is only a view: Backlog.md and factory frontmatter stay the source of truth. It relies on tasks carrying `status` (`To Do`, `In Progress`, `Done`) and lowercase `priority`, verified on Backlog.md 1.57.4 (2026-12-10); recheck when that pin changes. Keep notes about the view here, not in the file: Obsidian drops comments when it saves a `.base` file. Do not use `boards/work.base` to edit task properties: Obsidian would write Backlog.md's task files directly, which §1 rule 4 rules out. Change a task with `backlog task edit`.
+
+**What an item belongs to.** Each item belongs to one or more registered repos, or to none of them: then it is **global**.
+
+| Item | Belongs to | Global when |
+|---|---|---|
+| Task on the workspace's board | each repo whose name it has as a label | it has the label `global` and no repo's; with neither it is unassigned, and `factory index` warns ([workflow.md](workflow.md) §4) |
+| Knowledge doc | the repos its `repos` names; a repo doc, its own repo | `repos` is empty or missing |
+| Decision on the workspace's board | the repo whose name and a colon start its title (`api: Paging uses cursors`), in any case | any other title |
+| Change or spec | the repo whose store (`targets/<repo>/`) or checkout holds it | it is in the workspace's own `openspec/` |
+
+A task or decision on a repo's own board (at `full`) belongs to that repo. Only tasks can be unassigned: a doc with a forgotten `repos`, or a decision with a mistyped prefix, looks global. The code for this is [`ItemOwners.cs`](../tools/factory/Factory.Cli/ItemOwners.cs); change it with this table.
 
 ### 5.1 Links between items
 

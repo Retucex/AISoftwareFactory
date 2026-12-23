@@ -232,6 +232,48 @@ public class IndexLinksTests
         ], r.Stdout.Split('\n').Where(l => l.Contains("acceptance criteria")));
     }
 
+    static IEnumerable<string> OwnerLines(RunResult r) => r.Stdout.Split('\n').Where(l => l.Contains(" names no repo ") || l.Contains(" do not combine"));
+
+    // Each scenario of the index spec's "Unassigned tasks reported"; "Repo at full" is in IndexFullRepoTests.
+    const string Owned = """
+        {"tasks":[{"id":"TASK-10","status":"In Progress","labels":["ready-for-agent"]},
+                  {"id":"TASK-7","status":"To Do","labels":["global","pilot"]},
+                  {"id":"TASK-8","status":"To Do","labels":["global"]},
+                  {"id":"TASK-9","status":"To Do","labels":["Pilot"]},
+                  {"id":"TASK-11","status":"Done","labels":[]},
+                  {"id":"TASK-12","status":"Done","labels":["global","pilot"]}]}
+        """;
+
+    [Fact]
+    public void Warns_about_open_tasks_with_no_owner_or_two_kinds_and_passes_check()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace(Owned);
+        Assert.Equal(0, Index(f).ExitCode); // writes the index
+
+        var r = Index(f, "--check");
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal([
+            "  warn  tasks: TASK-7 is labelled global and pilot, which do not combine; remove global, or the repo when it belongs to none, with backlog task edit TASK-7 --remove-label <label>",
+            "  warn  tasks: TASK-10 names no repo and is not global; add its repo's name, or global when it belongs to none, with backlog task edit TASK-10 --add-label <label>",
+        ], OwnerLines(r));
+        Assert.DoesNotContain("label global on", r.Stdout);
+    }
+
+    [Fact]
+    public void A_workspace_with_no_registered_repo_has_no_unassigned_task()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var f = Workspace(Owned.Replace("\"pilot\"", "\"build\"").Replace("\"Pilot\"", "\"build\""));
+        File.Delete(Path.Combine(f.Workspace, "knowledge", "repos", "pilot.md"));
+
+        var r = Index(f);
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("label build on", r.Stdout); // the board was read
+        Assert.DoesNotContain("label global on", r.Stdout);
+        Assert.Empty(OwnerLines(r));
+    }
+
     [Fact]
     public void Warns_and_passes_when_backlog_is_missing()
     {

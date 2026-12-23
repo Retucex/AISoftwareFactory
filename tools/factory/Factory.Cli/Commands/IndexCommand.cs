@@ -12,7 +12,8 @@ namespace Factory.Cli.Commands;
 /// (<see cref="Retrospective"/>, <see cref="Notices"/>); other notice warnings never do.
 /// Research status warnings (<see cref="ResearchStatus"/>), map warnings
 /// (<see cref="MapHealth"/>), specs naming code the map does not hold
-/// (<see cref="Backlog.SpecCode"/>) and open tasks with no acceptance criteria never fail it.
+/// (<see cref="Backlog.SpecCode"/>), and open tasks with no acceptance criteria or that name
+/// neither a repo nor global never fail it.
 /// --review then lists candidates for a person or agent to check
 /// (<see cref="Backlog.LinkReview"/>); they never change the exit code.
 /// </summary>

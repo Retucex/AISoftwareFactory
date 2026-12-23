@@ -46,7 +46,7 @@ One task per issue an agent or the person is to build:
 backlog task create "<title>" -l <repo>,ready-for-agent --ref <issue URL> -d "<body>" --ac "<criterion>" --plain
 ```
 
-Look for one first: the task in `backlog task list -l <repo> --json` whose `references` hold the issue's URL (`backlog search` does not read references). `--ref` is the link: the description gives the need in a line or two and leaves the rest to the issue. Of the triage labels, a working copy carries only `ready-for-agent` or `ready-for-human`; the others go on the issue. Before writing one, read `templates/task.md` in the toolkit (`factory path templates/task.md`).
+Look for one first: the task in `backlog task list -l <repo> --json` whose `references` hold the issue's URL (`backlog search` does not read references). `--ref` is the link: the description gives the need in a line or two and leaves the rest to the issue. Every task on the workspace's board has a label that says whose it is: the repo's name (`<repo>` here), or `global` for work that belongs to no registered repo. Of the triage labels, a working copy carries only `ready-for-agent` or `ready-for-human`; the others go on the issue. Before writing one, read `templates/task.md` in the toolkit (`factory path templates/task.md`).
 
 The slices of an OpenSpec change are working copies too, each with the change's name as a label and a `--ref` to the issue it serves. Several slices may serve one issue: only the pull request that finishes it carries `Fixes`.
 

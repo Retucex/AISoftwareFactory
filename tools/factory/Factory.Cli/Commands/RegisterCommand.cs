@@ -75,6 +75,8 @@ public static partial class RegisterCommand
         var id = name ?? Slug(title);
         if (!SlugRegex().IsMatch(id))
             throw new FactoryException($"register: the name must be lowercase kebab-case (found '{id}'); pass --name");
+        if (id == ItemOwners.GlobalLabel)
+            throw new FactoryException($"register: the name {id} is reserved: it marks work that belongs to no repo; pass --name");
         var (urlCode, url) = Machine.Run("git", repo, "remote", "get-url", "origin");
         if (urlCode != 0) url = "";
 

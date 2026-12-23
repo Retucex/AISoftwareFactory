@@ -33,6 +33,7 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("<workspace>", tracker);
         Assert.DoesNotContain("<repo>", tracker);
         Assert.Contains("Its task IDs stay on this board", tracker);
+        Assert.Contains("the repo's name (`teensypilot` here), or `global` for work that belongs to no registered repo", tracker);
         AssertTaskTemplate(tracker, "teensypilot");
         Assert.DoesNotContain("{{", Read(ws2, "targets/teensypilot/agents/domain.md"));
         // Their renders are recorded, the base of factory refresh's merge.
@@ -285,6 +286,7 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain(run.Workspace, tracker);
         Assert.DoesNotContain("<workspace>", tracker);
         AssertTaskTemplate(tracker, "teensypilot");
+        Assert.DoesNotContain("`global`", tracker); // every task on this board is the repo's
         var domain = Read(repo, "docs/agents/domain.md");
         Assert.Contains("`backlog decision list --plain`", domain);
         Assert.Contains("A decision goes on this repo's board", domain);
@@ -332,6 +334,7 @@ public sealed class RegisterTests : RepoTestBase
     /// <summary>The GitHub doc's command for each operation, the link to the issue, the closing keyword and the fast-lane test.</summary>
     static void AssertGitHubDoc(string tracker, string project)
     {
+        Assert.Contains("the repo's name (`teensypilot` here), or `global` for work that belongs to no registered repo", tracker);
         foreach (var command in new[] { "issue create", "issue list", "issue view <n>", "issue comment <n>", "issue close <n>", "issue edit <n>" })
             Assert.Contains($"gh {command} --repo {project} ", tracker);
         Assert.Contains($"gh issue edit <n> --repo {project} --add-label", tracker);
@@ -451,6 +454,25 @@ public sealed class RegisterTests : RepoTestBase
 
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("is not a git repository", r.Stderr);
+    }
+
+    // The register spec's "Reserved name".
+    [Fact]
+    public void The_name_global_is_refused_and_another_is_taken()
+    {
+        if (Skip) return;
+        var folder = Path.Combine(run.Root, "Global");
+        Directory.Move(repo, folder);
+        var before = Snapshot(run.Root);
+
+        var r = Register(null, "--workspace", run.Workspace, folder);
+        Assert.Equal((1, ""), (r.ExitCode, r.Stdout));
+        Assert.Equal("factory: register: the name global is reserved: it marks work that belongs to no repo; pass --name\n", r.Stderr);
+        Assert.Equal(before, Snapshot(run.Root));
+        Assert.Equal(1, Register(null, "--workspace", run.Workspace, "--name", "global", folder).ExitCode);
+
+        Assert.Equal(0, Register(null, "--workspace", run.Workspace, "--name", "global-app", folder).ExitCode);
+        Assert.True(File.Exists(Path.Combine(run.Workspace, "knowledge", "repos", "global-app.md")));
     }
 
     [Theory]

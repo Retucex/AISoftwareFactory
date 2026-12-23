@@ -79,6 +79,8 @@ public sealed class IndexFullRepoTests : RepoTestBase
         Assert.Equal(1, r.ExitCode);
         Assert.Contains("  FAIL  links: teensypilot: label add-imv on TASK-1 names no OpenSpec change, repo or configured label (did you mean add-imu?)\n", r.Stdout);
         Assert.Contains("  warn  tasks: teensypilot: TASK-1 has no acceptance criteria", r.Stdout);
+        // Its board is the repo's own, so a task with no repo label is not unassigned.
+        Assert.DoesNotContain("names no repo", r.Stdout);
     }
 
     [Fact]

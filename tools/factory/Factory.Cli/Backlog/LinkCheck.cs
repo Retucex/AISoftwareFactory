@@ -11,13 +11,14 @@ namespace Factory.Cli.Backlog;
 /// known label (a typo or a renamed change); (2) an archived change with slice
 /// tasks still open. It also reports (3) a spec or change that `openspec validate`
 /// rejects, in any store, and warns about (4) open tasks with no acceptance
-/// criteria. Run by `factory index`.
+/// criteria, and (5) open tasks that say neither which repo they belong to nor that
+/// they are global. Run by `factory index`.
 /// </summary>
 public static partial class LinkCheck
 {
     /// <summary>Labels the workflow defines (workflow.md §3, §4), never change names.</summary>
     static readonly string[] WorkflowLabels =
-        ["ready-for-agent", "ready-for-human", "needs-triage", "needs-info", "wontfix", "map", "research", "prototype", "grilling", "task"];
+        ["ready-for-agent", "ready-for-human", "needs-triage", "needs-info", "wontfix", "map", "research", "prototype", "grilling", "task", ItemOwners.GlobalLabel];
 
     /// <summary>Labels of tasks whose shape the tracker doc's wayfinding section sets, or that nobody has triaged yet: they need no criteria.</summary>
     static readonly string[] NoCriteriaLabels = ["map", "research", "prototype", "grilling", "task", "needs-triage"];
@@ -88,6 +89,9 @@ public static partial class LinkCheck
         foreach (var p in Finished(tasks, done, changes)) output.Warn($"openspec: {of}{p}{(repo is null ? "" : $" (in {ws})")}");
         // A warning even with --check, so a board with older tasks does not start failing CI.
         foreach (var p in NoCriteria(tasks, done)) output.Warn($"tasks: {of}{p}");
+        // On a repo's own board every task is that repo's.
+        if (repo is null)
+            foreach (var p in Owners(tasks, done, repos.Select(r => r.Name).ToList())) output.Warn($"tasks: {p}");
         return problems.Count + invalid.Count;
     }
 
@@ -117,6 +121,25 @@ public static partial class LinkCheck
         return tasks.Where(t => t.Criteria == 0 && !cmp.Equals(t.Status, done) && !t.Labels.Any(l => NoCriteriaLabels.Contains(l, cmp)))
             .Select(t => t.Id).Order(Comparer<string>.Create((a, b) => IdOrder.Compare(a, b)))
             .Select(id => $"{id} has no acceptance criteria; add one with backlog task edit {id} --ac \"<criterion>\"")
+            .ToList();
+    }
+
+    /// <summary>
+    /// Open tasks of a workspace's board that name no repo and are not global, or are both, one message each, in
+    /// board order; none when it registers no repo.
+    /// </summary>
+    public static List<string> Owners(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<string> repos)
+    {
+        if (repos.Count == 0) return [];
+        const string global = ItemOwners.GlobalLabel;
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var owners = new ItemOwners(repos);
+        return tasks.Where(t => !cmp.Equals(t.Status, done)).OrderBy(t => t.Id, Comparer<string>.Create((a, b) => IdOrder.Compare(a, b)))
+            .Select(t => (t.Id, Owner: owners.OfTask(t.Labels), Marked: t.Labels.Contains(global, cmp)))
+            .Where(t => t.Owner.Unassigned || (t.Marked && !t.Owner.Global))
+            .Select(t => t.Owner.Unassigned
+                ? $"{t.Id} names no repo and is not {global}; add its repo's name, or {global} when it belongs to none, with backlog task edit {t.Id} --add-label <label>"
+                : $"{t.Id} is labelled {global} and {string.Join(", ", t.Owner.Repos)}, which do not combine; remove {global}, or the repo when it belongs to none, with backlog task edit {t.Id} --remove-label <label>")
             .ToList();
     }
 

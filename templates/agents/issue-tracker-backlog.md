@@ -18,6 +18,7 @@ Tasks for `<repo>` live in Backlog.md in `<workspace>`, labelled `<repo>`. Use t
 ## Conventions
 
 - **Create a task**: `backlog task create "<title>" -l <repo> -d "<body>" --plain`. Multi-line bodies need real newlines (`-d "$(cat <<'EOF' ... EOF)"`), not `\n`. Add `--ac "<criterion>"` once per acceptance criterion, and `--ref <url>` for a linked issue or doc. The new ID (`<PREFIX>-<n>`) is in the first line of output. Before writing one, read the toolkit's `templates/task.md` where the factory is installed: it says what the title, description and criteria hold.
+  When `<workspace>` is not the product repo, its board needs a label on every task that says whose it is: the repo's name (`<repo>` here), or `global` for work that belongs to no registered repo.
 - **Read a task**: `backlog task view <id> --plain` (description, acceptance criteria, notes, comments, dependencies).
   When `<workspace>` is not the product repo, its task IDs stay on this board: product code, comments and commit messages describe the behaviour the task changes.
 - **List tasks**: `backlog task list -l <repo> --plain`, narrowed with `-s "<status>"`, `-l <label>` (repeatable; every label must match), `--parent <id>`, `--ready`, `--unassigned`, or `--search "<text>"`. Full-text search across tasks and decisions: `backlog search "<text>" --plain`.
