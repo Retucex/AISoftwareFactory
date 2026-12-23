@@ -1,9 +1,10 @@
 ---
 id: TASK-193
 title: Tasks can be global, and factory index warns about unassigned ones
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:20:46Z'
+updated_date: '2026-12-23T05:17:06Z'
 labels:
   - ready-for-agent
   - build

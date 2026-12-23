@@ -1,9 +1,10 @@
 ---
 id: TASK-191
 title: Sessions started outside a repo load the workspace, or a short pointer to it
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:19Z'
+updated_date: '2026-12-23T05:17:06Z'
 labels:
   - ready-for-agent
   - build
