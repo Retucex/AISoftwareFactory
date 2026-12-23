@@ -1,9 +1,10 @@
 ---
 id: TASK-190
 title: factory work gives a task's context from any folder
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T20:41:18Z'
+updated_date: '2026-12-23T05:07:18Z'
 labels:
   - ready-for-agent
   - build
