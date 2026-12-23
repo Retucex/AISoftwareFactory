@@ -12,6 +12,7 @@
 | [Register many repos, repos with no origin, and leave no trace](ideas/easier-registration.md) | promoted | Register a folder of repos at once, recognise repos with no origin, and skip the map to leave a repo untouched. |
 | [Shipping the factory's own skills](ideas/factory-skills.md) | promoted | Where factory skills live, how releases and adapters ship them, and leaving out forked upstream originals. |
 | [Tasks, docs and decisions that belong to no repo](ideas/global-work.md) | promoted | A task can be global, said with a label; one that names neither a repo nor global is reported. |
+| [Move a repo between footprints](ideas/move-footprint.md) | exploring | Move a registered repo's specs, glossary, tasks, decisions and map between footprints none, specs and full, either way. |
 | [Repos whose system is not shippable code](ideas/non-code-systems.md) | new | The lifecycle on pipeline, docs and other non-code repos: what spec, map, test, release and operate mean. |
 | [Notices loaded into every session](ideas/notices.md) | promoted | Short temporary instructions (e.g. "Linux builds only until TASK-41") loaded every session, ending on their own. |
 | [Retrospectives as a doc type and a skill](ideas/retrospectives.md) | promoted | A retrospective doc type and a /factory-retro skill that turns a session into findings and follow-up tasks. |
