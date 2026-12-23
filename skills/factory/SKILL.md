@@ -16,7 +16,7 @@ Find the workspace: the folder with `factory.yml` here or above, or the one the 
 - `openspec list`, run in the workspace for its own changes, and once per store under `targets/` with `--store <repo>`. For a repo at footprint `specs` or `full`, run it in the repo when that is where the session is.
 - The Ideas table in the workspace's `knowledge/index.md`.
 
-In a product repo, keep to that repo: its doc `knowledge/repos/<repo>.md`, and `factory next` run in the repo, which at every footprint lists that repo's work only.
+In a product repo, keep to that repo: its doc `knowledge/repos/<repo>.md`, and `factory next` run in the repo, which at every footprint lists that repo's work only (its last line counts the tasks ready in other repos; `--all` lists them).
 
 If the person said what they want to do, read only what bears on it.
 

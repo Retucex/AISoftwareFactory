@@ -100,8 +100,8 @@ public static class Program
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it
           factory issue <url>                 an issue or pull request of a team's tracker as JSON, read live (docs/bridges.md)
-          factory next [--label L] [--limit N] [--workspace DIR]
-                                              what to work on, here or in this repo: tasks in progress, ready tasks, changes to archive or slice
+          factory next [--all] [--label L] [--limit N] [--workspace DIR]
+                                              what to work on, here or in this repo (--all: in its whole workspace): tasks in progress, ready tasks, changes to archive or slice
           factory work [--repo NAME] [--workspace DIR] <task>
                                               a task's context, from any folder: its repo, checkout, where its files are, its notices
           factory notices [list [--all]] [--workspace DIR]

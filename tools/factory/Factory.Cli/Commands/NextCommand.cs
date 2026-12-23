@@ -4,7 +4,7 @@ using Factory.Cli.Backlog;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory next [--label L] [--limit N] [--workspace DIR]`: what to work on.
+/// `factory next [--all] [--label L] [--limit N] [--workspace DIR]`: what to work on.
 /// Tasks in progress first (resume these), each with its latest note and what
 /// still blocks it; then To Do tasks whose dependencies are all done, by
 /// priority; then active changes with every slice done (to archive) and those
@@ -12,7 +12,8 @@ namespace Factory.Cli.Commands;
 /// Ends with a count of research status warnings, when there are any. A
 /// workspace's list takes in the boards of its repos at footprint full, and the
 /// changes in the checkouts of those at specs and full. In a
-/// registered repo it covers that repo's work only; outside any repo, the
+/// registered repo it covers that repo's work only and ends with the number of
+/// tasks ready in the workspace's other repos, which --all lists; outside any repo, the
 /// workspace the folder resolves to (<see cref="Workspace.Outside"/>).
 /// </summary>
 public static class NextCommand
@@ -20,6 +21,7 @@ public static class NextCommand
     public static int Run(string[] args, string cwd, Output output)
     {
         string? workspace = null, label = null;
+        var all = false;
         var limit = 5;
         for (var i = 0; i < args.Length; i++)
         {
@@ -27,6 +29,7 @@ public static class NextCommand
             switch (args[i])
             {
                 case "--workspace": workspace = Value(); break;
+                case "--all": all = true; break;
                 case "--label": label = Value(); break;
                 case "--limit":
                     var v = Value();
@@ -36,7 +39,7 @@ public static class NextCommand
                 default: throw new FactoryException($"next: unknown option {args[i]}");
             }
         }
-        var place = Locate(workspace, cwd);
+        var place = Locate(workspace, all, cwd);
         Print(place, Read(place, label), label, limit, output);
         return 0;
     }
@@ -48,9 +51,9 @@ public static class NextCommand
     /// What next covers from where it runs. <paramref name="BoardDir"/> holds the board. <paramref name="Repo"/> is
     /// the one repo covered (null: the whole workspace), and <paramref name="Shared"/> says that the board is the
     /// workspace's, where that repo's tasks are those labelled with its name. <paramref name="Message"/>: which
-    /// workspace this is, said when the folder is in no repo.
+    /// workspace this is, said when next runs outside it.
     /// </summary>
-    sealed record Place(string BoardDir, List<Store> Stores, string? Repo = null, bool Shared = false, string? Message = null);
+    sealed record Place(string Workspace, string BoardDir, List<Store> Stores, string? Repo = null, bool Shared = false, string? Message = null);
 
     /// <summary>A board that was read, and the folder backlog finds it from. <paramref name="Repo"/> names the repo whose own board it is (null: the workspace's).</summary>
     sealed record Source(string Folder, string? Repo, Board Board)
@@ -66,15 +69,16 @@ public static class NextCommand
 
     /// <summary>
     /// What was read, in the order it is shown. <paramref name="Boards"/> starts with the board of the place itself.
-    /// <paramref name="Skipped"/>: a line for each repo that could not be read.
+    /// <paramref name="Skipped"/>: a line for each repo that could not be read. <paramref name="Elsewhere"/>: in a
+    /// registered repo, the number of tasks ready in the workspace's other repos.
     /// </summary>
-    sealed record Work(List<Source> Boards, List<string> Skipped, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research);
+    sealed record Work(List<Source> Boards, List<string> Skipped, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research, int Elsewhere);
 
     /// <summary>
     /// --workspace or a factory.yml here or above gives the workspace; else a registered repo gives its own
-    /// work, read from this checkout; outside any repo it is the workspace the folder resolves to (decision-23).
+    /// work, read from this checkout, or with --all its whole workspace; outside any repo it is the workspace the folder resolves to (decision-23).
     /// </summary>
-    static Place Locate(string? given, string cwd)
+    static Place Locate(string? given, bool all, string cwd)
     {
         if (!string.IsNullOrEmpty(given) || Toolkit.FindUp(cwd, Workspace.ConfigFile) is not null)
             return Whole(Workspace.Resolve("next", given, cwd));
@@ -85,20 +89,23 @@ public static class NextCommand
         }
         if (Repos.OriginUrl(top) is not { } url || Repos.Find(url) is not { } reg)
             throw new FactoryException($"next: no workspace on this machine registers {top}; add it with: factory register {top}");
+        if (all) return Whole(reg.Workspace) with { Message = $"The whole workspace: {reg.Workspace}." };
         var id = Path.GetFileNameWithoutExtension(reg.Doc);
         return reg.Footprint switch
         {
-            "full" => new Place(top, [new Store(top, null)], id),
-            "specs" => new Place(reg.Workspace, [new Store(top, null)], id, Shared: true),
-            _ => new Place(reg.Workspace, [new Store(Path.Combine(reg.Workspace, "targets", id), id)], id, Shared: true),
+            "full" => new Place(reg.Workspace, top, [new Store(top, null)], id),
+            "specs" => new Place(reg.Workspace, reg.Workspace, [new Store(top, null)], id, Shared: true),
+            _ => new Place(reg.Workspace, reg.Workspace, [new Store(Path.Combine(reg.Workspace, "targets", id), id)], id, Shared: true),
         };
 
         static Place Whole(string root) =>
-            new(root, LinkCheck.Stores(root).Select(s => new Store(s, s == root ? null : Path.GetFileName(s))).ToList());
+            new(root, root, LinkCheck.Stores(root).Select(s => new Store(s, s == root ? null : Path.GetFileName(s))).ToList());
     }
 
     static Work Read(Place place, string? label)
     {
+        // The board of a repo at full is not the workspace's, so both are read side by side.
+        var elsewhere = place is { Repo: not null, Shared: false } ? Task.Run(() => ReadyElsewhere(place, null, label)) : null;
         Source own;
         try { own = new Source(place.BoardDir, place.Shared ? null : place.Repo, Board.Load(place.BoardDir)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -126,11 +133,61 @@ public static class NextCommand
         var inProgress = tasks.Where(i => i.From.Board.InProgress(i.Task))
             .OrderBy(i => i.WaitsOn.Count > 0).ThenBy(i => i.Task.PriorityRank).ThenByDescending(i => i.Task.Updated, StringComparer.Ordinal).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        var ready = tasks.Where(i => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0)
+        var ready = tasks.Where(IsReady)
             .OrderBy(i => i.Task.PriorityRank).ThenBy(i => i.Task.Ordinal ?? int.MaxValue).ThenBy(i => i.Task, IdOrder.Instance)
             .ToList();
-        return new Work(boards, skipped, inProgress, ready, finished, unsliced, place.Repo is null ? Research(place.BoardDir, own.Board) : 0);
+        return new Work(boards, skipped, inProgress, ready, finished, unsliced,
+            place.Repo is null ? Research(place.BoardDir, own.Board) : 0,
+            elsewhere?.GetAwaiter().GetResult() ?? (place.Shared ? ReadyElsewhere(place, own, label) : 0));
     }
+
+    static bool IsReady(TaskItem i) => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0;
+
+    /// <summary>
+    /// How many ready tasks the workspace's registered repos other than <paramref name="place"/>'s have: on their own
+    /// boards (at full) and on the workspace's, <paramref name="shared"/> (null: not read yet), labelled with their
+    /// names. A board that cannot be read counts as none: this is an extra to the repo's own list, and --all names it.
+    /// </summary>
+    static int ReadyElsewhere(Place place, Source? shared, string? label)
+    {
+        var ws = place.Workspace;
+        try
+        {
+            var others = Repos.Registered(ws).Where(r => r.Id != place.Repo).ToList();
+            if (others.Count == 0) return 0;
+            var full = others.Where(r => r.Footprint == "full").ToList();
+            var self = full.Count > 0 ? Task.Run(() => SelfUrl(ws)) : null;
+            var counts = full.Select(r => (Repo: r, Ready: Task.Run(() =>
+                Repos.Checkout(ws, r) is { } top && top != ws ? OwnBoard(top, r.Id, label)?.Tasks.Count(IsReady) ?? 0 : 0))).ToArray();
+            var selfUrl = self?.GetAwaiter().GetResult();
+            // A workspace registered as a repo at full: its board is the workspace's, so all of that is its work.
+            var isSelf = counts.ToLookup(c => selfUrl is not null && Repos.NormalizeUrl(c.Repo.Url) == selfUrl);
+            var total = isSelf[false].Sum(c => c.Ready.GetAwaiter().GetResult());
+
+            var names = others.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var tasks = shared is null ? OwnBoard(ws, null, label)?.Tasks ?? [] : Tasks(shared, null, label);
+            return total + tasks.Count(i => IsReady(i) && (isSelf[true].Any() || i.Task.Labels.Any(names.Contains))
+                // Listed already, as this repo's.
+                && !(place.Shared && i.Task.Labels.Contains(place.Repo!, StringComparer.OrdinalIgnoreCase)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException) { return 0; }
+    }
+
+    /// <summary>The board in <paramref name="folder"/> and its tasks with <paramref name="label"/>; null when it cannot be read.</summary>
+    static (Source Board, List<TaskItem> Tasks)? OwnBoard(string folder, string? repo, string? label)
+    {
+        try
+        {
+            var own = new Source(folder, repo, Board.Load(folder));
+            return (own, Tasks(own, null, label));
+        }
+        // ArgumentException: two of its tasks have the same ID.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException) { return null; }
+    }
+
+    /// <summary>The origin of the workspace <paramref name="ws"/> when it is a repo itself, to know the repo doc that is about it.</summary>
+    static string? SelfUrl(string ws) =>
+        Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
 
     /// <summary>
     /// The tasks of one board that carry <paramref name="repo"/> and <paramref name="label"/> (null: any). The name of
@@ -158,7 +215,7 @@ public static class NextCommand
     {
         var repos = Repos.Registered(ws).Where(r => r.Footprint is "specs" or "full").ToList();
         if (repos.Count == 0) return [];
-        var self = Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
+        var self = SelfUrl(ws);
         // Each takes git calls and reads of its files, so they run side by side.
         var reads = repos.Where(r => self is null || Repos.NormalizeUrl(r.Url) != self).Select(r => Task.Run(() => One(r))).ToArray();
         return reads.Select(t => t.GetAwaiter().GetResult()).OfType<RepoWork>().ToList();
@@ -172,17 +229,10 @@ public static class NextCommand
             List<TaskItem> tasks = [];
             if (doc.Footprint == "full")
             {
-                try
-                {
-                    own = new Source(top, doc.Id, Board.Load(top));
-                    tasks = Tasks(own, null, label);
-                }
-                // ArgumentException: two of its tasks have the same ID.
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException)
-                {
-                    // Without its board, nothing says which of its changes are sliced or done.
+                // Without its board, nothing says which of its changes are sliced or done.
+                if (OwnBoard(top, doc.Id, label) is not { } read)
                     return new RepoWork(null, [], [], [], $"Skipped {doc.Id}: its board could not be read ({Path.Combine(top, "backlog")})");
-                }
+                (own, tasks) = read;
             }
             try
             {
@@ -281,6 +331,7 @@ public static class NextCommand
         output.Say($"Details{(place.Shared ? $", in {place.BoardDir}" : "")}: backlog task view <id>. Start one: backlog task edit <id> -s \"In Progress\"."
             + (folders.Count > 0 ? " Run them in the folder of the task's board:" : ""));
         foreach (var b in folders) output.Say($"  {b.Name}: {b.Folder}");
+        if (Elsewhere(work, label) is { } line) output.Say(line);
 
         void Section(string title, List<string> lines)
         {
@@ -289,6 +340,15 @@ public static class NextCommand
             foreach (var l in lines) output.Say(l);
             output.Say("");
         }
+    }
+
+    /// <summary>The closing line: the work ready outside what was listed, and the command that lists it. Null when there is none.</summary>
+    static string? Elsewhere(Work work, string? label)
+    {
+        if (work.Elsewhere == 0) return null;
+        var count = work.Elsewhere == 1 ? "1 task" : $"{work.Elsewhere} tasks";
+        var filter = label is null ? "" : $" --label {(label.Contains(' ') ? $"\"{label}\"" : label)}";
+        return $"{count} {(label is null ? "" : $"labelled {label} ")}ready in other repos. To list the whole workspace: factory next --all{filter}";
     }
 
     static string Archive(ChangeItem c)

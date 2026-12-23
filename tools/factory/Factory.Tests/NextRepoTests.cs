@@ -66,7 +66,7 @@ public sealed class NextRepoTests : RepoTestBase
 
             Details: backlog task view <id>. Start one: backlog task edit <id> -s "In Progress". Run them in the folder of the task's board:
               teensypilot: 
-            """.ReplaceLineEndings("\n") + repo + "\n", r.Stdout);
+            """.ReplaceLineEndings("\n") + repo + "\n1 task ready in other repos. To list the whole workspace: factory next --all\n", r.Stdout);
         // Its name as the label means all of its own board, whatever labels its tasks carry.
         Assert.Equal(["TASK-1", "clamp:", "search", "teensypilot:"], Ids(run.RunIn(repo, "next", "--label", "TeensyPilot")));
         Assert.Equal(["clamp:"], Ids(run.RunIn(repo, "next", "--label", "clamp")));
@@ -161,6 +161,120 @@ public sealed class NextRepoTests : RepoTestBase
             Details: backlog task view <id>. Start one: backlog task edit <id> -s "In Progress".
 
             """.ReplaceLineEndings("\n"), r.Stdout);
+    }
+
+    /// <summary>A repo at full with a board of its own and a recorded checkout, whose origin is <paramref name="id"/>'s.</summary>
+    string FullRepo(string id, params (string Id, string Status, string Labels)[] tasks)
+    {
+        var url = $"https://example.com/acme/{id}.git";
+        var top = Path.Combine(run.Root, id);
+        Directory.CreateDirectory(top);
+        Git(top, "init", "-q");
+        Git(top, "remote", "add", "origin", url);
+        RepoDoc(id, "full", url);
+        File.AppendAllText(Path.Combine(run.Home, ".config", "factory", "checkouts"), $"{run.Workspace}\t{id}\t{top}\n");
+        Board(top, tasks);
+        return top;
+    }
+
+    static string Elsewhere(int count, string label = "") =>
+        $"\n{count} task{(count == 1 ? "" : "s")} {(label.Length > 0 ? $"labelled {label} " : "")}ready in other repos. To list the whole workspace: factory next --all{(label.Length > 0 ? $" --label {label}" : "")}\n";
+
+    [Theory]
+    [InlineData("full")]
+    [InlineData("specs")]
+    [InlineData("none")]
+    public void Ends_with_the_number_of_tasks_ready_in_other_repos(string footprint)
+    {
+        ListWorkspaces(run.Workspace);
+        RepoDoc("teensypilot", footprint);
+        RepoDoc("app", "none", "https://example.com/acme/app.git");
+        // Not counted: the workspace's own, this repo's, what is blocked, in progress or done.
+        Board(run.Workspace, ("W-1", "To Do", "[tools]"), ("W-2", "To Do", "[teensypilot]"), ("W-3", "To Do", "[app, cli]"), ("W-4", "Done", "[app]"));
+        Board(repo, ("TASK-1", "To Do", "[]"));
+        FullRepo("api", ("A-1", "To Do", "[cli]"), ("A-2", "To Do", "[]"), ("A-3", "In Progress", "[]"), ("A-4", "Done", "[]"), ("A-5", "To Do", "[]"));
+        var blocked = Path.Combine(run.Root, "api", "backlog", "tasks", "a-5 - x.md");
+        File.WriteAllText(blocked, File.ReadAllText(blocked).Replace("dependencies: []", "dependencies: [A-3]"));
+
+        var r = run.RunIn(repo, "next");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.EndsWith(Elsewhere(3), r.Stdout);
+        Assert.Contains("Ready to start in teensypilot, by priority (1)\n", r.Stdout);
+        Assert.DoesNotContain("A-1", r.Stdout);
+        Assert.DoesNotContain("W-3", r.Stdout);
+        Assert.EndsWith(Elsewhere(2, "cli"), run.RunIn(repo, "next", "--label", "cli").Stdout);
+        Assert.DoesNotContain("other repos", run.RunIn(repo, "next", "--label", "nothing").Stdout);
+        Assert.DoesNotContain("other repos", run.Run("next").Stdout);
+    }
+
+    [Theory]
+    [InlineData("full")]
+    [InlineData("none")]
+    public void All_lists_what_next_lists_in_the_workspace(string footprint)
+    {
+        Setup(footprint);
+        Board(repo, ("TASK-1", "To Do", "[]"));
+        File.WriteAllText(Path.Combine(run.Home, ".config", "factory", "checkouts"), $"{run.Workspace}\tteensypilot\t{repo}\n");
+        FullRepo("api", ("A-1", "To Do", "[]"));
+
+        var r = run.RunIn(repo, "next", "--all");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        // The commands it prints work in the workspace, so it says where that is.
+        Assert.Equal($"The whole workspace: {run.Workspace}. Run the commands below there, unless another folder is given.\n\n{run.Run("next").Stdout}", r.Stdout);
+        Assert.Contains("A-1 (api)", r.Stdout);
+        Assert.Contains("W-1 ", r.Stdout);
+        Assert.Equal(run.Run("next").Stdout, run.Run("next", "--all").Stdout);
+    }
+
+    [Fact]
+    public void Nothing_ready_in_other_repos_leaves_the_line_out()
+    {
+        ListWorkspaces(run.Workspace);
+        RepoDoc("teensypilot", "full");
+        Board(run.Workspace, ("W-1", "To Do", "[tools]"), ("W-2", "To Do", "[teensypilot]"));
+        Board(repo, ("TASK-1", "To Do", "[]"));
+        FullRepo("api", ("A-1", "In Progress", "[]"));
+
+        var r = run.RunIn(repo, "next");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.DoesNotContain("other repos", r.Stdout);
+        Assert.EndsWith($"  teensypilot: {repo}\n", r.Stdout);
+    }
+
+    [Fact]
+    public void Boards_that_cannot_be_read_do_not_stop_next_in_a_repo()
+    {
+        ListWorkspaces(run.Workspace); // the workspace has no board
+        RepoDoc("teensypilot", "full");
+        RepoDoc("gone", "full", "https://example.com/acme/gone.git"); // no checkout recorded
+        Board(repo, ("TASK-1", "To Do", "[]"));
+        FullRepo("api", ("A-1", "To Do", "[]"));
+        var twice = Path.Combine(FullRepo("web", ("B-1", "To Do", "[]")), "backlog", "tasks");
+        File.Copy(Path.Combine(twice, "b-1 - x.md"), Path.Combine(twice, "b-1 - y.md")); // two tasks with one ID
+        Directory.Delete(Path.Combine(FullRepo("shop"), "backlog"), recursive: true);
+
+        var r = run.RunIn(repo, "next");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.Contains("  TASK-1 ", r.Stdout);
+        Assert.EndsWith(Elsewhere(1), r.Stdout);
+    }
+
+    [Fact]
+    public void A_workspace_registered_as_a_repo_at_full_counts_its_board_once()
+    {
+        const string url = "https://example.com/acme/ws.git";
+        ListWorkspaces(run.Workspace);
+        Git(run.Workspace, "remote", "add", "origin", url);
+        RepoDoc("ws", "full", url);
+        RepoDoc("teensypilot", "none");
+        File.WriteAllText(Path.Combine(run.Home, ".config", "factory", "checkouts"), $"{run.Workspace}\tws\t{run.Workspace}\n");
+        Board(run.Workspace, ("W-1", "To Do", "[]"), ("W-2", "To Do", "[ws]"), ("W-3", "To Do", "[teensypilot]"));
+
+        Assert.EndsWith(Elsewhere(2), run.RunIn(repo, "next").Stdout);
     }
 
     [Fact]

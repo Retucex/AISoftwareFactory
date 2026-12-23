@@ -417,6 +417,9 @@ The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
      - A change from a repo's checkout has the repo's name beside it. Once all its slices are done, the line gives the folder to run its commands in.
      - A repo at `specs` or `full` with no checkout recorded on this machine, or whose board or changes cannot be read, is named as skipped. `factory map <path to its checkout>` records a checkout.
    - **In a registered repo:** that repo's work only. At footprint `full` that is its own board and changes, at `specs` the workspace's tasks labelled with the repo's name and the changes in the repo, at `none` those tasks and the changes in the repo's store in the workspace. It reads the checkout or worktree you are in.
+     - When the workspace's other registered repos have ready tasks, the last line gives their number: `2 tasks ready in other repos. To list the whole workspace: factory next --all`. It counts the ready tasks on the boards of the other repos at `full`, and those on the workspace's board labelled with another repo's name. With `--label`, it counts only the tasks with that label.
+     - A repo whose board cannot be read, or with no checkout recorded on this machine, is left out of the number. `--all` names it as skipped.
+     - `--all` lists what `factory next` lists in the workspace, and its first line names the workspace's folder.
    - **Outside any repo:** the workspace of the repos below the folder, else the default workspace ([§4](#which-workspace-a-command-uses-outside-a-repo)). The first line names it.
    - **In a repo no workspace registers:** nothing; it names `factory register`.
 2. **Write the idea** as a doc in `knowledge/ideas/` from [templates/idea.md](../templates/idea.md), or let the next step write it from what you say.
@@ -652,7 +655,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Temporary instructions | `factory notices` (`list`, `add`, `activate`, `deactivate`, `rm`), loaded at session start; shown in `factory links` and `factory view` | |
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
-| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the workspace of the repos below, else the default one): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
+| See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work, and how many tasks are ready in other repos; `--all` lists the whole workspace's) or outside any repo (the workspace of the repos below, else the default one): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
 | Get a task's context from any folder | `factory work <task>`: its repo, checkout, where its files are and the notices in force (§4) | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code and Copilot CLI sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
