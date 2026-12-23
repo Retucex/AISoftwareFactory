@@ -240,7 +240,7 @@ public sealed class WorkspaceLookupTests : RepoTestBase
         {
             var r = In(dir, args);
             Assert.Equal((1, ""), (r.ExitCode, r.Stdout));
-            Assert.Contains(args[0] == "next" && dir == repo ? "factory register" : "no factory.yml here or above", r.Stderr);
+            Assert.Contains(dir == repo && args[0] is ("next" or "links") ? "factory register" : "no factory.yml here or above", r.Stderr);
         }
         Assert.False(Directory.Exists(Path.Combine(run.Workspace, "knowledge", "notices")));
     }
@@ -260,13 +260,10 @@ public sealed class WorkspaceLookupTests : RepoTestBase
     }
 
     [Fact]
-    public void Links_and_view_in_a_repo_find_no_workspace_registered_or_not()
+    public void View_in_a_repo_finds_no_workspace_registered_or_not()
     {
         if (!FactoryRun.HasTerminal) return;
         foreach (var dir in new[] { Checkout(ws2, "src/shop"), repo })
-        {
-            Assert.Equal((1, "", "factory: links: no factory.yml here or above\n"), In(dir, "links", "TASK-1") is var r ? (r.ExitCode, r.Stdout, r.Stderr) : default);
             Assert.Contains("factory: view: no factory.yml here or above", View(dir).Stdout);
-        }
     }
 }

@@ -1,10 +1,10 @@
 ---
 id: TASK-201
 title: factory links works inside a registered repo
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T04:24:40Z'
-updated_date: '2026-12-23T05:07:18Z'
+updated_date: '2026-12-23T05:10:16Z'
 labels:
   - ready-for-agent
   - build
@@ -18,6 +18,11 @@ references:
 documentation:
   - openspec/changes/work-from-any-folder/specs/links/spec.md
   - openspec/changes/work-from-any-folder/proposal.md
+modified_files:
+  - docs/user-guide.md
+  - tools/factory/Factory.Cli/Commands/LinksCommand.cs
+  - tools/factory/Factory.Tests/LinksRepoTests.cs
+  - tools/factory/Factory.Tests/WorkspaceLookupTests.cs
 priority: medium
 ordinal: 219000
 ---
@@ -30,7 +35,13 @@ Slice of change work-from-any-folder. A session in a registered repo can list it
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 End-to-end tests cover each scenario of the delta spec links, with real git checkouts at none, specs and full
-- [ ] #2 In a repo, --json prints the JSON alone on standard output
-- [ ] #3 docs/user-guide.md §6 says what factory links does inside a repo at each footprint
+- [x] #1 End-to-end tests cover each scenario of the delta spec links, with real git checkouts at none, specs and full
+- [x] #2 In a repo, --json prints the JSON alone on standard output
+- [x] #3 docs/user-guide.md §6 says what factory links does inside a repo at each footprint
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+In a registered repo, factory links reads the workspace that registers it and names its folder first (standard error with --json). At full it refuses a task or decision ID and names the backlog command and --workspace; an ID on neither board is refused by its form, unless another item has that name (a change named phase-2). At specs and full, a name not found says the repo's own openspec/ is not read. An unregistered repo, or one with no origin, fails and names factory register. Tests: LinksRepoTests, with real git checkouts and stub backlog and openspec; full suite 852 passed, on the build and on the AOT binary.
+<!-- SECTION:NOTES:END -->

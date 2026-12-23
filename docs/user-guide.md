@@ -417,6 +417,16 @@ factory links groma:teensypilot/imu-driver  # the tasks that name this element
 
 If a name matches more than one item, prefix it with its kind (`spec:motor`) or pass `--repo <name>` (`--repo .` for the workspace's own store). It only reads, and reads Backlog.md and OpenSpec through their JSON commands and groma through `groma view`; the one exception is an archived change's `specs/` folder names, since OpenSpec cannot show an archived change ([conventions](conventions.md) §5.2).
 
+**In a registered repo,** `factory links` reads the workspace that registers the repo. The first line of the output names the workspace's folder (on standard error with `--json`): run the commands it prints there, and read its paths from there. It never reads the repo's own board or `openspec/`, so what it finds depends on the footprint:
+
+| Footprint | In the repo, `factory links` |
+|---|---|
+| `none` | Shows every item, since the repo's tasks, changes and specs are all in the workspace |
+| `specs` | Shows the workspace's items, the repo's tasks included. A change or spec that is only in the repo is not found, and the message says so |
+| `full` | Shows the workspace's changes, specs and docs. It refuses a task or decision ID, since the repo's board may have the same one, and names the `backlog` command that shows the repo's item. For the workspace's item, add `--workspace <folder>` |
+
+In a repo no workspace registers, it fails and names `factory register`.
+
 Some links need a fixed form, set in [conventions](conventions.md) §5.1: a decision lists its tasks, changes and docs under a `### Related` heading at the end of its Context (written with `backlog decision edit <id> --context`); a task names a groma element in its references as `groma:<id>` or `groma:<repo>/<id>` (`backlog task edit <id> --add-ref groma:<repo>/<id>`), and `factory links` checks it with `groma view <id> --plain`; an archived change shows the specs it changed; a knowledge doc cites each workspace item whose path is a `resource` in its `sources:`.
 
 `--json` prints a versioned shape, for agents and scripts:
