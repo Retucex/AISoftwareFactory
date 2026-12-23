@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T20:27:51Z'
+updated_date: '2026-12-23T20:55:47Z'
 labels:
   - build
   - ready-for-agent
@@ -13,7 +14,8 @@ dependencies: []
 references:
   - TASK-207
 documentation:
-  - openspec/changes/move-footprint/specs/footprint-move/spec.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/footprint-move/spec.md
 priority: low
 ordinal: 226000
 ---

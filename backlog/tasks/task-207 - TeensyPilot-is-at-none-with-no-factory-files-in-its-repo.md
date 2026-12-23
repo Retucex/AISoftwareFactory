@@ -1,19 +1,20 @@
 ---
 id: TASK-207
 title: TeensyPilot is at none, with no factory files in its repo
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T04:56:34Z'
-updated_date: '2026-12-23T20:54:29Z'
+updated_date: '2026-12-23T20:55:47Z'
 labels:
   - ready-for-human
   - move-footprint
 dependencies:
   - TASK-204
 documentation:
-  - openspec/changes/move-footprint/specs/footprint-move/spec.md
-  - openspec/changes/move-footprint/proposal.md
   - knowledge/research/onboarding-slice-teensypilot.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/footprint-move/spec.md
+  - openspec/changes/archive/2026-12-23-move-footprint/proposal.md
 priority: medium
 ordinal: 225000
 ---
@@ -30,9 +31,9 @@ Slice of change move-footprint, and the command's first real use. The owner want
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 personal-factory is on a toolkit version that has the command, and factory refresh --check passes there
-- [ ] #2 After the merge, the default branch of TeensyPilot has no backlog/, openspec/, groma/, GLOSSARY.md or docs/agents/, and its code is unchanged
-- [ ] #3 In personal-factory, factory doctor and factory index --check pass, and the repo doc says footprint: none and names the commit that holds the old board
-- [ ] #4 What the move got wrong is on this board as tasks, or the task notes say nothing did
+- [x] #2 After the merge, the default branch of TeensyPilot has no backlog/, openspec/, groma/, GLOSSARY.md or docs/agents/, and its code is unchanged
+- [x] #3 In personal-factory, factory doctor and factory index --check pass, and the repo doc says footprint: none and names the commit that holds the old board
+- [x] #4 What the move got wrong is on this board as tasks, or the task notes say nothing did
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -52,3 +53,9 @@ Left: commit, push and pull request in TeensyPilot (ask the owner first), the ow
 
 Got wrong: only what TASK-208 describes. A knowledge doc that names the repo's GLOSSARY.md and board in prose also went stale (an idea doc, fixed by hand).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TeensyPilot is at footprint none. Pull request 5 there was merged (e5aaae7): master has no factory files, and nothing else differs from 98a514b. In personal-factory, on toolkit 0.8.0, factory doctor and factory index --check pass. What the move got wrong is TASK-208.
+<!-- SECTION:FINAL_SUMMARY:END -->

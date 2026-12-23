@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-23T04:56:31Z'
-updated_date: '2026-12-23T05:39:40Z'
+updated_date: '2026-12-23T20:55:47Z'
 labels:
   - ready-for-agent
   - build
@@ -17,8 +17,9 @@ references:
   - groma:repos
   - groma:elsewhere
 documentation:
-  - openspec/changes/move-footprint/specs/footprint-move/spec.md
-  - openspec/changes/move-footprint/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/footprint-move/spec.md
+  - openspec/changes/archive/2026-12-23-move-footprint/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md

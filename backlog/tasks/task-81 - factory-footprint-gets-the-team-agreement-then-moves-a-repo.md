@@ -4,7 +4,7 @@ title: factory-footprint gets the team agreement, then moves a repo
 status: Done
 assignee: []
 created_date: '2026-12-15T22:51:02Z'
-updated_date: '2026-12-23T06:02:06Z'
+updated_date: '2026-12-23T20:55:46Z'
 labels:
   - ready-for-agent
   - build
@@ -14,8 +14,9 @@ dependencies:
 documentation:
   - knowledge/research/onboarding-slice-teensypilot.md
   - knowledge/ideas/move-footprint.md
-  - openspec/changes/move-footprint/specs/factory-skills/spec.md
-  - openspec/changes/move-footprint/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/factory-skills/spec.md
+  - openspec/changes/archive/2026-12-23-move-footprint/proposal.md
 modified_files:
   - skills/factory-footprint/SKILL.md
   - skills/factory-footprint/agents/openai.yaml

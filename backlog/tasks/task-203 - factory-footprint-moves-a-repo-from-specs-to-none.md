@@ -4,7 +4,7 @@ title: factory footprint moves a repo from specs to none
 status: Done
 assignee: []
 created_date: '2026-12-23T04:56:31Z'
-updated_date: '2026-12-23T05:22:18Z'
+updated_date: '2026-12-23T20:55:46Z'
 labels:
   - ready-for-agent
   - build
@@ -19,8 +19,9 @@ references:
   - groma:gromamap
   - groma:refreshcommand
 documentation:
-  - openspec/changes/move-footprint/specs/footprint-move/spec.md
-  - openspec/changes/move-footprint/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/footprint-move/spec.md
+  - openspec/changes/archive/2026-12-23-move-footprint/proposal.md
 modified_files:
   - docs/conventions.md
   - docs/distribution.md

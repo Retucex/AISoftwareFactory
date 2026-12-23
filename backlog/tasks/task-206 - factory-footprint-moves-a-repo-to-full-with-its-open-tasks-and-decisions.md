@@ -4,7 +4,7 @@ title: factory footprint moves a repo to full, with its open tasks and decisions
 status: Done
 assignee: []
 created_date: '2026-12-23T04:56:33Z'
-updated_date: '2026-12-23T05:57:22Z'
+updated_date: '2026-12-23T20:55:47Z'
 labels:
   - ready-for-agent
   - build
@@ -17,8 +17,9 @@ references:
   - groma:registercommand
   - groma:boardin
 documentation:
-  - openspec/changes/move-footprint/specs/footprint-move/spec.md
-  - openspec/changes/move-footprint/proposal.md
+  - >-
+    openspec/changes/archive/2026-12-23-move-footprint/specs/footprint-move/spec.md
+  - openspec/changes/archive/2026-12-23-move-footprint/proposal.md
 modified_files:
   - tools/factory/Factory.Cli/Backlog/DecisionLinks.cs
   - tools/factory/Factory.Cli/Backlog/LinkCheck.cs
