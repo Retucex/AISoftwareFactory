@@ -30,6 +30,7 @@ public static class Program
                 "init" => InitCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "index" => IndexCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "next" => NextCommand.Run(rest, Directory.GetCurrentDirectory(), output),
+                "work" => WorkCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "notices" => NoticesCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "links" => LinksCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "issue" => IssueCommand.Run(rest, output),
@@ -96,6 +97,8 @@ public static class Program
           factory issue <url>                 an issue or pull request of a team's tracker as JSON, read live (docs/bridges.md)
           factory next [--label L] [--limit N] [--workspace DIR]
                                               what to work on, here or in this repo: tasks in progress, ready tasks, changes to archive or slice
+          factory work [--repo NAME] [--workspace DIR] <task>
+                                              a task's context, from any folder: its repo, checkout, where its files are, its notices
           factory notices [list [--all]] [--workspace DIR]
                                               the temporary instructions a session here loads; list shows what ends each
           factory notices add [options] <title> <body>

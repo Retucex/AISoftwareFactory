@@ -355,6 +355,21 @@ It never deletes a notice.
 
 That includes writes: `factory notices add` writes the notice in that workspace, and `factory index` rebuilds its index. The first line of the output names the workspace's folder; with `--json` that line goes to standard error, and `factory view` shows the folder in its title. With no workspace listed, they fail and name `factory init`. Only checkouts the machine has recorded count (`factory register` and `factory map <path to its checkout>` record one), and only while they exist. In a repo no workspace registers, no workspace is used.
 
+### Work on a task from any folder
+
+A session's instructions and notices follow the folder it started in. When the task belongs somewhere else, `factory work` gives what that task needs:
+
+```sh
+factory work WS-12                 # from any folder
+factory work TASK-1 --repo pilot   # when several boards have a TASK-1
+```
+
+It prints the task's repo with its footprint, repo doc and checkout on this machine; where that repo's specs, glossary and skills' config are; the folder to run `backlog` in; and the notices in force for the repo. It gives the path of the workspace's `CLAUDE.md` for the agent to read if it is not loaded. A task labelled with several repos gets all of that for each, and one labelled with none gets the workspace. In a checkout of the task's repo, a worktree included, it uses that one, else the recorded one. It changes nothing: setting the status stays with `backlog task edit`.
+
+It looks on the current workspace's board and those of its repos at `full`, then in the other workspaces on this machine. When several tasks have the ID it lists them, each with the command that picks it, and fails. `--repo <name>` limits the search to one repo's tasks (`--repo workspace`: to the workspace's own board) and `--workspace <folder>` to one workspace.
+
+Agents run it themselves: the workspace `CLAUDE.md` and `/factory` tell them to before they work on a task. An existing workspace gets that rule with `factory refresh`.
+
 ## 5. Take an idea to a merged PR
 
 The flow, in short (full version: [workflow.md](workflow.md) §2 and §9):
@@ -600,6 +615,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Flow | `/factory`, `/factory-grill`, `/factory-promote`, `/factory-slice`, `factory-glossary`, `/factory-retro`; upstream skills for the rest | |
 | Say how you test, release and operate | `playbook.md` per repo or for the workspace, by hand or with `/factory-playbook` | Flows drawn from real playbooks |
 | See what to work on | `factory next`, run in a workspace, a registered repo (that repo's work only) or outside any repo (the workspace of the repos below, else the default one): tasks in progress, ready tasks by priority, changes to archive or slice; `--label <label>` narrows it, `--limit <n>` caps the ready tasks | |
+| Get a task's context from any folder | `factory work <task>`: its repo, checkout, where its files are and the notices in force (§4) | |
 | See how items link | `factory links` (tasks, decisions and their Related lists, changes with archived ones' specs, specs, docs, groma elements), `factory view` (TUI, with task, change and groma tag updates through the owning tools) | Tracker issue updates (needs a bridge) |
 | See what a session cost | `factory usage` (Claude Code and Copilot CLI sessions; [usage-report.md](usage-report.md)) | Other AI tools: an adapter writing the same rows |
 | See how sessions start: context, first calls, docs read | `factory usage --starts` (Claude Code sessions; [usage-report.md](usage-report.md) §1.2) | Other AI tools, Copilot CLI included: an adapter writing the same rows |

@@ -601,6 +601,7 @@ public sealed class MachineCommandTests : IDisposable
         // Every task has a need and a checkable criterion, and the template it points to is in the release (change task-template).
         Assert.Contains("a description that gives the need and at least one acceptance criterion a reviewer can check", claude);
         Assert.Contains("read `templates/task.md` in the toolkit", claude);
+        Assert.Contains("**Before working on a task, run `factory work <id>`**, also when you move to another repo's task", claude);
         Assert.True(File.Exists(Path.Combine(rel, "toolkit", "templates", "task.md")));
         // A rule the person gives goes in the workspace's files, not only in the agent's memory (change rules-not-in-memory).
         Assert.Contains("**Nothing lasting lives only in chat or in your own memory.**", claude);

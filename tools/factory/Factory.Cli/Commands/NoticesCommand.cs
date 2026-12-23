@@ -184,9 +184,18 @@ public static partial class NoticesCommand
     /// What a session in <paramref name="repo"/> (a repo doc's name; null is the
     /// workspace) loads: the header and each active notice that applies, or "".
     /// </summary>
-    public static string Render(string ws, string? repo)
+    public static string Render(string ws, string? repo) => Render(ws, n => n.AppliesIn(repo), nameRepos: repo is null);
+
+    /// <summary>
+    /// What `factory work` prints for a task of <paramref name="repos"/> (repo doc names): the notices that apply in
+    /// any of them, each once; with none, those that apply everywhere. "" when there are none.
+    /// </summary>
+    internal static string ForTask(string ws, IReadOnlyList<string> repos) =>
+        Render(ws, n => n.Repos.Count == 0 || repos.Any(r => n.AppliesIn(r)), nameRepos: repos.Count > 1);
+
+    static string Render(string ws, Func<Notice, bool> applies, bool nameRepos)
     {
-        var notices = Notices.Load(ws, ResearchStatus.Today()).Where(n => n.Active && n.AppliesIn(repo)).ToList();
+        var notices = Notices.Load(ws, ResearchStatus.Today()).Where(n => n.Active && applies(n)).ToList();
         if (notices.Count == 0) return "";
         // Agent-facing: conventions §7.
         var header = $"""
@@ -196,7 +205,7 @@ public static partial class NoticesCommand
 
             """;
         return header + string.Concat(notices.Select(n =>
-            $"\n## {n.Title}{(repo is null && n.Repos.Count > 0 ? $" (repos: {string.Join(", ", n.Repos)})" : "")}\n\n{n.Body}\n"));
+            $"\n## {n.Title}{(nameRepos && n.Repos.Count > 0 ? $" (repos: {string.Join(", ", n.Repos)})" : "")}\n\n{n.Body}\n"));
     }
 
     /// <summary>

@@ -53,3 +53,5 @@ For work these rows do not cover:
 ## 3. Answer
 
 In a few lines: where they are (workspace or repo, footprint, what is in flight), then the command on a line of its own with its real arguments filled in, and one sentence on why that one. Add at most two alternatives. You are done when the person could paste the command as it stands.
+
+When the person has you work on a task after this, run `factory work <task>` first, also each time you move to another repo's task in the same session: it prints the repo's checkout, where its files are and the notices in force.

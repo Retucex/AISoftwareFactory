@@ -14,7 +14,7 @@ export const tiers = JSON.parse(readFileSync(new URL("../../../adapters/claude-c
 // without asking, so the session cannot write even if the model tries.
 const tools = ["Read", "Glob", "Grep", "Bash"];
 const allowedBash = [
-  "factory next",
+  "factory next", "factory work",
   "backlog task list", "backlog task view", "backlog board view", "backlog search",
   "openspec list", "openspec show",
   "git status", "git log", "git show", "git diff",

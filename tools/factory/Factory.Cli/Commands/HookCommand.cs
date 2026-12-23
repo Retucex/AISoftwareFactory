@@ -32,6 +32,10 @@ public static class HookCommand
     /// </summary>
     const int OutputLimit = 10_000;
 
+    /// <summary>What an agent in a repo at footprint none is told; `factory work` prints it too.</summary>
+    internal const string FootprintNoneRule =
+        "At footprint none, write no factory files (specs, tasks, glossary, ADRs, skill config) in this repo: they go in the workspace. Only .git/info/exclude may change.";
+
     public static int Run(string[] args, string cwd, Output output, TextReader input, TextWriter error)
     {
         const string Usage = "hook: usage: factory hook session-start|notices|guard [--json]";
@@ -73,7 +77,7 @@ public static class HookCommand
         output.Say($"This repo is registered in the factory workspace {reg.Workspace} as {reg.Doc} (footprint: {reg.Footprint}).");
         if (reg.Footprint == "none")
         {
-            output.Say("At footprint none, write no factory files (specs, tasks, glossary, ADRs, skill config) in this repo: they go in the workspace. Only .git/info/exclude may change.");
+            output.Say(FootprintNoneRule);
         }
         if (instructions is null) return text.ToString();
         var whole = $"{text}The workspace instructions follow; resolve their relative paths against {reg.Workspace}.\n\n{instructions}";

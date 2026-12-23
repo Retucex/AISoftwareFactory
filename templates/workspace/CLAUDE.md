@@ -6,7 +6,7 @@ This is a factory **workspace** (kind `{{kind}}`; `factory.yml` names its toolki
 
 1. **Resolve paths through `knowledge/repos/<repo>.md`.** Its `footprint` key says where that repo's specs, glossary, tasks and map live. At `footprint: none` they are here: specs, map and glossary (`targets/<repo>/GLOSSARY.md`) in `targets/<repo>/`, tasks and decisions (`backlog decision create`) on this workspace's board. Nothing is added to that product repo except entries in its `.git/info/exclude`.
 2. **Skills' config for a registered repo is in `targets/<repo>/agents/`,** never in the product repo. Read the tracker, triage-label, domain and standards docs there before running factory-slice, triage, implement or wayfinder on that repo.
-3. **To resume** (a new session, or `continue`), run `factory next` first, as a plain command (no subshell, `||` or `$(…)`). Unless the person says otherwise, resume a task in progress before any To Do task, whatever its priority.
+3. **To resume** (a new session, or `continue`), run `factory next` first, as a plain command (no subshell, `||` or `$(…)`). Unless the person says otherwise, resume a task in progress before any To Do task, whatever its priority. **Before working on a task, run `factory work <id>`**, also when you move to another repo's task in the same session: it prints the repo's checkout, where its files are and the notices in force.
 4. **Tasks go in this workspace's Backlog.md** (`backlog/`), labelled with the repo name. Change them with the `backlog` CLI, never by hand. Create a phase's tasks before doing its work. Every task has a description that gives the need and at least one acceptance criterion a reviewer can check; read `templates/task.md` in the toolkit before writing one. **Closing a task is part of the task:** when its criteria are met and its checks pass, close it without asking, as the repo's tracker doc says (`targets/<repo>/agents/issue-tracker.md`, "Close as done"). Leave it open, with a note saying what is missing, only when something is not done or could not be checked.
 5. **Product output reads as the team's own work** and goes through the repo's normal channels (branches, PRs with good descriptions, the team's tracker). Code, comments, commit messages and PRs describe the behaviour they change, in the repo's own words; workspace task IDs, the factory and links to this workspace stay here.
 6. **Ideas, research and questions are OKF docs** in `knowledge/`, with frontmatter (templates in the toolkit's `templates/`); run `factory index` after adding one. Use relative markdown links and callouts, never wiki-links.
@@ -30,7 +30,7 @@ Start from what you are given, read that item, then follow its links. Search or 
 | Given | Start with |
 |---|---|
 | nothing, or `continue` | `factory next` (rule 3) |
-| a task | `backlog task view <id> --plain` |
+| a task | `backlog task view <id> --plain`; before working on it, `factory work <id>` (rule 3) |
 | a change | `factory links change:<name>` (its specs and tasks) |
 | a decision or knowledge doc | `factory links <decision-n or path>` |
 | a topic, no item | `knowledge/index.md` (rule 10), `backlog search <words> --plain` (tasks) |
