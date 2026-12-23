@@ -217,6 +217,8 @@ public sealed class CopilotAdapterTests : IDisposable
     {
         if (Skip) return;
         run.Write("knowledge/notices/linux.md", FactoryRun.Doc("type: notice", "title: Linux only", "status: active"));
+        var unregistered = Directory.CreateDirectory(Path.Combine(run.Root, "other")).FullName;
+        Machine.Run("git", unregistered, "init", "-q");
         foreach (var hook in new[] { "session-start", "notices" })
         {
             var plain = Factory(Event(repo), "hook", hook);
@@ -228,7 +230,7 @@ public sealed class CopilotAdapterTests : IDisposable
             Assert.True(o.ContainsKey("additionalContext"));
 
             // Nothing to say: no JSON either.
-            var none = Factory(Event(run.Root), "hook", hook, "--json");
+            var none = Factory(Event(unregistered), "hook", hook, "--json");
             Assert.Equal((0, ""), (none.ExitCode, none.Stdout));
         }
         Assert.Contains("WS-ALPHA\" é", JsonNode.Parse(Factory(Event(repo), "hook", "session-start", "--json").Stdout)!["additionalContext"]!.GetValue<string>());

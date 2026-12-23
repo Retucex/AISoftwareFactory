@@ -11,9 +11,10 @@ namespace Factory.Cli.Commands;
 /// {"permissionDecision": "deny", "permissionDecisionReason": ...} beside the exit code.
 ///
 /// session-start prints the context of the workspace that registered the
-/// session's repo, naming its CLAUDE.md instead of printing it when that would pass
-/// <see cref="OutputLimit"/>. notices, also run at session start, prints the active notices
-/// for that repo, or for the workspace the session started in; it is a hook of
+/// session's repo, or that of the repos checked out below its folder, naming its CLAUDE.md instead of
+/// printing it when that would pass <see cref="OutputLimit"/>; in any other folder outside a repo it prints
+/// a pointer to the workspaces. notices, also run at session start, prints the active notices
+/// for that repo, for those repos, or for the workspace the session started in; it is a hook of
 /// its own because Claude Code cuts each hook's output at 10,000 characters, and
 /// a long workspace CLAUDE.md must not push a notice out. guard refuses a Write or Edit that would add a factory file
 /// to a repo registered at footprint none (exit 2, reason on stderr), also through a patch. In a repo
@@ -54,8 +55,9 @@ public static class HookCommand
                 default: return Guard(root, dir, json, output, error);
             }
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or FactoryException)
+        catch (Exception)
         {
+            // Whatever it is, such as a line of the machine's lists that is no path: the session goes on.
             return 0;
         }
     }
@@ -66,24 +68,42 @@ public static class HookCommand
         else if (text.Length > 0) output.Say(new JsonObject { ["additionalContext"] = text }.ToJsonString());
     }
 
-    /// <summary>What a session in this folder should know: its workspace, the repo doc, the footprint and the workspace's instructions.</summary>
+    /// <summary>What a session in this folder should know. The one place that says which workspace that comes from.</summary>
     static string Context(string dir)
     {
-        var text = new StringWriter();
-        var output = new Output(text);
+        if (Workspace.Outside(dir) is { } outside)
+            return outside.Via == Workspace.Via.Default ? Pointer()
+                : WithInstructions($"This folder holds repos registered in the factory workspace {outside.Root}.\n", outside.Root);
         if (Repos.Origin(dir) is not { } origin || Repos.Find(origin.Url) is not { } reg) return "";
-        var path = Path.Combine(reg.Workspace, "CLAUDE.md");
-        var instructions = File.Exists(path) ? File.ReadAllText(path) : null;
-        output.Say($"This repo is registered in the factory workspace {reg.Workspace} as {reg.Doc} (footprint: {reg.Footprint}).");
-        if (reg.Footprint == "none")
-        {
-            output.Say(FootprintNoneRule);
-        }
-        if (instructions is null) return text.ToString();
-        var whole = $"{text}The workspace instructions follow; resolve their relative paths against {reg.Workspace}.\n\n{instructions}";
-        if (whole.Length <= OutputLimit) return whole;
-        output.Say($"Before anything else, read the whole of {path}: it holds the workspace instructions, which are too long to print here. Resolve their relative paths against {reg.Workspace}.");
-        return text.ToString();
+        var facts = $"This repo is registered in the factory workspace {reg.Workspace} as {reg.Doc} (footprint: {reg.Footprint}).\n";
+        return WithInstructions(reg.Footprint == "none" ? $"{facts}{FootprintNoneRule}\n" : facts, reg.Workspace);
+    }
+
+    /// <summary><paramref name="facts"/>, then the workspace's CLAUDE.md: its text when all of it fits, else an instruction to read it.</summary>
+    static string WithInstructions(string facts, string ws)
+    {
+        var path = Path.Combine(ws, "CLAUDE.md");
+        if (!File.Exists(path)) return facts;
+        var whole = $"{facts}The workspace instructions follow; resolve their relative paths against {ws}.\n\n{File.ReadAllText(path)}";
+        return whole.Length <= OutputLimit ? whole
+            : $"{facts}Before anything else, read the whole of {path}: it holds the workspace instructions, which are too long to print here. Resolve their relative paths against {ws}.\n";
+    }
+
+    /// <summary>
+    /// A few lines per listed workspace, for a session that is most likely about something else; "" when none is left
+    /// (a listed folder may be gone). Agent-facing: conventions §7.
+    /// </summary>
+    static string Pointer()
+    {
+        var workspaces = Machine.Workspaces().Where(w => File.Exists(Path.Combine(w, Workspace.ConfigFile))).ToList();
+        if (workspaces.Count == 0) return "";
+        return """
+            The factory workspaces on this machine hold the rules, tasks and notices of the repos listed here.
+            - Before working on one of their tasks, from any folder: run `factory work <task>`.
+            - Before other work in one of these repos: read the whole of its workspace's CLAUDE.md and of the repo doc, knowledge/repos/<repo>.md in that workspace, and run `factory notices` in the repo.
+
+            """.ReplaceLineEndings("\n") + string.Concat(workspaces.Select(ws =>
+            $"\nWorkspace {ws}\n  repos: {string.Join(", ", Repos.Registered(ws).Select(r => r.Id).DefaultIfEmpty("none"))}\n  tasks: `factory next --workspace \"{ws}\"`\n"));
     }
 
     static int Guard(JsonElement? root, string dir, bool json, Output output, TextWriter error)

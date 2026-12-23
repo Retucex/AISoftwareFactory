@@ -5,7 +5,7 @@ using Factory.Cli;
 namespace Factory.Tests;
 
 // End to end: which workspace the commands use in a folder that is in no repo and no workspace
-// (decision-23, spec workspace-lookup). The workspaces are outside the home folder, the checkouts in it.
+// (decision-23, spec workspace-lookup), and what the session hooks give a session there. The workspaces are outside the home folder, the checkouts in it.
 public sealed class WorkspaceLookupTests : RepoTestBase
 {
     const string Default = "Not in a repo, so this is the default workspace: ";
@@ -265,5 +265,110 @@ public sealed class WorkspaceLookupTests : RepoTestBase
         if (!FactoryRun.HasTerminal) return;
         foreach (var dir in new[] { Checkout(ws2, "src/shop"), repo })
             Assert.Contains("factory: view: no factory.yml here or above", View(dir).Stdout);
+    }
+
+    static readonly RunResult Nothing = new(0, "", "");
+
+    /// <summary>A session start hook, run elsewhere with <paramref name="dir"/> in its event, as the AI tools do.</summary>
+    RunResult Hook(string name, string dir) => FactoryIn(ws2, [], new JsonObject { ["cwd"] = dir }.ToJsonString(), "hook", name);
+
+    /// <summary>A CLAUDE.md and an active notice for the repo shop in both workspaces, each naming its folder.</summary>
+    void Rules()
+    {
+        foreach (var ws in new[] { run.Workspace, ws2 })
+        {
+            File.WriteAllText(Path.Combine(ws, "CLAUDE.md"), $"Canary: rules of {Path.GetFileName(ws)}\n");
+            Directory.CreateDirectory(Path.Combine(ws, "knowledge", "notices"));
+            File.WriteAllText(Path.Combine(ws, "knowledge", "notices", "n.md"),
+                NoticeTests.Text($"Notice of {Path.GetFileName(ws)}", "Body.", "status: active", "repos: [shop]"));
+        }
+    }
+
+    [Fact]
+    public void A_session_in_a_folder_of_repos_loads_its_workspace_and_all_its_notices()
+    {
+        Rules();
+        Checkout(ws2, "src/acme/api");
+        foreach (var dir in new[] { Src, Path.Combine(Src, "acme") })
+            Assert.Equal(new RunResult(0, $"This folder holds repos registered in the factory workspace {ws2}.\n"
+                + $"The workspace instructions follow; resolve their relative paths against {ws2}.\n\nCanary: rules of ws2\n", ""), Hook("session-start", dir));
+
+        // With repos of both below it, the default workspace, as every command there uses.
+        Checkout(run.Workspace, "src/shop");
+        Assert.Contains($"{run.Workspace}.\n\nCanary: rules of ws\n", Hook("session-start", Src).Stdout);
+        var notices = Hook("notices", Src);
+        Assert.Equal((0, ""), (notices.ExitCode, notices.Stderr));
+        Assert.Contains("## Notice of ws (repos: shop)\n", notices.Stdout);
+        Assert.Equal(In(run.Workspace, "notices").Stdout, notices.Stdout);
+
+        // Instructions over the output limit are named, as in a repo.
+        File.WriteAllText(Path.Combine(run.Workspace, "CLAUDE.md"), "Canary" + new string('x', 12_000));
+        var text = Hook("session-start", Src).Stdout;
+        Assert.Contains($"Before anything else, read the whole of {Path.Combine(run.Workspace, "CLAUDE.md")}", text);
+        Assert.DoesNotContain("Canary", text);
+    }
+
+    [Fact]
+    public void A_session_in_any_other_folder_gets_a_pointer_to_each_workspace()
+    {
+        Rules();
+        Checkout(run.Workspace, "src/shop");
+        Checkout(run.Workspace, "src/api");
+        var other = Directory.CreateDirectory(Path.Combine(run.Home, "Documents")).FullName;
+        foreach (var dir in new[] { run.Home, other, run.Root })
+        {
+            var r = Hook("session-start", dir);
+            Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+            Assert.Contains($"\nWorkspace {run.Workspace}\n  repos: api, shop\n  tasks: `factory next --workspace \"{run.Workspace}\"`\n", r.Stdout);
+            Assert.Contains($"\nWorkspace {ws2}\n  repos: none\n  tasks: `factory next --workspace \"{ws2}\"`\n", r.Stdout);
+            foreach (var part in new[] { "`factory work <task>`", "CLAUDE.md", "knowledge/repos/<repo>.md", "`factory notices`" }) Assert.Contains(part, r.Stdout);
+            Assert.DoesNotContain("Canary", r.Stdout);
+            Assert.DoesNotContain("Notice of", r.Stdout);
+            Assert.Equal(Nothing, Hook("notices", dir));
+        }
+        foreach (var dir in new[] { run.Workspace, Path.Combine(run.Workspace, "knowledge") }) Assert.Equal(Nothing, Hook("session-start", dir));
+    }
+
+    [Fact]
+    public void The_pointer_leaves_out_a_workspace_that_is_gone()
+    {
+        FactoryRun.DeleteTree(run.Workspace);
+        var text = Hook("session-start", run.Home).Stdout;
+        Assert.Contains($"Workspace {ws2}\n", text);
+        Assert.DoesNotContain($"Workspace {run.Workspace}\n", text);
+
+        ListWorkspaces(run.Workspace);
+        foreach (var name in new[] { "session-start", "notices" }) Assert.Equal(Nothing, Hook(name, run.Home));
+    }
+
+    [Fact]
+    public void Hooks_never_stop_unrelated_work()
+    {
+        Rules();
+        var noOrigin = Directory.CreateDirectory(Path.Combine(Src, "local")).FullName;
+        Git(noOrigin, "init", "-q");
+        string[] hooks = ["session-start", "notices", "guard"];
+        foreach (var name in hooks)
+        {
+            foreach (var dir in new[] { repo, noOrigin })
+                Assert.Equal(Nothing, FactoryIn(ws2, [], new JsonObject
+                {
+                    ["cwd"] = dir,
+                    ["tool_input"] = new JsonObject { ["file_path"] = Path.Combine(dir, "openspec", "config.yaml") },
+                }.ToJsonString(), "hook", name));
+            Assert.Equal(Nothing, FactoryIn(run.Home, [], "not json", "hook", name));
+        }
+
+        // A line of the checkout list that is no path.
+        File.WriteAllText(CheckoutList, "\tshop\t\n");
+        foreach (var name in hooks) Assert.Equal(Nothing, Hook(name, Src));
+
+        File.Delete(CheckoutList);
+        ListWorkspaces();
+        foreach (var name in hooks)
+            foreach (var dir in new[] { Src, run.Home }) Assert.Equal(Nothing, Hook(name, dir));
+
+        var unknown = Hook("nope", Src);
+        Assert.Equal((1, "factory: hook: unknown hook nope\n"), (unknown.ExitCode, unknown.Stderr));
     }
 }

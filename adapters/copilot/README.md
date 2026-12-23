@@ -12,8 +12,8 @@ It writes the user's Copilot settings (`~/.copilot/settings.json`, or `$COPILOT_
 | Setting | What it does |
 |---|---|
 | `skillDirectories` | The factory skills (the release's `toolkit/skills/`) and each skill the pinned skills repos publish, one entry each. They run by their bare names: `/factory`, `/factory-<verb>`, `/implement`. An upstream skill the lockfile lists under `forks:` is not listed, so the factory's fork is the only one. |
-| `hooks.SessionStart` | `factory hook session-start --json`: in a registered repo, gives the session the workspace's `CLAUDE.md` (or, when the text would be over 10,000 characters, an instruction to read it), the repo doc path and, at footprint `none`, the no-factory-files rule. |
-| `hooks.SessionStart` (a second one) | `factory hook notices --json`: the active notices. |
+| `hooks.SessionStart` | `factory hook session-start --json`: in a registered repo, gives the session the workspace's `CLAUDE.md` (or, when the text would be over 10,000 characters, an instruction to read it), the repo doc path and, at footprint `none`, the no-factory-files rule. In a folder outside any repo with registered repos below it, gives the path and the `CLAUDE.md` of their workspace; in any other folder outside a repo and a workspace, a short pointer to each workspace, with no instructions. |
+| `hooks.SessionStart` (a second one) | `factory hook notices --json`: the active notices, in a registered repo, inside a listed workspace or in a folder with registered repos below it. In any other folder, nothing. |
 | `hooks.PreToolUse` (`Write\|Edit`) | `factory hook guard --json`: in a repo at footprint `none`, refuses new factory files, also in a patch. The command first checks that `factory` is there, since Copilot blocks every edit when a guard cannot run. |
 
 A session started in the workspace needs none of this for its instructions: Copilot reads `CLAUDE.md` itself.

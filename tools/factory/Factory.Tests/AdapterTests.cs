@@ -445,8 +445,8 @@ public sealed class AdapterTests : IDisposable
         Assert.Contains("At footprint none", r.Stdout);
         Assert.Contains("Canary: WS-ALPHA", r.Stdout);
 
-        // Unregistered: a workspace, a folder outside git, no input at all.
-        foreach (var (stdin, args) in new[] { (Event(run.Workspace), "session-start"), (Event(run.Root), "session-start"), ("", "session-start"), ("not json", "guard") })
+        // A workspace loads its own instructions; an event that cannot be read says nothing.
+        foreach (var (stdin, args) in new[] { (Event(run.Workspace), "session-start"), ("not json", "session-start"), ("not json", "guard") })
         {
             r = Factory(stdin, "hook", args);
             Assert.Equal(0, r.ExitCode);

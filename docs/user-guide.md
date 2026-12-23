@@ -285,7 +285,17 @@ Once the adapter is set up (step 1), start Claude Code wherever you work, includ
 cd ~/source/repos/my-product && claude
 ```
 
-The session hook finds the workspace that registered the repo (by its `origin` URL) and gives the session that workspace's instructions. At footprint `none`, a guard refuses new factory files (specs, tasks, glossary, ADRs, skill config) in the product repo, and the agent writes them in the workspace instead. In a repo nobody has registered, the factory does nothing. See [distribution.md](distribution.md) §5.
+What the session gets depends on the folder it starts in:
+
+| You start in | The session gets |
+|---|---|
+| A registered repo | The instructions of the workspace that registered it (found by the repo's `origin` URL), the repo's doc and footprint, and the notices that apply to it |
+| Your workspace | Its instructions, which the AI tool loads itself, and all its active notices |
+| A folder that is in no repo and has registered repos checked out below it, such as `~/source/repos` | The instructions and all the active notices of the workspace those repos resolve to ([below](#which-workspace-a-command-uses-outside-a-repo)) |
+| Any other folder outside a repo, your home folder included | A short pointer: each workspace with its repos and its `factory next` command, and what to read before working on one. No instructions and no notices |
+| A repo nobody has registered | Nothing |
+
+At footprint `none`, a guard refuses new factory files (specs, tasks, glossary, ADRs, skill config) in the product repo, and the agent writes them in the workspace instead. See [distribution.md](distribution.md) §5.
 
 Starting in the workspace still works too: `cd ~/source/repos/my-factory && claude --add-dir ~/source/repos/my-product`.
 
@@ -323,7 +333,7 @@ Build and test for Linux only. macOS and Windows wait for TASK-41.
 
 It ends on its own when the task is Done, the change is archived or the date has passed. With neither `until` nor `expires`, it holds until you set `status: inactive`.
 
-With an adapter set up, every session loads the active notices when it starts, and again after `/clear` or a compaction. A session in a registered product repo gets the ones that apply there. A session started in your workspace gets all of them, those with `repos` labelled. After upgrading from a toolkit without notices, run `factory adapter claude-code` again to add the hook.
+With an adapter set up, a session loads the active notices when it starts, and again after `/clear` or a compaction. A session in a registered product repo gets the ones that apply there. A session started in your workspace, or in a folder of registered repos, gets all of them, those with `repos` labelled. In any other folder it gets none. After upgrading from a toolkit without notices, run `factory adapter claude-code` again to add the hook.
 
 To see them yourself:
 

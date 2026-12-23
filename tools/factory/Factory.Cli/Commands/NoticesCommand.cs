@@ -210,12 +210,13 @@ public static partial class NoticesCommand
 
     /// <summary>
     /// What the session-start hook prints for a session started in <paramref name="dir"/>:
-    /// the notices of the listed workspace it is in, or of the one that
-    /// registered its repo; "" anywhere else, an unregistered repo kept inside
-    /// a workspace's folder included.
+    /// the notices of the listed workspace it is in, of the one that
+    /// registered its repo, or of the one the repos below it resolve to; "" anywhere
+    /// else, an unregistered repo kept inside a workspace's folder included.
     /// </summary>
     public static string ForSession(string dir)
     {
+        if (Workspace.Outside(dir) is { } outside) return outside.Via == Workspace.Via.ReposBelow ? Render(outside.Root, null) : "";
         var (code, top) = Machine.Run("git", dir, "rev-parse", "--show-toplevel");
         if (Toolkit.FindUp(dir, Workspace.ConfigFile) is { } ws && (code != 0 || Paths.Inside(ws, top))
             && Machine.Workspaces().Any(w => Paths.Real(w) == Paths.Real(ws)))
