@@ -354,7 +354,7 @@ public static class DoctorCommand
     }
 
     /// <summary>The stores openspec has registered on this machine: id to root folder.</summary>
-    static Dictionary<string, string> Registered(string openspec, string cwd)
+    internal static Dictionary<string, string> Registered(string openspec, string cwd)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         var (_, stdout, _) = Machine.RunSplit(openspec, cwd, "store", "list", "--json");

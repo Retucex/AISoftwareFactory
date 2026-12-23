@@ -161,7 +161,7 @@ public static class RefreshCommand
     }
 
     /// <summary>A unified diff from the file as it is to what refresh would write.</summary>
-    static string Diff(string rel, string before, string after)
+    internal static string Diff(string rel, string before, string after)
     {
         var dir = Directory.CreateTempSubdirectory("factory-refresh-").FullName;
         try

@@ -86,7 +86,7 @@ Each `repos/` doc says where that repo's factory files live, with one key:
 
 **Playbook.** A `playbook.md` says in the operator's own words what the factory does in test, release and operate, linking any skills, scripts, CI jobs or docs ([decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md)). It has no frontmatter and no schema, and no command parses it. A repo's lives beside the skills' config: `targets/<repo>/agents/playbook.md` at `none`, `docs/agents/playbook.md` in the repo at `specs` and `full`. One at the workspace root is the default for all repos; where the two differ on a point, the repo's wins. Agents read both before testing, releasing or taking up production work (the workspace `CLAUDE.md` rule; workflow §1).
 
-Agents always resolve paths through the `repos/` doc, so moving a repo from `none` to `full` is: move its `targets/<repo>/` folders into the repo, move its tasks, change one key.
+Agents always resolve paths through the `repos/` doc, so a repo can move to another footprint: `factory footprint <repo> <none|specs|full>` moves its files, updates the repo doc and the stores, and leaves the edits uncommitted, in the product repo on a new branch. So far it moves a repo from `specs` to `none`; the other moves are planned (TASK-204 to TASK-206). How to run it: [user-guide.md](user-guide.md) §3.
 
 Verified behaviour (OpenSpec stores as subfolders, groma through a symlink) is in [hands-on checks](../knowledge/research/tool-hands-on-checks.md).
 
@@ -310,6 +310,7 @@ These reads go to a tool's files because no command gives the data, or none give
 | `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml`; the folder names under each store's `openspec/changes/`. In a workspace, also the board files in the checkout of each repo at `full` and the folder names under `openspec/changes/` in the checkout of each repo at `specs` and `full`; in a registered repo, the same files of that repo's board and store | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
 | `factory work` | The task files and config `factory next` reads, on the board of the current workspace and in the checkout of each of its repos at `full`; when none has the task, those of every other workspace listed on the machine. For the notices, what `factory notices` reads | It runs before each task, on several boards at once, so it needs no Node start-up |
 | `factory notices` | The task files and config `factory next` reads, and the folder names under each store's `openspec/changes/` and its `archive/` | It is made to run at every session start, so it needs no Node start-up |
+| `factory footprint` | The task files and config `factory next` reads, and the same task files on other branches and worktrees, as `factory view` does | It refuses to move a repo with a task in progress anywhere, and Backlog.md reads only the local checkout |
 | `factory index`, `factory relink` | Each task's `documentation` in the task files `factory next` reads, and the folder names under each store's `openspec/changes/archive/` | `backlog task list --json` gives no documentation, and `backlog task view` gives one task per call |
 | `factory view` | Task files on other branches and worktrees ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
 | `factory links`, `factory view`, `factory index` | The text of each decision file in `backlog/decisions/`, for its Related list | Backlog.md gives one decision's text per call, and a call for each took most of these commands' time. Which decisions exist still comes from `backlog decision list`, and a file not in the expected shape is read with `backlog decision view`; retire the row when a command gives every decision's text |
@@ -320,6 +321,8 @@ These reads go to a tool's files because no command gives the data, or none give
 Add a row here before adding a reader; an upstream command that gives the data retires the row.
 
 **The one write.** `factory register` and `factory map` set `automaticUpdates` to `false` in a groma map's `config.json`, and change nothing else in it. groma's background scanner updates otherwise move a map's scanners off the lockfile's versions after each scan, and only groma's interactive Plugins screen sets the key ([decision-15](../backlog/decisions/decision-15%20-%20The-factory-turns-off-gromas-automatic-scanner-updates-in-each-map-it-sets-up-the-one-write-to-a-tools-file.md)). A groma command for the setting retires it (TASK-112).
+
+`factory footprint` moves a repo's `openspec/` and `groma/` folders whole and changes nothing in them. It takes the block `groma init` wrote out of the repo's `AGENTS.md` or `CLAUDE.md`, which no groma command does.
 
 ## 6. Token-lean rules for agents
 

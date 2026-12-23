@@ -196,6 +196,31 @@ It never overwrites a file that is already there, and refuses a repo that some w
 
 **In Claude Code:** `/factory-register <path>` looks at the repo, asks who its team is, which workspace it belongs in and what footprint the team agreed to, then runs `factory register` and completes the repo doc. Use it when you are unsure of any of those; the command alone does the same writing.
 
+### Move a repo to another footprint
+
+To take the factory's files out of a repo that is at `specs`:
+
+```sh
+factory footprint teensypilot none
+```
+
+Its specs, open changes and archive, glossary, playbook and map go to `targets/<name>/` in your workspace, the skills' config is written there for `none`, and groma's block goes out of the repo's `AGENTS.md` or `CLAUDE.md`. Its tasks stay where they are, on the workspace's board, and so does a team tracker. The command commits nothing:
+
+1. **In the workspace,** review the changes and commit them. The new footprint holds as soon as the command ends.
+2. **In the repo,** the checkout is on a new branch, `factory-footprint-none`, with the removals uncommitted. Review and commit them, push the branch and open a pull request. It only removes files that are no longer used, so it can wait for the team's review.
+
+The move starts from the remote's default branch, which it fetches first, not from your local copy of it. `--no-map` gives up the repo's map instead of moving it, and so leaves nothing at all in the repo's folder; the repo doc then says `map: none`.
+
+It refuses, and changes nothing, when:
+
+- the repo's checkout or the workspace has uncommitted changes, untracked files included;
+- a task of the repo is in progress, also in another worktree or on another branch of the workspace (an open change nobody works on is no obstacle, it moves too);
+- this machine has no checkout of the repo, or the remote cannot be fetched;
+- the workspace is on another toolkit version than the command: run `factory refresh` first;
+- the skills' config in the repo was edited, and there is no terminal to ask in. In a terminal it shows the edits and asks before dropping them. A `playbook.md`, or any other file you added there, moves unchanged.
+
+The other moves are planned: `full` to `none` or `specs` (TASK-204), `none` to `specs` (TASK-205) and to `full` (TASK-206). `/factory-footprint`, which first asks for the team's agreement, is planned too (TASK-81).
+
 ### Say how you test, release and operate: the playbook
 
 How your software is tested, released and operated is yours to say, in a `playbook.md`. Write it in your own words and link whatever you want used: scripts, skills, CI jobs, docs. It has no required structure; one sentence is a complete playbook. Agents read it before testing, releasing or taking up production work ([workflow.md](workflow.md) §1).
@@ -617,7 +642,8 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Install | `bootstrap.sh` (Linux, macOS), `bootstrap.ps1` (Windows), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot`; the launcher on every OS | |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
-| Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
+| Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | |
+| Move a repo to another footprint | `factory footprint <repo> none`, from `specs` | The other moves (TASK-204 to TASK-206); `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

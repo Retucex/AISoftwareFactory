@@ -24,7 +24,7 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
         footprint == "none" ? Path.Combine(ws, "targets", id, "groma") : Path.Combine(repo, "groma");
 
     /// <summary>The agent instructions files groma init adds its block to.</summary>
-    static readonly string[] InstructionFiles = ["AGENTS.md", "CLAUDE.md"];
+    internal static readonly string[] InstructionFiles = ["AGENTS.md", "CLAUDE.md"];
 
     /// <summary>
     /// Runs groma in the repo and returns its exit code and combined output. With no `backlog` on PATH, groma
@@ -34,6 +34,38 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
     {
         var (code, stdout, stderr) = Machine.RunTool(groma, repo, args);
         return (code, (stdout + stderr).Trim());
+    }
+
+    const string BlockStart = "<!-- groma:start -->", BlockEnd = "<!-- groma:end -->";
+
+    /// <summary>Takes groma's block out of an instructions file, and the file too when it held nothing else; false when it has none.</summary>
+    internal static bool RemoveBlock(string file)
+    {
+        if (!File.Exists(file)) return false; // a link to the other one, deleted just before
+        // Latin-1 gives every byte back as it was, whatever the file's encoding.
+        var before = Encoding.Latin1.GetString(File.ReadAllBytes(file));
+        var after = WithoutBlock(before);
+        if (after == before) return false;
+        if (string.IsNullOrWhiteSpace(after)) File.Delete(file);
+        else File.WriteAllBytes(file, Encoding.Latin1.GetBytes(after));
+        return true;
+    }
+
+    /// <summary>The text without groma's block, its line end and the blank line groma puts above it.</summary>
+    internal static string WithoutBlock(string text)
+    {
+        var start = text.IndexOf(BlockStart, StringComparison.Ordinal);
+        var end = start < 0 ? -1 : text.IndexOf(BlockEnd, start, StringComparison.Ordinal);
+        if (end < 0) return text;
+        var (above, below) = (text[..start], text[(end + BlockEnd.Length)..]);
+        foreach (var nl in new[] { "\r\n", "\n" })
+        {
+            if (!below.StartsWith(nl, StringComparison.Ordinal) && !above.EndsWith(nl + nl, StringComparison.Ordinal)) continue;
+            if (below.StartsWith(nl, StringComparison.Ordinal)) below = below[nl.Length..];
+            if (above.EndsWith(nl + nl, StringComparison.Ordinal)) above = above[..^nl.Length];
+            break;
+        }
+        return above + below;
     }
 
     /// <summary>Whether <paramref name="dir"/> holds a map (groma init has run there).</summary>

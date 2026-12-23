@@ -1,0 +1,88 @@
+using Factory.Cli.Backlog;
+using Factory.Cli.Commands;
+using Factory.Cli.Work;
+
+namespace Factory.Cli.Footprints;
+
+/// <summary>A move that may go on: the repo's two layouts, its checkout, and the tool that registers stores.</summary>
+/// <param name="From">The present layout, <paramref name="To"/> the new one, both of the same repo.</param>
+/// <param name="NoMap">--no-map: the repo is to have no map.</param>
+public sealed record Move(FootprintLayout From, FootprintLayout To, ProductRepo Product, string OpenSpec, bool NoMap)
+{
+    public string Id => To.Repo.Id;
+    public string Workspace => To.Repo.Workspace;
+}
+
+/// <summary>
+/// The refusals that need neither the network nor the product repo's latest files. They write nothing.
+/// Each throws, saying why and what to do.
+/// </summary>
+public static class MoveChecks
+{
+    public static Move Check(string ws, Repos.RepoDoc doc, string to, bool noMap)
+    {
+        var toolkit = Toolkit.Locate();
+        var wants = Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Scalar("toolkit");
+        if (wants != toolkit.Version)
+            throw new FactoryException($"footprint: {ws} uses toolkit {wants}, this factory is {toolkit.Version}; "
+                + "bump toolkit: in its factory.yml, run factory refresh and commit, or run that release's factory");
+        var openspec = Machine.Tool(toolkit, "openspec") ?? throw new FactoryException("footprint: openspec is not installed; run: factory install");
+        var checkout = Repos.Checkout(ws, doc)
+            ?? throw new FactoryException($"footprint: this machine has no checkout of {doc.Id} recorded; clone it, then run: factory map <path to its checkout>");
+
+        var templates = Path.Combine(toolkit.Dir, "templates");
+        var repo = RegisteredRepo.OfDoc(templates, ws, doc.Id, checkout);
+        var from = new FootprintLayout(templates, repo, doc.Footprint);
+        var product = new ProductRepo(checkout);
+
+        if (!Rendered.InGit(ws)) throw new FactoryException($"footprint: {ws} is not a git repository, so what the move changes there could not be reviewed or undone");
+        Clean("the workspace", ws);
+        Clean(doc.Id, checkout);
+        NoneInProgress(from.BoardDir, doc.Id);
+
+        var layout = new FootprintLayout(templates, repo, to);
+        if (layout.Store is { } store) StoreIsFree(ws, doc.Id, store, openspec);
+        return new Move(from, layout, product, openspec, noMap);
+    }
+
+    static void Clean(string name, string dir)
+    {
+        var (code, stdout, stderr) = ProductRepo.Status(dir);
+        if (code != 0) throw new FactoryException($"footprint: git status failed in {dir}: {stderr.Trim()}");
+        var changed = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        if (changed.Length == 0) return;
+        throw new FactoryException($"footprint: {name} has uncommitted changes ({dir}); commit them, then run this again:\n"
+            + string.Join('\n', changed.Take(10).Select(l => "  " + l)) + (changed.Length > 10 ? $"\n  and {changed.Length - 10} more" : ""));
+    }
+
+    /// <summary>No task of the repo is being worked on: on its board here, or as another worktree or branch holds it.</summary>
+    static void NoneInProgress(string boardDir, string id)
+    {
+        if (!File.Exists(Path.Combine(boardDir, "backlog", "config.yml"))) return;
+        var board = Board.Load(boardDir, "footprint");
+        bool Ours(IReadOnlyList<string> labels) => labels.Contains(id, StringComparer.OrdinalIgnoreCase);
+        var found = Elsewhere.Load(boardDir, board.Tasks
+            .Select(t => new WorkTask(t.Id, t.Title, t.Status, t.Labels, null, t.Dependencies, [])).ToList());
+        var ours = board.Tasks.Where(t => Ours(t.Labels)).Select(t => t.Id)
+            .Concat(found.Only.Where(t => Ours(t.Labels)).Select(t => t.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var busy = board.Tasks.Where(t => ours.Contains(t.Id) && board.InProgress(t)).Select(t => $"  {t.Id} is {t.Status} here")
+            // A state with no status is a branch or folder named after a task.
+            .Concat(found.States.Where(s => ours.Contains(s.TaskId) && s.Status.Length > 0 && !Board.Is(s.Status, board.ToDo) && !Board.Is(s.Status, board.Done))
+                .Select(s => $"  {s.TaskId} is {s.Status} in {s.Place.Detail}")).ToList();
+        if (busy.Count > 0)
+            throw new FactoryException($"footprint: {id} has work in progress; finish it, or set it back to {board.ToDo}, first (a stale branch can be deleted):\n" + string.Join('\n', busy));
+    }
+
+    /// <summary>The store the move makes is not there yet: its folder, its factory.yml entry and its name on this machine.</summary>
+    static void StoreIsFree(string ws, string id, string store, string openspec)
+    {
+        var dir = Path.Combine(ws, store);
+        if (File.Exists(dir) || (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any()))
+            throw new FactoryException($"footprint: {store} exists in {ws} and is not empty; move it away first");
+        if (Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Items("stores").Any(s => s.GetValueOrDefault("id") == id))
+            throw new FactoryException($"footprint: factory.yml lists a store {id} already; remove it, or rename it, first");
+        if (DoctorCommand.Registered(openspec, ws).TryGetValue(id, out var root) && Path.GetFullPath(root) != Path.GetFullPath(dir))
+            throw new FactoryException($"footprint: OpenSpec has a store {id} on this machine, at {root}; if nothing uses it, run: openspec store unregister {id}");
+    }
+}

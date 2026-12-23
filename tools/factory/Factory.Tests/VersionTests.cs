@@ -42,9 +42,9 @@ public class VersionTests
     public void A_planned_command_says_it_is_not_built()
     {
         using var f = new FactoryRun();
-        var r = f.Run("footprint");
+        var r = f.Run("upgrade");
         Assert.Equal(1, r.ExitCode);
-        Assert.Contains("footprint is planned but not built yet", r.Stderr);
+        Assert.Contains("upgrade is planned but not built yet", r.Stderr);
     }
 
     [Fact]

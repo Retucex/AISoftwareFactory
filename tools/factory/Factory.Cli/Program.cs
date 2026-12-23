@@ -40,6 +40,8 @@ public static class Program
                 "relink" => RelinkCommand.Run(rest, Directory.GetCurrentDirectory(), output),
                 "register" => RegisterCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
+                "footprint" => FootprintCommand.Run(rest, Directory.GetCurrentDirectory(), output,
+                    new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "refresh" => RefreshCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "adapter" => AdapterCommand.Run(rest, output),
@@ -48,7 +50,7 @@ public static class Program
                 "usage" => UsageCommand.Run(rest, Directory.GetCurrentDirectory(), output,
                     new StreamReader(Console.OpenStandardInput(), Output.Utf8)),
                 "help" or "-h" or "--help" => Help(output.Say),
-                "upgrade" or "footprint" => Fail($"{cmd} is planned but not built yet (see docs/distribution.md §6)", 1),
+                "upgrade" => Fail($"{cmd} is planned but not built yet (see docs/distribution.md §6)", 1),
                 _ => Unknown(cmd),
             };
         }
@@ -84,6 +86,9 @@ public static class Program
           factory register --all <folder> [--workspace DIR] [--yes] [--no-map]
                                               pick from the unregistered git repos below a folder, to add at none;
                                               without a terminal it only lists them; --yes adds them all
+          factory footprint [--workspace DIR] [--no-map] <repo> <none|specs|full>
+                                              move a repo's factory files to another footprint, on a branch you review
+                                              (so far only specs to none); --no-map: give up its map
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

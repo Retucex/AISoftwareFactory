@@ -37,7 +37,7 @@ public sealed record FootprintFile(string Root, bool InRepo, string Rel, string 
 
 /// <summary>
 /// What a footprint holds for a repo, and where (conventions §2.3): the one
-/// description that register and refresh follow. It writes nothing and does not look at what is there,
+/// description that register, refresh and footprint follow. It writes nothing and does not look at what is there,
 /// so the layouts of two footprints of one repo can be compared.
 /// The specs, map and board are made by their tools, so only their folders are given.
 /// </summary>
@@ -61,6 +61,9 @@ public sealed class FootprintLayout
         Footprint = footprint;
     }
 
+    /// <summary><paramref name="layout"/>'s footprint and templates, for <paramref name="repo"/>.</summary>
+    public FootprintLayout(FootprintLayout layout, RegisteredRepo repo) : this(layout.templates, repo, layout.Footprint) { }
+
     /// <summary>The path, relative to factory.yml, of the OpenSpec store the workspace lists; null when the specs are in the repo.</summary>
     public string? Store => none ? $"targets/{Repo.Id}" : null;
 
@@ -77,7 +80,10 @@ public sealed class FootprintLayout
     public string RepoDocRel => $"knowledge/repos/{Repo.Id}.md";
 
     /// <summary>The repo doc's description: the one given, or the default.</summary>
-    public string Description => Repo.Description ?? $"{Repo.Title}: product repo, footprint {Footprint}.";
+    public string Description => Repo.Description ?? DefaultDescription;
+
+    /// <summary>What the description is when nobody gave one. It names the footprint, so it follows a move.</summary>
+    public string DefaultDescription => $"{Repo.Title}: product repo, footprint {Footprint}.";
 
     /// <summary>
     /// Every file the factory writes, as it writes it new. At full, ask when backlog/ is there
