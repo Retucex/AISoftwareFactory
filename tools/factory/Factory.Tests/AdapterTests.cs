@@ -33,6 +33,8 @@ public class RepoUrlTests
     [InlineData("/home/a/.local/share/factory/0.1.1/toolkit/tools/factory/.build/factory hook guard", true)]
     [InlineData("\"/c/My Files/factory/.build/factory.exe\" hook session-start", true)]
     [InlineData("/opt/factory/.build/factory hook notices", true)]
+    [InlineData("/opt/factory/.build/factory hook repos", true)]
+    [InlineData("/opt/factory/.build/factory hook repos --json", true)]
     [InlineData("my-own-hook.sh", false)]
     [InlineData("/usr/bin/other hook guard", false)]
     public void Only_our_hooks_are_ours(string command, bool ours) =>
@@ -140,7 +142,7 @@ public sealed class AdapterTests : IDisposable
         // Run twice, each hook once; the user's Bash hook is kept.
         var start = s["hooks"]!["SessionStart"]!.AsArray();
         var pre = s["hooks"]!["PreToolUse"]!.AsArray();
-        Assert.Equal(["session-start", "notices"], start.Select(g => g!["hooks"]![0]!["command"]!.GetValue<string>().Split(' ')[^1]));
+        Assert.Equal(["session-start", "repos", "notices"], start.Select(g => g!["hooks"]![0]!["command"]!.GetValue<string>().Split(' ')[^1]));
         Assert.Equal(2, pre.Count);
         Assert.Equal("mine.sh", pre[0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.EndsWith("factory hook guard", pre[1]!["hooks"]![0]!["command"]!.GetValue<string>());
@@ -202,7 +204,7 @@ public sealed class AdapterTests : IDisposable
         File.Copy(Path.Combine(FactoryRun.ToolkitDir, "tools", "factory", "Factory.Cli", "launcher.sh"), launcher);
         Assert.Contains($"  warn  the hooks run {exe}, not the launcher, so they stay on that release after an upgrade\n" + Fix, Doctor());
         Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
-        Assert.Equal([$"{launcher} hook session-start", $"{launcher} hook notices", $"{launcher} hook guard"], Commands().Order(StringComparer.Ordinal).OrderByDescending(c => c.EndsWith("start")).ThenByDescending(c => c.EndsWith("notices")));
+        Assert.Equal(new[] { "session-start", "repos", "notices", "guard" }.Select(h => $"{launcher} hook {h}"), Commands());
         Assert.DoesNotContain(Commands(), c => c.Contains(release));
         Assert.Contains($"  ok    hooks run {launcher}\n", Doctor());
 
@@ -210,6 +212,31 @@ public sealed class AdapterTests : IDisposable
         Assert.Contains($"  FAIL  the hooks run {launcher}, which does not exist\n" + Fix, Doctor());
         Assert.Equal(0, Factory(null, "adapter", "claude-code", "--remove").ExitCode);
         Assert.Null(Settings()["hooks"]);
+    }
+
+    [Fact]
+    public void Doctor_warns_about_a_hook_an_older_release_did_not_write()
+    {
+        if (Skip) return;
+        const string Missing = "  warn  not in the settings, though this release's adapter writes it: factory hook repos\n        fix: factory adapter claude-code\n";
+        Assert.DoesNotContain("adapter writes it", Factory(null, "doctor", "--check").Stdout);
+
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        var current = Factory(null, "doctor", "--check");
+        Assert.DoesNotContain("adapter writes it", current.Stdout);
+
+        var s = Settings();
+        s["hooks"]!["SessionStart"]!.AsArray().RemoveAt(1);
+        File.WriteAllText(settings, s.ToJsonString());
+        var d = Factory(null, "doctor", "--check");
+        Assert.Contains(Missing, d.Stdout);
+        Assert.DoesNotContain("factory adapter copilot", d.Stdout); // that adapter was never set up
+        Assert.Equal(current.ExitCode, d.ExitCode); // a warning, not a failure
+
+        // Running the adapter again adds it, once.
+        Assert.Equal(0, Factory(null, "adapter", "claude-code").ExitCode);
+        Assert.Equal(3, Settings()["hooks"]!["SessionStart"]!.AsArray().Count);
+        Assert.DoesNotContain("adapter writes it", Factory(null, "doctor", "--check").Stdout);
     }
 
     [Fact]

@@ -316,7 +316,7 @@ What the session gets depends on the folder it starts in:
 |---|---|
 | A registered repo | The instructions of the workspace that registered it (found by the repo's `origin` URL), the repo's doc and footprint, and the notices that apply to it |
 | Your workspace | Its instructions, which the AI tool loads itself, and all its active notices |
-| A folder that is in no repo and has registered repos checked out below it, such as `~/source/repos` | The instructions and all the active notices of the workspace those repos resolve to ([below](#which-workspace-a-command-uses-outside-a-repo)) |
+| A folder that is in no repo and has registered repos checked out below it, such as `~/source/repos` | The instructions and all the active notices of the workspace those repos resolve to, its repos with where each is checked out, and the names of other workspaces with repos there ([below](#which-workspace-a-command-uses-outside-a-repo)) |
 | Any other folder outside a repo, your home folder included | A short pointer: each workspace with its repos and its `factory next` command, and what to read before working on one. No instructions and no notices |
 | A repo nobody has registered | Nothing |
 
@@ -603,7 +603,7 @@ At the end of a session worth learning from, type `/factory-retro` or ask "what 
 A workspace keeps the text its templates had when it was made: the workspace `CLAUDE.md`, and the tracker, triage-label, domain and standards docs in `targets/<repo>/agents/` for each repo at footprint `none`. To bring them up to a newer toolkit:
 
 1. Commit or stash your changes in the workspace. Refresh never touches a file with uncommitted changes, so anything it replaces stays in git.
-2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` or `factory adapter copilot` again too: the hooks follow on their own, but the skills are registered from one release's folder.
+2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` or `factory adapter copilot` again too: the hooks there follow on their own, but the skills are registered from one release's folder, and a hook that is new in a release, such as the list of repos, is only added then. `factory doctor` warns when one is missing.
 3. Run `factory refresh --check` to list the files behind the templates, then `factory refresh` to update them.
 
 For each file that differs, refresh shows a diff of what it would write and asks. Your own edits (a rule you added to `CLAUDE.md`, the team's labels in `triage-labels.md`) are merged with the new template against the last render, which `init`, `register` and `refresh` record in `.factory/rendered`. A clean merge keeps them. When your edit and the template change the same lines, applying writes conflict markers (`<<<<<<< yours`) for you to resolve. A file with no recorded render, such as one in a workspace made before this command existed, cannot be merged: its diff shows your lines as removed (`-`), and you decide.

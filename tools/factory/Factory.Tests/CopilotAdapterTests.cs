@@ -110,7 +110,7 @@ public sealed class CopilotAdapterTests : IDisposable
 
         // Neither the forked original nor the unpublished draft; run twice, everything once.
         Assert.Equal(["/mine/skills", .. Wanted], Texts(Settings()["skillDirectories"]));
-        Assert.Equal([$"{Hooked} hook session-start --json", $"{Hooked} hook notices --json"], Commands("SessionStart"));
+        Assert.Equal([$"{Hooked} hook session-start --json", $"{Hooked} hook repos --json", $"{Hooked} hook notices --json"], Commands("SessionStart"));
         var pre = Settings()["hooks"]!["PreToolUse"]!.AsArray();
         Assert.Equal(2, pre.Count);
         Assert.Equal("mine.sh", pre[0]!["command"]!.GetValue<string>());
@@ -204,6 +204,11 @@ public sealed class CopilotAdapterTests : IDisposable
         }
 
         var s = Settings();
+        Assert.DoesNotContain("adapter writes it", Doctor());
+        s["hooks"]!["SessionStart"]!.AsArray().RemoveAt(1);
+        File.WriteAllText(settings, s.ToJsonString());
+        Assert.Contains("  warn  not in the settings, though this release's adapter writes it: factory hook repos\n" + Fix, Doctor());
+
         s["skillDirectories"]!.AsArray().RemoveAt(1);
         File.WriteAllText(settings, s.ToJsonString());
         Assert.Contains($"  FAIL  skill not listed: {Wanted[1]}\n" + Fix, Doctor());

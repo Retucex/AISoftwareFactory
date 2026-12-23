@@ -14,7 +14,7 @@ namespace Factory.Cli.Commands;
 ///   marketplace with its plugins enabled;
 /// - a permissions.deny rule Skill(&lt;plugin&gt;:&lt;skill&gt;) for each upstream skill the
 ///   lockfile lists under forks:, so the model never loads a forked original;
-/// - two SessionStart hooks (context, notices) and a PreToolUse guard that run `factory hook`,
+/// - three SessionStart hooks (context, repo list, notices) and a PreToolUse guard that run `factory hook`,
 ///   through the launcher when it is there, so an upgrade leaves them as they are;
 /// - permissions.additionalDirectories with each workspace in the machine list.
 ///
@@ -105,10 +105,9 @@ public static class AdapterCommand
             output.Warn($"no launcher at {Launcher.File}: the hooks name this release's folder (factory install writes the launcher; then run this again)");
         var program = Launcher.Ready ? Launcher.File : exe;
         var hooks = Obj(settings, "hooks");
-        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, Run(program, "session-start")));
-        Arr(hooks, "SessionStart").Add((JsonNode)Group(null, Run(program, "notices")));
-        Arr(hooks, "PreToolUse").Add((JsonNode)Group(GuardMatcher, Run(program, "guard")));
+        AddHooks(hooks, GuardMatcher, name => Run(program, name));
         output.Ok("SessionStart hook: gives a session in a registered repo its workspace's instructions");
+        output.Ok("SessionStart hook: gives a session in a folder of registered repos the list of them and their checkouts");
         output.Ok("SessionStart hook: gives a session in a registered repo or a workspace its active notices");
         output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
 
@@ -207,7 +206,10 @@ public static class AdapterCommand
         return ok;
     }
 
-    /// <summary>doctor's check that the hooks an adapter wrote run a program that is there. False when one does not.</summary>
+    /// <summary>
+    /// doctor's check that the hooks an adapter wrote run a program that is there; false when one does not. A hook this
+    /// release writes that is not in the settings, as after an upgrade, is a warning: the others still work.
+    /// </summary>
     internal static bool CheckHooks(JsonObject settings, string fix, Output output)
     {
         var ok = true;
@@ -220,6 +222,12 @@ public static class AdapterCommand
                 output.Say(fix);
             }
             else output.Ok($"hooks run {hook}");
+        }
+        var there = Hooks(settings).Select(OurHook).OfType<(string, string Name)>().Select(h => h.Name).ToHashSet(StringComparer.Ordinal);
+        if (OurHooks.Where(h => !there.Contains(h.Name)).Select(h => $"factory hook {h.Name}").ToList() is { Count: > 0 } missing)
+        {
+            output.Warn($"not in the settings, though this release's adapter writes it: {string.Join(", ", missing)}");
+            output.Say(fix);
         }
         return ok;
     }
@@ -313,7 +321,18 @@ public static class AdapterCommand
         (settings["hooks"] as JsonObject ?? []).Select(e => e.Value).OfType<JsonArray>().SelectMany(groups => groups)
             .Select(g => (g as JsonObject)?["hooks"]).OfType<JsonArray>().SelectMany(list => list).OfType<JsonObject>();
 
-    static readonly string[] Subcommands = ["session-start", "notices", "guard"];
+    /// <summary>Every hook the adapters write, by its event and its `factory hook` name, in the order they write them.</summary>
+    static readonly (string Event, string Name)[] OurHooks =
+        [("SessionStart", "session-start"), ("SessionStart", "repos"), ("SessionStart", "notices"), ("PreToolUse", "guard")];
+
+    static bool IsOurName(string? name) => OurHooks.Any(h => h.Name == name);
+
+    /// <summary>Adds each of <see cref="OurHooks"/> to the settings' hooks, in the form <paramref name="hook"/> gives for its name.</summary>
+    internal static void AddHooks(JsonObject hooks, string guardMatcher, Func<string, JsonObject> hook)
+    {
+        foreach (var (evt, name) in OurHooks)
+            Arr(hooks, evt).Add((JsonNode)Group(name == "guard" ? guardMatcher : null, hook(name)));
+    }
 
     /// <summary>
     /// The claude-code adapter's hook that runs `<paramref name="program"/> hook <paramref name="subcommand"/>`. On Windows it
@@ -328,14 +347,17 @@ public static class AdapterCommand
     /// The program a hook an adapter wrote runs, from any release and in any form (a command line, Claude Code's
     /// exec form, Copilot's powershell command), or null for a hook that is not ours.
     /// </summary>
-    internal static string? OurProgram(JsonObject hook)
+    internal static string? OurProgram(JsonObject hook) => OurHook(hook)?.Program;
+
+    /// <summary>The program and the `factory hook` name of a hook an adapter wrote, as <see cref="OurProgram"/> says, or null.</summary>
+    static (string Program, string Name)? OurHook(JsonObject hook)
     {
         static string? Str(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
         if (hook["args"] is JsonArray args)
             return Str(hook["command"]) is { } exe && exe.Contains("factory", StringComparison.OrdinalIgnoreCase)
-                && args.Count is 2 or 3 && Str(args[0]) == "hook" && Subcommands.Contains(Str(args[1])) ? exe : null;
-        if (Str(hook["powershell"]) is { } ps && CopilotAdapter.PowerShellProgram(ps) is { } program) return program;
-        return Str(hook["command"]) is { } command && IsOurs(command) ? Program(command) : null;
+                && args.Count is 2 or 3 && Str(args[0]) == "hook" && Str(args[1]) is { } name && IsOurName(name) ? (exe, name) : null;
+        if (Str(hook["powershell"]) is { } ps && CopilotAdapter.PowerShellHookOf(ps) is { } own && IsOurName(own.Name)) return own;
+        return Str(hook["command"]) is { } command && NameIn(command) is { } called ? (Program(command), called) : null;
     }
 
     /// <summary>The program of a hook command this adapter wrote: what comes before ` hook `, as <see cref="Quote"/> wrote it.</summary>
@@ -426,11 +448,14 @@ public static class AdapterCommand
     }
 
     /// <summary>True for a hook command an adapter wrote, from any release.</summary>
-    internal static bool IsOurs(string command)
+    internal static bool IsOurs(string command) => NameIn(command) is not null;
+
+    /// <summary>The `factory hook` name in a command line an adapter wrote, or null when it is not one.</summary>
+    static string? NameIn(string command)
     {
         if (command.EndsWith(" --json", StringComparison.Ordinal)) command = command[..^" --json".Length];
-        return command.Contains("factory", StringComparison.Ordinal) &&
-            (command.EndsWith(" hook session-start", StringComparison.Ordinal) || command.EndsWith(" hook notices", StringComparison.Ordinal) || command.EndsWith(" hook guard", StringComparison.Ordinal));
+        return command.Contains("factory", StringComparison.Ordinal)
+            ? OurHooks.Select(h => h.Name).FirstOrDefault(name => command.EndsWith($" hook {name}", StringComparison.Ordinal)) : null;
     }
 
     /// <summary>Takes out every hook this adapter wrote; groups left empty go too.</summary>

@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory hook session-start|notices|guard`: the hooks the adapters install (decision-5).
+/// `factory hook session-start|repos|notices|guard`: the hooks the adapters install (decision-5).
 /// The AI tool runs them with the event as JSON on stdin; the field names are Claude Code's,
 /// which Copilot CLI also uses. --json is for Copilot CLI, which reads a hook's
 /// text only as JSON: the context as {"additionalContext": ...}, a refusal as
@@ -13,10 +13,11 @@ namespace Factory.Cli.Commands;
 /// session-start prints the context of the workspace that registered the
 /// session's repo, or that of the repos checked out below its folder, naming its CLAUDE.md instead of
 /// printing it when that would pass <see cref="OutputLimit"/>; in any other folder outside a repo it prints
-/// a pointer to the workspaces. notices, also run at session start, prints the active notices
-/// for that repo, for those repos, or for the workspace the session started in; it is a hook of
-/// its own because Claude Code cuts each hook's output at 10,000 characters, and
-/// a long workspace CLAUDE.md must not push a notice out. guard refuses a Write or Edit that would add a factory file
+/// a pointer to the workspaces. repos, also run at session start, lists in a folder that holds registered
+/// repos those of its workspace with their checkouts, and the other workspaces with repos there. notices, run then too,
+/// prints the active notices for that repo, for those repos, or for the workspace the session started in. Each is a
+/// hook of its own because Claude Code cuts each hook's output at 10,000 characters, and
+/// a long workspace CLAUDE.md must not push a repo or a notice out. guard refuses a Write or Edit that would add a factory file
 /// to a repo registered at footprint none (exit 2, reason on stderr), also through a patch. In a repo
 /// nobody registered all do nothing, and any error lets the session go on:
 /// a hook must never stop work it does not understand.
@@ -39,10 +40,10 @@ public static class HookCommand
 
     public static int Run(string[] args, string cwd, Output output, TextReader input, TextWriter error)
     {
-        const string Usage = "hook: usage: factory hook session-start|notices|guard [--json]";
+        const string Usage = "hook: usage: factory hook session-start|repos|notices|guard [--json]";
         var json = args is [_, "--json"];
         var which = args.Length == 1 || json ? args[0] : throw new FactoryException(Usage);
-        if (which is not ("session-start" or "notices" or "guard")) throw new FactoryException($"hook: unknown hook {which}");
+        if (which is not ("session-start" or "repos" or "notices" or "guard")) throw new FactoryException($"hook: unknown hook {which}");
         try
         {
             using var doc = Parse(input.ReadToEnd());
@@ -51,6 +52,7 @@ public static class HookCommand
             switch (which)
             {
                 case "session-start": Print(Context(dir), json, output); return 0;
+                case "repos": Print(RepoList(dir), json, output); return 0;
                 case "notices": Print(NoticesCommand.ForSession(dir), json, output); return 0;
                 default: return Guard(root, dir, json, output, error);
             }
@@ -102,8 +104,49 @@ public static class HookCommand
             - Before working on one of their tasks, from any folder: run `factory work <task>`.
             - Before other work in one of these repos: read the whole of its workspace's CLAUDE.md and of the repo doc, knowledge/repos/<repo>.md in that workspace, and run `factory notices` in the repo.
 
-            """.ReplaceLineEndings("\n") + string.Concat(workspaces.Select(ws =>
-            $"\nWorkspace {ws}\n  repos: {string.Join(", ", Repos.Registered(ws).Select(r => r.Id).DefaultIfEmpty("none"))}\n  tasks: `factory next --workspace \"{ws}\"`\n"));
+            """.ReplaceLineEndings("\n") + string.Concat(workspaces.Select(ws => Named(ws)));
+    }
+
+    /// <summary>A workspace, its repos and the command that lists its tasks; with <paramref name="brief"/>, how many repos and where their docs are.</summary>
+    static string Named(string ws, bool brief = false)
+    {
+        var repos = Repos.Registered(ws);
+        var ids = brief ? $"{repos.Count}, one doc each in {Path.Combine(ws, "knowledge", "repos")}" : string.Join(", ", repos.Select(r => r.Id).DefaultIfEmpty("none"));
+        return $"\nWorkspace {ws}\n  repos: {ids}\n  tasks: `factory next --workspace \"{ws}\"`\n";
+    }
+
+    /// <summary>
+    /// In a folder that holds registered repos: each repo of its workspace with its footprint and recorded checkout, then
+    /// the other workspaces with a checkout below the folder. Else "". Starts no program: it goes by the checkout list.
+    /// Past <see cref="OutputLimit"/> it says how many repos it leaves out; those checked out come first. Agent-facing: conventions §7.
+    /// </summary>
+    static string RepoList(string dir)
+    {
+        if (Workspace.Outside(dir) is not { Via: Workspace.Via.ReposBelow } found) return "";
+
+        var others = Repos.Below(dir).Select(c => c.Workspace).Distinct(StringComparer.Ordinal).Where(ws => ws != found.Root).ToList();
+        var tail = "";
+        if (others.Count > 0)
+        {
+            const string Head = "\nThis folder also holds repos of other workspaces, whose instructions and notices are not loaded. Before working in one of those repos, read the whole of its workspace's CLAUDE.md and of the repo doc, knowledge/repos/<repo>.md in that workspace, and run `factory notices` in the repo.\n";
+            tail = Head + string.Concat(others.Select(ws => Named(ws)));
+            if (tail.Length > OutputLimit / 2) tail = Head + string.Concat(others.Select(ws => Named(ws, brief: true)));
+        }
+
+        var checkouts = Repos.Recorded().Where(c => c.Workspace == found.Root).ToLookup(c => c.Id, c => c.Path);
+        var lines = Repos.Registered(found.Root).OrderBy(r => checkouts.Contains(r.Id) ? 0 : 1)
+            .Select(r => $"- {r.Id} (footprint: {r.Footprint}): {checkouts[r.Id].FirstOrDefault() ?? "no checkout on this machine"}\n").ToList();
+        var docs = Path.Combine(found.Root, "knowledge", "repos");
+        var text = $"Repos of the factory workspace {found.Root} and their checkouts. Before working in one, read its repo doc, {Path.Combine(docs, "<repo>.md")}.\n\n";
+        string Rest(int left) => $"- and {left} more, one doc each in {docs}\n";
+        var room = OutputLimit - text.Length - tail.Length;
+        var shown = lines.Count;
+        if (lines.Sum(l => l.Length) > room)
+        {
+            room -= Rest(lines.Count).Length;
+            for (shown = 0; shown < lines.Count && lines[shown].Length <= room; shown++) room -= lines[shown].Length;
+        }
+        return text + string.Concat(lines.Take(shown)) + (shown < lines.Count ? Rest(lines.Count - shown) : "") + tail;
     }
 
     static int Guard(JsonElement? root, string dir, bool json, Output output, TextWriter error)

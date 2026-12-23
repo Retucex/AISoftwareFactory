@@ -342,12 +342,75 @@ public sealed class WorkspaceLookupTests : RepoTestBase
     }
 
     [Fact]
+    public void The_repo_list_gives_each_repos_checkout_then_names_the_other_workspaces()
+    {
+        Rules();
+        var shop = Checkout(run.Workspace, "src/shop");
+        var away = Checkout(run.Workspace, "elsewhere/api");
+        var gone = Checkout(run.Workspace, "src/admin");
+        FactoryRun.DeleteTree(gone);
+        var doc = Path.Combine(run.Workspace, "knowledge", "repos", "shop.md");
+        File.WriteAllText(doc, File.ReadAllText(doc).Replace("footprint: none", "footprint: full"));
+        var head = $"Repos of the factory workspace {run.Workspace} and their checkouts. Before working in one, read its repo doc, {Path.Combine(run.Workspace, "knowledge", "repos", "<repo>.md")}.\n\n"
+            + $"- api (footprint: none): {away}\n- shop (footprint: full): {shop}\n- admin (footprint: none): no checkout on this machine\n";
+        Assert.Equal(new RunResult(0, head, ""), Hook("repos", Src));
+
+        // A repo of ws2 below the folder: that workspace is named, all its repos with it.
+        Checkout(ws2, "src/team/web");
+        Checkout(ws2, "elsewhere/tool");
+        var r = Hook("repos", Src);
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.StartsWith(head + "\nThis folder also holds repos of other workspaces", r.Stdout);
+        Assert.EndsWith($"\nWorkspace {ws2}\n  repos: tool, web\n  tasks: `factory next --workspace \"{ws2}\"`\n", r.Stdout);
+        Assert.DoesNotContain("Canary", r.Stdout);
+        Assert.DoesNotContain("Notice of", r.Stdout);
+
+        // Below team/ are only ws2's repos, so it is the workspace listed and no other is named.
+        r = Hook("repos", Path.Combine(Src, "team"));
+        Assert.Contains($"workspace {ws2} and", r.Stdout);
+        Assert.DoesNotContain("other workspaces", r.Stdout);
+    }
+
+    [Fact]
+    public void The_repo_list_is_empty_in_a_repo_a_workspace_and_any_other_folder()
+    {
+        var shop = Checkout(run.Workspace, "src/shop");
+        Assert.NotEqual(Nothing, Hook("repos", Src));
+        var other = Directory.CreateDirectory(Path.Combine(run.Home, "Documents")).FullName;
+        foreach (var dir in new[] { shop, repo, run.Workspace, run.Home, other }) Assert.Equal(Nothing, Hook("repos", dir));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(400)]
+    public void The_repo_list_stays_within_the_output_limit_and_says_what_it_leaves_out(int others)
+    {
+        void Docs(string ws, int count)
+        {
+            for (var i = 0; i < count; i++)
+                File.WriteAllText(Path.Combine(ws, "knowledge", "repos", $"a-registered-repo-{i:000}.md"), FactoryRun.Doc("type: repo", $"title: Repo {i}", "footprint: none"));
+        }
+        var shop = Checkout(run.Workspace, "src/shop");
+        Checkout(ws2, "src/web");
+        Docs(run.Workspace, 400);
+        Docs(ws2, others - 1);
+
+        var text = Hook("repos", Src).Stdout;
+        Assert.True(text.Length is > 9_000 and <= 10_000, $"{text.Length} characters");
+        Assert.Contains($"\n\n- shop (footprint: none): {shop}\n", text); // the checked out ones are first
+        var listed = text.Split('\n').Count(l => l.StartsWith("- ") && l.Contains("(footprint: "));
+        Assert.Contains($"\n- and {401 - listed} more, one doc each in {Path.Combine(run.Workspace, "knowledge", "repos")}\n", text);
+        Assert.Contains($"\nWorkspace {ws2}\n  repos: {(others == 1 ? "web" : $"400, one doc each in {Path.Combine(ws2, "knowledge", "repos")}")}\n", text);
+        Assert.Contains($"`factory next --workspace \"{ws2}\"`", text);
+    }
+
+    [Fact]
     public void Hooks_never_stop_unrelated_work()
     {
         Rules();
         var noOrigin = Directory.CreateDirectory(Path.Combine(Src, "local")).FullName;
         Git(noOrigin, "init", "-q");
-        string[] hooks = ["session-start", "notices", "guard"];
+        string[] hooks = ["session-start", "repos", "notices", "guard"];
         foreach (var name in hooks)
         {
             foreach (var dir in new[] { repo, noOrigin })

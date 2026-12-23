@@ -56,9 +56,9 @@ public sealed class HookRunTests : IDisposable
 
     (string, string)[] Env => [("FACTORY_HOME", factoryHome), ("FACTORY_TOOLKIT_DIR", toolkit), ("CLAUDE_CONFIG_DIR", ""), ("COPILOT_HOME", "")];
 
-    JsonObject Adapter(string tool, string settings)
+    JsonObject Adapter(string tool, string settings, params string[] more)
     {
-        var r = run.RunWith(run.Root, null, Env, "adapter", tool);
+        var r = run.RunWith(run.Root, null, Env, ["adapter", tool, .. more]);
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
         return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(run.Home, settings)))!;
     }
@@ -79,6 +79,32 @@ public sealed class HookRunTests : IDisposable
 
     string Session() => new JsonObject { ["hook_event_name"] = "SessionStart", ["cwd"] = repo }.ToJsonString();
 
+    /// <summary>What every session start hook in the settings prints, joined, for a session in a folder outside any repo that holds the repo app.</summary>
+    string FolderSession(JsonObject settings, Func<string, string> text)
+    {
+        var src = Path.Combine(run.Home, "src");
+        var app = Directory.CreateDirectory(Path.Combine(src, "app")).FullName;
+        Machine.Run("git", app, "init", "-q");
+        Machine.Run("git", app, "remote", "add", "origin", "git@example.com:acme/app.git");
+        Write(Path.Combine(run.Home, ".config", "factory", "checkouts"), $"{run.Workspace}\tapp\t{app}\n");
+        run.Write("knowledge/notices/linux.md", FactoryRun.Doc("type: notice", "title: Linux only", "status: active"));
+        var said = "";
+        for (var i = 0; i < settings["hooks"]!["SessionStart"]!.AsArray().Count; i++)
+        {
+            var r = RunHook(Hook(settings, "SessionStart", i), new JsonObject { ["hook_event_name"] = "SessionStart", ["cwd"] = src }.ToJsonString());
+            Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+            said += text(r.Stdout);
+        }
+        Assert.Contains($"- app (footprint: none): {app}\n", said);
+        return said;
+    }
+
+    static void HasEverything(string said)
+    {
+        foreach (var part in new[] { "Canary: WS-ALPHA", "Repos of the factory workspace", "Linux only" })
+            Assert.Equal(2, said.Split(part).Length); // each once
+    }
+
     string Edit(JsonObject input) => new JsonObject { ["hook_event_name"] = "PreToolUse", ["tool_name"] = "Write", ["cwd"] = repo, ["tool_input"] = input }.ToJsonString();
 
     [Fact]
@@ -91,6 +117,7 @@ public sealed class HookRunTests : IDisposable
         {
             Assert.Equal(program, session["command"]!.GetValue<string>());
             Assert.Equal(["hook", "guard"], guard["args"]!.AsArray().Select(a => a!.GetValue<string>()));
+            Assert.Equal(["hook", "repos"], Hook(settings, "SessionStart", 1)["args"]!.AsArray().Select(a => a!.GetValue<string>()));
         }
         else Assert.Null(session["args"]);
 
@@ -101,8 +128,17 @@ public sealed class HookRunTests : IDisposable
         Assert.Equal(2, r.ExitCode);
         Assert.Equal(0, RunHook(guard, Edit(new JsonObject { ["file_path"] = Path.Combine(repo, "src", "main.c") })).ExitCode);
 
-        // Doctor reads the program of either form.
-        Assert.Contains($"  ok    hooks run {program}\n", run.RunWith(run.Root, null, Env, "doctor", "--check").Stdout);
+        HasEverything(FolderSession(settings, text => text));
+
+        // Doctor reads the program and the name of either form.
+        var doctor = run.RunWith(run.Root, null, Env, "doctor", "--check").Stdout;
+        Assert.Contains($"  ok    hooks run {program}\n", doctor);
+        Assert.DoesNotContain("adapter writes it", doctor);
+
+        // Run again, each hook is there once; --remove takes them out, in this system's form.
+        var file = Path.Combine(".claude", "settings.json");
+        Assert.Equal(3, Adapter("claude-code", file)["hooks"]!["SessionStart"]!.AsArray().Count);
+        Assert.Null(Adapter("claude-code", file, "--remove")["hooks"]);
     }
 
     [Fact]
@@ -121,7 +157,10 @@ public sealed class HookRunTests : IDisposable
         Assert.Equal(2, r.ExitCode);
         Assert.Equal("deny", JsonNode.Parse(r.Stdout)!["permissionDecision"]!.GetValue<string>());
         Assert.Equal(0, RunHook(guard, Edit(new JsonObject { ["path"] = "src/main.c" })).ExitCode);
-        Assert.Contains($"  ok    hooks run {program}\n", run.RunWith(run.Root, null, Env, "doctor", "--check").Stdout);
+        HasEverything(FolderSession(settings, text => JsonNode.Parse(text)!["additionalContext"]!.GetValue<string>()));
+        var doctor = run.RunWith(run.Root, null, Env, "doctor", "--check").Stdout;
+        Assert.Contains($"  ok    hooks run {program}\n", doctor);
+        Assert.DoesNotContain("adapter writes it", doctor);
 
         File.Delete(program);
         Assert.Equal(0, RunHook(guard, Edit(new JsonObject { ["path"] = "GLOSSARY.md" })).ExitCode);
@@ -134,6 +173,9 @@ public class OurHookTests
 {
     [Theory]
     [InlineData("""{ "type": "command", "command": "C:\\Users\\me\\.local\\bin\\factory.exe", "args": ["hook", "guard"] }""", "C:\\Users\\me\\.local\\bin\\factory.exe")]
+    [InlineData("""{ "type": "command", "command": "C:\\Users\\me\\.local\\bin\\factory.exe", "args": ["hook", "repos"] }""", "C:\\Users\\me\\.local\\bin\\factory.exe")]
+    [InlineData("""{ "type": "command", "powershell": "& 'C:\\f\\factory.exe' hook repos --json" }""", "C:\\f\\factory.exe")]
+    [InlineData("""{ "type": "command", "powershell": "& 'C:\\f\\factory.exe' hook other --json" }""", null)]
     [InlineData("""{ "type": "command", "command": "node", "args": ["hook", "guard"] }""", null)]
     [InlineData("""{ "type": "command", "command": "C:\\factory.exe", "args": ["other"] }""", null)]
     [InlineData("""{ "type": "command", "powershell": "& 'C:\\Users\\o''brien\\.local\\bin\\factory.exe' hook session-start --json" }""", "C:\\Users\\o'brien\\.local\\bin\\factory.exe")]

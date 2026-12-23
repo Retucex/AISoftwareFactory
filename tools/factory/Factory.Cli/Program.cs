@@ -95,7 +95,7 @@ public static class Program
                                               bring a workspace's CLAUDE.md and agents/ docs up to the templates
           factory adapter claude-code|copilot [--remove]
                                               set up Claude Code or Copilot CLI: skills, session hooks, guard
-          factory hook session-start|notices|guard [--json]
+          factory hook session-start|repos|notices|guard [--json]
                                               the hooks the AI tool runs (adapter installs them)
           factory links [--json] [--repo NAME] [--workspace DIR] <id>
                                               an item (task, decision, change, spec, doc) and what links to it

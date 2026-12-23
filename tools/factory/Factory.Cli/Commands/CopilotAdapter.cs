@@ -11,7 +11,7 @@ namespace Factory.Cli.Commands;
 /// - skillDirectories: the release's factory skills, and each skill the pinned skills repos publish,
 ///   one by one, without those the lockfile lists under forks:. Not a plugin, as in Claude Code:
 ///   Copilot runs a plugin's skill only as /plugin:skill, and the skills name each other as /skill;
-/// - hooks: the same three `factory hook` commands. Copilot reads a hook's text only as
+/// - hooks: the same `factory hook` commands as in Claude Code. Copilot reads a hook's text only as
 ///   JSON, hence --json, and blocks every edit when a guard cannot run, hence <see cref="GuardCommand"/>.
 ///
 /// Copilot has no user-level setting for read access to the workspace: it asks once per repo.
@@ -63,10 +63,9 @@ static partial class CopilotAdapter
             output.Warn($"no launcher at {Launcher.File}: the hooks name this release's folder (factory install writes the launcher; then run this again)");
         var program = Launcher.Ready ? Launcher.File : exe;
         var hooks = AdapterCommand.Obj(settings, "hooks");
-        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, Hook(program, "session-start")));
-        AdapterCommand.Arr(hooks, "SessionStart").Add((JsonNode)AdapterCommand.Group(null, Hook(program, "notices")));
-        AdapterCommand.Arr(hooks, "PreToolUse").Add((JsonNode)AdapterCommand.Group(GuardMatcher, Hook(program, "guard")));
+        AdapterCommand.AddHooks(hooks, GuardMatcher, name => Hook(program, name));
         output.Ok("SessionStart hooks: a session in a registered repo gets its workspace's instructions and active notices");
+        output.Ok("SessionStart hook: a session in a folder of registered repos also gets the list of them and their checkouts");
         output.Ok($"PreToolUse guard ({GuardMatcher}): refuses new factory files in repos at footprint none");
         if (Machine.Workspaces().Count == 0)
             output.Warn($"no workspace in {Machine.WorkspacesFile} yet: run factory init <folder>");
@@ -138,13 +137,13 @@ static partial class CopilotAdapter
         };
     }
 
-    [GeneratedRegex(@"^(?:if \(Test-Path -LiteralPath '(?:[^']|'')*'\) \{ )?& '((?:[^']|'')*)' hook (session-start|notices|guard) --json(?:; exit \$LASTEXITCODE \})?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:if \(Test-Path -LiteralPath '(?:[^']|'')*'\) \{ )?& '((?:[^']|'')*)' hook ([a-z-]+) --json(?:; exit \$LASTEXITCODE \})?$", RegexOptions.CultureInvariant)]
     private static partial Regex PowerShellHook();
 
-    /// <summary>The program of a powershell hook command this adapter wrote, or null.</summary>
-    internal static string? PowerShellProgram(string command) =>
+    /// <summary>The program and `factory hook` name of a powershell hook command in the form this adapter writes, or null.</summary>
+    internal static (string Program, string Name)? PowerShellHookOf(string command) =>
         PowerShellHook().Match(command) is { Success: true } m && m.Groups[1].Value.Contains("factory", StringComparison.OrdinalIgnoreCase)
-            ? m.Groups[1].Value.Replace("''", "'") : null;
+            ? (m.Groups[1].Value.Replace("''", "'"), m.Groups[2].Value) : null;
 
     /// <summary>The factory's skills folder, then each published upstream skill that is no forked original.</summary>
     static List<string> Skills(Lockfile lk, string release, Output? output)
