@@ -228,6 +228,46 @@ public sealed class NextRepoTests : RepoTestBase
         Assert.Equal(run.Run("next").Stdout, run.Run("next", "--all").Stdout);
     }
 
+    [Theory]
+    [InlineData("full")]
+    [InlineData("specs")]
+    [InlineData("none")]
+    public void Ready_global_tasks_are_counted_beside_those_of_other_repos(string footprint)
+    {
+        const string all = " To list the whole workspace: factory next --all";
+        ListWorkspaces(run.Workspace);
+        RepoDoc("teensypilot", footprint);
+        RepoDoc("app", "none", "https://example.com/acme/app.git");
+        Board(repo, ("TASK-1", "To Do", "[]"));
+        // Not counted as global: one in progress, one with no label, and one that is this repo's all the same.
+        Board(run.Workspace, ("W-1", "To Do", "[Global, cli]"), ("W-2", "In Progress", "[global]"), ("W-3", "To Do", "[tools]"),
+            ("W-4", "To Do", "[global, teensypilot]"));
+
+        var r = run.RunIn(repo, "next");
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.EndsWith($"\n1 global task ready.{all}\n", r.Stdout);
+        Assert.DoesNotContain("W-1", r.Stdout);
+        Assert.EndsWith($"\n1 global task labelled cli ready.{all} --label cli\n", run.RunIn(repo, "next", "--label", "cli").Stdout);
+
+        // A task with another repo's name is that repo's, also when it says global.
+        Board(run.Workspace, ("W-5", "To Do", "[global]"), ("W-6", "To Do", "[app, cli]"), ("W-7", "To Do", "[app, global]"));
+        Assert.EndsWith($"\n2 tasks ready in other repos, and 2 global tasks.{all}\n", run.RunIn(repo, "next").Stdout);
+        Assert.EndsWith($"\n1 task labelled cli ready in other repos, and 1 global task.{all} --label cli\n", run.RunIn(repo, "next", "--label", "cli").Stdout);
+        Assert.DoesNotContain("To list the whole workspace", run.Run("next").Stdout);
+    }
+
+    [Theory]
+    [InlineData("specs")]
+    [InlineData("none")]
+    public void Global_tasks_are_counted_when_the_workspace_has_no_other_repo(string footprint)
+    {
+        ListWorkspaces(run.Workspace);
+        RepoDoc("teensypilot", footprint);
+        Board(run.Workspace, ("W-1", "To Do", "[global]"));
+
+        Assert.EndsWith("\n1 global task ready. To list the whole workspace: factory next --all\n", run.RunIn(repo, "next").Stdout);
+    }
+
     [Fact]
     public void Nothing_ready_in_other_repos_leaves_the_line_out()
     {

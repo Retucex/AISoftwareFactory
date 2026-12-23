@@ -151,6 +151,35 @@ public sealed class WorkTests : RepoTestBase
     }
 
     [Fact]
+    public void A_global_task_says_so_and_gives_the_workspace_and_the_notices_for_everywhere()
+    {
+        Tasks(run.Workspace, ("WS-5", "[global]"), ("WS-6", "[global, api]"));
+        Notice("for-all");
+        Notice("for-shop", "repos: [shop]");
+
+        var text = Work(shop, "WS-5");
+        Assert.Contains($"\nThe task is global: it belongs to no repo. Its folder is the workspace: {run.Workspace}\n", text);
+        Assert.Contains("## Notice for-all\n", text);
+        Assert.DoesNotContain("for-shop", text);
+        Assert.DoesNotContain("\nRepo ", text);
+        // A repo's name wins over the label.
+        text = Work(shop, "WS-6");
+        Assert.Contains("\nRepo api ", text);
+        Assert.DoesNotContain("The task is global", text);
+    }
+
+    [Fact]
+    public void A_task_on_a_repos_own_board_is_that_repos_whatever_its_labels()
+    {
+        Tasks(pilot, ("PF-2", "[api, global]"));
+
+        var text = Work(shop, "PF-2");
+        Assert.Contains("\nRepo pilot ", text);
+        Assert.DoesNotContain("\nRepo api ", text);
+        Assert.DoesNotContain("The task is global", text);
+    }
+
+    [Fact]
     public void The_notices_are_those_of_the_tasks_repos_each_once()
     {
         Notice("for-all");

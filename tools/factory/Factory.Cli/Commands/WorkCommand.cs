@@ -54,8 +54,8 @@ public static class WorkCommand
     /// <summary>A board that was read: the folder backlog finds it from, its workspace, and the repo whose own board it is (null: the workspace's).</summary>
     sealed record Source(string Folder, string Workspace, string? Repo, Board Board);
 
-    /// <summary>A task with that ID, and the registered repos it is work of: that of its board first, then those its labels name.</summary>
-    sealed record Match(BacklogTask Task, Source From, List<Repos.RepoDoc> Repos);
+    /// <summary>A task with that ID, the docs of the registered repos it belongs to, and whether it is global: then there are none.</summary>
+    sealed record Match(BacklogTask Task, Source From, List<Repos.RepoDoc> Repos, bool Global);
 
     /// <summary>
     /// The workspace of <paramref name="cwd"/>, as `factory notices` finds it, or null in a repo no workspace
@@ -89,7 +89,7 @@ public static class WorkCommand
         throw new FactoryException(string.Join('\n', [
             $"work: {matches.Count} tasks are {matches[0].Task.Id}; run the line of the one you mean:",
             .. matches.Select(m => $"  factory work {m.Task.Id} --repo {m.From.Repo ?? OwnBoard}{(many ? $" --workspace \"{m.From.Workspace}\"" : "")}"
-                + $"   # {m.Task.Title} [{string.Join(", ", m.Repos.Select(r => r.Id).DefaultIfEmpty("no repo"))}]"),
+                + $"   # {m.Task.Title} [{string.Join(", ", m.Repos.Select(r => r.Id).DefaultIfEmpty(m.Global ? ItemOwners.GlobalLabel : "no repo"))}]"),
             .. skipped]));
 
         List<Match> Search(List<string> workspaces)
@@ -97,7 +97,7 @@ public static class WorkCommand
             // One board can be reached twice, as a listed workspace and as a repo of another: the repo says more.
             var sources = workspaces.SelectMany(ws => Sources(ws, repo, here, skipped))
                 .GroupBy(s => Paths.Real(s.Folder)).Select(g => g.OrderBy(s => s.Repo is null).First());
-            var found = sources.SelectMany(s => s.Board.Tasks.Where(t => Board.Is(t.Id, id)).Select(t => new Match(t, s, ReposOf(t, s)))).ToList();
+            var found = sources.SelectMany(s => s.Board.Tasks.Where(t => Board.Is(t.Id, id)).Select(t => MatchOf(t, s))).ToList();
             // A repo's own board comes before the workspace's tasks labelled with its name.
             if (repo is null) return found;
             var own = found.Where(m => Board.Is(m.From.Repo ?? "", repo)).ToList();
@@ -132,9 +132,12 @@ public static class WorkCommand
 
     const string NoCheckout = "This machine has no checkout of it recorded; record one with: factory map <path to its checkout>";
 
-    static List<Repos.RepoDoc> ReposOf(BacklogTask task, Source from) =>
-        Repos.Registered(from.Workspace).Where(r => Board.Is(r.Id, from.Repo ?? "") || task.Labels.Contains(r.Id, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(r => !Board.Is(r.Id, from.Repo ?? "")).ToList();
+    static Match MatchOf(BacklogTask task, Source from)
+    {
+        var docs = Repos.Registered(from.Workspace).ToList();
+        var owner = new ItemOwners(docs.Select(d => d.Id)).OfTask(task.Labels, from.Repo);
+        return new Match(task, from, docs.Where(d => owner.Repos.Contains(d.Id)).ToList(), owner.Global);
+    }
 
     /// <summary>The checkout the command runs in when it is of that repo, a worktree included; else the recorded one.</summary>
     static string? Checkout(string ws, Repos.RepoDoc doc, (string Top, string Url)? here) =>
@@ -143,7 +146,7 @@ public static class WorkCommand
     /// <summary>Agent-facing: conventions §7.</summary>
     static void Print(Match match, string? current, (string Top, string Url)? here, Output output)
     {
-        var (task, from, repos) = match;
+        var (task, from, repos, global) = match;
         var ws = from.Workspace;
         output.Say($"{task.Id}: {task.Title} [{task.Status}]");
         output.Say($"Workspace: {ws}{(current is null || Paths.Real(current) == Paths.Real(ws) ? "" : $" (not the current one, {current})")}");
@@ -153,7 +156,7 @@ public static class WorkCommand
             output.Say($"Before working, read the whole of {instructions} unless it is already loaded: it holds the workspace instructions. Resolve their relative paths against {ws}.");
         output.Say("");
 
-        if (repos.Count == 0) output.Say($"The task names no repo. Its folder is the workspace: {ws}");
+        if (repos.Count == 0) output.Say($"{(global ? "The task is global: it belongs to no repo." : "The task names no repo.")} Its folder is the workspace: {ws}");
         for (var i = 0; i < repos.Count; i++)
         {
             if (i > 0) output.Say("");

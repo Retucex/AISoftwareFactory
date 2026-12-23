@@ -13,7 +13,7 @@ namespace Factory.Cli.Commands;
 /// workspace's list takes in the boards of its repos at footprint full, and the
 /// changes in the checkouts of those at specs and full. In a
 /// registered repo it covers that repo's work only and ends with the number of
-/// tasks ready in the workspace's other repos, which --all lists; outside any repo, the
+/// tasks ready in the workspace's other repos and of its ready global tasks, which --all lists; outside any repo, the
 /// workspace the folder resolves to (<see cref="Workspace.Outside"/>).
 /// </summary>
 public static class NextCommand
@@ -70,9 +70,12 @@ public static class NextCommand
     /// <summary>
     /// What was read, in the order it is shown. <paramref name="Boards"/> starts with the board of the place itself.
     /// <paramref name="Skipped"/>: a line for each repo that could not be read. <paramref name="Elsewhere"/>: in a
-    /// registered repo, the number of tasks ready in the workspace's other repos.
+    /// registered repo, the tasks ready in the rest of the workspace.
     /// </summary>
-    sealed record Work(List<Source> Boards, List<string> Skipped, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research, int Elsewhere);
+    sealed record Work(List<Source> Boards, List<string> Skipped, List<TaskItem> InProgress, List<TaskItem> Ready, List<ChangeItem> Finished, List<ChangeItem> Unsliced, int Research, OtherReady Elsewhere);
+
+    /// <summary>How many tasks are ready outside the repo next covers: in the workspace's other repos, and global ones.</summary>
+    readonly record struct OtherReady(int InRepos, int Global);
 
     /// <summary>
     /// --workspace or a factory.yml here or above gives the workspace; else a registered repo gives its own
@@ -138,7 +141,7 @@ public static class NextCommand
             .ToList();
         return new Work(boards, skipped, inProgress, ready, finished, unsliced,
             place.Repo is null ? Research(place.BoardDir, own.Board) : 0,
-            elsewhere?.GetAwaiter().GetResult() ?? (place.Shared ? ReadyElsewhere(place, own, label) : 0));
+            elsewhere?.GetAwaiter().GetResult() ?? (place.Shared ? ReadyElsewhere(place, own, label) : default));
     }
 
     static bool IsReady(TaskItem i) => Board.Is(i.Task.Status, i.From.Board.ToDo) && i.WaitsOn.Count == 0;
@@ -146,15 +149,17 @@ public static class NextCommand
     /// <summary>
     /// How many ready tasks the workspace's registered repos other than <paramref name="place"/>'s have: on their own
     /// boards (at full) and on the workspace's, <paramref name="shared"/> (null: not read yet), labelled with their
-    /// names. A board that cannot be read counts as none: this is an extra to the repo's own list, and --all names it.
+    /// names; and how many of the workspace's are global. A board that cannot be read counts as none: this is an extra
+    /// to the repo's own list, and --all names it. A repo at full that is the only one registered gets no count of
+    /// global tasks: it would take a read of the workspace's board for that alone, at every session start.
     /// </summary>
-    static int ReadyElsewhere(Place place, Source? shared, string? label)
+    static OtherReady ReadyElsewhere(Place place, Source? shared, string? label)
     {
         var ws = place.Workspace;
         try
         {
             var others = Repos.Registered(ws).Where(r => r.Id != place.Repo).ToList();
-            if (others.Count == 0) return 0;
+            if (others.Count == 0 && shared is null) return default;
             var full = others.Where(r => r.Footprint == "full").ToList();
             var self = full.Count > 0 ? Task.Run(() => SelfUrl(ws)) : null;
             var counts = full.Select(r => (Repo: r, Ready: Task.Run(() =>
@@ -164,13 +169,20 @@ public static class NextCommand
             var isSelf = counts.ToLookup(c => selfUrl is not null && Repos.NormalizeUrl(c.Repo.Url) == selfUrl);
             var total = isSelf[false].Sum(c => c.Ready.GetAwaiter().GetResult());
 
-            var names = others.Select(r => r.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var owners = new ItemOwners([place.Repo!, .. others.Select(r => r.Id)]);
             var tasks = shared is null ? OwnBoard(ws, null, label)?.Tasks ?? [] : Tasks(shared, null, label);
-            return total + tasks.Count(i => IsReady(i) && (isSelf[true].Any() || i.Task.Labels.Any(names.Contains))
+            var global = 0;
+            foreach (var i in tasks.Where(IsReady))
+            {
+                var owner = owners.OfTask(i.Task.Labels);
                 // Listed already, as this repo's.
-                && !(place.Shared && i.Task.Labels.Contains(place.Repo!, StringComparer.OrdinalIgnoreCase)));
+                if (place.Shared && owner.Repos.Contains(place.Repo!)) continue;
+                if (isSelf[true].Any() || owner.Repos.Any(r => r != place.Repo)) total++;
+                else if (owner.Global) global++;
+            }
+            return new OtherReady(total, global);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException) { return 0; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FactoryException or ArgumentException) { return default; }
     }
 
     /// <summary>The board in <paramref name="folder"/> and its tasks with <paramref name="label"/>; null when it cannot be read.</summary>
@@ -345,10 +357,14 @@ public static class NextCommand
     /// <summary>The closing line: the work ready outside what was listed, and the command that lists it. Null when there is none.</summary>
     static string? Elsewhere(Work work, string? label)
     {
-        if (work.Elsewhere == 0) return null;
-        var count = work.Elsewhere == 1 ? "1 task" : $"{work.Elsewhere} tasks";
+        var (inRepos, global) = work.Elsewhere;
+        if (inRepos == 0 && global == 0) return null;
+        var labelled = label is null ? "" : $"labelled {label} ";
+        var globals = global == 1 ? "1 global task" : $"{global} global tasks";
+        var count = inRepos == 0 ? $"{globals} {labelled}ready"
+            : $"{(inRepos == 1 ? "1 task" : $"{inRepos} tasks")} {labelled}ready in other repos{(global == 0 ? "" : $", and {globals}")}";
         var filter = label is null ? "" : $" --label {(label.Contains(' ') ? $"\"{label}\"" : label)}";
-        return $"{count} {(label is null ? "" : $"labelled {label} ")}ready in other repos. To list the whole workspace: factory next --all{filter}";
+        return $"{count}. To list the whole workspace: factory next --all{filter}";
     }
 
     static string Archive(ChangeItem c)
