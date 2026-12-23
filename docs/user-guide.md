@@ -144,7 +144,7 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 
 | Footprint | What `register` writes |
 |---|---|
-| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed. |
+| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed; with `--no-map` (below), nothing. |
 | `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). Tasks stay in your workspace, so there is a tracker doc only when the team has its own tracker (`--tracker`, below). |
 | `full` | As `specs`, plus the repo's own `backlog/` and a tracker doc for it. |
 
@@ -168,6 +168,14 @@ Azure DevOps Boards, Jira and GitLab Issues are planned (TASK-75, TASK-76, TASK-
 > At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs` without `--tracker`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
 
 **The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma would move a scanner to a newer release in the background after each scan, so register turns that off (`automaticUpdates: false` in the map's `config.json`) and sets back any scanner already moved. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
+
+**No map.** To leave the map out, pass `--no-map`:
+
+```sh
+factory register --no-map ~/source/repos/my-product
+```
+
+At `none`, register then changes nothing at all in the repo's folder, `.git/info/exclude` included. The cost: with no map to look things up in, agents find their way by searching and opening files, so they read more code and use more tokens. By default a repo gets its map, and at `none` git never shows the link to it. The repo doc records the choice as `map: none`, so `factory map` with no repo skips the repo and `factory index` does not ask for a map. To get the map later, run `factory map <name>`: it sets the map up as register would and takes the key out of the repo doc.
 
 **Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
 
@@ -222,7 +230,7 @@ factory map .                # the repo you are in, by its checkout
 factory map                  # every registered repo checked out on this machine
 ```
 
-It sets up the map if the repo has none (as register would), turns off groma's automatic scanner updates, sets each scanner to the version `factory.lock.yml` pins, scans, and sets back any scanner the scan moved. Scanner errors are passed on, as in register. groma runs in the repo's checkout, and a repo doc holds no local path, so the factory records where each repo is checked out on this machine in `~/.config/factory/checkouts`: register records it, and so does `factory map <path>`. On a machine where a repo was registered elsewhere, run `factory map <path to its checkout>` once. With no repo, it names each repo it skipped for want of a checkout. It needs groma (`factory install`).
+It sets up the map if the repo has none (as register would), turns off groma's automatic scanner updates, sets each scanner to the version `factory.lock.yml` pins, scans, and sets back any scanner the scan moved. Scanner errors are passed on, as in register. groma runs in the repo's checkout, and a repo doc holds no local path, so the factory records where each repo is checked out on this machine in `~/.config/factory/checkouts`: register records it, and so does `factory map <path>`. On a machine where a repo was registered elsewhere, run `factory map <path to its checkout>` once. With no repo, it names each repo it skipped: those with no checkout known here, and those registered with `--no-map`. It needs groma (`factory install`).
 
 `factory index` checks every registered repo's map it can read (at `none` always, since the map is in the workspace; at `specs` and `full` only where this machine has the repo checked out) and warns:
 
@@ -548,7 +556,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Install | `bootstrap.sh` (Linux, macOS), `bootstrap.ps1` (Windows), `factory install`, `factory doctor`, `factory adapter claude-code`, `factory adapter copilot`; the launcher on every OS | |
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
-| Register a repo | `factory register`, any footprint; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
+| Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `/factory-register` asks about team, workspace and footprint first | `/factory-footprint`, to move a repo later (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

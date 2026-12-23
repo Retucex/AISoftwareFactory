@@ -96,6 +96,85 @@ public sealed class MapTests : RepoTestBase
         Assert.Contains("ok    map: scanned", r.Stdout);
     }
 
+    /// <summary>Registers the repo with --no-map, groma installed.</summary>
+    void RegisteredWithNoMap(string footprint = "none")
+    {
+        StubGroma();
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", footprint, "--no-map", repo);
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+    }
+
+    [Fact]
+    public void With_no_repo_skips_and_names_one_registered_with_no_map()
+    {
+        if (Skip) return;
+        RegisteredWithNoMap();
+        var before = Snapshot(repo);
+
+        var r = Map();
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("teensypilot: skipped, registered with no map (map: none in its repo doc); to give it one, run: factory map teensypilot", r.Stdout);
+        Assert.Equal(before, Snapshot(repo));
+        Assert.Empty(GromaCalls());
+        Assert.Contains("\nmap: none\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
+    }
+
+    [Theory]
+    [InlineData("none", false)]
+    [InlineData("none", true)]
+    [InlineData("specs", false)]
+    public void Naming_a_repo_registered_with_no_map_sets_its_map_up_and_drops_the_key(string footprint, bool byPath)
+    {
+        if (Skip) return;
+        RegisteredWithNoMap(footprint);
+        var doc = Path.Combine(run.Workspace, "knowledge", "repos", "teensypilot.md");
+        File.AppendAllText(doc, "\nmap: none was the first choice.\n");
+        var before = File.ReadAllText(doc);
+
+        var r = Map(byPath ? repo : "teensypilot");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        var dir = footprint == "none" ? MapDir : Path.Combine(repo, "groma");
+        Assert.True(File.Exists(Path.Combine(dir, "project.md")));
+        Assert.Contains("ok    map: scanned", r.Stdout);
+        Assert.Equal(before.Replace("\nmap: none\n", "\n"), File.ReadAllText(doc));
+        if (footprint == "none")
+        {
+            Assert.Equal(MapDir, new FileInfo(Path.Combine(repo, ".groma")).LinkTarget);
+            Assert.Equal("", Git(repo, "status", "--porcelain"));
+        }
+        Assert.DoesNotContain("skipped", Map().Stdout);
+    }
+
+    [Fact]
+    public void A_map_that_cannot_be_set_up_keeps_the_key()
+    {
+        if (Skip) return;
+        RegisteredWithNoMap();
+        Stub(Path.Combine(bin, "groma"), "echo broken; exit 1");
+
+        var r = Map("teensypilot");
+
+        Assert.Equal(1, r.ExitCode);
+        Assert.Contains("map: groma init failed", r.Stdout);
+        Assert.Contains("\nmap: none\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("full")]
+    public void Index_does_not_warn_about_a_map_left_out_on_purpose(string footprint)
+    {
+        if (Skip) return;
+        RegisteredWithNoMap(footprint);
+
+        var r = Index("--check");
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.DoesNotContain("map:", r.Stdout);
+    }
+
     [Fact]
     public void A_checkout_path_finds_its_workspace_and_is_recorded()
     {

@@ -77,8 +77,9 @@ public static class Program
           factory init [--kind K] [--name N] [--prefix P] <folder>
                                               create a workspace, or list an existing one
           factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID]
-                           [--tracker TOOL [--tracker-project HOST/PATH]] <repo>
-                                              add a product repo to a workspace; --tracker: the team's issue tracker
+                           [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>
+                                              add a product repo to a workspace; --tracker: the team's issue tracker;
+                                              --no-map: no groma map, so at none the repo is left untouched
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

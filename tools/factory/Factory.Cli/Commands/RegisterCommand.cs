@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] &lt;repo&gt;`:
+/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] &lt;repo&gt;`:
 /// add a product repo to a workspace (conventions §2.3). Without --workspace it
 /// lists this machine's workspaces and asks which one, suggesting the default
 /// (the first in the machine list); --yes takes the default without asking.
@@ -15,17 +15,20 @@ namespace Factory.Cli.Commands;
 /// only .git/info/exclude and the .groma symlink it lists change. specs and full write the repo doc in the
 /// workspace and the factory files in the repo, uncommitted, for the team's PR.
 ///
+/// --no-map sets up no map and writes `map: none` in the repo doc; at none the repo is then untouched.
+///
 /// --tracker names the team's issue tracker, when it has one that owns status (decision-1).
 /// </summary>
 public static partial class RegisterCommand
 {
-    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] <repo>";
+    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>";
 
     public static int Run(string[] args, string cwd, Output output, TextReader input)
     {
         string? workspace = null, repo = null, name = null, description = null, tracker = null, project = null;
         var footprint = "none";
         var yes = false;
+        var noMap = false;
         for (var i = 0; i < args.Length; i++)
         {
             string Value() => i + 1 < args.Length ? args[++i] : throw new FactoryException($"register: {args[i]} needs a value");
@@ -38,6 +41,7 @@ public static partial class RegisterCommand
                 case "--tracker": tracker = Value(); break;
                 case "--tracker-project": project = Value(); break;
                 case "--yes": yes = true; break;
+                case "--no-map": noMap = true; break;
                 case var a when a.StartsWith('-'): throw new FactoryException($"register: unknown option {a}");
                 default:
                     if (repo is not null) throw new FactoryException("register: one repo only");
@@ -110,8 +114,6 @@ public static partial class RegisterCommand
                 .Where(f => WriteNew(Path.Combine(ws, f.Rel), f.Text, output, f.Rel)).ToList();
             if (!Rendered.Record(ws, written))
                 output.Warn("the workspace is not a git repository: factory refresh will not be able to merge edits to these docs");
-            if (AddExclude(repo, ".groma")) output.Ok("product repo: .groma added to .git/info/exclude");
-            else output.Ok("product repo: .groma already in .git/info/exclude");
         }
         else
         {
@@ -141,9 +143,10 @@ public static partial class RegisterCommand
             WriteAgents(templates, agents, footprint, fill, output);
         }
         Machine.RecordCheckout(ws, id, repo);
-        SetUpMap(toolkit, ws, id, title, footprint, repo, output);
+        if (noMap) output.Ok($"map: left out (--no-map); to get one later, run: factory map {id}");
+        else SetUpMap(toolkit, ws, id, title, footprint, repo, output);
 
-        WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description, team), output, docRel);
+        WriteNew(Path.Combine(ws, docRel), RepoDoc(templates, title, id, url, footprint, description, team, noMap), output, docRel);
         if (url.Length == 0) output.Warn($"no origin remote: set resource: in {docRel} once the repo has one (sessions find the workspace by it)");
         if (IndexCommand.Run(["--workspace", ws], cwd, output) != 0) throw new FactoryException("register: factory index failed");
 
@@ -154,9 +157,14 @@ public static partial class RegisterCommand
         return 0;
     }
 
-    /// <summary>The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.</summary>
+    /// <summary>
+    /// The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.
+    /// At footprint none this makes the only changes in the product repo: the exclude entry and the .groma link.
+    /// </summary>
     static void SetUpMap(Toolkit toolkit, string ws, string id, string title, string footprint, string repo, Output output)
     {
+        if (footprint == "none")
+            output.Ok(AddExclude(repo, GromaMap.Link) ? "product repo: .groma added to .git/info/exclude" : "product repo: .groma already in .git/info/exclude");
         var dir = GromaMap.DirFor(ws, id, footprint, repo);
         if (Machine.Tool(toolkit, "groma") is not { } groma)
         {
@@ -225,7 +233,7 @@ public static partial class RegisterCommand
             WriteNew(Path.Combine(agents, file), Render(templates, Path.Combine("agents", template), fill), output, "product repo: docs/agents/" + file);
     }
 
-    static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description, TeamTracker? team)
+    static string RepoDoc(string templates, string title, string id, string url, string footprint, string? description, TeamTracker? team, bool noMap)
     {
         description ??= $"{title}: product repo, footprint {footprint}.";
         if (description.Length > 120) throw new FactoryException("register: --description must be at most 120 characters");
@@ -240,6 +248,7 @@ public static partial class RegisterCommand
                 "resource:" => url.Length > 0 ? $"resource: {url}" : "resource:",
                 "footprint: none" => $"footprint: {footprint}",
                 "store:" => footprint == "none" ? $"store: {id}" : "",
+                "map:" => noMap ? "map: none" : "",
                 "tracker:" => team is null ? "" : $"tracker: {team.Tool}",
                 "tracker_project:" => team is null ? "" : $"tracker_project: {team.Project}",
                 var l => l,

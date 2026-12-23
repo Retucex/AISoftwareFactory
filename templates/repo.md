@@ -6,6 +6,7 @@ resource:
 status: active
 footprint: none
 store:
+map:
 tracker:
 tracker_project:
 ai_disclosure:

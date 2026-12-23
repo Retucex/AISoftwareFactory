@@ -80,7 +80,7 @@ Each `repos/` doc says where that repo's factory files live, with one key:
 
 | `footprint` | Specs and glossary | Tasks | Map (`groma/`) | Typical moment |
 |---|---|---|---|---|
-| `none` | workspace `targets/<repo>/` (a store) | workspace `backlog/`, or the team's issue tracker | workspace `targets/<repo>/`, through an excluded `.groma` symlink | Lone adopter in a shared repo |
+| `none` | workspace `targets/<repo>/` (a store) | workspace `backlog/`, or the team's issue tracker | workspace `targets/<repo>/`, through an excluded `.groma` symlink; with `map: none` (§4), no map and no symlink | Lone adopter in a shared repo |
 | `specs` | in the repo | workspace `backlog/`, or the team's issue tracker | in the repo | Team keeps specs and the map next to the code |
 | `full` | in the repo | in the repo | in the repo | Team uses the factory day to day; every solo or greenfield repo |
 
@@ -146,6 +146,7 @@ OKF requires only `type`; unknown keys are kept. Factory docs use these keys and
 | `resource` | any | URL or relative path | The thing itself: repo URL, issue, sent ask, contract file |
 | `footprint` | repo | `none`, `specs`, `full` | Where that repo's factory files live (§2.3) |
 | `store` | repo | OpenSpec store id | Store holding its specs at `none` |
+| `map` | repo | `none` | The repo has no groma map on purpose (`factory register --no-map`), so `factory map` with no repo skips it and `factory index` does not warn; `factory map <repo>` sets one up and drops the key. Absent: it has a map, or should |
 | `tracker` | repo | a tool with a `templates/agents/issue-tracker-<tool>.md`, such as `github` | The team's issue tracker that owns the status of its work (§2.6); absent: Backlog.md |
 | `tracker_project` | repo | `<host>/<owner>/<repo>` | The project in `tracker` that holds the issues |
 | `ai_disclosure` | repo | one line | Overrides the default PR note; a team that forbids AI work is never worked on |

@@ -31,13 +31,14 @@ Ask these together, each with what you found and a recommended answer:
 
    `specs` and `full` write files into the repo, so take them only on a clear yes from whoever can speak for the team.
 4. **Tracker**, at `none` and `specs`. Which tool owns the status of the team's work. Recommend the team's own issue tracker where it has one in use, and Backlog.md for a repo the person works on alone. For another tool than Backlog.md, settle the project that holds the issues too: the one in `origin`, unless the repo is a fork or its issues live elsewhere. A tool the toolkit has no tracker doc for is registered as Backlog.md, with the team's tracker named in the repo doc.
+5. **Map.** Recommend the default, a groma map: agents read less code with it. At `none` it adds a `.groma` symlink to the repo and a line to `.git/info/exclude`, which git does not show. A person who wants nothing at all in the folder takes `--no-map`; agents then read more code. `factory map <id>` sets the map up later.
 
 Done when every question has the person's answer.
 
 ## 3. Register
 
 ```sh
-factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] <repo>
+factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] [--no-map] <repo>
 ```
 
 Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included.

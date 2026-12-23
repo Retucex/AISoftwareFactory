@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Factory.Cli.Okf;
 
 namespace Factory.Cli;
 
@@ -37,6 +38,23 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
 
     /// <summary>Whether <paramref name="dir"/> holds a map (groma init has run there).</summary>
     public static bool Exists(string dir) => File.Exists(Path.Combine(dir, "project.md"));
+
+    static string DocOf(string ws, string id) => Path.Combine(ws, "knowledge", "repos", id + ".md");
+
+    /// <summary>Whether the repo doc says `map: none`: registered with --no-map, so having no map is on purpose.</summary>
+    public static bool LeftOut(string ws, string id) =>
+        File.Exists(DocOf(ws, id)) && Frontmatter.Parse(File.ReadAllText(DocOf(ws, id))).Get("map") == "none";
+
+    /// <summary>Takes `map: none` out of the repo doc, the rest kept as written; false when it is not there.</summary>
+    public static bool DropLeftOut(string ws, string id)
+    {
+        if (!LeftOut(ws, id)) return false;
+        // LeftOut read the key in the frontmatter, so the first such line is the key's, not the body's.
+        var lines = File.ReadAllText(DocOf(ws, id)).Split('\n').ToList();
+        lines.RemoveAt(lines.FindIndex(l => l.StartsWith("map:", StringComparison.Ordinal)));
+        File.WriteAllText(DocOf(ws, id), string.Join('\n', lines), new UTF8Encoding(false));
+        return true;
+    }
 
     /// <summary>
     /// Sets up a new map: the .groma link at footprint none, groma init (undoing

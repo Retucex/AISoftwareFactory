@@ -27,7 +27,7 @@ public static class Registry
         ["repos"] = "idea research question notice", ["resource"] = AllTypes, ["footprint"] = "repo",
         ["store"] = "repo", ["ai_disclosure"] = "repo", ["change"] = AllTypes, ["tasks"] = AllTypes,
         ["stale_after"] = "research", ["superseded_by"] = "research", ["sources"] = "research", ["answer"] = "question",
-        ["until"] = "notice", ["expires"] = "notice", ["tracker"] = "repo", ["tracker_project"] = "repo",
+        ["until"] = "notice", ["expires"] = "notice", ["tracker"] = "repo", ["tracker_project"] = "repo", ["map"] = "repo",
         ["team"] = AllTypes, ["domain"] = AllTypes, ["owner"] = "interface",
         ["consumers"] = "interface", ["kind"] = "interface", ["version"] = "interface",
     };
@@ -50,6 +50,7 @@ public static class Registry
         ["stage"] = "ideation requirements research design build test release operate",
         ["priority"] = "high medium low",
         ["footprint"] = "none specs full",
+        ["map"] = "none",
     };
 
     /// <summary>The folder a type lives in; types not listed may live anywhere.</summary>

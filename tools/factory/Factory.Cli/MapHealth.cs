@@ -2,7 +2,7 @@ namespace Factory.Cli;
 
 /// <summary>
 /// The health of each registered repo's groma map, for `factory index`
-/// (change groma-maps): a repo with no map, a scanner the map lists at a
+/// (change groma-maps): a repo with no map (unless its doc says `map: none`), a scanner the map lists at a
 /// version other than the lockfile's, and no work source where the board is in
 /// the map's repo (footprint full and the workspace's own map). Warnings only, never a --check failure:
 /// a map is refreshed by `factory map`, not fixed by hand. A map records no
@@ -27,7 +27,7 @@ public static class MapHealth
             if (!Directory.Exists(cwd)) continue;
             if (!GromaMap.Exists(Path.Combine(cwd, "groma")))
             {
-                warnings.Add($"{doc.Id}: no groma map; run: factory map {doc.Id}");
+                if (!GromaMap.LeftOut(ws, doc.Id)) warnings.Add($"{doc.Id}: no groma map; run: factory map {doc.Id}");
                 continue;
             }
             if (groma is not null) Plugins(doc.Id, cwd, doc.Id, boardInRepo: doc.Footprint == "full");

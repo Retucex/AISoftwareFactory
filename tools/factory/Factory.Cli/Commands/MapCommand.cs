@@ -9,6 +9,8 @@ namespace Factory.Cli.Commands;
 /// checkouts list, which register and a path given here fill. The workspace's
 /// root as the path maps the workspace's own code, when it has some
 /// (decision-16); with no repo, that map is rescanned too when it exists.
+/// A repo whose doc says `map: none` (register --no-map) is skipped with no
+/// repo given; named, it gets its map and the key goes.
 /// </summary>
 public static class MapCommand
 {
@@ -68,7 +70,8 @@ public static class MapCommand
         if (docs.Count == 0) output.Say($"No repo is registered in {ws}.");
         foreach (var doc in docs)
         {
-            if (Found(ws, doc) is { } top) ok &= Map(groma, ws, doc, top, pins, output);
+            if (GromaMap.LeftOut(ws, doc.Id)) output.Say($"{doc.Id}: skipped, registered with no map (map: none in its repo doc); to give it one, run: factory map {doc.Id}");
+            else if (Found(ws, doc) is { } top) ok &= Map(groma, ws, doc, top, pins, output);
             else output.Say($"{doc.Id}: skipped, no checkout known on this machine (run factory map <path to its checkout> once)");
         }
         if (GromaMap.Exists(Path.Combine(ws, "groma"))) ok &= MapWorkspace(groma, ws, pins, setUp: false, output);
@@ -98,7 +101,16 @@ public static class MapCommand
 
     static string? Found(string ws, Repos.RepoDoc doc) => Repos.Checkout(ws, doc);
 
+    /// <summary>Maps one repo; once it has a map, its doc no longer says `map: none`.</summary>
     static bool Map(string groma, string ws, Repos.RepoDoc doc, string top, IReadOnlyList<LockScanner> pins, Output output)
+    {
+        var ok = SetUpOrRefresh(groma, ws, doc, top, pins, output);
+        if (GromaMap.Exists(GromaMap.DirFor(ws, doc.Id, doc.Footprint, top)) && GromaMap.DropLeftOut(ws, doc.Id))
+            output.Ok($"knowledge/repos/{doc.Id}.md: map: none removed, so factory map with no repo includes it; commit the workspace");
+        return ok;
+    }
+
+    static bool SetUpOrRefresh(string groma, string ws, Repos.RepoDoc doc, string top, IReadOnlyList<LockScanner> pins, Output output)
     {
         output.Say($"{doc.Id} ({top}, footprint {doc.Footprint})");
         var none = doc.Footprint == "none";

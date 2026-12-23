@@ -65,6 +65,7 @@ public sealed class RegisterTests : RepoTestBase
             GromaCalls().Where(c => !c.StartsWith("groma plugin list")));
         Assert.Equal($"csharp {CSharpPin}\n", Read(map, "plugins"));
         Assert.Contains($"ok    map: scanner {CSharpPin}", r.Stdout);
+        Assert.DoesNotContain("\nmap:", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
         Assert.Contains("ok    map: scanned (created 2, refreshed 0, matched 0)", r.Stdout);
         // groma's background updates would move the scanner off the pin (decision-15).
         Assert.Contains("\"automaticUpdates\": false", Read(map, "config.json"));
@@ -72,6 +73,43 @@ public sealed class RegisterTests : RepoTestBase
         // groma's AGENTS.md is gone and the link is excluded: the repo shows no change.
         Assert.False(File.Exists(Path.Combine(repo, "AGENTS.md")));
         Assert.Equal("", Git(repo, "status", "--porcelain"));
+    }
+
+    [Fact]
+    public void No_map_at_none_leaves_the_repo_untouched()
+    {
+        if (Skip) return;
+        StubGroma();
+        File.WriteAllText(Path.Combine(repo, "main.c"), "int main() {}\n");
+        Git(repo, "add", "main.c");
+        Commit(repo);
+        var before = Snapshot(repo);
+
+        var r = Register(null, "--workspace", run.Workspace, "--no-map", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Equal(before, Snapshot(repo));
+        Assert.Empty(GromaCalls());
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "targets", "teensypilot", "groma")));
+        Assert.Contains("\nmap: none\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
+        Assert.Contains("ok    map: left out (--no-map); to get one later, run: factory map teensypilot", r.Stdout);
+    }
+
+    [Theory]
+    [InlineData("specs")]
+    [InlineData("full")]
+    public void No_map_in_the_repo_leaves_only_the_map_out(string footprint)
+    {
+        if (Skip) return;
+        StubGroma();
+
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", footprint, "--no-map", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Empty(GromaCalls());
+        Assert.False(Directory.Exists(Path.Combine(repo, "groma")));
+        Assert.True(File.Exists(Path.Combine(repo, "GLOSSARY.md")));
+        Assert.Contains("\nmap: none\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
     }
 
     [Fact]
