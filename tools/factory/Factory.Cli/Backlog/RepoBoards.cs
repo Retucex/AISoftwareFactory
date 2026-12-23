@@ -15,14 +15,15 @@ public static class RepoBoards
     /// </summary>
     public static int Run(string ws, string? here, Output output, bool strict, ToolReads reads)
     {
+        var self = here is not null && Repos.Here(here) is { } repo ? Repos.Find(repo, [ws])?.Id : null;
         var repos = Repos.Registered(ws).Where(r => r.Footprint is "specs" or "full")
-            .Select(r => (Doc: r, Top: Repos.Checkout(ws, r) ?? (here is not null && SameOrigin(here, r) ? here : null))).ToList();
+            .Select(r => (Doc: r, Top: Repos.Checkout(ws, r) ?? (r.Id == self ? here : null))).ToList();
         var drift = 0;
         foreach (var (doc, top) in repos.Where(r => r.Doc.Footprint == "full"))
         {
             if (top is null)
             {
-                output.Warn($"links: {doc.Id}: skipped, this machine has no checkout of it recorded; run: factory map <path to its checkout>");
+                output.Warn($"links: {doc.Id}: skipped, this machine has no checkout of it recorded; run: {Repos.HowToRecord(doc)}");
                 continue;
             }
             drift += LinkCheck.Run(top, output, strict, reads, doc.Id);
@@ -30,9 +31,6 @@ public static class RepoBoards
         }
         return drift + Changes(ws, repos, output, strict, reads);
     }
-
-    static bool SameOrigin(string top, Repos.RepoDoc doc) =>
-        Repos.Origin(top) is { } o && Repos.NormalizeUrl(o.Url) == Repos.NormalizeUrl(doc.Url);
 
     /// <summary>Docs whose `change:` names no change the workspace or its repos hold.</summary>
     static int Changes(string ws, List<(Repos.RepoDoc Doc, string? Top)> repos, Output output, bool strict, ToolReads reads)

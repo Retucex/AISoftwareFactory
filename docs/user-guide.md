@@ -138,7 +138,7 @@ factory register ~/source/repos/my-product
 
 It lists the workspaces on this machine and asks which one, suggesting your default workspace (press Enter for it). Choose the widest workspace that works on the repo: a team repo may belong in a team workspace. `--workspace <folder>` names one without asking; `--yes` takes the default.
 
-The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The name `global` is refused: it marks work that belongs to no repo. The repo needs an `origin` remote: its URL is how a session finds the workspace that registered it.
+The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The name `global` is refused: it marks work that belongs to no repo. Sessions and commands find the workspace that registered a repo by the URL of its `origin` remote, the same in every clone; the SSH and HTTPS forms count as equal. A repo with no `origin` is recognised only by its folder, on the machine that recorded it (below).
 
 `--footprint` says how much of the factory the repo's team lets in ([conventions.md](conventions.md) §2.3). The default is `none`:
 
@@ -177,6 +177,14 @@ factory register --no-map ~/source/repos/my-product
 
 At `none`, register then changes nothing at all in the repo's folder, `.git/info/exclude` included. The cost: with no map to look things up in, agents find their way by searching and opening files, so they read more code and use more tokens. By default a repo gets its map, and at `none` git never shows the link to it. The repo doc records the choice as `map: none`, so `factory map` with no repo skips the repo and `factory index` does not ask for a map. To get the map later, run `factory map <name>`: it sets the map up as register would and takes the key out of the repo doc.
 
+**A repo with no `origin`, or one that moved.** Register records on this machine where each repo is checked out. A repo with no `origin` is found by that record alone, its worktrees included, so tell the factory when you move its folder, or when you use it on a second machine:
+
+```sh
+factory register ~/new/notes --name notes
+```
+
+With the name of a repo that is already registered and no options but `--workspace`, register only records the new path; the workspace's files stay as they are. It does so when the repo there has the registered `origin`, or when neither has one and nothing is left where the repo was recorded; otherwise it refuses and says why, so a name never passes to another project. In a moved folder, `factory next` and the other commands name this command. When such a repo gets an `origin`, only that counts from then on: `factory index` warns and gives the URL to put in the repo doc's `resource:`.
+
 **A folder of repos.** On a new machine, or with many repos in one folder, register them together:
 
 ```sh
@@ -192,7 +200,7 @@ It finds the git repos below the folder, at any depth, that no workspace on this
 
 **Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
 
-It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
+It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already, except to record its checkout again. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
 **In Claude Code:** `/factory-register <path>` looks at the repo, asks who its team is, which workspace it belongs in and what footprint the team agreed to, then runs `factory register` and completes the repo doc. Use it when you are unsure of any of those; the command alone does the same writing.
 
@@ -314,7 +322,7 @@ What the session gets depends on the folder it starts in:
 
 | You start in | The session gets |
 |---|---|
-| A registered repo | The instructions of the workspace that registered it (found by the repo's `origin` URL), the repo's doc and footprint, and the notices that apply to it |
+| A registered repo | The instructions of the workspace that registered it (found by the repo's `origin` URL or, with no `origin`, by its recorded checkout), the repo's doc and footprint, and the notices that apply to it |
 | Your workspace | Its instructions, which the AI tool loads itself, and all its active notices |
 | A folder that is in no repo and has registered repos checked out below it, such as `~/source/repos` | The instructions and all the active notices of the workspace those repos resolve to, its repos with where each is checked out, and the names of other workspaces with repos there ([below](#which-workspace-a-command-uses-outside-a-repo)) |
 | Any other folder outside a repo, your home folder included | A short pointer: each workspace with its repos and its `factory next` command, and what to read before working on one. No instructions and no notices |

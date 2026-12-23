@@ -82,7 +82,8 @@ public static class Program
           factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID]
                            [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>
                                               add a product repo to a workspace; --tracker: the team's issue tracker;
-                                              --no-map: no groma map, so at none the repo is left untouched
+                                              --no-map: no groma map, so at none the repo is left untouched;
+                                              with only the --name of a registered repo: record its new or moved checkout
           factory register --all <folder> [--workspace DIR] [--yes] [--no-map]
                                               pick from the unregistered git repos below a folder, to add at none;
                                               without a terminal it only lists them; --yes adds them all

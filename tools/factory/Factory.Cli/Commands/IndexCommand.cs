@@ -56,6 +56,7 @@ public static class IndexCommand
             throw new FactoryException("index: reading research notes or backlog/ failed");
         }
         MapHealth.Run(root, output);
+        GainedOrigins(root, output);
         int broken;
         try { broken = Notices.Run(root, output); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -84,8 +85,16 @@ public static class IndexCommand
     static (Workspace.Found Workspace, string? Checkout) Locate(string? given, string cwd)
     {
         if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null
-            && Repos.Origin(cwd) is { } origin && Repos.Find(origin.Url) is { } reg) return (new(reg.Workspace, Workspace.Via.Here), origin.Top);
+            && Repos.Here(cwd) is { } here && Repos.Find(here) is { } reg) return (new(reg.Workspace, Workspace.Via.Here), here.Top);
         return (Workspace.Locate("index", given, cwd), null);
+    }
+
+    /// <summary>Warns about each repo registered with no URL whose recorded checkout now has an origin: nothing finds it by its checkout any more.</summary>
+    static void GainedOrigins(string root, Output output)
+    {
+        foreach (var doc in Repos.Registered(root).Where(d => d.Url.Length == 0))
+            if (Repos.Checkout(root, doc) is { } top && Repos.OriginUrl(top) is { } url)
+                output.Warn($"knowledge/repos/{doc.Id}.md: the repo now has an origin, so sessions and commands find it only by that; set resource: {url}");
     }
 
     /// <summary>Checks the docs and rebuilds knowledge/index.md, with none of the board and link checks.</summary>

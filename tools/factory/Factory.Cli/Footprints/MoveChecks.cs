@@ -28,7 +28,7 @@ public static class MoveChecks
                 + "bump toolkit: in its factory.yml, run factory refresh and commit, or run that release's factory");
         var openspec = Machine.Tool(toolkit, "openspec") ?? throw new FactoryException("footprint: openspec is not installed; run: factory install");
         var checkout = Repos.Checkout(ws, doc)
-            ?? throw new FactoryException($"footprint: this machine has no checkout of {doc.Id} recorded; clone it, then run: factory map <path to its checkout>");
+            ?? throw new FactoryException($"footprint: this machine has no checkout of {doc.Id} recorded; clone it, then run: {Repos.HowToRecord(doc)}");
 
         var templates = Path.Combine(toolkit.Dir, "templates");
         var repo = RegisteredRepo.OfDoc(templates, ws, doc.Id, checkout);

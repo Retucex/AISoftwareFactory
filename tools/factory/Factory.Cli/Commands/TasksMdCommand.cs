@@ -82,15 +82,15 @@ public static class TasksMdCommand
     /// </summary>
     internal static (string Workspace, string? RepoTop) Locate(string command, string? given, string cwd)
     {
-        var origin = Repos.Origin(cwd);
+        var here = Repos.Here(cwd);
         if (given is not null || Toolkit.FindUp(cwd, Workspace.ConfigFile) is not null)
         {
             var ws = Workspace.Resolve(command, given, cwd);
-            return (ws, origin is { } o && Path.GetFullPath(o.Top) != ws ? o.Top : null);
+            return (ws, here is not null && here.Top != ws ? here.Top : null);
         }
         // At footprint full the repo holds its own board and changes (conventions §2.3).
-        if (origin is { } og && Repos.Find(og.Url) is { } reg) return (reg.Footprint == "full" ? og.Top : reg.Workspace, og.Top);
-        throw new FactoryException($"{command}: no {Workspace.ConfigFile} here or above, and this is not a registered repo");
+        if (here is not null && Repos.Find(here) is { } reg) return (reg.Footprint == "full" ? here.Top : reg.Workspace, here.Top);
+        throw new FactoryException($"{command}: no {Workspace.ConfigFile} here or above, and this is not a registered repo{(here is null ? "" : Repos.Hint(here))}");
     }
 
     /// <summary>

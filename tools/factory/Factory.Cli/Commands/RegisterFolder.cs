@@ -144,19 +144,13 @@ static class RegisterFolder
     /// <summary>The repos below <paramref name="root"/> that no listed workspace, nor <paramref name="ws"/>, registers.</summary>
     static List<Found> Unregistered(string root, string? ws, Output output)
     {
-        var urls = new HashSet<string>();
-        var checkouts = new HashSet<string>();
-        foreach (var w in Machine.Workspaces().Concat(ws is null ? [] : [ws]).Distinct())
-            foreach (var doc in Repos.Registered(w))
-                if (doc.Url.Length > 0) urls.Add(Repos.NormalizeUrl(doc.Url));
-                else if (Machine.Checkout(w, doc.Id) is { } path) checkouts.Add(path);
-
+        var workspaces = Machine.Workspaces().Concat(ws is null ? [] : [ws]).Distinct().ToList();
         var found = new List<Found>();
         Walk(root, dir =>
         {
-            var url = Repos.OriginUrl(dir);
-            if (!checkouts.Contains(dir) && (url is null || !urls.Contains(Repos.NormalizeUrl(url))))
-                found.Add(new Found(dir, Path.GetRelativePath(root, dir), url));
+            var repo = new Repos.GitRepo(dir, Repos.OriginUrl(dir));
+            if (Repos.Find(repo, workspaces) is null && Repos.GainedOrigin(repo, workspaces) is null)
+                found.Add(new Found(dir, Path.GetRelativePath(root, dir), repo.Url));
         }, output);
         return found;
     }

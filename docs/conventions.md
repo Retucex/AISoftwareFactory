@@ -77,6 +77,8 @@ workspace/
 
 A repo's **name** is its folder name in lowercase kebab-case (`TeensyPilot` → `teensypilot`) unless registration chose another. The same name is its `repos/` doc, its `targets/` folder, its OpenSpec store id and its Backlog.md label. `factory register` writes all of them.
 
+A folder is **in** a registered repo when its `origin` URL is the `resource` of that repo's doc, in a workspace listed on the machine (the SSH and HTTPS forms are equal). A git repo with no `origin` is matched by its checkout as recorded on this machine, worktrees included ([decision-23](../backlog/decisions/decision-23%20-%20Outside-any-repo-a-command-or-session-works-in-the-workspace-its-folder-resolves-to-and-may-write-there.md)). When its folder moves, `factory register <path> --name <repo>` records the new path; once it has an `origin`, set `resource` in its doc. Hooks, the guard and commands all use this one lookup.
+
 Each `repos/` doc says where that repo's factory files live, with one key:
 
 | `footprint` | Specs and glossary | Tasks | Map (`groma/`) | Typical moment |

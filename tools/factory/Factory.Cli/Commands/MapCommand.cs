@@ -34,7 +34,7 @@ public static class MapCommand
 
         var toolkit = Toolkit.Locate();
         var groma = Machine.Tool(toolkit, "groma") ?? throw new FactoryException("map: groma is not installed; run: factory install");
-        // A checkout path given from inside the product repo names its workspace by its origin.
+        // A checkout path given from inside the product repo names its workspace: the one that registered the repo.
         var path = repo is not null && (repo.Contains('/') || repo.Contains('\\') || repo == ".") ? Path.GetFullPath(repo, cwd) : null;
         var pins = toolkit.Lock().Scanners;
         // A workspace never registers itself: its root as the path is its own map.
@@ -45,24 +45,26 @@ public static class MapCommand
                 throw new FactoryException($"map: {path} is a workspace, not {workspace}; run factory map {path} without --workspace");
             return MapWorkspace(groma, root, pins, setUp: true, output) ? 0 : 1;
         }
-        var ws = workspace is null && path is not null && Repos.Origin(path) is { } o && Repos.Find(o.Url) is { } reg
-            ? reg.Workspace
-            : Workspace.Resolve("map", workspace, cwd);
-        var docs = Repos.Registered(ws);
-
         if (path is not null)
         {
-            var (top, url) = Repos.Origin(path) ?? throw new FactoryException($"map: {path} is not a git checkout with an origin remote");
-            var doc = docs.FirstOrDefault(d => d.Url.Length > 0 && Repos.NormalizeUrl(d.Url) == Repos.NormalizeUrl(url))
-                ?? throw new FactoryException($"map: {url} is not registered in {ws}; run: factory register {top}");
-            Machine.RecordCheckout(ws, doc.Id, top);
-            return Map(groma, ws, doc, top, pins, output) ? 0 : 1;
+            if (!Directory.Exists(path) || Repos.Here(path) is not { } here) throw new FactoryException($"map: {path} is not a git checkout");
+            // The workspace it is run in may not be listed on this machine.
+            var given = workspace is not null ? Workspace.Resolve("map", workspace, cwd)
+                : Repos.Find(here) is null ? Toolkit.FindUp(cwd, Workspace.ConfigFile) : null;
+            var reg = Repos.Find(here, given is null ? null : [given])
+                ?? throw new FactoryException(given is null ? Repos.NotRegistered("map", here)
+                    : $"map: {here.Url ?? here.Top} is not registered in {given}; run: factory register {here.Top}{Repos.Hint(here)}");
+            // With no origin it was found by its record, which stays on the main checkout when this is a worktree.
+            if (here.Url is not null) Machine.RecordCheckout(reg.Workspace, reg.Id, here.Top);
+            return Map(groma, reg.Workspace, Repos.Registered(reg.Workspace).First(d => d.Id == reg.Id), here.Top, pins, output) ? 0 : 1;
         }
+        var ws = Workspace.Resolve("map", workspace, cwd);
+        var docs = Repos.Registered(ws);
         if (repo is not null)
         {
             var doc = docs.FirstOrDefault(d => d.Id == repo)
                 ?? throw new FactoryException($"map: no repo {repo} is registered in {ws} (knowledge/repos/{repo}.md)");
-            var top = Found(ws, doc) ?? throw new FactoryException($"map: no checkout of {repo} is known on this machine; run factory map <path to its checkout> once");
+            var top = Found(ws, doc) ?? throw new FactoryException($"map: no checkout of {repo} is known on this machine; run {Repos.HowToRecord(doc)} once");
             return Map(groma, ws, doc, top, pins, output) ? 0 : 1;
         }
 
@@ -72,7 +74,7 @@ public static class MapCommand
         {
             if (GromaMap.LeftOut(ws, doc.Id)) output.Say($"{doc.Id}: skipped, registered with no map (map: none in its repo doc); to give it one, run: factory map {doc.Id}");
             else if (Found(ws, doc) is { } top) ok &= Map(groma, ws, doc, top, pins, output);
-            else output.Say($"{doc.Id}: skipped, no checkout known on this machine (run factory map <path to its checkout> once)");
+            else output.Say($"{doc.Id}: skipped, no checkout known on this machine (run {Repos.HowToRecord(doc)} once)");
         }
         if (GromaMap.Exists(Path.Combine(ws, "groma"))) ok &= MapWorkspace(groma, ws, pins, setUp: false, output);
         return ok ? 0 : 1;

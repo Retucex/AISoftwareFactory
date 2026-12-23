@@ -15,6 +15,9 @@ namespace Factory.Cli.Commands;
 /// only .git/info/exclude and the .groma symlink it lists change. specs and full write the repo doc in the
 /// workspace and the factory files in the repo, uncommitted, for the team's PR.
 ///
+/// With only --name (and --workspace), the name of a repo already registered records the folder as its checkout on
+/// this machine: <see cref="RecordAgain"/>.
+///
 /// --no-map sets up no map and writes `map: none` in the repo doc; at none the repo is then untouched.
 ///
 /// --tracker names the team's issue tracker, when it has one that owns status (decision-1).
@@ -28,7 +31,7 @@ public static partial class RegisterCommand
     public static int Run(string[] args, string cwd, Output output, TextReader input)
     {
         string? workspace = null, repo = null, name = null, description = null, tracker = null, project = null;
-        var footprint = "none";
+        string? givenFootprint = null;
         var yes = false;
         var noMap = false;
         var all = false;
@@ -38,7 +41,7 @@ public static partial class RegisterCommand
             switch (args[i])
             {
                 case "--workspace": workspace = Value(); break;
-                case "--footprint": footprint = Value(); break;
+                case "--footprint": givenFootprint = Value(); break;
                 case "--name": name = Value(); break;
                 case "--description": description = Value(); break;
                 case "--tracker": tracker = Value(); break;
@@ -54,6 +57,7 @@ public static partial class RegisterCommand
             }
         }
         if (repo is null) throw new FactoryException(Usage);
+        var footprint = givenFootprint ?? "none";
         if (all)
         {
             if (footprint != "none" || (name ?? description ?? tracker ?? project) is not null)
@@ -77,8 +81,10 @@ public static partial class RegisterCommand
             throw new FactoryException($"register: the name must be lowercase kebab-case (found '{id}'); pass --name");
         if (id == ItemOwners.GlobalLabel)
             throw new FactoryException($"register: the name {id} is reserved: it marks work that belongs to no repo; pass --name");
-        var (urlCode, url) = Machine.Run("git", repo, "remote", "get-url", "origin");
-        if (urlCode != 0) url = "";
+        var here = new Repos.GitRepo(repo, Repos.OriginUrl(repo));
+        var url = here.Url ?? "";
+        var plain = (givenFootprint ?? description ?? tracker ?? project) is null && !noMap;
+        if (name is not null && plain && RecordAgain(here, id, workspace is null ? null : Workspace.Resolve("register", workspace, cwd), output)) return 0;
 
         var toolkit = Toolkit.Locate();
         var templates = Path.Combine(toolkit.Dir, "templates");
@@ -95,11 +101,14 @@ public static partial class RegisterCommand
 
         // A repo is registered in exactly one workspace (conventions §2.2).
         var docRel = layout.RepoDocRel;
-        if (File.Exists(Path.Combine(ws, docRel))) throw new FactoryException($"register: {id} is already registered in {ws} ({docRel})");
-        if (url.Length > 0)
-            foreach (var other in Machine.Workspaces().Append(ws).Distinct())
-                if (RegisteredAt(other, url) is { } doc)
-                    throw new FactoryException($"register: {url} is already registered in {other} ({doc})");
+        var listed = Machine.Workspaces().Append(ws).Distinct().ToList();
+        if (Repos.GainedOrigin(here, listed) is { } old)
+            throw new FactoryException($"register: {repo} is already registered in {old.Workspace} ({DocRel(old)}), before it had an origin; {Repos.SetResource(old, url)}");
+        if (Repos.Registered(ws).FirstOrDefault(d => d.Id == id) is { } taken)
+            throw new FactoryException($"register: {id} is already registered in {ws} ({docRel}){(WhyNot(here, ws, taken) is null ? RecordWith(id) : "")}");
+        if (Repos.Find(here, listed) is { } reg)
+            throw new FactoryException($"register: {here.Url ?? repo} is already registered in {reg.Workspace} ({DocRel(reg)}){(here.Url is null ? "" : RecordWith(reg.Id))}");
+        string RecordWith(string known) => $"; if this is it, record where it is on this machine: factory register {repo} --name {known}";
         var target = layout.SpecsDir;
         if (layout.Store is not null && Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
             throw new FactoryException($"register: {layout.Store} exists and is not empty");
@@ -158,7 +167,7 @@ public static partial class RegisterCommand
 
         if (layout.Description.Length > 120) throw new FactoryException("register: --description must be at most 120 characters");
         WriteNew(layout.RepoDoc(), output);
-        if (url.Length == 0) output.Warn($"no origin remote: set resource: in {docRel} once the repo has one (sessions find the workspace by it)");
+        if (url.Length == 0) output.Warn($"no origin remote, so the repo is found only where this machine recorded it: after moving the folder, run: factory register <path> --name {id}; once it has an origin, set resource: in {docRel}");
         if (IndexCommand.Run(["--workspace", ws], cwd, output) != 0) throw new FactoryException("register: factory index failed");
 
         output.Say("");
@@ -217,15 +226,40 @@ public static partial class RegisterCommand
         throw new FactoryException($"register: no workspace {answer}; answer a number from 1 to {list.Count}");
     }
 
-    /// <summary>The repo doc in <paramref name="ws"/> whose resource is <paramref name="url"/>, or null.</summary>
-    static string? RegisteredAt(string ws, string url)
+    static string DocRel(Repos.Registration reg) => Path.GetRelativePath(reg.Workspace, reg.Doc).Replace('\\', '/');
+
+    /// <summary>
+    /// Records <paramref name="here"/> as the checkout of the repo already registered as <paramref name="id"/>, in
+    /// <paramref name="given"/> or else any listed workspace, and changes nothing else. False when no repo has that name.
+    /// Refused when it may be another project: only the same origin, or none on both sides while nothing is left where
+    /// the checkout was recorded, says it is that repo.
+    /// </summary>
+    static bool RecordAgain(Repos.GitRepo here, string id, string? given, Output output)
     {
-        var dir = Path.Combine(ws, "knowledge", "repos");
-        if (!Directory.Exists(dir)) return null;
-        foreach (var file in Directory.EnumerateFiles(dir, "*.md"))
-            if (FlatYaml.GetScalar(File.ReadAllText(file), "resource") == url)
-                return Path.GetRelativePath(ws, file).Replace('\\', '/');
-        return null;
+        var named = (given is null ? Machine.Workspaces() : [given])
+            .SelectMany(ws => Repos.Registered(ws).Where(d => d.Id == id).Select(d => (Workspace: ws, Doc: d))).ToList();
+        if (named.Count == 0) return false;
+        var refusals = named.Select(n => (n.Workspace, Why: WhyNot(here, n.Workspace, n.Doc))).ToList();
+        var fits = refusals.Where(r => r.Why is null).Select(r => r.Workspace).ToList();
+        if (fits.Count > 1)
+            throw new FactoryException($"register: {id} is registered in {string.Join(" and ", fits)}; name the one you mean with --workspace");
+        if (fits.Count == 0)
+            throw new FactoryException(string.Join('\n', refusals.Select(r => $"register: {id} is already registered in {r.Workspace} (knowledge/repos/{id}.md), {r.Why}"))
+                + "\nto register another repo, give it a name of its own with --name");
+        Machine.RecordCheckout(fits[0], id, here.Top);
+        output.Ok($"{id}: checkout recorded on this machine: {here.Top} (registered in {fits[0]}, where nothing changed)");
+        return true;
+    }
+
+    /// <summary>Why <paramref name="here"/> cannot be taken for the registered <paramref name="doc"/>, or null when it can.</summary>
+    static string? WhyNot(Repos.GitRepo here, string ws, Repos.RepoDoc doc)
+    {
+        if (doc.Url.Length > 0)
+            return here.Url is null ? $"with the origin {doc.Url}, and {here.Top} has no origin"
+                : Repos.NormalizeUrl(here.Url) != Repos.NormalizeUrl(doc.Url) ? $"with the origin {doc.Url}, not {here.Url}" : null;
+        if (here.Url is { } url)
+            return $"with no origin, and {here.Top} has one; if it is the same repo, set resource: {url} in that doc";
+        return Machine.Checkout(ws, doc.Id) is { } path && Repos.HasGit(path) ? $"and its recorded checkout {path} is still there" : null;
     }
 
     static bool IsUnder(string path, string dir)

@@ -32,7 +32,7 @@ public static class Machine
 
     /// <summary>The recorded checkout of repo <paramref name="id"/> of workspace <paramref name="ws"/>, or null.</summary>
     public static string? Checkout(string ws, string id) =>
-        Checkouts().FirstOrDefault(c => c.Workspace == ws && c.Id == id).Path;
+        Checkouts().FirstOrDefault(c => c.Id == id && SameFolder(c.Workspace, ws)).Path;
 
     /// <summary>Every line of the checkout list as it stands: <see cref="Repos.Recorded"/> gives those that count.</summary>
     public static IEnumerable<(string Workspace, string Id, string Path)> Checkouts() =>
@@ -43,11 +43,14 @@ public static class Machine
     /// <summary>Records (or moves) the checkout of repo <paramref name="id"/> of workspace <paramref name="ws"/>.</summary>
     public static void RecordCheckout(string ws, string id, string path)
     {
-        var lines = Checkouts().Where(c => !(c.Workspace == ws && c.Id == id))
+        var lines = Checkouts().Where(c => !(c.Id == id && SameFolder(c.Workspace, ws)))
             .Append((ws, id, path)).Select(c => $"{c.Item1}\t{c.Item2}\t{c.Item3}");
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CheckoutsFile)!);
         File.WriteAllLines(CheckoutsFile, lines);
     }
+
+    // The list may hold a workspace under another spelling, such as through a link.
+    static bool SameFolder(string a, string b) => a == b || (a.Length > 0 && Paths.Real(a) == Paths.Real(b));
 
     /// <summary>The factory's data folder: FACTORY_HOME, else XDG_DATA_HOME/factory, else ~/.local/share/factory.</summary>
     public static string DataDir =>

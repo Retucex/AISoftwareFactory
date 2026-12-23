@@ -79,10 +79,9 @@ public static partial class LinksCommand
     /// </summary>
     static (string Root, string? Message, string? Footprint) Locate(string? given, string cwd)
     {
-        if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null && Repos.Top(cwd) is { } top)
+        if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null && Repos.Here(cwd) is { } here)
         {
-            if (Repos.OriginUrl(top) is not { } url || Repos.Find(url) is not { } reg)
-                throw new FactoryException($"links: no workspace on this machine registers {top}; add it with: factory register {top}");
+            if (Repos.Find(here) is not { } reg) throw new FactoryException(Repos.NotRegistered("links", here));
             Workspace.Resolve("links", reg.Workspace, cwd); // a listed folder may have lost its factory.yml
             return (reg.Workspace, $"This repo is registered in the workspace {reg.Workspace}.", reg.Footprint);
         }

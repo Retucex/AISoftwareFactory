@@ -85,15 +85,14 @@ public static class NextCommand
     {
         if (!string.IsNullOrEmpty(given) || Toolkit.FindUp(cwd, Workspace.ConfigFile) is not null)
             return Whole(Workspace.Resolve("next", given, cwd));
-        if (Repos.Top(cwd) is not { } top)
+        if (Repos.Here(cwd) is not { } here)
         {
             var found = Workspace.Locate("next", null, cwd);
             return Whole(found.Root) with { Message = found.Message };
         }
-        if (Repos.OriginUrl(top) is not { } url || Repos.Find(url) is not { } reg)
-            throw new FactoryException($"next: no workspace on this machine registers {top}; add it with: factory register {top}");
+        if (Repos.Find(here) is not { } reg) throw new FactoryException(Repos.NotRegistered("next", here));
         if (all) return Whole(reg.Workspace) with { Message = $"The whole workspace: {reg.Workspace}." };
-        var id = Path.GetFileNameWithoutExtension(reg.Doc);
+        var (top, id) = (here.Top, reg.Id);
         return reg.Footprint switch
         {
             "full" => new Place(reg.Workspace, top, [new Store(top, null)], id),
@@ -197,7 +196,7 @@ public static class NextCommand
 
     /// <summary>The origin of the workspace <paramref name="ws"/> when it is a repo itself, to know the repo doc that is about it.</summary>
     static string? SelfUrl(string ws) =>
-        Repos.Origin(ws) is { } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(o.Url) : null;
+        Repos.Here(ws) is { Url: { } url } o && Paths.Real(o.Top) == Paths.Real(ws) ? Repos.NormalizeUrl(url) : null;
 
     /// <summary>
     /// The tasks of one board that carry <paramref name="repo"/> and <paramref name="label"/> (null: any). The name of
@@ -233,7 +232,7 @@ public static class NextCommand
         RepoWork? One(Repos.RepoDoc doc)
         {
             if (Repos.Checkout(ws, doc) is not { } top)
-                return new RepoWork(null, [], [], [], $"Skipped {doc.Id}: this machine has no checkout of it recorded; run: factory map <path to its checkout>");
+                return new RepoWork(null, [], [], [], $"Skipped {doc.Id}: this machine has no checkout of it recorded; run: {Repos.HowToRecord(doc)}");
             if (top == ws) return null;
             Source? own = null;
             List<TaskItem> tasks = [];

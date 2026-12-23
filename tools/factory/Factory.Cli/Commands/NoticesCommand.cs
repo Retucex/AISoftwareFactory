@@ -221,8 +221,8 @@ public static partial class NoticesCommand
         if (Toolkit.FindUp(dir, Workspace.ConfigFile) is { } ws && (code != 0 || Paths.Inside(ws, top))
             && Machine.Workspaces().Any(w => Paths.Real(w) == Paths.Real(ws)))
             return Render(ws, null);
-        return Repos.Origin(dir) is { } origin && Repos.Find(origin.Url) is { } reg
-            ? Render(reg.Workspace, Path.GetFileNameWithoutExtension(reg.Doc)) : "";
+        return Repos.Here(dir) is { } here && Repos.Find(here) is { } reg
+            ? Render(reg.Workspace, reg.Id) : "";
     }
 
     static void List(List<Notice> notices, bool all, Output output)
@@ -245,10 +245,11 @@ public static partial class NoticesCommand
     {
         if (given is not null) return (Workspace.Resolve("notices", given, cwd), null);
         var ws = Toolkit.FindUp(cwd, Workspace.ConfigFile);
-        if (Repos.Origin(cwd) is { } origin && (ws is null || !Paths.Inside(ws, origin.Top)) && Repos.Find(origin.Url) is { } reg)
-            return (reg.Workspace, Path.GetFileNameWithoutExtension(reg.Doc));
+        var here = Repos.Here(cwd);
+        if (here is not null && (ws is null || !Paths.Inside(ws, here.Top)) && Repos.Find(here) is { } reg)
+            return (reg.Workspace, reg.Id);
         if (ws is not null) return (ws, null);
-        if (Repos.InGit(cwd)) throw new FactoryException($"notices: no {Workspace.ConfigFile} here or above, and no workspace on this machine registers this repo");
+        if (Repos.InGit(cwd)) throw new FactoryException($"notices: no {Workspace.ConfigFile} here or above, and no workspace on this machine registers this repo{(here is null ? "" : Repos.Hint(here))}");
         var found = Workspace.Locate("notices", null, cwd);
         if (found.Message is { } message) output.Say(message);
         return (found.Root, null);

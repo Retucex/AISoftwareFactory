@@ -18,7 +18,9 @@ Given a folder that holds many repos rather than one repo, follow [FOLDER.md](FO
 - What the team already has: `openspec/`, `backlog/`, `groma/`, `docs/adr/`, `GLOSSARY.md`, a contributing guide, any rule on AI use.
 - The workspaces on this machine: `${XDG_CONFIG_HOME:-~/.config}/factory/workspaces`, one path per line, the first being the default. Each one's `factory.yml` gives its `kind`, and its `knowledge/repos/` the repos it has.
 
-If a workspace already registers the repo, say which and stop. With no workspace on the machine, name `factory init <folder>` (terminal) and stop.
+A repo doc registers this repo when its `resource` is the repo's `origin` (the SSH and HTTPS forms are equal). A repo with no `origin` is matched by the checkout path in `${XDG_CONFIG_HOME:-~/.config}/factory/checkouts`.
+
+If a workspace already registers the repo, say which and stop. If only its folder is new here (it moved, or this is a second machine), run `factory register <repo> --name <id>` first: it records the path and changes nothing else. With no workspace on the machine, name `factory init <folder>` (terminal) and stop.
 
 ## 2. Ask
 
@@ -43,7 +45,7 @@ Done when every question has the person's answer.
 factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] [--no-map] <repo>
 ```
 
-Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included.
+Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included. For a repo with no `origin`, tell the person that moving the folder needs `factory register <new path> --name <id>`, since it is found by its folder until it has an `origin` and the repo doc's `resource` holds that URL.
 
 Then complete `knowledge/repos/<id>.md`: *What it is*, *Owner and contacts* and *How to get context* from steps 1 and 2, linking the team's existing docs, ADRs and tracker by URL; `ai_disclosure` if there is one.
 

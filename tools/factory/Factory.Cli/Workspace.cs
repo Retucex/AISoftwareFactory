@@ -65,7 +65,14 @@ public static class Workspace
     public static Found Locate(string command, string? given, string cwd)
     {
         if (!string.IsNullOrEmpty(given) || Toolkit.FindUp(cwd, ConfigFile) is not null || Repos.InGit(cwd))
-            return new Found(Resolve(command, given, cwd), Via.Here);
+        {
+            try { return new Found(Resolve(command, given, cwd), Via.Here); }
+            // In a repo no workspace is found for: it may be a registered one that moved.
+            catch (FactoryException e) when (string.IsNullOrEmpty(given) && Repos.Here(cwd) is { } here && Repos.Find(here) is null)
+            {
+                throw new FactoryException(e.Message + Repos.Hint(here));
+            }
+        }
         var found = Outside(cwd)
             ?? throw new FactoryException($"{command}: no workspace is listed on this machine; make one with: factory init <folder>");
         Resolve(command, found.Root, cwd); // a listed folder may be gone

@@ -34,7 +34,7 @@ public static class WorkCommand
         if (id is null) throw new FactoryException("work: name a task: factory work <task ID> (factory next lists them)");
         try
         {
-            var here = Repos.Origin(cwd);
+            var here = Repos.Here(cwd);
             var current = Current(workspace, cwd, here);
             var (match, skipped) = Find(id, repo, current, only: !string.IsNullOrEmpty(workspace), here);
             Print(match, current, here, output);
@@ -61,16 +61,16 @@ public static class WorkCommand
     /// The workspace of <paramref name="cwd"/>, as `factory notices` finds it, or null in a repo no workspace
     /// registers: the task can still be in any listed one. A product checkout kept inside a workspace's folder counts as the repo.
     /// </summary>
-    static string? Current(string? given, string cwd, (string Top, string Url)? here)
+    static string? Current(string? given, string cwd, Repos.GitRepo? here)
     {
         if (!string.IsNullOrEmpty(given)) return Workspace.Resolve("work", given, cwd);
         var ws = Toolkit.FindUp(cwd, Workspace.ConfigFile);
-        if (here is { } origin && (ws is null || !Paths.Inside(ws, origin.Top)) && Repos.Find(origin.Url) is { } reg) return reg.Workspace;
+        if (here is not null && (ws is null || !Paths.Inside(ws, here.Top)) && Repos.Find(here) is { } reg) return reg.Workspace;
         return ws ?? (Repos.InGit(cwd) ? null : Workspace.Locate("work", null, cwd).Root);
     }
 
     /// <summary>The one task <paramref name="id"/> names, and a line for each board that could not be searched. Several or none is an error.</summary>
-    static (Match Match, List<string> Skipped) Find(string id, string? repo, string? current, bool only, (string Top, string Url)? here)
+    static (Match Match, List<string> Skipped) Find(string id, string? repo, string? current, bool only, Repos.GitRepo? here)
     {
         List<string> skipped = [];
         var others = only ? [] : Machine.Workspaces()
@@ -83,7 +83,7 @@ public static class WorkCommand
 
         if (matches.Count == 0)
             throw new FactoryException(string.Join('\n', [
-                $"work: no task {id}{(repo is null ? "" : $" of {repo}")} on the boards of {string.Join(", ", current is null ? others : [current, .. others])} or their repos at full",
+                $"work: no task {id}{(repo is null ? "" : $" of {repo}")} on the boards of {string.Join(", ", current is null ? others : [current, .. others])} or their repos at full{(current is null && here is not null ? Repos.Hint(here) : "")}",
                 .. skipped]));
         var many = matches.Select(m => m.From.Workspace).Distinct().Count() > 1;
         throw new FactoryException(string.Join('\n', [
@@ -108,14 +108,14 @@ public static class WorkCommand
     }
 
     /// <summary>The board of workspace <paramref name="ws"/> and those of its repos at full; with <paramref name="repo"/>, of that repo only.</summary>
-    static List<Source> Sources(string ws, string? repo, (string Top, string Url)? here, List<string> skipped)
+    static List<Source> Sources(string ws, string? repo, Repos.GitRepo? here, List<string> skipped)
     {
         List<Source> sources = [];
         Read(ws, null);
         foreach (var doc in Repos.Registered(ws).Where(r => r.Footprint == "full" && (repo is null || Board.Is(r.Id, repo))))
         {
             if (Checkout(ws, doc, here) is not { } top)
-                skipped.Add($"Not searched: the board of {doc.Id}. {NoCheckout}");
+                skipped.Add($"Not searched: the board of {doc.Id}. {NoCheckout(doc)}");
             else if (Paths.Real(top) != Paths.Real(ws)) Read(top, doc.Id);
         }
         return sources;
@@ -130,7 +130,7 @@ public static class WorkCommand
         }
     }
 
-    const string NoCheckout = "This machine has no checkout of it recorded; record one with: factory map <path to its checkout>";
+    static string NoCheckout(Repos.RepoDoc doc) => $"This machine has no checkout of it recorded; record one with: {Repos.HowToRecord(doc)}";
 
     static Match MatchOf(BacklogTask task, Source from)
     {
@@ -140,11 +140,11 @@ public static class WorkCommand
     }
 
     /// <summary>The checkout the command runs in when it is of that repo, a worktree included; else the recorded one.</summary>
-    static string? Checkout(string ws, Repos.RepoDoc doc, (string Top, string Url)? here) =>
-        here is { } h && doc.Url.Length > 0 && Repos.NormalizeUrl(h.Url) == Repos.NormalizeUrl(doc.Url) ? h.Top : Repos.Checkout(ws, doc);
+    static string? Checkout(string ws, Repos.RepoDoc doc, Repos.GitRepo? here) =>
+        here is not null && Repos.Find(here, [ws])?.Id == doc.Id ? here.Top : Repos.Checkout(ws, doc);
 
     /// <summary>Agent-facing: conventions §7.</summary>
-    static void Print(Match match, string? current, (string Top, string Url)? here, Output output)
+    static void Print(Match match, string? current, Repos.GitRepo? here, Output output)
     {
         var (task, from, repos, global) = match;
         var ws = from.Workspace;
@@ -179,7 +179,7 @@ public static class WorkCommand
             : checkout is null ? $"{string.Join('/', path)} in the repo" : Path.Combine([checkout, .. path]);
         output.Say($"Repo {doc.Id} (footprint: {doc.Footprint})");
         output.Say($"  repo doc: {Path.Combine(ws, "knowledge", "repos", doc.Id + ".md")}");
-        output.Say($"  checkout: {checkout ?? $"none. {NoCheckout}"}");
+        output.Say($"  checkout: {checkout ?? $"none. {NoCheckout(doc)}"}");
         output.Say($"  specs: {In("openspec")}{(none ? $" (openspec --store {doc.Id})" : "")}");
         output.Say($"  glossary: {In("GLOSSARY.md")}");
         output.Say($"  skills' config: {(none ? In("agents") : In("docs", "agents"))}");

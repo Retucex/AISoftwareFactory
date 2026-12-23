@@ -58,7 +58,7 @@ public static class FootprintCommand
     static string Locate(string? given, string cwd, Output output)
     {
         if (string.IsNullOrEmpty(given) && Toolkit.FindUp(cwd, Workspace.ConfigFile) is null
-            && Repos.Origin(cwd) is { } origin && Repos.Find(origin.Url) is { } reg) return Workspace.Resolve("footprint", reg.Workspace, cwd);
+            && Repos.Here(cwd) is { } here && Repos.Find(here) is { } reg) return Workspace.Resolve("footprint", reg.Workspace, cwd);
         var found = Workspace.Locate("footprint", given, cwd);
         if (found.Message is { } message) output.Say(message);
         return found.Root;

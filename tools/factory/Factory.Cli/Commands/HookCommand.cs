@@ -76,7 +76,7 @@ public static class HookCommand
         if (Workspace.Outside(dir) is { } outside)
             return outside.Via == Workspace.Via.Default ? Pointer()
                 : WithInstructions($"This folder holds repos registered in the factory workspace {outside.Root}.\n", outside.Root);
-        if (Repos.Origin(dir) is not { } origin || Repos.Find(origin.Url) is not { } reg) return "";
+        if (Repos.Here(dir) is not { } here || Repos.Find(here) is not { } reg) return "";
         var facts = $"This repo is registered in the factory workspace {reg.Workspace} as {reg.Doc} (footprint: {reg.Footprint}).\n";
         return WithInstructions(reg.Footprint == "none" ? $"{facts}{FootprintNoneRule}\n" : facts, reg.Workspace);
     }
@@ -183,14 +183,14 @@ public static class HookCommand
         // The nearest folder that exists: a new file's folders may not yet.
         var probe = Path.GetDirectoryName(path);
         while (probe is not null && !Directory.Exists(probe)) probe = Path.GetDirectoryName(probe);
-        if (probe is null || Repos.Origin(probe) is not { } origin) return null;
-        if (Repos.Find(origin.Url) is not { Footprint: "none" } reg) return null;
+        if (probe is null || Repos.Here(probe) is not { } here) return null;
+        if (Repos.Find(here) is not { Footprint: "none" } reg) return null;
 
         // Git gives the top with links resolved; resolve the file's path too, or a repo under a link reads as outside it.
-        var rel = Path.GetRelativePath(Paths.Real(origin.Top), Paths.Real(path)).Replace('\\', '/');
+        var rel = Path.GetRelativePath(Paths.Real(here.Top), Paths.Real(path)).Replace('\\', '/');
         if (rel.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(rel) || !IsFactoryPath(rel)) return null;
         // A file the team already tracks is theirs to edit; only new factory files are refused.
-        if (Machine.Run("git", origin.Top, "ls-files", "--error-unmatch", "--", rel).Code == 0) return null;
+        if (Machine.Run("git", here.Top, "ls-files", "--error-unmatch", "--", rel).Code == 0) return null;
 
         return $"factory: {rel} is a factory file, and this repo is registered at footprint none in {reg.Workspace} ({reg.Doc}). " +
             "Write it in that workspace instead (see the repo doc for where), not in the product repo.\n";
