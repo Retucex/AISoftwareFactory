@@ -180,16 +180,13 @@ public sealed class FootprintMoveTests : FootprintTestBase
     }
 
     [Fact]
-    public void Refuses_with_no_checkout_another_toolkit_version_an_unknown_repo_or_a_move_not_built()
+    public void Refuses_with_no_checkout_another_toolkit_version_or_an_unknown_repo_or_footprint()
     {
         if (Skip) return;
         AtSpecs();
         var before = State();
         var r = In(ws, "footprint", "pilot", "none");
         Assert.Equal((1, $"factory: footprint: no repo pilot is registered in {ws}; registered: {Id}\n"), (r.ExitCode, r.Stderr));
-        r = In(ws, "footprint", Id, "full");
-        Assert.Equal(1, r.ExitCode);
-        Assert.Contains("from specs to full is planned but not built yet", r.Stderr);
         Assert.Equal(1, In(ws, "footprint", "--no-map", Id, "full").ExitCode);
         Assert.Equal(1, In(ws, "footprint", Id, "half").ExitCode);
         Assert.Contains("nothing to move", In(ws, "footprint", Id, "specs").Stdout);

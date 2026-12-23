@@ -42,19 +42,33 @@ public sealed class GromaMap(string groma, string repo, string dir, bool zeroFoo
     /// </summary>
     internal static void AddBlock(string groma, string repo)
     {
-        var link = Path.Combine(repo, Link);
-        var target = new FileInfo(link).LinkTarget;
-        if (target is not null) File.Delete(link);
-        try
+        WithoutLink(repo, () =>
         {
             var (code, stdout, stderr) = Machine.RunTool(groma, repo, "init", "--directory", "groma");
             if (code != 0) throw new FactoryException($"groma init failed\n{(stdout + stderr).Trim()}");
-        }
+        });
+    }
+
+    static void WithoutLink(string repo, Action run)
+    {
+        var link = Path.Combine(repo, Link);
+        var target = new FileInfo(link).LinkTarget;
+        if (target is not null) File.Delete(link);
+        try { run(); }
         finally
         {
             if (target is not null) File.CreateSymbolicLink(link, target);
         }
     }
+
+    /// <summary>Adds the Backlog.md work source to the map in the repo's groma/, whose board is there now, unless the map lists one; a <see cref="Link"/> is set aside as in <see cref="AddBlock"/>.</summary>
+    internal static void AddWorkSource(string groma, string repo, Output output) => WithoutLink(repo, () =>
+    {
+        if (TryListed(groma, repo) is { HasWorkSource: true }) return;
+        var (code, stdout, stderr) = Machine.RunTool(groma, repo, "plugin", "add", "backlog");
+        if (code == 0) output.Ok("map: work source backlog (the board's tasks show on the map)");
+        else output.Warn($"map: {AddBacklog} failed, so the map shows no tasks; once the move is finished, run it again in {repo}\n{(stdout + stderr).Trim()}");
+    });
 
     const string BlockStart = "<!-- groma:start -->", BlockEnd = "<!-- groma:end -->";
 

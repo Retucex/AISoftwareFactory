@@ -55,4 +55,20 @@ public sealed class MovedTextTests
         Assert.Equal(["decision-1"], Now(null));
         Assert.Equal(["decision-1"], Now("api"));
     }
+
+    [Fact]
+    public void Numbers_written_before_any_of_several_moves_resolve()
+    {
+        // Out, in and out again; within a move one decision's new number is another's old one.
+        string[][] record = [["# pilot to none"], ["pilot", "decision-1", "decision-2"], ["pilot", "decision-2", "decision-3"],
+            ["# shop to none"], ["shop", "decision-1", "decision-4"],
+            ["# pilot to full"], ["pilot", "decision-2", "decision-1"], ["pilot", "decision-3", "decision-2"],
+            ["# pilot to none"], ["pilot", "decision-1", "decision-5"], ["pilot", "decision-2", "decision-6"]];
+
+        Assert.Equal(["decision-5", "decision-1"], OldNumbers.Now(record, "pilot", "decision-1"));
+        Assert.Equal(["decision-6", "decision-5", "decision-2"], OldNumbers.Now(record, "pilot", "decision-2"));
+        Assert.Equal(["decision-6", "decision-3"], OldNumbers.Now(record, "pilot", "decision-3"));
+        Assert.Equal(["decision-5"], OldNumbers.Now(record, "pilot", "decision-5"));
+        Assert.Equal(["decision-4", "decision-1"], OldNumbers.Now(record, "shop", "decision-1"));
+    }
 }

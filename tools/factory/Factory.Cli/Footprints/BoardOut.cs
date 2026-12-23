@@ -25,8 +25,7 @@ public static class BoardOut
             throw new FactoryException($"footprint: the branch checked out in {repo} has no {Folder}; switch to {latest.Branch} first. Nothing changed");
         if (!File.Exists(Path.Combine(ws, Config)))
             throw new FactoryException($"footprint: {ws} has no {Config}, so there is no board to move the tasks to. Nothing changed");
-        if (FlatYaml.GetScalar(File.ReadAllText(Path.Combine(ws, Config)), "auto_commit") == "true")
-            throw new FactoryException($"footprint: Backlog.md commits each edit in {ws} by itself (auto_commit), so the move could not be reviewed as one; run there: backlog config set autoCommit false. Nothing changed");
+        MoveChecks.NoAutoCommit(ws);
         if (BoardTool.Find(move.Toolkit) is null) throw new FactoryException("footprint: backlog is not installed; run: factory install");
         // Again after the fetch, which may have brought a task that a teammate took up.
         MoveChecks.NoneInProgress(move.From, move.Id);
@@ -53,11 +52,11 @@ public static class BoardOut
         var backlog = BoardTool.Find(move.Toolkit)!;
         var (from, to) = (new BoardTool(backlog, repo), new BoardTool(backlog, ws));
         // The numbers in use before the move: a workspace doc may mean those.
-        var taken = Taken(ws, id);
+        var taken = Taken(ws, id, orWorkspace: true);
         var hasMap = move.To.Footprint == "none" && File.Exists(Path.Combine(move.To.MapDir, "project.md"));
 
         var map = new BoardCopy(from, to, id, intoRepo: false, Place, output).Run(Open(Board.Load(repo, "footprint")).ToList(), from.Decisions());
-        OldNumbers.Save(ws, id, map.Numbers);
+        OldNumbers.Save(ws, id, move.To.Footprint, map.Numbers);
         if (map.Numbers.Count == 0) output.Ok("the repo's board has no open task and no decision, so nothing moved to the workspace's");
 
         // At none these are the workspace's copies, at specs the branch's own files.
@@ -72,8 +71,8 @@ public static class BoardOut
         var changedNumbers = map.Numbers.Where(n => n.Key != n.Value).ToDictionary(StringComparer.OrdinalIgnoreCase);
         var others = Repos.Registered(ws).Where(r => r.Id != id).SelectMany(r => new[] { r.Id, r.Title }).Distinct().ToList();
         var left = OldNumbers.InWorkspace(ws, changedNumbers, [id, move.To.Repo.Title], others, taken, output);
-        Say($"mentions in the workspace that may mean {id}'s old numbers or another board's; check them:", left);
-        Say($"mentions of old numbers in {id}'s other files, which were not changed:", move.Product.Mentions(latest, changedNumbers.Keys, Skipped(move))
+        MentionsLeft(output, $"mentions in the workspace that may mean {id}'s old numbers or another board's; check them:", left);
+        MentionsLeft(output, $"mentions of old numbers in {id}'s other files, which were not changed:", move.Product.Mentions(latest, changedNumbers.Keys, Skipped(move))
             .Select(m => OldNumbers.Mention(Place(m.File)?.Path ?? m.File, m.Line, m.Text)).ToList());
 
         NameOldBoard(move, latest, output);
@@ -89,13 +88,14 @@ public static class BoardOut
             : latest.Files.Contains(path) || latest.Files.Any(f => f.StartsWith(path + "/", StringComparison.Ordinal)) ? new(null, null, $"`{path}` in {id}") : null;
 
         static bool Under(string path, string folder) => path.StartsWith(folder, StringComparison.Ordinal) || path + "/" == folder;
+    }
 
-        void Say(string what, List<string> mentions)
-        {
-            if (mentions.Count == 0) return;
-            output.Warn(what);
-            foreach (var m in mentions) output.Say("          " + m);
-        }
+    /// <summary>Warns with <paramref name="what"/> and lists the mentions, when there are any.</summary>
+    internal static void MentionsLeft(Output output, string what, List<string> mentions)
+    {
+        if (mentions.Count == 0) return;
+        output.Warn(what);
+        foreach (var m in mentions) output.Say("          " + m);
     }
 
     /// <summary>The repo's side of a move to specs, whose specs, glossary and map stay: the skills' config for specs, and no board.</summary>
@@ -118,19 +118,19 @@ public static class BoardOut
         if (!saysWhere) output.Warn($"{move.To.RepoDocRel}: check its How to get context; at {move.To.Footprint} it says: {move.To.Whereabouts}");
     }
 
-    static IEnumerable<BacklogTask> Open(Board board) => board.Tasks.Where(t => !Board.Is(t.Status, board.Done));
+    internal static IEnumerable<BacklogTask> Open(Board board) => board.Tasks.Where(t => !Board.Is(t.Status, board.Done));
 
-    /// <summary>Whether the workspace's board, or another repo's own, has an item of a number. A board this machine has no checkout of may have any.</summary>
-    static Func<string, bool> Taken(string ws, string id)
+    /// <summary>Whether another repo's own board, or the workspace's, has an item of a number. A board this machine has no checkout of may have any.</summary>
+    internal static Func<string, bool> Taken(string ws, string id, bool orWorkspace)
     {
         var boards = Repos.Registered(ws).Where(r => r.Footprint == "full" && r.Id != id).Select(r => Repos.Checkout(ws, r)).ToList();
         if (boards.Contains(null)) return _ => true;
-        var ids = boards.OfType<string>().Append(ws).SelectMany(BoardIds.Files).Select(f => f.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ids = boards.OfType<string>().Concat(orWorkspace ? [ws] : []).SelectMany(BoardIds.Files).Select(f => f.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return ids.Contains;
     }
 
     /// <summary>What the search for mentions leaves out: the board, the specs, which were updated or are history, and the docs the toolkit writes.</summary>
-    static List<string> Skipped(Move move) => [Folder, Specs, Glossary, .. SkillsConfig.Written(move).Select(n => SkillsConfig.RepoDir + n)];
+    internal static List<string> Skipped(Move move) => [Folder, Specs, Glossary, .. SkillsConfig.Written(move).Select(n => SkillsConfig.RepoDir + n)];
 
     static void NameOldBoard(Move move, ProductRepo.Commit latest, Output output)
     {

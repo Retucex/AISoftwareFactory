@@ -73,7 +73,7 @@ public static partial class LinkCheck
         var repos = Repos(ws);
 
         var problems = Check(tasks, done, changes, configured, [.. repos.Select(r => r.Name), .. repo is null ? Array.Empty<string>() : [repo]],
-            repos.Where(r => r.Footprint == "specs").Select(r => r.Name).ToList());
+            repos.Where(r => r.Footprint is "specs" or "full").Select(r => r.Name).ToList());
         foreach (var p in problems)
             if (strict) output.Bad($"links: {of}{p}"); else output.Warn($"links: {of}{p}");
         if (problems.Count == 0)
@@ -199,7 +199,7 @@ public static partial class LinkCheck
 
         // One line per unknown label, naming the tasks that carry it.
         var unknown = tasks
-            // Its change may live in a repo at footprint specs, which the workspace cannot read.
+            // Its change may live in a repo at footprint specs or full, whose store this board's check does not read.
             .Where(t => !t.Labels.Any(l => unreachableRepos.Contains(l, cmp)))
             .SelectMany(t => t.Labels.Where(l => !known.Contains(l)).Select(l => (Label: l, t.Id)))
             .GroupBy(x => x.Label, cmp).OrderBy(g => g.Key, StringComparer.Ordinal);

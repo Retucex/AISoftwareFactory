@@ -89,9 +89,9 @@ public static class Program
                                               without a terminal it only lists them; --yes adds them all
           factory footprint [--workspace DIR] [--no-map] [--yes] <repo> <none|specs|full>
                                               move a repo's factory files to another footprint, on a branch you review
-                                              (so far specs to none, and none to specs, which the same command
-                                              finishes after the merge); --no-map: give up its map;
-                                              --yes: later changes in the workspace are carried over
+                                              (into the repo, the same command finishes the move after the merge);
+                                              --no-map: give up its map; --yes: later changes in the workspace are
+                                              carried over
           factory map [--workspace DIR] [<repo>]
                                               set up, pin and rescan a registered repo's groma map (name or checkout path)
           factory refresh [--yes|--check] [--workspace DIR]

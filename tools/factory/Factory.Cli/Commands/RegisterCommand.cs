@@ -152,8 +152,7 @@ public static partial class RegisterCommand
                 if (Directory.Exists(Path.Combine(repo, "backlog"))) output.Ok("product repo: backlog/ already there");
                 else
                 {
-                    var (code, outText) = Machine.Run(backlog!, repo, "init", title, "--defaults", "--integration-mode", "none",
-                        "--auto-open-browser", "false", "--include-remote", "false");
+                    var (code, outText) = InitBoard(backlog!, repo, title);
                     if (code != 0) throw new FactoryException($"register: backlog init failed\n{outText}");
                     output.Ok("product repo: backlog/ (backlog init)");
                 }
@@ -176,6 +175,10 @@ public static partial class RegisterCommand
             output.Say($"The product repo's new files are not committed: send them through the team's normal review.");
         return 0;
     }
+
+    /// <summary>Makes a repo's own board, with Backlog.md's default task prefix, and nothing but backlog/.</summary>
+    internal static (int Code, string Output) InitBoard(string backlog, string repo, string title) =>
+        Machine.Run(backlog, repo, "init", title, "--defaults", "--integration-mode", "none", "--auto-open-browser", "false", "--include-remote", "false");
 
     /// <summary>
     /// The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.

@@ -1,7 +1,7 @@
 namespace Factory.Tests;
 
 /// <summary>
-/// A stand-in for `backlog` that keeps a board: it creates, edits, shows and lists tasks and decisions with the
+/// A stand-in for `backlog` that keeps a board: it creates, edits, archives, shows and lists tasks and decisions with the
 /// options and the JSON of the real one, and writes the task and decision files the factory reads. An item's
 /// fields are in backlog/.items/&lt;id&gt;/, escaped for JSON.
 /// FACTORY_TEST_BACKLOG names the real program to run the same tests with instead.
@@ -41,7 +41,7 @@ static class BacklogStub
           "task list"|"decision list")
             printf '{"%ss":[' "$kind"; sep=
             for I in backlog/.items/*/; do
-              I=${I%/}; id=${I##*/}; [ -f "$I/kind.$kind" ] || continue
+              I=${I%/}; id=${I##*/}; [ -f "$I/kind.$kind" ] && [ ! -f "$I/archived" ] || continue
               printf '%s{"id":"%s","acceptanceCriteriaCount":%s' "$sep" "$id" "$(count acceptanceCriteria)"; sep=,
               str title title; str status status; arr labels; arr references; arr dependencies; printf '}'
             done
@@ -62,7 +62,11 @@ static class BacklogStub
             I=backlog/.items/$id; mkdir -p "$I"; : > "$I/kind.$kind"
             [ "$kind" = task ] && put status "To Do"
             echo "$(ls backlog/.items | wc -l | tr -d ' ')000" > "$I/ordinal" ;;
-          "task edit"|"decision edit") id=$1; shift; need; I=backlog/.items/$id ;;
+          "task archive"|"decision archive")
+            id=$1; need; I=backlog/.items/$id; [ -f "$I/archived" ] && { echo "$kind $id is archived" >&2; exit 1; }
+            : > "$I/archived"; mkdir -p "backlog/archive/${kind}s"; mv "backlog/${kind}s/$(low "$id") - "* "backlog/archive/${kind}s/"
+            echo "Archived $kind $id"; exit 0 ;;
+          "task edit"|"decision edit") id=$1; shift; need; I=backlog/.items/$id; [ -f "$I/archived" ] && { echo "$id is archived" >&2; exit 1; } ;;
           *) echo "no $kind $verb" >&2; exit 1 ;;
         esac
         author=; comment=
@@ -88,7 +92,7 @@ static class BacklogStub
             --dod) add definitionOfDone "false $2" ;;
             --check-ac) check acceptanceCriteria "$2" ;;
             --check-dod) check definitionOfDone "$2" ;;
-            --dep) each dependencies "$2" ;;
+            --dep) rm -f "$I/dependencies"; each dependencies "$2" ;;
             --ref) each references "$2" ;;
             --doc) each documentation "$2" ;;
             --modified-file) each modifiedFiles "$2" ;;

@@ -16,9 +16,9 @@ public sealed record NewPlace(string? Path, string? Id = null, string Where = ""
 /// <param name="numbers">Old number to new one.</param>
 /// <param name="place">The new place of a path from the old root; null to leave a link to it as it is.</param>
 /// <param name="element">A `groma:` reference as the new board names it; null leaves them.</param>
-/// <param name="means">Whether a mention, given the text before it and the number, means the item that moved; by default all do.</param>
+/// <param name="owner">What to write before the new number of a mention, given the text before it and the old number; null when it does not mean the item that moved. By default all do, and nothing goes before.</param>
 public sealed partial class MovedText(IReadOnlyDictionary<string, string> numbers, Func<string, NewPlace?>? place = null,
-    Func<string, string>? element = null, Func<string, string, bool>? means = null)
+    Func<string, string>? element = null, Func<string, string, string?>? owner = null)
 {
     readonly Regex tokens = new(
         @"\[(?<text>[^\[\]\n]*)\]\((?<url><[^<>\n]*>|[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?<title>\s+""[^""\n]*"")?\)"
@@ -53,7 +53,7 @@ public sealed partial class MovedText(IReadOnlyDictionary<string, string> number
 
     /// <summary>What any token but a link becomes, with the text before it.</summary>
     string Token(Match m, string before) =>
-        m.Groups["id"].Success ? means is null || means(before, m.Value) ? Number(m.Value) : m.Value
+        m.Groups["id"].Success ? (owner is null ? "" : owner(before, m.Value)) is { } name ? name + Number(m.Value) : m.Value
         : m.Groups["groma"].Success ? element?.Invoke(m.Value) ?? m.Value
         : m.Groups["path"].Success ? place?.Invoke(m.Value)?.Path ?? m.Value
         : m.Value;

@@ -106,6 +106,17 @@ The command SHALL print each moved task and decision with its old and new number
 - **WHEN** `pilot`'s TASK-2 became `WS-9`, and a workspace doc mentions the workspace's own `WS-2`
 - **THEN** that mention is unchanged
 
+### Requirement: Numbers in the workspace's docs after a move to full
+In the workspace's docs, a number on the repo's own board SHALL be written after the repo's name; where only an ID can stand (frontmatter, a retrospective's follow-up) the archived original's number SHALL stay, and the output SHALL list it.
+
+#### Scenario: Workspace doc after a move to full
+- **WHEN** a workspace doc mentions `WS-5`, which became `pilot`'s TASK-2
+- **THEN** the doc says "pilot's TASK-2"
+
+#### Scenario: Frontmatter
+- **WHEN** an idea doc has `tasks: [WS-5]`
+- **THEN** the key is unchanged, and the output names the file and line
+
 ### Requirement: Skills' config written again
 The command SHALL write the skills' config for the new footprint. When a file differs from what the toolkit writes for the old one, it SHALL show the difference and ask before dropping it; without a terminal it SHALL list the files and stop before anything changes. A `playbook.md` SHALL move unchanged.
 

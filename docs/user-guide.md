@@ -227,7 +227,7 @@ It refuses, and changes nothing, when:
 - the workspace is on another toolkit version than the command: run `factory refresh` first;
 - the skills' config in the repo was edited, and there is no terminal to ask in. In a terminal it shows the edits and asks before dropping them. A `playbook.md`, or any other file you added there, moves unchanged.
 
-**Into the repo.** Once the team has agreed to keep the specs beside the code, a repo at `none` moves to `specs` with the same command, run twice. In between, the workspace stays in charge: the footprint, `factory next` and the specs in `targets/<name>/` are as they were.
+**Into the repo.** Once the team has agreed to keep the specs beside the code, a repo at `none` moves to `specs` with the same command, run twice. A team that also wants its board in the repo takes it to `full`, from `none` or `specs`, in the same two steps ([below](#tasks-and-decisions-when-a-repo-moves-to-full)). In between, the workspace stays in charge: the footprint, `factory next`, the specs in `targets/<name>/` and the tasks on the workspace's board are as they were.
 
 1. **Prepare.** `factory footprint teensypilot specs` puts the specs, open changes and archive, glossary, playbook and map on a new branch of the repo, `factory-footprint-specs`, uncommitted. It writes the skills' config there for `specs` and has groma add its block to the repo's `AGENTS.md` or `CLAUDE.md`. In the workspace it only writes a record of the move, `.factory/moves/<name>`: commit it. Review and commit the branch, push it, and have its pull request merged.
 2. **Finish.** After the merge, run the same command again. It checks that the default branch has the files, sets the footprint and removes `targets/<name>/`, the store and the `.groma` link. Review the workspace and commit it. Run before the merge, it says that the files are not on the default branch, and changes nothing.
@@ -256,7 +256,19 @@ It refuses, and changes nothing, when:
 
 At `full` it also refuses when an open task has a label that only the repo's board lists (for `none`), or when the workspace's Backlog.md commits by itself (`auto_commit`); the message says what to change.
 
-The moves to `full` are planned (TASK-206). `/factory-footprint`, which first asks for the team's agreement, is planned too (TASK-81).
+#### Tasks and decisions when a repo moves to `full`
+
+`factory footprint teensypilot full` works from `none` and from `specs`. From `specs` the specs, glossary and map are in the repo already, so the branch, `factory-footprint-full`, adds the board, writes the skills' config for `full` and updates old numbers in the specs.
+
+1. **Prepare.** The first run makes a board in the repo as registering at `full` does, with task numbers from `TASK-1`, and creates the repo's open tasks and all its decisions there, without its label and without its name in the titles. It prints each old and new number, and what `factory index` will say of the new board: a label that only the workspace's `labels:` lists, for instance, goes in `labels:` in the branch's `backlog/config.yml`. The workspace's board is not touched. Commit the record, and have the branch merged.
+2. **Finish.** After the merge, the second run archives the originals on the workspace's board, updates the workspace's own docs (`WS-5` becomes "teensypilot's TASK-2") and sets the footprint. Frontmatter such as `tasks:` and a retrospective's follow-ups keep the old number, which still names the archived task; the command lists them.
+
+- **What stays on the workspace's board:** finished tasks, and a task that has another repo's label too, which the command names. A dependency between a task that moves and one that stays is lost, and named.
+- **Until you finish, keep working on the workspace's board.** When a task or decision of the repo was changed or added there after the first run, the second run shows the differences and stops, as it does for specs: bring them to the repo's board, then confirm or pass `--yes`.
+- A repo whose tasks are in the team's own tracker cannot move to `full`, where the repo's `backlog/` would own their status. Use `specs`, which keeps the tracker.
+- It also refuses when the repo has a `backlog/` already, or when the workspace's Backlog.md commits by itself (`auto_commit`).
+
+`/factory-footprint`, which first asks for the team's agreement, is planned (TASK-81).
 
 ### Say how you test, release and operate: the playbook
 
@@ -706,7 +718,7 @@ When a listed workspace or your AI tool's settings cannot be read, it removes no
 | Workspace | `factory init`, machine list, default workspace, `factory refresh` | `factory upgrade` (one command for the version bump) |
 | Remove old releases | `factory releases`, `factory releases --remove` | |
 | Register a repo | `factory register`, any footprint, with `--no-map` to leave out the map; `--all <folder>` to pick from a folder of repos; `/factory-register` asks about team, workspace and footprint first | |
-| Move a repo to another footprint | `factory footprint <repo> none`, from `specs` or `full`; `factory footprint <repo> specs`, from `full`, or from `none`, run again after the merge | The moves to `full` (TASK-206); `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
+| Move a repo to another footprint | `factory footprint <repo> <none\|specs\|full>`, between any two; into the repo, run again after the merge | `/factory-footprint`, which asks for the team's agreement first (TASK-81) |
 | Use the team's issue tracker | `factory register --tracker github`: the tracker doc; `factory issue <url>` reads an issue or pull request live | Azure DevOps, Jira, GitLab (TASK-75 to TASK-77) |
 | Map a repo | `factory register` and `factory map` set up, pin and rescan its groma map; `factory index` warns about a missing or off-pin map, or one that should show tasks and does not; `g` in `factory view` opens groma's map | A map browser inside the view (waits for a groma JSON output) |
 | See a team or org's systems | `/factory-landscape` rebuilds `architecture/` from the registered repos' maps | Reading team workspaces' landscapes from an org workspace |

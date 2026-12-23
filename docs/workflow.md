@@ -158,7 +158,7 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
 | Releasing a change | `openspec archive <change>`, then `factory relink <change>` (terminal) | Deltas merged into the living specs; task links follow the archive |
 | Looking back on a session | `/factory-retro`, or ask what could be improved | Findings and agreed follow-ups written to `knowledge/retros/`; tasks and decisions created |
-| Team opts in further | `/factory-footprint`: planned (TASK-81) | Folders moved, one key changed |
+| Team opts in further, or out | `factory footprint <repo> <none\|specs\|full>` (terminal), once the team agrees; into the repo it is run again after the merge. `/factory-footprint`, which asks for the agreement first: planned (TASK-81) | Specs, glossary, skills' config and map moved on a branch you review; to or from `full`, the open tasks and all decisions change boards and get new numbers |
 | Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
 
 ## 10. Parallel work

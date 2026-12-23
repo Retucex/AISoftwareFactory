@@ -113,7 +113,7 @@ public class RetrospectiveTests
               "task list") echo '{"tasks":[{"id":"T-1","status":"To Do","labels":[],"acceptanceCriteriaTotal":1}]}' ;;
               "task view") [ "$3" = T-7 ] ;;
               "decision list") echo '{"decisions":[{"id":"decision-1","title":"Use X","status":"accepted"}]}' ;;
-              "decision view") echo '{"decision":{"id":"decision-1","content":""}}' ;;
+              "decision view") [ "$3" = decision-1 ] || exit 1; echo '{"decision":{"id":"decision-1","content":""}}' ;;
               "config get") [ "$3" = statuses ] && echo "To Do, In Progress, Done" || echo "" ;;
               *) exit 9 ;;
             esac

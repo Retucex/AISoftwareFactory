@@ -49,7 +49,7 @@ public static partial class DecisionLinks
         {
             Decisions = line.Decisions.Select(id =>
             {
-                var now = OldNumbers.Now(record, line.Repo, id).Where(related.ContainsKey).Reverse().ToList();
+                var now = OldNumbers.Now(record, line.Repo, id).Where(related.ContainsKey).ToList();
                 // A change archived after the move may name a new number that is also an old one: its decision names it back.
                 return now.Find(n => related[n].Any(e => StringComparer.OrdinalIgnoreCase.Equals(ChangeName(e), line.Name))) ?? now.FirstOrDefault() ?? id;
             }).ToList(),
@@ -69,6 +69,8 @@ public static partial class DecisionLinks
         var unread = graph.Decisions.Where(d => owners.OfDecision(d.Title).Repos.Any(atSpecs.Contains)).Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var checkable = related.ToDictionary(r => r.Key, r => unread.Contains(r.Key) ? r.Value.Where(e => !Prefixed().IsMatch(e.Name.Trim())).ToList() : r.Value);
 
+        // An archived decision is on no list, but a line that names it names something: one that moved to a repo's own board.
+        lines = lines.Select(l => l.Decisions is null ? l : l with { Decisions = l.Decisions.Where(d => related.ContainsKey(d) || !Archived(ws, d)).ToList() }).ToList();
         var problems = Check(related, lines).Concat(Dangling(checkable, q => Exists(ws, graph, q))).ToList();
         foreach (var p in problems)
             if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
@@ -79,12 +81,17 @@ public static partial class DecisionLinks
 
     /// <summary>Whether <paramref name="query"/> names an item of the workspace.</summary>
     public static bool Exists(string ws, WorkGraph graph, string query) => graph.Find(query).Count > 0
-        // Archived tasks are not listed, but their IDs are still taken.
-        || (IsTaskOrDecision(query) && !DecisionId().IsMatch(query)
-            && Machine.RunSplit(LinkCheck.Find("backlog")!, ws, ["task", "view", query, "--plain"]).Code == 0);
+        // Archived tasks and decisions are not listed, but their IDs are still taken.
+        || Archived(ws, query);
+
+    static bool Archived(string ws, string id) => IsTaskOrDecision(id)
+        && Machine.RunSplit(LinkCheck.Find("backlog")!, ws, [DecisionId().IsMatch(id) ? "decision" : "task", "view", id, "--plain"]).Code == 0;
 
     /// <summary>Whether <paramref name="name"/> is shaped like a task or decision ID.</summary>
     public static bool IsTaskOrDecision(string name) => TaskId().IsMatch(name) || DecisionId().IsMatch(name);
+
+    /// <summary>Whether <paramref name="name"/> is shaped like a decision's ID.</summary>
+    public static bool IsDecision(string name) => DecisionId().IsMatch(name);
 
     /// <summary>
     /// A change's proposal.md, or null. No command shows an archived change or

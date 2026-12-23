@@ -6,36 +6,8 @@ using Factory.Cli.Footprints;
 namespace Factory.Tests;
 
 /// <summary>`factory footprint &lt;repo&gt; none|specs` on a repo at full, end to end: its board's tasks and decisions change boards (footprint-move spec).</summary>
-public sealed class FootprintBoardTests : FootprintTestBase
+public sealed class FootprintBoardTests : FootprintBoardTestBase
 {
-    string Target => Path.Combine(ws, "targets", Id);
-
-    public FootprintBoardTests()
-    {
-        if (Skip) return;
-        Stub(Path.Combine(bin, "backlog"), BacklogStub.Script);
-        // A board of the workspace's own, whose decisions use the numbers the repo's will.
-        Directory.Delete(Path.Combine(ws, "backlog"), true);
-        Backlog(ws, "init", "ws", "--defaults", "--integration-mode", "none", "--auto-open-browser", "false", "--include-remote", "false");
-        var config = Path.Combine(ws, "backlog", "config.yml");
-        File.WriteAllText(config, File.ReadAllText(config).Replace("task_prefix: \"task\"", "task_prefix: \"ws\""));
-        Backlog(ws, "task", "create", "-l", "global", "--ac", "Done", "--", "The workspace's own");
-        Backlog(ws, "task", "create", "-l", "global", "--ac", "Done", "--", "Its second");
-        Backlog(ws, "decision", "create", "-s", "accepted", "--", "One workspace");
-    }
-
-    string Backlog(string dir, params string[] args)
-    {
-        var r = run.RunProgram(Path.Combine(bin, "backlog"), dir, null, Env, args);
-        Assert.True(r.ExitCode == 0, string.Join(' ', args) + "\n" + r.Stdout + r.Stderr);
-        return r.Stdout;
-    }
-
-    JsonElement View(string dir, string kind, string id) => JsonDocument.Parse(Backlog(dir, kind, "view", id, "--json")).RootElement.GetProperty(kind);
-
-    string[] Ids(string dir, string kind) => JsonDocument.Parse(Backlog(dir, kind, "list", "--json")).RootElement.GetProperty(kind + "s").EnumerateArray()
-        .Select(t => t.GetProperty("id").GetString()!).Order(StringComparer.Ordinal).ToArray();
-
     /// <summary>The repo's board: TASK-1 is finished, TASK-2 to TASK-4 are open; decision-2 and decision-1 name each other.</summary>
     void AtFull(Action? more = null) => At("full", () =>
     {
@@ -62,10 +34,6 @@ public sealed class FootprintBoardTests : FootprintTestBase
         Put(repo, "main.c", "int main() {}\n// decision-1, not decision-12\n");
         more?.Invoke();
     });
-
-    static string Escaped(string name) => Uri.EscapeDataString(name);
-
-    RunResult To(string footprint, params string[] args) => In(ws, ["footprint", Id, footprint, .. args]);
 
     [Fact]
     public void Full_to_none_moves_the_open_tasks_and_every_decision_to_the_workspaces_board()
@@ -140,8 +108,6 @@ public sealed class FootprintBoardTests : FootprintTestBase
         Assert.Equal(["CLAUDE.md", "main.c"], Git(repo, "ls-files").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         PassesChecks("5 task(s) and 2 change(s) agree");
     }
-
-    static string[] Strings(JsonElement e, string key) => e.GetProperty(key).EnumerateArray().Select(x => x.GetString()!).ToArray();
 
     [Fact]
     public void Full_to_specs_moves_the_board_alone()

@@ -35,6 +35,9 @@ public static class MoveChecks
 
         var templates = Path.Combine(toolkit.Dir, "templates");
         var repo = RegisteredRepo.OfDoc(templates, ws, doc.Id, checkout);
+        if (to == "full" && repo.Team is { } team)
+            throw new FactoryException($"footprint: the team's tracker ({team.Tool}) owns the status of {doc.Id}'s work, and at full the repo's own backlog/ would; "
+                + (doc.Footprint == "specs" ? "it stays at specs, which keeps the tracker" : $"move it to specs, which keeps the tracker: factory footprint {doc.Id} specs") + ". Nothing changed");
         var from = new FootprintLayout(templates, repo, doc.Footprint);
         var product = new ProductRepo(checkout);
 
@@ -47,6 +50,14 @@ public static class MoveChecks
         var layout = new FootprintLayout(templates, repo, to);
         if (layout.Store is { } store) StoreIsFree(ws, doc.Id, store, openspec);
         return new Move(from, layout, product, openspec, noMap) { Toolkit = toolkit };
+    }
+
+    /// <summary>The move's edits stay uncommitted, and Backlog.md may be set to commit its own.</summary>
+    public static void NoAutoCommit(string ws)
+    {
+        var config = Path.Combine(ws, "backlog", "config.yml");
+        if (File.Exists(config) && FlatYaml.GetScalar(File.ReadAllText(config), "auto_commit") == "true")
+            throw new FactoryException($"footprint: Backlog.md commits each edit in {ws} by itself (auto_commit), so the move could not be reviewed as one; run there: backlog config set autoCommit false. Nothing changed");
     }
 
     static void Clean(string name, string dir, params string[] except)

@@ -29,7 +29,7 @@ public sealed partial record BoardMap(IReadOnlyDictionary<string, string> Number
 /// <param name="place">The new place of any other file the items name, from the root of the old board.</param>
 public sealed partial class BoardCopy(BoardTool from, BoardTool to, string repo, bool intoRepo, Func<string, NewPlace?> place, Output output)
 {
-    const string WorkspaceBoard = "the workspace's board";
+    internal const string WorkspaceBoard = "the workspace's board";
 
     /// <summary>
     /// Creates every item first, so that all numbers are known, then gives each its text. Tasks get their
@@ -164,6 +164,11 @@ public sealed partial class BoardCopy(BoardTool from, BoardTool to, string repo,
         return string.Join('\n', content.ReplaceLineEndings("\n").Split('\n').Select(line =>
         {
             var t = line.TrimStart();
+            // Back on the workspace's board, whose numbers stay reserved, an entry named so by the move into the repo is right without it.
+            const string back = "the workspace's ";
+            if (whose != back.TrimEnd() && inside && t.Length > 2 && t[2..].StartsWith(back, StringComparison.Ordinal)
+                && WorkLoader.ParseEntry(t[(2 + back.Length)..]) is { } own && DecisionLinks.IsTaskOrDecision(own.Name))
+                return line[..^t.Length] + t[..2] + t[(2 + back.Length)..];
             if (t.StartsWith('#')) inside = Related().IsMatch(t);
             else if (t.StartsWith("<!-- SECTION:", StringComparison.Ordinal)) inside = false;
             else if (inside && t.Length > 2 && t[0] is '-' or '*' && WorkLoader.ParseEntry(t[2..].Trim()) is { } e && DecisionLinks.IsTaskOrDecision(e.Name) && !moves.Contains(e.Name))
@@ -230,6 +235,9 @@ public static partial class BoardIds
         new[] { "tasks", "completed", "decisions", "archive/tasks", "archive/decisions" }.Where(f => Directory.Exists(Path.Combine(dir, "backlog", f)))
             .SelectMany(f => Directory.EnumerateFiles(Path.Combine(dir, "backlog", f), "*.md").Select(p => (Match: Item().Match(Path.GetFileName(p)), Rel: $"backlog/{f}/{Path.GetFileName(p)}")))
             .Where(f => f.Match.Success).Select(f => (f.Match.Groups[1].Value, f.Rel));
+
+    /// <summary>The id of the item in the file <paramref name="rel"/>, from its name; null for any other file.</summary>
+    public static string? Of(string rel) => Item().Match(rel[(rel.LastIndexOf('/') + 1)..]) is { Success: true } m ? m.Groups[1].Value : null;
 
     [GeneratedRegex(@"^([A-Za-z]+-\d+(?:\.\d+)*) - ")] private static partial Regex Item();
 }
