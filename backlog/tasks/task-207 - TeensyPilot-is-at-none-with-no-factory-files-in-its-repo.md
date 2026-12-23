@@ -1,10 +1,10 @@
 ---
 id: TASK-207
 title: TeensyPilot is at none, with no factory files in its repo
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:56:34Z'
-updated_date: '2026-12-23T20:27:52Z'
+updated_date: '2026-12-23T20:54:29Z'
 labels:
   - ready-for-human
   - move-footprint
@@ -29,7 +29,7 @@ Slice of change move-footprint, and the command's first real use. The owner want
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 personal-factory is on a toolkit version that has the command, and factory refresh --check passes there
+- [x] #1 personal-factory is on a toolkit version that has the command, and factory refresh --check passes there
 - [ ] #2 After the merge, the default branch of TeensyPilot has no backlog/, openspec/, groma/, GLOSSARY.md or docs/agents/, and its code is unchanged
 - [ ] #3 In personal-factory, factory doctor and factory index --check pass, and the repo doc says footprint: none and names the commit that holds the old board
 - [ ] #4 What the move got wrong is on this board as tasks, or the task notes say nothing did
@@ -45,4 +45,10 @@ Slice of change move-footprint, and the command's first real use. The owner want
 - After accepting: 74 files leave the repo and nothing else changes, the move starts from origin/master (98a514b) whatever branch the checkout is on, decision-1 stays decision-1, and factory index --check passes. factory doctor failed only on the Claude Code skills, registered from 0.5.0: run factory adapter claude-code after installing the release.
 - Got wrong: the repo doc's description and its list of places still say full (a task of its own). Fix those lines by hand in the real move.
 - For another rehearsal: isolate XDG_DATA_HOME for openspec too, since the move registers the store on the machine.
+
+2026-12-23: v0.8.0 released and installed; personal-factory upgraded to it, refresh --check passes. The owner ran the real move and accepted the two docs/agents edits. The workspace side is committed, with the repo doc's stale lines fixed by hand; doctor and index --check pass there, footprint is none and the old board's commit is 98a514b. In TeensyPilot the removal is uncommitted on branch factory-footprint-none: 74 factory files deleted, nothing else.
+
+Left: commit, push and pull request in TeensyPilot (ask the owner first), the owner's merge, then check the default branch (criterion 2) and run doctor and index --check once more.
+
+Got wrong: only what TASK-208 describes. A knowledge doc that names the repo's GLOSSARY.md and board in prose also went stale (an idea doc, fixed by hand).
 <!-- SECTION:NOTES:END -->
