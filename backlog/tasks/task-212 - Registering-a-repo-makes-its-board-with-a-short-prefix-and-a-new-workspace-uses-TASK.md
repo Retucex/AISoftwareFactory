@@ -3,9 +3,10 @@ id: TASK-212
 title: >-
   Registering a repo makes its board with a short prefix, and a new workspace
   uses TASK
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T03:36:51Z'
+updated_date: '2026-12-24T03:47:12Z'
 labels:
   - ready-for-agent
   - build

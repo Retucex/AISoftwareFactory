@@ -36,17 +36,11 @@ public static class RelinkCommand
         var (store, folder) = Archived(TasksMdCommand.Stores("relink", ws, repoTop, repo), change);
         var name = Path.GetDirectoryName(store) == Path.Combine(ws, "targets") ? Path.GetFileName(store) : null;
 
-        Board board;
-        try { board = Board.Load(ws, "relink"); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new FactoryException("relink: reading backlog/ failed");
-        }
-        var stale = board.Tasks.Order(IdOrder.Instance)
-            .Select(t => (t.Id, Moves: (t.Documentation ?? []).Select(d => (From: d, To: TaskDocs.Moved(d, change, folder, name)))
+        var stale = TasksMdCommand.Boards("relink", ws, repoTop, store).SelectMany(b => b.Board.Tasks.Order(IdOrder.Instance)
+            .Select(t => (t.Id, b.Folder, Moves: (t.Documentation ?? []).Select(d => (From: d, To: TaskDocs.Moved(d, change, folder, name)))
                 // A path with no store in it is this change's only on its own slices.
-                .Where(m => m.To is not null && (m.From.Contains("targets/", StringComparison.Ordinal) || t.Labels.Contains(change, StringComparer.OrdinalIgnoreCase) || name is null))
-                .ToList()))
+                .Where(m => m.To is not null && (m.From.Contains("targets/", StringComparison.Ordinal) || t.Labels.Contains(change, StringComparer.OrdinalIgnoreCase) || name is null || b.Folder != ws))
+                .ToList())))
             .Where(t => t.Moves.Count > 0).ToList();
         if (stale.Count == 0)
         {
@@ -54,10 +48,10 @@ public static class RelinkCommand
             return 0;
         }
         var backlog = LinkCheck.Find("backlog") ?? throw new FactoryException($"relink: {LinkCheck.Missing("backlog")}");
-        foreach (var (id, moves) in stale)
+        foreach (var (id, dir, moves) in stale)
         {
             string[] edit = ["task", "edit", id, .. moves.SelectMany(m => new[] { "--remove-doc", m.From, "--add-doc", m.To! })];
-            var (code, text) = Machine.Run(backlog, ws, edit);
+            var (code, text) = Machine.Run(backlog, dir, edit);
             if (code != 0) throw new FactoryException($"relink: backlog {string.Join(' ', edit)} failed: {text}");
             output.Ok($"{id}: {moves.Count} link(s) now in openspec/changes/archive/{folder}/");
         }

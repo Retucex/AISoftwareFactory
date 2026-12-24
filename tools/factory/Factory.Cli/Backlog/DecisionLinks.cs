@@ -23,9 +23,14 @@ public static partial class DecisionLinks
     /// <summary>
     /// What the decision checks and the link review read: the work graph (with
     /// the board's statuses), each decision's Related list and each change's
-    /// `Decisions:` line, in <see cref="WorkGraph.Changes"/> order.
+    /// `Decisions:` line, in <see cref="WorkGraph.Changes"/> order. Decisions go by their <see cref="Key"/>.
     /// </summary>
     public sealed record Data(WorkGraph Graph, IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> Related, IReadOnlyList<ChangeLine> Lines);
+
+    /// <summary>What a decision is called where several boards count: its ID on the workspace's board, `shop's decision-1` on a repo's.</summary>
+    public static string Key(WorkDecision d) => Key(d.Repo, d.Id);
+
+    static string Key(string? repo, string id) => repo is null ? id : $"{repo}'s {id}";
 
     /// <summary>Reads the workspace, or null with no board or when a tool is missing (LinkCheck has said so).</summary>
     public static Data? Load(string ws, ToolReads reads)
@@ -33,12 +38,22 @@ public static partial class DecisionLinks
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return null;
         if (LinkCheck.Find("backlog") is null) return null;
         if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return null;
-        var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads, targets: false);
-        var related = graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
+        var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads);
+        var related = graph.Decisions.ToDictionary(Key, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
         var renumbered = OldNumbers.Load(ws);
         return new(graph, related, graph.Changes.Select(c => Line(c, ReadProposal(ws, c)))
-            .Zip(graph.Changes, (line, c) => c.Archived && renumbered.Count > 0 ? Renumbered(line, related, renumbered) : line).ToList());
+            .Zip(graph.Changes, (line, c) => OnBoards(line, c.Archived && renumbered.Count > 0 ? Renumbered(line, related, renumbered) : line, related)).ToList());
     }
+
+    /// <summary>
+    /// A repo's change with the decisions on that repo's own board by their <see cref="Key"/>. One its board lacks is the
+    /// workspace's, and so is one a move gave another number (<paramref name="renumbered"/>).
+    /// </summary>
+    internal static ChangeLine OnBoards(ChangeLine line, ChangeLine renumbered, IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related) =>
+        line.Repo is null || line.Decisions is null ? line : line with
+        {
+            Decisions = line.Decisions.Zip(renumbered.Decisions!, (id, now) => id == now && related.ContainsKey(Key(line.Repo, id)) ? Key(line.Repo, id) : now).ToList(),
+        };
 
     /// <summary>
     /// An archived change of a repo whose board moved, with the decisions its line names by the numbers they have
@@ -66,12 +81,13 @@ public static partial class DecisionLinks
         // The changes and specs of a repo at specs are in its checkout, which the workspace does not read.
         var repos = Repos.Registered(ws);
         var (owners, atSpecs) = (new ItemOwners(repos.Select(r => r.Id)), repos.Where(r => r.Footprint == "specs").Select(r => r.Id).ToHashSet());
-        var unread = graph.Decisions.Where(d => owners.OfDecision(d.Title).Repos.Any(atSpecs.Contains)).Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unread = graph.Decisions.Where(d => owners.OfDecision(d.Title, d.Repo).Repos.Any(atSpecs.Contains)).Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var checkable = related.ToDictionary(r => r.Key, r => unread.Contains(r.Key) ? r.Value.Where(e => !Prefixed().IsMatch(e.Name.Trim())).ToList() : r.Value);
 
         // An archived decision is on no list, but a line that names it names something: one that moved to a repo's own board.
-        lines = lines.Select(l => l.Decisions is null ? l : l with { Decisions = l.Decisions.Where(d => related.ContainsKey(d) || !Archived(ws, d)).ToList() }).ToList();
-        var problems = Check(related, lines).Concat(Dangling(checkable, q => Exists(ws, graph, q))).ToList();
+        lines = lines.Select(l => l.Decisions is null ? l : l with { Decisions = l.Decisions.Where(d => related.ContainsKey(d) || !(Archived(ws, d) || (graph.TargetBoards.Contains(l.Repo ?? "") && Archived(WorkLoader.StoreOf(ws, l.Repo), d)))).ToList() }).ToList();
+        var problems = Check(related, lines).Concat(graph.Decisions.GroupBy(d => d.Repo).SelectMany(b =>
+            Dangling(b.ToDictionary(Key, d => checkable[Key(d)], StringComparer.OrdinalIgnoreCase), q => Exists(ws, graph, q, b.Key)))).ToList();
         foreach (var p in problems)
             if (strict) output.Bad("links: " + p); else output.Warn("links: " + p);
         if (problems.Count == 0 && graph.Decisions.Count > 0)
@@ -79,10 +95,14 @@ public static partial class DecisionLinks
         return problems.Count;
     }
 
-    /// <summary>Whether <paramref name="query"/> names an item of the workspace.</summary>
-    public static bool Exists(string ws, WorkGraph graph, string query) => graph.Find(query).Count > 0
+    /// <summary>
+    /// Whether <paramref name="query"/> names an item of the workspace, as written on the board of <paramref name="repo"/>
+    /// (null: the workspace's, or a doc), where an ID is that board's; a task's prefix also names a repo's board from the workspace.
+    /// </summary>
+    public static bool Exists(string ws, WorkGraph graph, string query, string? repo = null) =>
+        graph.Find(query).Any(i => i.Kind is not (ItemKind.Task or ItemKind.Decision) || i.Repo == repo || (repo is null && i.Kind == ItemKind.Task))
         // Archived tasks and decisions are not listed, but their IDs are still taken.
-        || Archived(ws, query);
+        || Archived(WorkLoader.StoreOf(ws, repo), query) || (repo is null && !IsDecision(query) && graph.TargetBoards.Any(b => Archived(WorkLoader.StoreOf(ws, b), query)));
 
     static bool Archived(string ws, string id) => IsTaskOrDecision(id)
         && Machine.RunSplit(LinkCheck.Find("backlog")!, ws, [DecisionId().IsMatch(id) ? "decision" : "task", "view", id, "--plain"]).Code == 0;

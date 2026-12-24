@@ -67,7 +67,7 @@ public sealed class BoardWatch : IDisposable
             folders.Add(Path.Combine(store, "groma"));
             folders.Add(Path.Combine(store, ".groma"));
         }
-        folders.AddRange(Repos.Registered(ws).Select(r => Repos.TargetBoard(ws, r)).OfType<string>().Select(t => Path.Combine(t, "backlog")));
+        folders.AddRange(Repos.TargetBoards(ws).Select(b => Path.Combine(b.Folder, "backlog")));
         return folders.Where(Directory.Exists).Distinct().ToList();
     }
 

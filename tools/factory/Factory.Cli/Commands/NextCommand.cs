@@ -122,7 +122,7 @@ public static class NextCommand
         // The boards in targets/: each registered repo's, or the one of the repo next runs in.
         var targets = new Dictionary<string, Board>(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, folder) in place.Repo is not null ? (place.Target is null ? [] : [(place.Repo, place.Target)])
-            : Repos.Registered(place.BoardDir).Select(r => (r.Id, Folder: Repos.TargetBoard(place.BoardDir, r)!)).Where(r => r.Folder is not null))
+            : Repos.TargetBoards(place.BoardDir))
         {
             if (OwnBoard(folder, id, label) is not { } read)
             {

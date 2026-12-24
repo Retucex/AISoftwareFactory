@@ -157,6 +157,10 @@ public static class Repos
     public static string? TargetBoard(string ws, string id, string footprint) =>
         footprint != "full" && Path.Combine(ws, "targets", id) is var dir && File.Exists(Path.Combine(dir, "backlog", "config.yml")) ? dir : null;
 
+    /// <summary>The boards of the registered repos of <paramref name="ws"/> that are in targets/, each with its folder.</summary>
+    public static List<(string Id, string Folder)> TargetBoards(string ws) =>
+        [.. Registered(ws).Select(r => (r.Id, Folder: TargetBoard(ws, r)!)).Where(b => b.Folder is not null)];
+
     /// <summary>A registered repo's checkout on this machine: the workspace, the repo doc's id and the folder.</summary>
     public sealed record RecordedCheckout(string Workspace, string Id, string Path);
 

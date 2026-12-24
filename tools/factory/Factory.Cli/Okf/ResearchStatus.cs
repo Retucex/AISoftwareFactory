@@ -117,8 +117,19 @@ public static partial class ResearchStatus
         return notes;
     }
 
-    /// <summary>Decisions and tasks (open and completed, not archived), and the board's done status.</summary>
+    /// <summary>Decisions and tasks (open and completed, not archived) of the workspace's board and those in targets/, and the workspace's done status.</summary>
     static (List<Citer> Citers, string Done) LoadCiters(string root, IReadOnlySet<string> notes, Board? board)
+    {
+        var (citers, done) = CitersOn(root, notes, board);
+        foreach (var (_, folder) in Repos.TargetBoards(root))
+        {
+            var (more, theirs) = CitersOn(folder, notes, null);
+            citers.AddRange(more.Select(c => !c.IsDecision && Board.Is(c.Status, theirs) ? c with { Status = done } : c));
+        }
+        return (citers, done);
+    }
+
+    static (List<Citer> Citers, string Done) CitersOn(string root, IReadOnlySet<string> notes, Board? board)
     {
         var citers = new List<Citer>();
         var backlog = System.IO.Path.Combine(root, "backlog");

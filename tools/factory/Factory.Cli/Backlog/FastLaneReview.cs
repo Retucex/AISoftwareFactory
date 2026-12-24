@@ -57,7 +57,7 @@ public static partial class LinkReview
     {
         var names = changes.ToHashSet(StringComparer.OrdinalIgnoreCase);
         return tasks.Where(t => t.OnlyIn is null && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase) && !t.Labels.Any(names.Contains))
-            .ToDictionary(t => t.Id, t => t.Id, StringComparer.OrdinalIgnoreCase);
+            .Select(t => t.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The code files in an element's markdown (`groma view &lt;id&gt;`): each `file:` entry of its frontmatter.</summary>
@@ -94,10 +94,10 @@ public static partial class LinkReview
     /// elements read only when a commit names a fast-lane task. Needs git,
     /// openspec and groma; skips what it cannot read.
     /// </summary>
-    static IEnumerable<Candidate> FastLaneCode(string ws, WorkGraph g, string done, ToolReads reads)
+    static IEnumerable<Candidate> FastLaneCode(string ws, WorkGraph g, IReadOnlyList<WorkTask> tasks, string done, ToolReads reads)
     {
         var changes = g.Changes.Select(c => c.Name).ToList();
-        var fast = FastLaneTasks(g.Tasks, done, changes);
+        var fast = FastLaneTasks(tasks, done, changes);
         if (fast.Count == 0) return [];
 
         var codebases = new List<(string? Repo, string Dir)> { (null, ws) };
@@ -134,7 +134,7 @@ public static partial class LinkReview
                     if (!list.Contains(item)) list.Add(item);
                     owners[key] = list;
                 }
-        return FastLaneCode(g.Tasks, done, changes, commits, owners, since);
+        return FastLaneCode(tasks, done, changes, commits, owners, since);
     }
 
     /// <summary>When the workspace's git first added a living spec's file (Unix seconds), or null.</summary>

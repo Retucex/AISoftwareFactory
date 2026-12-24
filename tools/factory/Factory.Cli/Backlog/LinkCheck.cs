@@ -33,7 +33,7 @@ public static partial class LinkCheck
     public sealed record InvalidItem(string Type, string Id, IReadOnlyList<string> Errors);
 
     /// <summary>
-    /// Checks the workspace's board against its stores and prints what drifted.
+    /// Checks the workspace's board, with its repos' boards in targets/, against its stores and prints what drifted.
     /// Returns the number of drifts; 0 when there is no board or a tool is missing.
     /// <paramref name="repo"/> is set when <paramref name="ws"/> is the checkout of a repo at
     /// footprint full, whose own board and store these are: each line then names it.
@@ -56,19 +56,27 @@ public static partial class LinkCheck
         }
 
         // Side by side: none of these waits on another.
-        reads.Start(backlog, ws, "task", "list", "--json");
-        reads.Start(backlog, ws, "config", "get", "statuses");
-        reads.Start(backlog, ws, "config", "get", "labels");
+        List<(string? Repo, string Folder)> boards = [(null, ws), .. repo is null ? Cli.Repos.TargetBoards(ws).Select(b => ((string?)b.Id, b.Folder)) : []];
+        foreach (var (_, folder) in boards)
+        {
+            reads.Start(backlog, folder, "task", "list", "--json");
+            reads.Start(backlog, folder, "config", "get", "statuses");
+            reads.Start(backlog, folder, "config", "get", "labels");
+        }
         foreach (var s in stores)
         {
             reads.Start(openspec!, s, "list", "--all", "--json");
             reads.Start(openspec!, s, ValidateAll);
         }
 
-        var tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
-        var statuses = SplitList(reads.Call(backlog, ws, "config", "get", "statuses"));
-        var done = statuses.Count > 0 ? statuses[^1] : "Done";
-        var configured = SplitList(reads.Call(backlog, ws, "config", "get", "labels"));
+        string DoneOn(string folder) => SplitList(reads.Call(backlog, folder, "config", "get", "statuses")) is { Count: > 0 } s ? s[^1] : "Done";
+        var done = DoneOn(ws);
+        var own = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
+        // A task on a repo's board counts as labelled with the repo, and as done by the last status of its own board.
+        var targets = boards.Skip(1).Select(b => (b.Repo, b.Folder, Done: DoneOn(b.Folder), Tasks: ParseTasks(reads.Call(backlog, b.Folder, "task", "list", "--json"))))
+            .Select(b => (b.Repo, b.Folder, Tasks: b.Tasks.Select(t => t with { Labels = [.. t.Labels, b.Repo!], Status = Board.Is(t.Status, b.Done) ? done : t.Status }).ToList())).ToList();
+        List<TaskRow> tasks = [.. own, .. targets.SelectMany(b => b.Tasks)];
+        var configured = boards.SelectMany(b => SplitList(reads.Call(backlog, b.Folder, "config", "get", "labels"))).ToList();
         var changes = stores.SelectMany(s => ParseChanges(reads.Call(openspec!, s, "list", "--all", "--json"))).ToList();
         var repos = Repos(ws);
 
@@ -88,10 +96,13 @@ public static partial class LinkCheck
         // A change may wait for its release on purpose, so this never fails --check.
         foreach (var p in Finished(tasks, done, changes)) output.Warn($"openspec: {of}{p}{(repo is null ? "" : $" (in {ws})")}");
         // A warning even with --check, so a board with older tasks does not start failing CI.
-        foreach (var p in NoCriteria(tasks, done)) output.Warn($"tasks: {of}{p}");
+        foreach (var p in NoCriteria(own, done)) output.Warn($"tasks: {of}{p}");
+        foreach (var b in targets)
+            foreach (var p in NoCriteria(b.Tasks, done)) output.Warn($"tasks: {b.Repo}: {p} (in {b.Folder})");
         // On a repo's own board every task is that repo's.
         if (repo is null)
-            foreach (var p in Owners(tasks, done, repos.Select(r => r.Name).ToList())) output.Warn($"tasks: {p}");
+            foreach (var p in Owners(own, done, repos.Select(r => r.Name).ToList()).Concat(OnWrongBoard(own, done, repos.Select(r => r.Name).ToList(), targets.ToDictionary(b => b.Repo!, b => b.Folder))))
+                output.Warn($"tasks: {p}");
         return problems.Count + invalid.Count;
     }
 
@@ -140,6 +151,20 @@ public static partial class LinkCheck
             .Select(t => t.Owner.Unassigned
                 ? $"{t.Id} names no repo and is not {global}; add its repo's name, or {global} when it belongs to none, with backlog task edit {t.Id} --add-label <label>"
                 : $"{t.Id} is labelled {global} and {string.Join(", ", t.Owner.Repos)}, which do not combine; remove {global}, or the repo when it belongs to none, with backlog task edit {t.Id} --remove-label <label>")
+            .ToList();
+    }
+
+    /// <summary>
+    /// Open tasks of the workspace's board that belong to one repo, whose own board <paramref name="boards"/> gives by
+    /// name with its folder: one message each, in board order.
+    /// </summary>
+    public static List<string> OnWrongBoard(IReadOnlyList<TaskRow> tasks, string done, IReadOnlyList<string> repos, IReadOnlyDictionary<string, string> boards)
+    {
+        var owners = new ItemOwners(repos);
+        return tasks.Where(t => !Board.Is(t.Status, done)).OrderBy(t => t.Id, Comparer<string>.Create((a, b) => IdOrder.Compare(a, b)))
+            .Select(t => (t.Id, owners.OfTask(t.Labels).Repos))
+            .Where(t => t.Repos is [var one] && boards.ContainsKey(one))
+            .Select(t => $"{t.Id} is labelled {t.Repos[0]}, which has its own board in {boards[t.Repos[0]]}: create it there and archive this one, or finish it here")
             .ToList();
     }
 

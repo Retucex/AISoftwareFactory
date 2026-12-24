@@ -51,4 +51,25 @@ public class TasksMdRepoTests : RepoTestBase
         var text = File.ReadAllText(Path.Combine(repo, "openspec", "changes", "add-imu", "tasks.md"));
         Assert.Contains("- [x] PF-9 Slice PF-9", text);
     }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void The_repos_board_in_targets_and_older_slices_on_the_workspaces_are_read(string footprint)
+    {
+        Register(footprint);
+        var target = Path.Combine(run.Workspace, "targets", "teensypilot");
+        var store = footprint == "none" ? target : repo;
+        Directory.CreateDirectory(Path.Combine(store, "openspec", "changes", "add-imu"));
+        if (footprint == "none") Directory.Delete(Path.Combine(repo, "openspec"), true);
+        Board(run.Workspace, "PF-9");
+        Board(target, "TP-1");
+        File.WriteAllText(Path.Combine(target, "backlog", "config.yml"), Config.Replace("Done", "Shipped"));
+        File.WriteAllText(Path.Combine(target, "backlog", "tasks", "tp-1 - a.md"), Task("TP-1", "Shipped", "[add-imu]"));
+
+        var r = run.RunIn(repo, "tasks-md", "add-imu");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.Contains("- [x] PF-9 Slice PF-9\n- [x] TP-1 Slice TP-1\n", File.ReadAllText(Path.Combine(store, "openspec", "changes", "add-imu", "tasks.md")));
+    }
 }

@@ -35,17 +35,14 @@ public static class TasksMdCommand
 
         var (ws, repoTop) = Locate("tasks-md", workspace, cwd);
         var folder = ChangeFolder(ws, repoTop, repo, change);
-        Board board;
-        try { board = Board.Load(ws, "tasks-md"); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new FactoryException("tasks-md: reading backlog/ failed");
-        }
-        var tasks = board.Tasks.Where(t => t.Labels.Contains(change, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(t => t.Ordinal ?? int.MaxValue).ThenBy(t => t, IdOrder.Instance).ToList();
+        var boards = Boards("tasks-md", ws, repoTop, Path.GetFullPath(Path.Combine(folder, "..", "..", "..")));
+        var board = boards[0].Board;
+        var tasks = boards.SelectMany(b => b.Board.Tasks.Where(t => t.Labels.Contains(change, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(t => t.Ordinal ?? int.MaxValue).ThenBy(t => t, IdOrder.Instance)
+            .Select(t => Board.Is(t.Status, b.Board.Done) ? t with { Status = board.Done } : t)).ToList();
         // An empty list would tell OpenSpec the change has no work left, and wipe a hand-written file.
         if (tasks.Count == 0)
-            throw new FactoryException($"tasks-md: no task in {Path.Combine(ws, "backlog")} is labelled {change}; slice the change first");
+            throw new FactoryException($"tasks-md: no task in {string.Join(" or ", boards.Select(b => Path.Combine(b.Folder, "backlog")))} is labelled {change}; slice the change first");
 
         var text = Render(change, tasks, board);
         var path = Path.Combine(folder, "tasks.md");
@@ -91,6 +88,25 @@ public static class TasksMdCommand
         // At footprint full the repo holds its own board and changes (conventions §2.3).
         if (here is not null && Repos.Find(here) is { } reg) return (reg.Footprint == "full" ? here.Top : reg.Workspace, here.Top);
         throw new FactoryException($"{command}: no {Workspace.ConfigFile} here or above, and this is not a registered repo{(here is null ? "" : Repos.Hint(here))}");
+    }
+
+    /// <summary>
+    /// The boards that can hold the tasks of a change in <paramref name="store"/>: the one of <paramref name="ws"/>, then
+    /// the board in targets/ of the repo whose store it is, when it has one.
+    /// </summary>
+    internal static List<(string Folder, Board Board)> Boards(string command, string ws, string? repoTop, string store)
+    {
+        var targets = Repos.TargetBoards(ws);
+        string? Real(string? dir) => dir is null ? null : Paths.Real(dir);
+        var own = targets.Where(b => Real(b.Folder) == Real(store)).ToList();
+        // At specs the store is in the repo it runs from, and the board in targets/.
+        if (own.Count == 0 && targets.Count > 0 && Real(repoTop) == Real(store) && Repos.Here(store) is { } here && Repos.Find(here, [ws]) is { } reg)
+            own = targets.Where(b => b.Id == reg.Id).ToList();
+        try { return [.. own.Select(b => b.Folder).Prepend(ws).Select(f => (f, Board.Load(f, command)))]; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new FactoryException($"{command}: reading backlog/ failed");
+        }
     }
 
     /// <summary>

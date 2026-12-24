@@ -152,9 +152,15 @@ public static partial class Notices
         HashSet<string> tasks = Set(), done = Set(), active = Set(), archived = Set();
         if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
         {
-            var board = Board.Load(ws, "notices");
-            tasks.UnionWith(board.Tasks.Select(t => t.Id));
-            done.UnionWith(board.Tasks.Where(t => Board.Is(t.Status, board.Done)).Select(t => t.Id));
+            Add(Board.Load(ws, "notices"));
+            foreach (var (_, folder) in Repos.TargetBoards(ws)) Add(Board.Load(folder, "notices"));
+        }
+        void Add(Board board)
+        {
+            // An ID the workspace's board has means that task, which was read first.
+            var added = board.Tasks.Where(t => !tasks.Contains(t.Id)).ToList();
+            tasks.UnionWith(added.Select(t => t.Id));
+            done.UnionWith(added.Where(t => Board.Is(t.Status, board.Done)).Select(t => t.Id));
         }
         foreach (var store in LinkCheck.Stores(ws))
         {

@@ -18,13 +18,12 @@ public static partial class WorkLoader
     /// <param name="elsewhere">Also read tasks from other worktrees and branches (<see cref="Elsewhere"/>; the work view only).</param>
     /// <param name="reads">The command's reads so far; a new set by default.</param>
     /// <param name="find">Where a tool is; by default as every command finds it.</param>
-    /// <param name="targets">Also read the boards of the registered repos in targets/ (<see cref="Repos.TargetBoard(string, Repos.RepoDoc)"/>).</param>
-    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false, ToolReads? reads = null, Func<string, string?>? find = null, bool targets = true)
+    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false, ToolReads? reads = null, Func<string, string?>? find = null)
     {
         reads ??= new ToolReads();
         find ??= LinkCheck.Find;
         List<(string Folder, string? Repo)> folders = File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? [(ws, null)] : [];
-        if (targets) folders.AddRange(Repos.Registered(ws).Select(r => (Repos.TargetBoard(ws, r)!, (string?)r.Id)).Where(b => b.Item1 is not null));
+        folders.AddRange(Repos.TargetBoards(ws).Select(b => (b.Folder, (string?)b.Id)));
         Start(ws, folders, statuses, reads, find);
         var backlog = folders.Count == 0 ? "" : find("backlog") ?? throw new FactoryException($"{command}: {LinkCheck.Missing("backlog")}");
         var boards = folders.Select(b => ReadBoard(backlog, b.Folder, b.Repo, statuses, elsewhere, reads)).ToList();

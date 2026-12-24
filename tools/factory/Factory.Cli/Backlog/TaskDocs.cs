@@ -10,13 +10,27 @@ namespace Factory.Cli.Backlog;
 /// </summary>
 public static partial class TaskDocs
 {
+    /// <summary>The boards of the workspace and, in targets/, of its repos: see <see cref="Run(string, Output, string?, string?)"/>.</summary>
+    public static void RunAll(string ws, Output output)
+    {
+        Run(ws, output);
+        foreach (var (id, folder) in Repos.TargetBoards(ws)) Run(folder, output, id, ws);
+    }
+
     /// <summary>Prints a warning per documentation path on the workspace's board that names nothing; never a --check failure.
-    /// With <paramref name="repo"/>, <paramref name="ws"/> is that repo's checkout (footprint full) and a path may also name a file of its <paramref name="workspace"/>.</summary>
+    /// With <paramref name="repo"/>, <paramref name="ws"/> is the folder of that repo's own board (its checkout at full, else in targets/) and a path may also name a file of its <paramref name="workspace"/>.</summary>
     public static void Run(string ws, Output output, string? repo = null, string? workspace = null)
     {
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return;
         List<string> missing;
-        try { missing = Missing(ws, Board.Load(ws, "index").Tasks, Repos.Registered(ws), r => Repos.Checkout(ws, r), workspace); }
+        try
+        {
+            var tasks = Board.Load(ws, "index").Tasks;
+            // On a board in targets/ a path may also be in the repo's checkout, as for a task the workspace's board labels with it.
+            missing = repo is not null && workspace is not null && Repos.Registered(workspace).Find(r => r.Id == repo && Repos.TargetBoard(workspace, r) == ws) is { } doc
+                ? Missing(ws, [.. tasks.Select(t => t with { Labels = [.. t.Labels, repo] })], [doc], r => Repos.Checkout(workspace, r), workspace)
+                : Missing(ws, tasks, Repos.Registered(ws), r => Repos.Checkout(ws, r), workspace);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new FactoryException("index: reading backlog/ failed");

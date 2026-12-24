@@ -122,6 +122,26 @@ public sealed class RelinkTests : RepoTestBase
         Assert.Contains($"  - targets/pilot/{New}\n", Read(run.Workspace, "backlog/tasks/T-1 - a.md"));
     }
 
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void A_board_in_targets_is_relinked_there(string footprint)
+    {
+        if (Skip) return;
+        ListWorkspaces(run.Workspace);
+        File.WriteAllText(Path.Combine(run.Workspace, "knowledge", "repos", "teensypilot.md"),
+            FactoryRun.Doc("type: repo", "title: TeensyPilot", "resource: https://example.com/acme/TeensyPilot.git", $"footprint: {footprint}"));
+        Setup(run.Workspace);
+        Directory.Delete(Path.Combine(run.Workspace, "openspec"), true);
+        var target = Path.Combine(run.Workspace, "targets", "teensypilot");
+        Setup(target);
+        if (footprint == "specs") Directory.Move(Path.Combine(target, "openspec"), Path.Combine(repo, "openspec"));
+        Machine.Run(Path.Combine(bin, "openspec"), footprint == "specs" ? repo : target, "archive", "add-imu");
+
+        Assert.Equal(0, FactoryIn(repo, Env, null, "relink", "add-imu").ExitCode);
+        Assert.Contains($"  - {New}\n", Read(target, "backlog/tasks/T-1 - a.md"));
+    }
+
     [Fact]
     public void In_a_repo_at_full_the_repos_board_is_relinked()
     {

@@ -31,14 +31,16 @@ public static partial class LinkReview
     {
         var g = data.Graph;
         var done = g.TaskStatuses.Count > 0 ? g.TaskStatuses[^1] : "Done";
+        // A task is done by the last status of its own board.
+        var tasks = g.Tasks.Select(t => t.Repo is not null && g.StatusesOf(t.Repo) is { Count: > 0 } s && Board.Is(t.Status, s[^1]) ? t with { Status = done } : t).ToList();
         return [
             .. DecisionsWithNoChange(g.Decisions, data.Related),
-            .. DecisionTasksWithNoDecision(g.Tasks, done, data.Related),
+            .. DecisionTasksWithNoDecision(tasks, done, data.Related),
             .. ProposalsWithNoLine(data.Lines, g.Changes),
-            .. SettledGuesses(MarkdownFiles(ws), g.Tasks.Where(t => t.OnlyIn is null
+            .. SettledGuesses(MarkdownFiles(ws), tasks.Where(t => t.OnlyIn is null
                 && string.Equals(t.Status, done, StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList()),
             .. UncitedDocs(g.Docs, Citers(ws), g.Docs.SelectMany(g.Cites)),
-            .. FastLaneCode(ws, g, done, reads),
+            .. FastLaneCode(ws, g, tasks, done, reads),
         ];
     }
 
@@ -54,7 +56,8 @@ public static partial class LinkReview
                 ? Directory.EnumerateFiles(Path.Combine(ws, dir), pattern, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
                 : [];
         var stores = LinkCheck.Stores(ws).Select(s => Path.GetRelativePath(ws, s));
-        var files = new[] { "backlog/tasks", "backlog/completed", "backlog/archive/tasks", "backlog/decisions" }.SelectMany(d => Files(d, "*.md"))
+        var files = Repos.TargetBoards(ws).Select(b => $"targets/{b.Id}/").Prepend("")
+            .SelectMany(b => new[] { "backlog/tasks", "backlog/completed", "backlog/archive/tasks", "backlog/decisions" }.Select(d => b + d)).SelectMany(d => Files(d, "*.md"))
             .Concat(stores.SelectMany(s => Files(Path.Combine(s, "openspec", "changes"), "proposal.md", deep: true)))
             .Concat(Files("knowledge", "*.md", deep: true));
         foreach (var file in files)
@@ -118,7 +121,7 @@ public static partial class LinkReview
             foreach (var sub in Directory.EnumerateDirectories(dir, "*", options))
             {
                 var name = Path.GetFileName(sub);
-                if (name.StartsWith('.') || Skipped.Contains(name) || (dir == ws && name == "backlog")) continue;
+                if (name.StartsWith('.') || Skipped.Contains(name) || (name == "backlog" && File.Exists(Path.Combine(sub, "config.yml")))) continue;
                 dirs.Push(sub);
             }
             foreach (var file in Directory.EnumerateFiles(dir, "*.md", options))
@@ -190,10 +193,10 @@ public static partial class LinkReview
     public static IEnumerable<Candidate> DecisionsWithNoChange(IReadOnlyList<WorkDecision> decisions,
         IReadOnlyDictionary<string, IReadOnlyList<RelatedEntry>> related) =>
         decisions.Where(d => string.Equals(d.Status, "accepted", StringComparison.OrdinalIgnoreCase))
-            .Where(d => !related.TryGetValue(d.Id, out var entries)
+            .Where(d => !related.TryGetValue(DecisionLinks.Key(d), out var entries)
                 || !entries.Any(e => e.NoChange || e.Name.StartsWith("change:", StringComparison.OrdinalIgnoreCase)))
             .OrderBy(d => d.Id, Comparer<string>.Create(IdOrder.Compare))
-            .Select(d => new Candidate("decision-with-no-change", [d.Id],
+            .Select(d => new Candidate("decision-with-no-change", [d.Repo is null ? d.Id : $"--repo {d.Repo} {d.Id}"],
                 $"accepted, and its Related list names no change: add change:<name> for the change that builds it, or a `no change: <why>` bullet"));
 
     [GeneratedRegex(@"^\s*>\s*\[!question\][-+]?\s*Guess", RegexOptions.IgnoreCase)] private static partial Regex GuessCallout();

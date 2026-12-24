@@ -64,7 +64,7 @@ public static class IndexCommand
             throw new FactoryException("index: reading notices, backlog/ or openspec/ failed");
         }
         var drift = Backlog.LinkCheck.Run(root, output, check, reads);
-        Backlog.TaskDocs.Run(root, output);
+        Backlog.TaskDocs.RunAll(root, output);
         drift += Backlog.RepoBoards.Run(root, here, output, check, reads);
         if (links.GetAwaiter().GetResult() is { } data)
         {

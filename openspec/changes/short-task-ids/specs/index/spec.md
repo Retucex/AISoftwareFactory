@@ -16,7 +16,7 @@ Index SHALL read the workspace's board, each board in `targets/<repo>/` and each
 - **THEN** index says nothing about the label
 
 ### Requirement: Unassigned tasks reported
-On the board of a workspace with at least one registered repo, index SHALL warn about each task that is not Done and is unassigned (`item-ownership`), and about each that has both `global` and a repo's label, naming the labels to add or remove. It SHALL also warn about an open task there whose only repo label is that of a repo with its own board, naming the folder of that board. None of these SHALL fail `--check`.
+On the board of a workspace with at least one registered repo, index SHALL warn about each task that is not Done and is unassigned (`item-ownership`), and about each that has both `global` and a repo's label, naming the labels to add or remove. It SHALL also warn about an open task there whose only repo label is that of a repo with a board in `targets/<repo>/`, naming that folder. None of these SHALL fail `--check`.
 
 #### Scenario: Task on the wrong board
 - **WHEN** an open task on the workspace's board has the repo label `api` only, and `targets/api/backlog/` exists
