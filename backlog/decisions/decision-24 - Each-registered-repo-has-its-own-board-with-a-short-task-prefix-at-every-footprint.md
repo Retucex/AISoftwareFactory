@@ -1,11 +1,11 @@
 ---
-updated_date: '2026-12-24T03:34:35Z'
+updated_date: '2026-12-24T03:36:32Z'
 id: decision-24
 title: >-
   Each registered repo has its own board with a short task prefix, at every
   footprint
 date: '2026-12-24T03:34:05Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

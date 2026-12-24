@@ -13,8 +13,7 @@ Decisions: decision-24.
 - **A footprint move carries the board whole,** finished tasks and decisions included, and no number changes. The code that recreates and renumbers items goes away. What an older workspace still has on its shared board stays there, and the command names it.
 - **Existing workspaces keep working.** `factory refresh` makes the missing boards. Tasks already on the shared board stay there with their IDs, and still belong to the repo they are labelled with.
 
-> [!question] Guess
-> A repo's decisions go on its own board with its tasks, so a board moves whole. The cost is that `decision-1` can exist on several boards of a workspace. The alternative keeps all decisions of repos at `none` and `specs` on the workspace's board, with unique numbers, and renumbers them on a move to or from `full`.
+Agreed with the owner (2026-12-23): a repo's decisions go on its own board with its tasks, so a board moves whole. The accepted cost is that `decision-1` can exist on several boards of a workspace.
 
 ## Capabilities
 
