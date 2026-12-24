@@ -15,6 +15,10 @@ Index SHALL report a decision on a change's `Decisions:` line whose Related list
 - **WHEN** a `Decisions:` line names decision-99 and no decision-99 exists
 - **THEN** index warns that the change names a decision that does not exist
 
+#### Scenario: Archived before the board moved
+- **WHEN** `pilot`'s archived change `old` has `Decisions: decision-1`, and `.factory/renumbered` says that decision became decision-7, whose Related list names `change:old`
+- **THEN** index reports nothing for `old`
+
 ### Requirement: Labels and changes agree
 Index SHALL read the workspace's board, each board in `targets/<repo>/` and each OpenSpec store (the workspace's own and each `targets/<repo>/`) through their JSON commands and report a task label that names no change, repo or known label (`global` is one), suggesting the nearest change name, and an archived change whose slice tasks are not all Done. These SHALL be warnings, and failures under `--check`. Tasks on the workspace's board of a repo at footprint `specs` or `full` SHALL be skipped.
 
@@ -61,7 +65,3 @@ A number on the line of a repo's change SHALL mean the decision on that repo's b
 #### Scenario: Same number on two boards
 - **WHEN** the workspace and `pilot` each have a decision-1, and `pilot`'s change `add-imu` has `Decisions: decision-1`
 - **THEN** index compares that change with `pilot`'s decision-1 only
-
-#### Scenario: Archived before the board moved
-- **WHEN** `pilot`'s archived change `old` has `Decisions: decision-1`, and `.factory/renumbered` says that decision became decision-7, whose Related list names `change:old`
-- **THEN** index reports nothing for `old`
