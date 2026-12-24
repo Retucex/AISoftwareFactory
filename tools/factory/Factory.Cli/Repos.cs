@@ -146,6 +146,17 @@ public static class Repos
         return doc.Url.Length == 0 || OriginUrl(top) is not { } url || NormalizeUrl(url) == NormalizeUrl(doc.Url) ? top : null;
     }
 
+    /// <summary>
+    /// The folder in workspace <paramref name="ws"/> that holds the board of <paramref name="doc"/>, `targets/&lt;repo&gt;/`
+    /// (decision-24). Null at full, whose board is in the repo, and when there is none: an older workspace keeps the
+    /// repo's tasks on its own board, labelled with the repo's name.
+    /// </summary>
+    public static string? TargetBoard(string ws, RepoDoc doc) => TargetBoard(ws, doc.Id, doc.Footprint);
+
+    /// <inheritdoc cref="TargetBoard(string, RepoDoc)"/>
+    public static string? TargetBoard(string ws, string id, string footprint) =>
+        footprint != "full" && Path.Combine(ws, "targets", id) is var dir && File.Exists(Path.Combine(dir, "backlog", "config.yml")) ? dir : null;
+
     /// <summary>A registered repo's checkout on this machine: the workspace, the repo doc's id and the folder.</summary>
     public sealed record RecordedCheckout(string Workspace, string Id, string Path);
 

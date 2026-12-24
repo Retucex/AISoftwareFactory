@@ -1,9 +1,10 @@
 ---
 id: TASK-210
 title: factory view and factory links show a repo's board in targets/
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T03:36:50Z'
+updated_date: '2026-12-24T03:40:24Z'
 labels:
   - ready-for-agent
   - build

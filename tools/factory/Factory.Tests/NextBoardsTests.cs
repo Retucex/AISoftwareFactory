@@ -247,4 +247,78 @@ public sealed class NextBoardsTests : RepoTestBase
         Assert.Equal(["W-1"], Tasks(r));
         Assert.Contains("\nSkipped shop: its board could not be read (", r.Stdout);
     }
+
+    string Target(string id) => Path.Combine(run.Workspace, "targets", id);
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void A_board_in_targets_is_listed_with_its_folder(string footprint)
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
+        Board(run.Workspace, ("TASK-1", "To Do", "medium", ""), ("TASK-2", "To Do", "low", "labels: [shop]"));
+        Board(Target("shop"), ("SHOP-1", "To Do", "high", ""));
+
+        var r = run.Run("next");
+
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.Equal(["SHOP-1 (shop)", "TASK-1", "TASK-2"], Tasks(r));
+        Assert.EndsWith($"board:\n  workspace: {run.Workspace}\n  shop: {Target("shop")}\n", r.Stdout);
+        Assert.Equal(["SHOP-1 (shop)", "TASK-2"], Tasks(run.Run("next", "--label", "shop")));
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void In_the_repo_its_board_in_targets_and_the_workspaces_tasks_for_it_are_listed(string footprint)
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
+        RepoDoc("api", "https://example.com/acme/api.git", "none");
+        Board(run.Workspace, ("TASK-1", "To Do", "medium", ""));
+        Board(Target("shop"), ("SHOP-1", "To Do", "high", ""));
+        Board(Target("api"), ("API-1", "To Do", "high", ""), ("API-2", "To Do", "high", ""));
+
+        var r = run.RunIn(shop, "next");
+        Assert.Equal(["SHOP-1"], Tasks(r));
+        Assert.Contains($"board:\n  shop: {Target("shop")}\n2 tasks ready in other repos.", r.Stdout);
+
+        Board(run.Workspace, ("TASK-2", "To Do", "low", "labels: [shop]"));
+        Assert.Equal(["SHOP-1 (shop)", "TASK-2"], Tasks(run.RunIn(shop, "next")));
+
+        Board(Target("shop"), ("SHOP-1", "Done", "high", ""));
+        Assert.Contains($"\nDetails, in {run.Workspace}: ", run.RunIn(shop, "next").Stdout);
+        Board(run.Workspace, ("TASK-2", "Done", "low", "labels: [shop]"));
+        Assert.Contains($"\nDetails, in {Target("shop")}: ", run.RunIn(shop, "next").Stdout);
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void Changes_are_matched_to_the_board_in_targets_and_the_workspaces(string footprint)
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", footprint);
+        Board(run.Workspace, ("TASK-1", "Done", "low", "labels: [pay, shop]"));
+        Board(Target("shop"), ("SHOP-1", "Done", "low", "labels: [cart]"), ("SHOP-2", "To Do", "low", "labels: [pay]"));
+        Change(footprint == "none" ? Target("shop") : shop, "cart", "pay", "search");
+
+        foreach (var r in new[] { run.Run("next"), run.RunIn(shop, "next") })
+        {
+            Assert.Contains("(1)\n  cart", r.Stdout);
+            Assert.Contains("(1)\n  search", r.Stdout);
+            Assert.DoesNotContain("\n  pay", r.Stdout);
+        }
+    }
+
+    [Fact]
+    public void A_board_in_targets_that_cannot_be_read_is_named()
+    {
+        RepoDoc("shop", "https://example.com/acme/shop.git", "none");
+        Board(run.Workspace, ("TASK-1", "To Do", "medium", ""));
+        Board(Target("shop"), ("SHOP-1", "To Do", "high", "dependencies: [SHOP-2]"), ("SHOP-2", "To Do", "high", ""));
+        File.Copy(Path.Combine(Target("shop"), "backlog/tasks/shop-1 - x.md"), Path.Combine(Target("shop"), "backlog/tasks/shop-1 - y.md"));
+
+        var r = run.Run("next");
+        Assert.Equal(["TASK-1"], Tasks(r));
+        Assert.Contains($"\nSkipped shop: its board could not be read ({Path.Combine(Target("shop"), "backlog")})\n", r.Stdout);
+    }
 }

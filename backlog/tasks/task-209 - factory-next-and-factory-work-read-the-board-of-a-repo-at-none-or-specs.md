@@ -1,10 +1,10 @@
 ---
 id: TASK-209
 title: factory next and factory work read the board of a repo at none or specs
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T03:36:32Z'
-updated_date: '2026-12-24T03:36:54Z'
+updated_date: '2026-12-24T03:40:23Z'
 labels:
   - ready-for-agent
   - build
@@ -16,6 +16,14 @@ references:
 documentation:
   - openspec/changes/short-task-ids/specs/next/spec.md
   - openspec/changes/short-task-ids/specs/work/spec.md
+modified_files:
+  - docs/conventions.md
+  - docs/user-guide.md
+  - tools/factory/Factory.Cli/Commands/NextCommand.cs
+  - tools/factory/Factory.Cli/Commands/WorkCommand.cs
+  - tools/factory/Factory.Cli/Repos.cs
+  - tools/factory/Factory.Tests/NextBoardsTests.cs
+  - tools/factory/Factory.Tests/WorkTests.cs
 priority: high
 ordinal: 227000
 ---
@@ -28,7 +36,13 @@ Slice of change short-task-ids. A repo's tasks get an ID of their own only on a 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 End-to-end tests cover the scenarios of the next and work deltas, with targets/<repo>/backlog/ made by hand
-- [ ] #2 A workspace whose repos have no board in targets/ gives the same output as before
-- [ ] #3 docs/user-guide.md's chapters on next and work, and conventions §5.2, name the boards read
+- [x] #1 End-to-end tests cover the scenarios of the next and work deltas, with targets/<repo>/backlog/ made by hand
+- [x] #2 A workspace whose repos have no board in targets/ gives the same output as before
+- [x] #3 docs/user-guide.md's chapters on next and work, and conventions §5.2, name the boards read
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Repos.TargetBoard finds a board in targets/<repo>/ (null at full and in an older workspace). next lists it beside the workspace's, and matches a change to both boards; in a repo it lists its own board and the workspace's tasks labelled with it. work searches it.
+<!-- SECTION:NOTES:END -->

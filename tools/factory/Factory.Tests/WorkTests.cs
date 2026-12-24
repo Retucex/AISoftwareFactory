@@ -282,4 +282,21 @@ public sealed class WorkTests : RepoTestBase
     [Fact]
     public void The_front_door_skill_tells_agents_to_run_it() =>
         Assert.Contains("run `factory work <task>` first, also each time you move to another repo's task", Read(FactoryRun.ToolkitDir, "skills/factory/SKILL.md"));
+
+    [Fact]
+    public void A_board_in_targets_gives_its_folder_and_repo()
+    {
+        var target = P(run.Workspace, "targets", "api");
+        Tasks(target, ("API-2", "[]"));
+        var text = Work(shop, "API-2");
+        Assert.Contains($"\nRun backlog in: {target}\n", text);
+        Assert.Contains($"\nRepo api (footprint: none)\n", text);
+        Assert.Contains($"  checkout: {api}\n", text);
+        Assert.Contains("At footprint none", text);
+
+        // Two boards with one ID, as the workspace's and one kept from before.
+        Tasks(target, ("WS-1", "[]"));
+        Assert.Contains("factory work WS-1 --repo api ", Fails(shop, "WS-1"));
+        Assert.Contains($"\nRun backlog in: {target}\n", Work(shop, "WS-1", "--repo", "api"));
+    }
 }

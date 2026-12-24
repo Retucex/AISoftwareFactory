@@ -6,7 +6,7 @@ namespace Factory.Cli.Commands;
 /// `factory work [--repo NAME] [--workspace DIR] &lt;task&gt;`: what a task needs from any folder, since a session's
 /// own context follows the folder it started in: the task's repos with their checkouts and where their files are,
 /// the folder to run backlog in, the workspace's CLAUDE.md by path, and the notices in force for those repos.
-/// The task is looked for on the current workspace's board and those of its repos at full, then in the other listed
+/// The task is looked for on the current workspace's board and those of its repos, then in the other listed
 /// workspaces. Only reads: the board files are read directly, as `factory next` does (docs/conventions.md §5.2).
 /// </summary>
 public static class WorkCommand
@@ -83,7 +83,7 @@ public static class WorkCommand
 
         if (matches.Count == 0)
             throw new FactoryException(string.Join('\n', [
-                $"work: no task {id}{(repo is null ? "" : $" of {repo}")} on the boards of {string.Join(", ", current is null ? others : [current, .. others])} or their repos at full{(current is null && here is not null ? Repos.Hint(here) : "")}",
+                $"work: no task {id}{(repo is null ? "" : $" of {repo}")} on the boards of {string.Join(", ", current is null ? others : [current, .. others])} or their repos{(current is null && here is not null ? Repos.Hint(here) : "")}",
                 .. skipped]));
         var many = matches.Select(m => m.From.Workspace).Distinct().Count() > 1;
         throw new FactoryException(string.Join('\n', [
@@ -107,14 +107,18 @@ public static class WorkCommand
         }
     }
 
-    /// <summary>The board of workspace <paramref name="ws"/> and those of its repos at full; with <paramref name="repo"/>, of that repo only.</summary>
+    /// <summary>The board of workspace <paramref name="ws"/> and those of its repos; with <paramref name="repo"/>, of that repo only.</summary>
     static List<Source> Sources(string ws, string? repo, Repos.GitRepo? here, List<string> skipped)
     {
         List<Source> sources = [];
         Read(ws, null);
-        foreach (var doc in Repos.Registered(ws).Where(r => r.Footprint == "full" && (repo is null || Board.Is(r.Id, repo))))
+        foreach (var doc in Repos.Registered(ws).Where(r => repo is null || Board.Is(r.Id, repo)))
         {
-            if (Checkout(ws, doc, here) is not { } top)
+            if (doc.Footprint != "full")
+            {
+                if (Repos.TargetBoard(ws, doc) is { } target) Read(target, doc.Id);
+            }
+            else if (Checkout(ws, doc, here) is not { } top)
                 skipped.Add($"Not searched: the board of {doc.Id}. {NoCheckout(doc)}");
             else if (Paths.Real(top) != Paths.Real(ws)) Read(top, doc.Id);
         }
