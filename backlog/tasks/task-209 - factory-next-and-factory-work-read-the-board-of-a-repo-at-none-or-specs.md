@@ -1,9 +1,10 @@
 ---
 id: TASK-209
 title: factory next and factory work read the board of a repo at none or specs
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T03:36:32Z'
+updated_date: '2026-12-24T03:36:54Z'
 labels:
   - ready-for-agent
   - build
