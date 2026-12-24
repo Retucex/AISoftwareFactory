@@ -5,7 +5,7 @@
 - [x] TASK-209 factory next and factory work read the board of a repo at none or specs
 - [x] TASK-210 factory view and factory links show a repo's board in targets/
 - [x] TASK-211 factory index, tasks-md and relink use a repo's board in targets/
-- [ ] TASK-212 Registering a repo makes its board with a short prefix, and a new workspace uses TASK
-- [ ] TASK-213 factory refresh makes the boards an older workspace lacks
-- [ ] TASK-214 factory footprint moves a repo's board whole, with every number kept
+- [x] TASK-212 Registering a repo makes its board with a short prefix, and a new workspace uses TASK
+- [x] TASK-213 factory refresh makes the boards an older workspace lacks
+- [x] TASK-214 factory footprint moves a repo's board whole, with every number kept
 - [ ] TASK-215 personal-factory uses short task IDs, and commands stay fast with 10 repos

@@ -60,20 +60,21 @@ public abstract class FootprintTestBase : RepoTestBase
             """);
         Stub(Path.Combine(bin, "backlog"), """
             case "$1 $2" in
+              "init "*) p=task; for a in "$@"; do [ "$last" = --task-prefix ] && p=$a; last=$a; done; mkdir -p backlog/tasks
+                  printf 'statuses: ["To Do", "In Progress", "Done"]\ntask_prefix: "%s"\n' "$p" > backlog/config.yml; echo '{"tasks":[]}' > backlog/tasks.json ;;
+              "task view") printf '{"task":{"id":"%s","references":[],"documentation":[]}}' "$3" ;;
               "task list") cat backlog/tasks.json ;;
               "decision list") echo '{"decisions":[]}' ;;
               "config get") [ "$3" = statuses ] && echo "To Do, In Progress, Done" || echo "" ;;
             esac
             """);
 
-        // The workspace: a board with a slice of the open change add-imu.
+        // The workspace's own board is empty; the repo's gets a slice of the open change add-imu (Slice).
         ListWorkspaces(ws);
         File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: personal\ntoolkit: {version}\nstores: []   # stores\n");
         Directory.CreateDirectory(Path.Combine(ws, "backlog", "tasks"));
         File.WriteAllText(Path.Combine(ws, "backlog", "config.yml"), "statuses: [\"To Do\", \"In Progress\", \"Done\"]\ntask_prefix: \"ws\"\n");
-        File.WriteAllText(Path.Combine(ws, "backlog", "tasks.json"),
-            """{"tasks":[{"id":"WS-1","status":"To Do","labels":["teensypilot","add-imu"],"acceptanceCriteriaCount":1}]}""");
-        SetTask(ws, "WS-1", "To Do", "teensypilot, add-imu");
+        File.WriteAllText(Path.Combine(ws, "backlog", "tasks.json"), """{"tasks":[]}""");
 
         Git(run.Root, "init", "-q", "--bare", "-b", "main", origin);
         Git(repo, "symbolic-ref", "HEAD", "refs/heads/main");
@@ -103,6 +104,13 @@ public abstract class FootprintTestBase : RepoTestBase
         File.WriteAllText(Path.Combine(root, "backlog", "tasks", $"{id.ToLowerInvariant()} - x.md"),
             $"---\nid: {id}\ntitle: Task {id}\nstatus: {status}\nlabels: [{labels}]\ndependencies: []\n---\n");
 
+    /// <summary>TP-1, a slice of add-imu, on the board register made in <paramref name="board"/>; the tests of whole boards make their own.</summary>
+    protected virtual void Slice(string board)
+    {
+        File.WriteAllText(Path.Combine(board, "backlog", "tasks.json"), """{"tasks":[{"id":"TP-1","status":"To Do","labels":["add-imu"],"acceptanceCriteriaCount":1}]}""");
+        SetTask(board, "TP-1", "To Do", "add-imu");
+    }
+
     protected static void CommitAll(string dir)
     {
         Git(dir, "add", "-A");
@@ -128,6 +136,7 @@ public abstract class FootprintTestBase : RepoTestBase
         Put(repo, "openspec/changes/add-imu/proposal.md", "## Why\n");
         Put(repo, "docs/agents/playbook.md", "# Playbook\n\nAsk first.\n");
         Put(repo, "GLOSSARY.md", "# Terms\n\n**Arming**: motors may spin.\n");
+        Slice(footprint == "full" ? repo : Path.Combine(ws, "targets", Id));
         more();
         CommitAll(repo);
         Git(repo, "push", "-q", "-u", "origin", "main");
@@ -144,6 +153,7 @@ public abstract class FootprintTestBase : RepoTestBase
         Git(repo, "push", "-q", "-u", "origin", "main");
         var r = In(run.Root, ["register", "--workspace", ws, .. register, repo]);
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Slice(Path.Combine(ws, "targets", Id));
         Put(ws, $"targets/{Id}/openspec/specs/motor/spec.md", "# motor\n");
         Put(ws, $"targets/{Id}/openspec/changes/add-imu/proposal.md", "## Why\n");
         Put(ws, $"targets/{Id}/agents/playbook.md", "# Playbook\n\nAsk first.\n");

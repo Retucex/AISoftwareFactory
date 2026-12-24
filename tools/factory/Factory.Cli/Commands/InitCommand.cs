@@ -3,16 +3,16 @@ using System.Text;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory init [--kind K] [--name N] [--prefix P] &lt;folder&gt;`: creates a workspace from the
+/// `factory init [--kind K] [--name N] &lt;folder&gt;`: creates a workspace from the
 /// templates and lists it on this machine; an existing workspace is only listed.
 /// </summary>
 public static class InitCommand
 {
-    const string Usage = "init: usage: factory init [--kind personal|team|org] [--name NAME] [--prefix LETTERS] <folder>";
+    const string Usage = "init: usage: factory init [--kind personal|team|org] [--name NAME] <folder>";
 
     public static int Run(string[] args, string cwd, Output output)
     {
-        string? dir = null, name = null, prefix = null;
+        string? dir = null, name = null;
         var kind = "personal";
         for (var i = 0; i < args.Length; i++)
         {
@@ -21,7 +21,6 @@ public static class InitCommand
             {
                 case "--kind": kind = Value(); break;
                 case "--name": name = Value(); break;
-                case "--prefix": prefix = Value(); break;
                 case var a when a.StartsWith('-'): throw new FactoryException($"init: unknown option {a}");
                 default:
                     if (dir is not null) throw new FactoryException("init: one folder only");
@@ -58,11 +57,6 @@ public static class InitCommand
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new FactoryException($"init: cannot create {dir}"); }
         dir = Paths.Real(dir);
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(dir);
-        if (string.IsNullOrEmpty(prefix)) prefix = DefaultPrefix(name);
-        if (prefix.Length == 0 || !prefix.All(char.IsAsciiLetter))
-            throw new FactoryException($"init: task prefix must be letters only (found '{prefix}'); pass --prefix");
-        if (prefix is "draft" or "doc" or "decision")
-            throw new FactoryException($"init: task prefix '{prefix}' is reserved by Backlog.md; pass --prefix");
 
         output.Say($"Creating {kind} workspace {name} in {dir}");
         if (Directory.Exists(Path.Combine(dir, ".git"))) output.Ok("git repository already there");
@@ -85,10 +79,10 @@ public static class InitCommand
             output.Ok($"OpenSpec store {store} in openspec/");
         }
 
-        var (bcode, bout) = Machine.Run(backlog, dir, "init", name, "--defaults", "--integration-mode", "none",
-            "--auto-open-browser", "false", "--include-remote", "false", "--task-prefix", prefix);
+        // Each repo gets a board with a short of its own, so TASK says that a task is no single repo's (decision-24).
+        var (bcode, bout) = RegisterCommand.InitBoard(backlog, dir, name, "task");
         if (bcode != 0) { Console.Error.Write(bout + "\n"); throw new FactoryException("init: backlog init failed"); }
-        output.Ok($"backlog init (task IDs {prefix.ToUpperInvariant()}-1, -2, ...)");
+        output.Ok("backlog init (task IDs TASK-1, -2, ...)");
 
         var fill = new Dictionary<string, string>
         {
@@ -124,16 +118,6 @@ public static class InitCommand
         output.Say($"Done. Review and commit it:  git -C {dir} add -A && git -C {dir} commit -m 'Create workspace'");
         output.Say($"Then check it:               factory doctor --workspace {dir}");
         return 0;
-    }
-
-    /// <summary>
-    /// The Backlog.md task prefix from a workspace name: the initials of a multi-word name
-    /// (personal-factory gives pf), else the word itself. Words are runs of ASCII letters.
-    /// </summary>
-    public static string DefaultPrefix(string name)
-    {
-        var words = SplitOn(name.ToLowerInvariant(), c => !char.IsAsciiLetterLower(c));
-        return words.Count > 1 ? string.Concat(words.Select(w => w[0])) : words.FirstOrDefault() ?? "";
     }
 
     /// <summary>The OpenSpec store id of a team or org workspace: its name, lowercase, with runs of other characters as one dash.</summary>

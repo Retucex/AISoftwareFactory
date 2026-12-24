@@ -18,7 +18,7 @@ public sealed class RefreshTests : IDisposable
     {
         ws = run.Workspace;
         version = Toolkit.Load(FactoryRun.ToolkitDir).Version;
-        Directory.CreateDirectory(Path.Combine(ws, "targets", "teensypilot"));
+        run.Write("targets/teensypilot/backlog/config.yml", "task_prefix: \"tp\"\n");
         File.WriteAllText(Path.Combine(ws, "factory.yml"), $"kind: personal\ntoolkit: {version}\nstores: []\n");
         run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "title: TeensyPilot", "footprint: none"));
         Git("init", "-q", "-b", "main");
@@ -79,7 +79,7 @@ public sealed class RefreshTests : IDisposable
         run.Write("knowledge/repos/teensypilot.md", FactoryRun.Doc("type: repo", "title: TeensyPilot", "footprint: none",
             "tracker: github", "tracker_project: github.com/acme/api"));
         run.Write("knowledge/repos/other.md", FactoryRun.Doc("type: repo", "title: Other", "footprint: none"));
-        Directory.CreateDirectory(Path.Combine(ws, "targets", "other"));
+        run.Write("targets/other/backlog/config.yml", "task_prefix: \"other\"\n");
 
         MakeCurrent();
 

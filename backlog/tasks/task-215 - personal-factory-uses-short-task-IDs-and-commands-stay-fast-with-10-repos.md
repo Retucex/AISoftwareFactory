@@ -1,9 +1,10 @@
 ---
 id: TASK-215
 title: personal-factory uses short task IDs, and commands stay fast with 10 repos
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T03:36:53Z'
+updated_date: '2026-12-24T04:00:08Z'
 labels:
   - ready-for-agent
   - build

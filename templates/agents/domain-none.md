@@ -5,7 +5,7 @@
 ## Before exploring, read these
 
 - **Glossary:** `{{workspace}}/targets/{{repo}}/GLOSSARY.md`, the product's terms.
-- **Decisions:** Backlog.md decisions in `{{workspace}}`, titled `{{repo}}: ...` (`backlog decision list --plain`, run from there). A decision about shared code is also published through the team's own channel (a PR, or their ADR folder).
+- **Decisions:** Backlog.md decisions on the repo's board, in `{{workspace}}/targets/{{repo}}/` (`backlog decision list --plain`, run from there), and those that hold for every repo on the workspace's own board, in `{{workspace}}`. Each board counts its own, so outside this folder write "{{repo}}'s decision-1". A decision about shared code is also published through the team's own channel (a PR, or their ADR folder).
 - **Specs:** the OpenSpec store `{{repo}}` at `{{workspace}}/targets/{{repo}}/`. Use `--store {{repo}}` with every `openspec` command.
 - **The repo doc:** `{{workspace}}/knowledge/repos/{{repo}}.md` (owner, contacts, where to get context).
 
@@ -13,7 +13,7 @@ If a file is missing, carry on without it; do not create it up front.
 
 ## Where new terms and decisions go
 
-A resolved term goes in the glossary above, never in a `GLOSSARY.md` in the product repo. A decision goes in a Backlog.md decision in the workspace, never in `docs/adr/` in the product repo.
+A resolved term goes in the glossary above, never in a `GLOSSARY.md` in the product repo. A decision goes on the repo's board (`backlog decision create`, run from `{{workspace}}/targets/{{repo}}/`), never in `docs/adr/` in the product repo.
 
 ## Use the glossary's vocabulary
 

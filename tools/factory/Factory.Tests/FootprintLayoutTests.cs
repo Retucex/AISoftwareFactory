@@ -16,6 +16,7 @@ public sealed class FootprintLayoutTests : IDisposable
         ws = run.Workspace;
         checkout = Path.Combine(run.Root, "Api");
         Board(ws, "WS");
+        Board(Path.Combine(ws, "targets", "api"), "TAPI");
         Board(checkout, "API");
     }
 
@@ -52,14 +53,14 @@ public sealed class FootprintLayoutTests : IDisposable
         Assert.Equal("targets/api", layout.Store);
         Assert.Equal(Path.Combine(ws, "targets", "api"), layout.SpecsDir);
         Assert.Equal(Path.Combine(ws, "targets", "api", "groma"), layout.MapDir);
-        Assert.Equal(ws, layout.BoardDir);
-        Assert.Contains("ws-", Text(layout, "targets/api/agents/issue-tracker.md"));
+        Assert.Equal(Path.Combine(ws, "targets", "api"), layout.BoardDir);
+        Assert.Contains("`tapi-7`", Text(layout, "targets/api/agents/issue-tracker.md"));
         Assert.Contains("footprint `none`", Text(layout, "targets/api/agents/domain.md"));
         var doc = Text(layout, RepoDoc);
         Assert.Contains("title: Api\ndescription: Api: product repo, footprint none.\nresource: https://example.com/acme/Api.git\n", doc);
         Assert.Contains("footprint: none\nstore: api\n", doc);
         Assert.Contains($"## How to get context\n\n{layout.Whereabouts}\n", doc);
-        Assert.Contains("`targets/api/`; tasks are in this workspace's `backlog/`", layout.Whereabouts);
+        Assert.Contains("`targets/api/`; tasks are on the repo's own board, in this workspace's `targets/api/backlog/`", layout.Whereabouts);
     }
 
     [Fact]
@@ -72,11 +73,11 @@ public sealed class FootprintLayoutTests : IDisposable
         Assert.Null(layout.Store);
         Assert.Equal(checkout, layout.SpecsDir);
         Assert.Equal(Path.Combine(checkout, "groma"), layout.MapDir);
-        Assert.Equal(ws, layout.BoardDir);
-        Assert.Contains("A decision goes on the workspace's board", Text(layout, "docs/agents/domain.md"));
+        Assert.Equal(Path.Combine(ws, "targets", "api"), layout.BoardDir);
+        Assert.Contains("A decision goes on this repo's board: `backlog decision create`, run from `targets/api/` in the workspace", Text(layout, "docs/agents/domain.md"));
         Assert.Contains("footprint: specs\n", Text(layout, RepoDoc));
         Assert.DoesNotContain("store:", Text(layout, RepoDoc));
-        Assert.Contains("are in the repo; tasks are in this workspace's `backlog/`", layout.Whereabouts);
+        Assert.Contains("are in the repo; tasks are on the repo's own board, in this workspace's `targets/api/backlog/`", layout.Whereabouts);
     }
 
     [Fact]

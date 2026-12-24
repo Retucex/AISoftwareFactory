@@ -26,7 +26,7 @@ Ask these together, with what you found:
 1. **Who else works in the repo**, and has someone who can speak for them agreed to this move? Say what it means for them:
    - Up, from `none`: the specs, glossary, skills' config and map come into their repo, through a pull request.
    - Down, to `none`: those files leave the repo, and a team that uses them loses them there.
-   - To or from `full`: the board enters or leaves the repo. Open tasks and all decisions are made again on the other board with new numbers; finished tasks stay behind.
+   - To or from `full`: the board enters or leaves the repo, whole and with every ID as it was.
 2. **The map**, for a move to `none`: it moves to the workspace and the repo's folder gets a `.groma` link git does not show. Only a person who wants nothing at all in the folder takes `--no-map`, which gives the map up.
 
 The answer you need is a clear yes to this move: from someone who can speak for the others, or from the person when nobody else works there. "They won't mind", or silence about people the history shows, is no yes. Without it, run nothing: say whose agreement is missing, and offer a short message the person can send them.
@@ -49,8 +49,7 @@ factory footprint --workspace <workspace> [--no-map] <repo> <none|specs|full>
 When it has run, tell the person, from its output:
 
 - the branch to review and the steps the output lists, commands included. Into the repo, the workspace stays in charge until the last step, the same move again after the merge: `/factory-footprint <repo> <footprint>`;
-- old and new numbers, when tasks or decisions moved;
-- every warning, with what is left to a person: a label the new board does not list (added by hand to `labels:` in the branch's `backlog/config.yml`, before the branch is committed), mentions of old numbers to check, tasks that stay on the old board, links lost between boards.
+- every warning, with what is left to a person: a label the new board does not list (added by hand to `labels:` in the branch's `backlog/config.yml`, before the branch is committed), a prefix two boards share, tasks that stay on the workspace's own board.
 
 Commits, pushes and pull requests are the person's. Do one only when they ask for it, with the commands the output gives.
 

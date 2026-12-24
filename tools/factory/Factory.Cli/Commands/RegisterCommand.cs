@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Factory.Cli.Commands;
 
 /// <summary>
-/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] &lt;repo&gt;`:
+/// `factory register [--workspace DIR | --yes] [--footprint F] [--name ID] [--prefix SHORT] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] &lt;repo&gt;`:
 /// add a product repo to a workspace (conventions §2.3). Without --workspace it
 /// lists this machine's workspaces and asks which one, suggesting the default
 /// (the first in the machine list); --yes takes the default without asking.
@@ -14,6 +14,9 @@ namespace Factory.Cli.Commands;
 /// targets/&lt;id&gt;/GLOSSARY.md, agents/ docs and groma map; in the product repo
 /// only .git/info/exclude and the .groma symlink it lists change. specs and full write the repo doc in the
 /// workspace and the factory files in the repo, uncommitted, for the team's PR.
+///
+/// Every repo gets a board of its own, in targets/&lt;id&gt;/ or at full in the repo, whose task prefix is its short
+/// (<see cref="Shorts"/>, --prefix). For a registered repo that has none, --prefix makes the board and nothing else.
 ///
 /// With only --name (and --workspace), the name of a repo already registered records the folder as its checkout on
 /// this machine: <see cref="RecordAgain"/>.
@@ -26,11 +29,11 @@ namespace Factory.Cli.Commands;
 /// </summary>
 public static partial class RegisterCommand
 {
-    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>\n       factory register --all <folder> [--workspace DIR] [--yes] [--no-map]";
+    const string Usage = "register: usage: factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID] [--prefix SHORT] [--description TEXT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>\n       factory register --all <folder> [--workspace DIR] [--yes] [--no-map]";
 
     public static int Run(string[] args, string cwd, Output output, TextReader input)
     {
-        string? workspace = null, repo = null, name = null, description = null, tracker = null, project = null;
+        string? workspace = null, repo = null, name = null, prefix = null, description = null, tracker = null, project = null;
         string? givenFootprint = null;
         var yes = false;
         var noMap = false;
@@ -43,6 +46,7 @@ public static partial class RegisterCommand
                 case "--workspace": workspace = Value(); break;
                 case "--footprint": givenFootprint = Value(); break;
                 case "--name": name = Value(); break;
+                case "--prefix": prefix = Value(); break;
                 case "--description": description = Value(); break;
                 case "--tracker": tracker = Value(); break;
                 case "--tracker-project": project = Value(); break;
@@ -60,7 +64,7 @@ public static partial class RegisterCommand
         var footprint = givenFootprint ?? "none";
         if (all)
         {
-            if (footprint != "none" || (name ?? description ?? tracker ?? project) is not null)
+            if (footprint != "none" || (name ?? prefix ?? description ?? tracker ?? project) is not null)
                 throw new FactoryException("register: --all registers at none and takes only --workspace, --yes and --no-map; register a repo that needs more by itself");
             return RegisterFolder.Run(repo, workspace, yes, noMap, cwd, output, input);
         }
@@ -84,7 +88,8 @@ public static partial class RegisterCommand
         var here = new Repos.GitRepo(repo, Repos.OriginUrl(repo));
         var url = here.Url ?? "";
         var plain = (givenFootprint ?? description ?? tracker ?? project) is null && !noMap;
-        if (name is not null && plain && RecordAgain(here, id, workspace is null ? null : Workspace.Resolve("register", workspace, cwd), output)) return 0;
+        if (name is not null && prefix is null && plain && RecordAgain(here, id, workspace is null ? null : Workspace.Resolve("register", workspace, cwd), output)) return 0;
+        if (prefix is not null && plain && AddBoard(here, name, prefix, workspace is null ? null : Workspace.Resolve("register", workspace, cwd), output)) return 0;
 
         var toolkit = Toolkit.Locate();
         var templates = Path.Combine(toolkit.Dir, "templates");
@@ -117,8 +122,12 @@ public static partial class RegisterCommand
         if (openspec is null && !(footprint != "none" && Directory.Exists(Path.Combine(repo, "openspec"))))
             throw new FactoryException($"register: openspec is not installed; run: factory install");
         var backlog = Machine.Tool(toolkit, "backlog");
-        if (footprint == "full" && backlog is null && !Directory.Exists(Path.Combine(repo, "backlog")))
-            throw new FactoryException($"register: backlog is not installed; run: factory install");
+        // A board that is there keeps its prefix: the IDs on it have it.
+        var hasBoard = Directory.Exists(Path.Combine(layout.BoardDir, "backlog"));
+        if (hasBoard && prefix is not null && !prefix.Equals(Shorts.Of(layout.BoardDir), StringComparison.OrdinalIgnoreCase))
+            throw new FactoryException($"register: {Path.Combine(layout.BoardDir, "backlog")} is there already and keeps its prefix {Shorts.Of(layout.BoardDir).ToUpperInvariant()}; leave --prefix out");
+        if (!hasBoard && backlog is null) throw new FactoryException($"register: backlog is not installed; run: factory install");
+        var shortId = hasBoard ? Shorts.Of(layout.BoardDir).ToUpperInvariant() : Shorts.For("register", ws, id, name ?? title, prefix);
 
         output.Say($"Registering {title} as {id} in {ws} (footprint {footprint})");
         if (team is not null) output.Say($"Issue tracker: {team.Tool}, issues in {team.Project} (--tracker-project names another)");
@@ -131,6 +140,7 @@ public static partial class RegisterCommand
             output.Ok($"OpenSpec store {id} in {store}/ (registered on this machine)");
             AddStore(Path.Combine(ws, Workspace.ConfigFile), id, store);
             output.Ok($"factory.yml lists store {id}");
+            Board();
             WriteNew(layout.Glossary(), output);
             // The agents/ docs follow the templates (factory refresh), so their renders are recorded.
             var written = layout.AgentDocs().Where(f => WriteNew(f, output)).Select(f => (f.Rel, f.Text)).ToList();
@@ -147,17 +157,7 @@ public static partial class RegisterCommand
                 output.Ok("product repo: openspec/ (openspec init --tools none)");
             }
             WriteNew(layout.Glossary(), output);
-            if (footprint == "full")
-            {
-                if (Directory.Exists(Path.Combine(repo, "backlog"))) output.Ok("product repo: backlog/ already there");
-                else
-                {
-                    var (code, outText) = InitBoard(backlog!, repo, title);
-                    if (code != 0) throw new FactoryException($"register: backlog init failed\n{outText}");
-                    output.Ok("product repo: backlog/ (backlog init)");
-                }
-            }
-            // After backlog init: the tracker doc has the board's task prefix.
+            Board();
             foreach (var file in layout.AgentDocs()) WriteNew(file, output);
         }
         Machine.RecordCheckout(ws, id, repo);
@@ -174,11 +174,48 @@ public static partial class RegisterCommand
         if (footprint != "none")
             output.Say($"The product repo's new files are not committed: send them through the team's normal review.");
         return 0;
+
+        // Before the agents/ docs: the tracker doc has the board's task prefix.
+        void Board()
+        {
+            if (hasBoard) output.Ok($"{BoardRel(layout)} already there, kept (task IDs {shortId}-1, -2, ...)");
+            else MakeBoard("register", backlog!, layout, shortId, output);
+        }
     }
 
-    /// <summary>Makes a repo's own board, with Backlog.md's default task prefix, and nothing but backlog/.</summary>
-    internal static (int Code, string Output) InitBoard(string backlog, string repo, string title) =>
-        Machine.Run(backlog, repo, "init", title, "--defaults", "--integration-mode", "none", "--auto-open-browser", "false", "--include-remote", "false");
+    /// <summary>Makes the repo's board where <paramref name="layout"/> has it, with <paramref name="shortId"/> as its task prefix.</summary>
+    internal static void MakeBoard(string command, string backlog, FootprintLayout layout, string shortId, Output output)
+    {
+        Directory.CreateDirectory(layout.BoardDir);
+        var (code, outText) = InitBoard(backlog, layout.BoardDir, layout.Repo.Title, shortId.ToLowerInvariant());
+        if (code != 0) throw new FactoryException($"{command}: backlog init failed\n{outText}");
+        output.Ok($"{BoardRel(layout)} (task IDs {shortId}-1, -2, ...)");
+    }
+
+    static string BoardRel(FootprintLayout layout) => layout.Footprint == "full" ? "product repo: backlog/" : $"targets/{layout.Repo.Id}/backlog/";
+
+    /// <summary>Makes a board with the task prefix <paramref name="prefix"/>, and nothing but backlog/.</summary>
+    internal static (int Code, string Output) InitBoard(string backlog, string dir, string title, string prefix) =>
+        Machine.Run(backlog, dir, "init", title, "--defaults", "--integration-mode", "none", "--auto-open-browser", "false", "--include-remote", "false", "--task-prefix", prefix);
+
+    /// <summary>
+    /// Makes the board that the registered repo <paramref name="here"/> lacks, with the short <paramref name="prefix"/>, and
+    /// changes nothing else. False when no workspace, or not <paramref name="given"/>, registers the repo.
+    /// </summary>
+    static bool AddBoard(Repos.GitRepo here, string? name, string prefix, string? given, Output output)
+    {
+        if (Repos.Find(here, given is null ? Machine.Workspaces() : [given]) is not { } reg || (name is not null && name != reg.Id)) return false;
+        var toolkit = Toolkit.Locate();
+        var templates = Path.Combine(toolkit.Dir, "templates");
+        var layout = new FootprintLayout(templates, RegisteredRepo.OfDoc(templates, reg.Workspace, reg.Id, here.Top), Repos.Registered(reg.Workspace).First(r => r.Id == reg.Id).Footprint);
+        if (Directory.Exists(Path.Combine(layout.BoardDir, "backlog")))
+            throw new FactoryException($"register: {reg.Id} is registered in {reg.Workspace} and has a board, {Path.Combine(layout.BoardDir, "backlog")}, which keeps its prefix {Shorts.Of(layout.BoardDir).ToUpperInvariant()}");
+        var backlog = Machine.Tool(toolkit, "backlog") ?? throw new FactoryException("register: backlog is not installed; run: factory install");
+        var shortId = Shorts.For("register", reg.Workspace, reg.Id, layout.Repo.Title, prefix);
+        output.Say($"{reg.Id} is registered in {reg.Workspace} and has no board of its own");
+        MakeBoard("register", backlog, layout, shortId, output);
+        return true;
+    }
 
     /// <summary>
     /// The repo's groma map, set up and scanned when groma is installed; skipped, and said, when it is not.

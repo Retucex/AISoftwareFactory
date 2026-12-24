@@ -6,7 +6,7 @@ namespace Factory.Cli.Footprints;
 /// <summary>
 /// A move that takes the repo's specs, glossary, skills' config and map out of the product repo, to the
 /// workspace's targets/&lt;repo&gt;/. The new footprint holds when it ends; the branch only removes what is left.
-/// Out of full, the board goes too (<see cref="BoardOut"/>); from full to specs, only the board does.
+/// Out of full, the board goes too (<see cref="BoardMove"/>); from full to specs, only the board does.
 /// The workspace has its copies before anything is deleted from the branch.
 /// </summary>
 public static class MoveOut
@@ -18,7 +18,7 @@ public static class MoveOut
     [
         .. move.To.Footprint == "none" ? new[] { OpenSpec, Glossary, SkillsConfig.RepoDir } : [],
         .. move.To.Footprint == "none" && HasMap(latest) ? new[] { Map } : [],
-        .. move.From.Footprint == "full" ? new[] { BoardOut.Folder } : [],
+        .. move.From.Footprint == "full" ? new[] { BoardMove.Folder } : [],
     ];
 
     static bool HasMap(ProductRepo.Commit latest) => latest.Files.Contains(Map + "project.md");
@@ -29,7 +29,7 @@ public static class MoveOut
         if (!latest.Files.Contains(OpenSpec + "config.yaml") && !latest.Files.Contains(OpenSpec + "config.yml"))
             throw new FactoryException($"footprint: {latest.Name} of {move.Id} has no openspec/ with a config.yaml; "
                 + "if a pull request adds the factory files, merge it first. Nothing changed");
-        if (move.From.Footprint == "full") BoardOut.Check(move, latest);
+        if (move.From.Footprint == "full") BoardMove.CheckOut(move, latest);
         if (move.To.Footprint != "none" || move.NoMap || !HasMap(latest)) return;
         var link = Path.Combine(move.Product.Top, GromaMap.Link);
         var target = new FileInfo(link).LinkTarget;
@@ -49,9 +49,10 @@ public static class MoveOut
         try
         {
             var (map, none, full) = (!move.NoMap && HasMap(latest), move.To.Footprint == "none", move.From.Footprint == "full");
+            // First: the tracker doc has the board's prefix.
+            if (full) BoardMove.Out(move, latest, output);
             if (none) ToWorkspace(move, latest, map, output);
-            else BoardOut.KeepSpecs(move, latest, output);
-            if (full) BoardOut.Run(move, latest, output);
+            else KeepSpecs(move, latest, output);
             FromRepo(move, latest, output);
             if (map && none) LinkMap(move, output);
             if (map && full) GromaMap.DropWorkSource(move.Toolkit, repo, output);
@@ -65,7 +66,7 @@ public static class MoveOut
         }
 
         if (move.Product.NotPushed(latest, Leaving(move, latest)) is > 0 and var n)
-            output.Warn($"your local {latest.Branch} has {n} commit(s) on these files that {latest.Name} does not have; what they change did not move, so carry it over to {move.To.Store ?? "the workspace's board"}{(move.To.Store is null ? "" : "/")}");
+            output.Warn($"your local {latest.Branch} has {n} commit(s) on these files that {latest.Name} does not have; what they change did not move, so carry it over to targets/{move.Id}/");
         if (!indexed) output.Warn("factory index found problems (above); fix them, then run factory index");
         var what = move.To.Footprint == "none" ? "It only removes files that are no longer used."
             : "It removes the board, which is no longer used, and brings the specs, glossary and skills' config into line.";
@@ -122,11 +123,7 @@ public static class MoveOut
             var n = 0;
             foreach (var rel in files)
             {
-                var source = Path.Combine(move.Product.Top, rel);
-                var target = Path.Combine(ws, store, to(rel));
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                if (new FileInfo(source).LinkTarget is { } link) File.CreateSymbolicLink(target, link);
-                else File.Copy(source, target);
+                BoardMove.CopyFile(Path.Combine(move.Product.Top, rel), Path.Combine(ws, store, to(rel)));
                 n++;
             }
             return n;
@@ -137,6 +134,26 @@ public static class MoveOut
             Directory.CreateDirectory(Path.GetDirectoryName(file.FullPath)!);
             File.WriteAllText(file.FullPath, file.Text, new UTF8Encoding(false));
         }
+    }
+
+    /// <summary>The repo's side of a move to specs, whose specs, glossary and map stay: the skills' config for specs, and no board.</summary>
+    static void KeepSpecs(Move move, ProductRepo.Commit latest, Output output)
+    {
+        var docs = move.To.AgentDocs();
+        foreach (var doc in docs)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(doc.FullPath)!);
+            File.WriteAllText(doc.FullPath, doc.Text, new UTF8Encoding(false));
+        }
+        var gone = SkillsConfig.Written(move).Select(n => SkillsConfig.RepoDir + n).Where(f => latest.Files.Contains(f) && docs.All(d => d.Rel != f)).ToList();
+        move.Product.Remove(gone);
+        output.Ok($"product repo: {SkillsConfig.RepoDir} written for footprint {move.To.Footprint}{(gone.Count > 0 ? $", without {string.Join(", ", gone.Select(Path.GetFileName))}" : "")}");
+
+        var path = Path.Combine(move.Workspace, move.To.RepoDocRel);
+        var (text, saysWhere) = RepoDocEdit.Apply(File.ReadAllText(path), move.From, move.To);
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+        output.Ok($"{move.To.RepoDocRel}: footprint {move.To.Footprint}");
+        if (!saysWhere) output.Warn($"{move.To.RepoDocRel}: check its How to get context; at {move.To.Footprint} it says: {move.To.Whereabouts}");
     }
 
     /// <summary>Takes the factory's files, and groma's block in the agent instructions, out of the branch's working tree.</summary>

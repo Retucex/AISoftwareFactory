@@ -47,7 +47,7 @@ Present the slices as a numbered list: title, blocked by, what it delivers end t
 
 ## 5. Publish
 
-Read the toolkit's `templates/task.md`: it says what each field of a slice holds, with the command. Then create the tasks in dependency order, blockers first, from the folder that holds the board, giving each:
+Read the toolkit's `templates/task.md`: it says what each field of a slice holds, with the command. Then create the tasks in dependency order, blockers first, from the folder that holds the board (`targets/<repo>/` in the workspace for a repo at `none` or `specs`, the repo at `full`, the workspace root for its own change), giving each:
 
 - the change name as a label, and the delta spec of every requirement step 4 matched to it (`--doc`);
 - `global` as a label too, when the change is in the workspace's own `openspec/` and the workspace has a registered repo (a doc in `knowledge/repos/`). In a workspace with no registered repo, slices get no `global` label: every task there is the workspace's own;

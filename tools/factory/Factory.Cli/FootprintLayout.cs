@@ -70,8 +70,8 @@ public sealed class FootprintLayout
     /// <summary>The folder that holds openspec/ and the glossary.</summary>
     public string SpecsDir => none ? Path.Combine(Repo.Workspace, "targets", Repo.Id) : Repo.Checkout!;
 
-    /// <summary>The folder that holds the backlog/ with the repo's tasks and decisions.</summary>
-    public string BoardDir => Footprint == "full" ? Repo.Checkout! : Repo.Workspace;
+    /// <summary>The folder that holds the repo's own backlog/ (decision-24).</summary>
+    public string BoardDir => Footprint == "full" ? Repo.Checkout! : Path.Combine(Repo.Workspace, "targets", Repo.Id);
 
     /// <summary>The map's folder.</summary>
     public string MapDir => GromaMap.DirFor(Repo.Workspace, Repo.Id, Footprint, Repo.Checkout ?? "");
@@ -137,8 +137,8 @@ public sealed class FootprintLayout
         get
         {
             var tasks = Repo.Team is null
-                ? $"tasks are in this workspace's `backlog/`, labelled `{Repo.Id}`"
-                : $"the team's issue tracker (`{Repo.Team.Tool}`, `{Repo.Team.Project}`) owns the status of its work, and the working copies are in this workspace's `backlog/`, labelled `{Repo.Id}`";
+                ? $"tasks {OwnBoard}"
+                : $"the team's issue tracker (`{Repo.Team.Tool}`, `{Repo.Team.Project}`) owns the status of its work, and the working copies {OwnBoard}";
             return Footprint switch
             {
                 "none" => $"Specs (OpenSpec store `{Repo.Id}`), glossary and the skills' config are in this workspace's `targets/{Repo.Id}/`; {tasks}.",
@@ -148,14 +148,20 @@ public sealed class FootprintLayout
         }
     }
 
+    /// <summary>Where <see cref="Whereabouts"/> says the tasks are, in the words after "tasks".</summary>
+    public string OwnBoard => $"are on the repo's own board, in this workspace's `targets/{Repo.Id}/backlog/`";
+
+    /// <summary>What a repo doc has there from before each repo had a board of its own (decision-24).</summary>
+    public string SharedBoard => $"are in this workspace's `backlog/`, labelled `{Repo.Id}`";
+
     Dictionary<string, string> Fill => new() { ["repo"] = Repo.Id, ["title"] = Repo.Title, ["workspace"] = Repo.Workspace };
 
     /// <summary>The tracker doc's text, or null when the footprint has none.</summary>
     string? Tracker() => (Repo.Team, Footprint) switch
     {
-        ({ } team, _) => Rendered.Tracker(templates, Repo.Id, team, Repo.Workspace, inRepo: !none),
-        (null, "none") => Rendered.Tracker(templates, Repo.Id, Repo.Workspace, BoardDir),
-        (null, "full") => Rendered.Tracker(templates, Repo.Id, null, BoardDir),
+        ({ } team, _) => Rendered.Tracker(templates, Repo.Id, team, BoardDir, inRepo: !none),
+        (null, "none") => Rendered.Tracker(templates, Repo.Id, BoardDir, inRepo: false),
+        (null, "full") => Rendered.Tracker(templates, Repo.Id, BoardDir, inRepo: true),
         _ => null,
     };
 

@@ -66,7 +66,7 @@ public sealed class FootprintMoveInTests : FootprintTestBase
 
         // The workspace is in charge until the merge.
         PassesChecks();
-        Assert.Contains("WS-1", In(worktree, "next").Stdout);
+        Assert.Contains("TP-1", In(worktree, "next").Stdout);
         Stops("teensypilot has uncommitted changes");
         CommitAll(repo);
         Stops("the files are not on origin/main yet"); // the record not committed yet
@@ -80,7 +80,8 @@ public sealed class FootprintMoveInTests : FootprintTestBase
         r = ToSpecs();
 
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
-        Assert.False(Directory.Exists(Target));
+        Assert.Equal(["backlog"], Directory.GetFileSystemEntries(Target).Select(Path.GetFileName));
+        Assert.Contains($"targets/{Id}/ holds only the repo's board now", r.Stdout);
         Assert.False(File.Exists(Path.Combine(ws, Record)));
         Assert.Equal($"kind: personal\ntoolkit: {version}\nstores: []   # stores\n", Read(ws, "factory.yml"));
         Assert.DoesNotContain($"targets/{Id}/", Read(ws, ".factory/rendered"));
@@ -90,7 +91,7 @@ public sealed class FootprintMoveInTests : FootprintTestBase
         Assert.Contains("\nfootprint: specs\n", doc);
         Assert.DoesNotContain("\nstore:", doc);
         Assert.Contains("are in the repo", doc);
-        Assert.DoesNotContain($"targets/{Id}", doc);
+        Assert.DoesNotContain($"targets/{Id}/`", doc);
         // Nothing in the repo changed but the link to the old map.
         Assert.Equal(head, Git(repo, "rev-parse", "HEAD"));
         Assert.Equal("", Git(repo, "status", "--porcelain"));
@@ -167,7 +168,7 @@ public sealed class FootprintMoveInTests : FootprintTestBase
             Assert.True(yes.ExitCode == 0, yes.Stdout);
         }
         else Assert.Equal(0, ToSpecs("--yes").ExitCode);
-        Assert.False(Directory.Exists(Target));
+        Assert.Equal(["backlog"], Directory.GetFileSystemEntries(Target).Select(Path.GetFileName));
     }
 
     [Fact]
@@ -213,7 +214,7 @@ public sealed class FootprintMoveInTests : FootprintTestBase
 
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
         Assert.Contains("switch to main and pull", r.Stdout);
-        Assert.False(Directory.Exists(Target));
+        Assert.Equal(["backlog"], Directory.GetFileSystemEntries(Target).Select(Path.GetFileName));
     }
 
     [Fact]
@@ -288,7 +289,7 @@ public sealed class FootprintMoveInTests : FootprintTestBase
         var r = ToSpecs();
 
         Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
-        Assert.Equal([Path.Combine(Target, "notes.md")], Directory.GetFileSystemEntries(Target));
+        Assert.Equal(["backlog", "notes.md"], Directory.GetFileSystemEntries(Target).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Contains($"targets/{Id}/ still holds files", r.Stdout);
         Assert.Contains("whose files are in the repo now:\n  knowledge/ideas/x.txt\n", r.Stdout);
     }

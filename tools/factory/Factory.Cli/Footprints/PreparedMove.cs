@@ -11,9 +11,9 @@ namespace Factory.Cli.Footprints;
 /// <param name="Commit">The commit that branch started from.</param>
 /// <param name="Copies">The workspace's copies as they were, path to git blob. Any file of the workspace can be one.</param>
 /// <param name="InRepo">The files the move put in the product repo.</param>
-/// <param name="Numbers">The tasks and decisions it recreated on the repo's board, old number to new one.</param>
+/// <param name="Renumbered">Whether an earlier version prepared it, which recreated the tasks with new numbers.</param>
 public sealed record PreparedMove(string Id, string From, string To, string Branch, string Commit,
-    IReadOnlyDictionary<string, string> Copies, IReadOnlyList<string> InRepo, IReadOnlyDictionary<string, string> Numbers)
+    IReadOnlyDictionary<string, string> Copies, IReadOnlyList<string> InRepo, bool Renumbered = false)
 {
     /// <summary>Its path in the workspace, with forward slashes.</summary>
     public static string RelOf(string id) => $".factory/moves/{id}";
@@ -27,19 +27,17 @@ public sealed record PreparedMove(string Id, string From, string To, string Bran
         var one = new Dictionary<string, string>(StringComparer.Ordinal);
         var copies = new Dictionary<string, string>(StringComparer.Ordinal);
         var inRepo = new List<string>();
-        var numbers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in File.ReadAllLines(PathOf(ws, id)))
         {
             if (line.StartsWith('#') || line.IndexOf(' ') is not (> 0 and var space)) continue;
             var (kind, value) = (line[..space], line[(space + 1)..]);
             if (kind == "repo") inRepo.Add(value);
             else if (kind == "copy" && value.IndexOf(' ') is > 0 and var at) copies[value[(at + 1)..]] = value[..at];
-            else if (kind == "number" && value.Split(' ') is [var old, var now]) numbers[old] = now;
             else one[kind] = value;
         }
         string Get(string kind) => one.GetValueOrDefault(kind)
             ?? throw new FactoryException($"footprint: {RelOf(id)} in {ws} has no {kind} line; restore it from git, or delete it to give the move up");
-        return new PreparedMove(id, Get("from"), Get("to"), Get("branch"), Get("commit"), copies, inRepo, numbers);
+        return new PreparedMove(id, Get("from"), Get("to"), Get("branch"), Get("commit"), copies, inRepo, one.ContainsKey("number"));
     }
 
     public void Save(string ws)
@@ -51,7 +49,6 @@ public sealed record PreparedMove(string Id, string From, string To, string Bran
             $"from {From}", $"to {To}", $"branch {Branch}", $"commit {Commit}",
             .. Copies.OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"copy {c.Value} {c.Key}"),
             .. InRepo.Order(StringComparer.Ordinal).Select(f => $"repo {f}"),
-            .. Numbers.Select(n => $"number {n.Key} {n.Value}"),
         ];
         File.WriteAllText(PathOf(ws, Id), string.Concat(lines.Select(l => l + "\n")), Output.Utf8);
     }

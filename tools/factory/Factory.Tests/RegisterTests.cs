@@ -33,8 +33,13 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("<workspace>", tracker);
         Assert.DoesNotContain("<repo>", tracker);
         Assert.Contains("Its task IDs stay on this board", tracker);
-        Assert.Contains("the repo's name (`teensypilot` here), or `global` for work that belongs to no registered repo", tracker);
-        AssertTaskTemplate(tracker, "teensypilot");
+        Assert.Contains("Work that is not `teensypilot`'s alone goes on the workspace's own board, two folders up, as `TASK-<n>`", tracker);
+        Assert.Contains($"live in Backlog.md in `{Path.Combine(ws2, "targets", "teensypilot")}`, a board of its own", tracker);
+        AssertTaskTemplate(tracker);
+        // The board has the repo's short, and is made after OpenSpec, which wants an empty folder.
+        Assert.Equal("task_prefix: \"tp\"\n", Read(ws2, "targets/teensypilot/backlog/config.yml"));
+        Assert.Contains("ok    targets/teensypilot/backlog/ (task IDs TP-1, -2, ...)", r.Stdout);
+        Assert.Contains("The new ID (`TP-<n>`)", tracker);
         Assert.DoesNotContain("{{", Read(ws2, "targets/teensypilot/agents/domain.md"));
         // Their renders are recorded, the base of factory refresh's merge.
         var rendered = Read(ws2, ".factory/rendered").Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -268,7 +273,10 @@ public sealed class RegisterTests : RepoTestBase
         Assert.DoesNotContain("store:", doc);
         Assert.Equal("kind: personal\ntoolkit: 0.1.1\nstores: []   # stores\n", Read(run.Workspace, "factory.yml"));
         var domain = Read(repo, "docs/agents/domain.md");
-        Assert.Contains("A decision goes on the workspace's board: `backlog decision create \"teensypilot: ...\"`", domain);
+        Assert.Contains("A decision goes on this repo's board: `backlog decision create`, run from `targets/teensypilot/` in the workspace", domain);
+        // The board stays out of the repo.
+        Assert.Equal("task_prefix: \"tp\"\n", Read(run.Workspace, "targets/teensypilot/backlog/config.yml"));
+        Assert.False(Directory.Exists(Path.Combine(repo, "backlog")));
         Assert.DoesNotContain(run.Root, domain);
         Assert.DoesNotContain("{{", domain);
     }
@@ -285,7 +293,9 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Contains("live in Backlog.md in this repo", tracker);
         Assert.DoesNotContain(run.Workspace, tracker);
         Assert.DoesNotContain("<workspace>", tracker);
-        AssertTaskTemplate(tracker, "teensypilot");
+        AssertTaskTemplate(tracker);
+        Assert.Equal("task_prefix: \"tp\"\n", Read(repo, "backlog/config.yml"));
+        Assert.False(Directory.Exists(Path.Combine(run.Workspace, "targets")));
         Assert.DoesNotContain("`global`", tracker); // every task on this board is the repo's
         var domain = Read(repo, "docs/agents/domain.md");
         Assert.Contains("`backlog decision list --plain`", domain);
@@ -308,8 +318,8 @@ public sealed class RegisterTests : RepoTestBase
         var tracker = Read(run.Workspace, "targets/teensypilot/agents/issue-tracker.md");
         Assert.StartsWith("# Issue tracker: GitHub Issues\n", tracker);
         AssertGitHubDoc(tracker, "github.com/Acme/TeensyPilot");
-        Assert.Contains($"the factory workspace at `{run.Workspace}`", tracker);
-        Assert.Contains("Given a task (`TASK-7` or `task-7`)", tracker);
+        Assert.Contains($"in `{Path.Combine(run.Workspace, "targets", "teensypilot")}`, its folder in the factory workspace", tracker);
+        Assert.Contains("Given a task (`TP-7` or `tp-7`)", tracker);
         var doc = Read(run.Workspace, "knowledge/repos/teensypilot.md");
         Assert.Contains("\ntracker: github\ntracker_project: github.com/Acme/TeensyPilot\n", doc);
         Assert.Contains("the team's issue tracker (`github`, `github.com/Acme/TeensyPilot`) owns the status", doc);
@@ -327,18 +337,18 @@ public sealed class RegisterTests : RepoTestBase
         var tracker = Read(repo, "docs/agents/issue-tracker.md");
         AssertGitHubDoc(tracker, "github.com/upstream/api");
         Assert.DoesNotContain(run.Root, tracker);
-        Assert.Contains("the factory workspace that registers this repo", tracker);
+        Assert.Contains("in `targets/teensypilot/` of the factory workspace that registers this repo", tracker);
         Assert.Contains("tracker_project: github.com/upstream/api\n", Read(run.Workspace, "knowledge/repos/teensypilot.md"));
     }
 
     /// <summary>The GitHub doc's command for each operation, the link to the issue, the closing keyword and the fast-lane test.</summary>
     static void AssertGitHubDoc(string tracker, string project)
     {
-        Assert.Contains("the repo's name (`teensypilot` here), or `global` for work that belongs to no registered repo", tracker);
+        Assert.Contains("Work that is not `teensypilot`'s alone goes on the workspace's own board", tracker);
         foreach (var command in new[] { "issue create", "issue list", "issue view <n>", "issue comment <n>", "issue close <n>", "issue edit <n>" })
             Assert.Contains($"gh {command} --repo {project} ", tracker);
         Assert.Contains($"gh issue edit <n> --repo {project} --add-label", tracker);
-        Assert.Contains("-l teensypilot,ready-for-agent --ref <issue URL>", tracker);
+        Assert.Contains("-l ready-for-agent --ref <issue URL>", tracker);
         Assert.Contains("a working copy carries only `ready-for-agent` or `ready-for-human`", tracker);
         Assert.Contains("`Fixes #<n>`", tracker);
         Assert.Contains("apply the fast-lane test", tracker);
@@ -390,10 +400,10 @@ public sealed class RegisterTests : RepoTestBase
     }
 
     /// <summary>The tracker doc names the task template, and its create command stands without the toolkit (change task-template).</summary>
-    static void AssertTaskTemplate(string tracker, string label)
+    static void AssertTaskTemplate(string tracker)
     {
         Assert.Contains("the toolkit's `templates/task.md`", tracker);
-        Assert.Contains($"`backlog task create \"<title>\" -l {label} -d \"<body>\" --plain`", tracker);
+        Assert.Contains("`backlog task create \"<title>\" -d \"<body>\" --plain`", tracker);
         Assert.Contains("Add `--ac \"<criterion>\"` once per acceptance criterion", tracker);
     }
 
@@ -412,39 +422,125 @@ public sealed class RegisterTests : RepoTestBase
         Assert.Contains($"cannot start {stub}", r.Stdout + r.Stderr);
     }
 
-    [Fact]
-    public void The_tracker_doc_uses_the_workspace_task_prefix()
+    /// <summary>A registered repo with a board of <paramref name="prefix"/> in targets/, or none when null.</summary>
+    void Registered(string id, string? prefix, string? origin = null)
+    {
+        run.Write($"knowledge/repos/{id}.md", FactoryRun.Doc("type: repo", $"title: {id}", "description: A repo.", "status: active", $"resource: {origin ?? $"https://example.com/acme/{id}.git"}", "footprint: none"));
+        if (prefix is not null) Board(Path.Combine(run.Workspace, "targets", id), prefix);
+    }
+
+    static void Board(string dir, string prefix)
+    {
+        Directory.CreateDirectory(Path.Combine(dir, "backlog"));
+        File.WriteAllText(Path.Combine(dir, "backlog", "config.yml"), $"task_prefix: \"{prefix}\"\n");
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    [InlineData("full")]
+    public void Prefix_sets_the_short(string footprint)
     {
         if (Skip) return;
-        Directory.CreateDirectory(Path.Combine(run.Workspace, "backlog"));
-        File.WriteAllText(Path.Combine(run.Workspace, "backlog", "config.yml"), "project_name: \"pf\"\ntask_prefix: \"pf\"\n");
+        var r = Register(null, "--workspace", run.Workspace, "--footprint", footprint, "--prefix", "teens", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("(task IDs TEENS-1, -2, ...)", r.Stdout);
+        Assert.Equal("task_prefix: \"teens\"\n", Read(footprint == "full" ? repo : Path.Combine(run.Workspace, "targets", "teensypilot"), "backlog/config.yml"));
+    }
+
+    [Theory]
+    [InlineData("at most 5 letters", "TEENSY")]
+    [InlineData("'T2' cannot be a short", "t2")]
+    [InlineData("cannot be a short", "")]
+    [InlineData("TASK is reserved", "task")]
+    [InlineData("DOC is reserved", "Doc")]
+    [InlineData("other has the short OTH; give teensypilot another with --prefix", "oth")]
+    [InlineData("the workspace's board has the short WS", "ws")]
+    public void A_short_that_is_not_allowed_or_taken_writes_nothing(string message, string prefix)
+    {
+        if (Skip) return;
+        Registered("other", "oth");
+        Board(run.Workspace, "ws");
+        var before = Snapshot(run.Root);
+
+        var r = Register(null, "--workspace", run.Workspace, "--prefix", prefix, repo);
+
+        Assert.Equal((1, ""), (r.ExitCode, r.Stdout));
+        Assert.Contains(message, r.Stderr);
+        Assert.Contains("--prefix", r.Stderr);
+        Assert.Equal(before, Snapshot(run.Root));
+    }
+
+    [Fact]
+    public void A_default_short_that_is_taken_names_its_repo_and_the_option()
+    {
+        if (Skip) return;
+        Registered("test-platform", "TP");
+        var before = Snapshot(run.Root);
 
         var r = Register(null, "--workspace", run.Workspace, repo);
 
-        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
-        var tracker = Read(run.Workspace, "targets/teensypilot/agents/issue-tracker.md");
-        Assert.Contains("The new ID (`PF-<n>`)", tracker);
-        Assert.Contains("Accept `PF-7`, `pf-7` or `7`.", tracker);
-        Assert.DoesNotContain("TASK-", tracker);
-        Assert.DoesNotContain("<PREFIX>", tracker);
-        Assert.DoesNotContain("<prefix>", tracker);
+        Assert.Equal((1, ""), (r.ExitCode, r.Stdout));
+        Assert.Equal("factory: register: test-platform has the short TP; give teensypilot one with --prefix, 1 to 5 letters\n", r.Stderr);
+        Assert.Equal(before, Snapshot(run.Root));
     }
 
     [Fact]
-    public void Full_uses_the_repo_board_prefix_or_the_default()
+    public void A_board_the_repo_has_keeps_its_prefix_whatever_its_length()
     {
         if (Skip) return;
-        // The workspace's prefix must not leak into a repo with its own board.
-        Directory.CreateDirectory(Path.Combine(run.Workspace, "backlog"));
-        File.WriteAllText(Path.Combine(run.Workspace, "backlog", "config.yml"), "task_prefix: \"pf\"\n");
+        Board(run.Workspace, "ws");
+        Board(repo, "PLATFORM");
+
+        var refused = Register(null, "--workspace", run.Workspace, "--footprint", "full", "--prefix", "TP", repo);
+        Assert.Equal(1, refused.ExitCode);
+        Assert.Contains("keeps its prefix PLATFORM; leave --prefix out", refused.Stderr);
 
         var r = Register(null, "--workspace", run.Workspace, "--footprint", "full", repo);
-
-        Assert.Equal(0, r.ExitCode);
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("product repo: backlog/ already there, kept (task IDs PLATFORM-1, -2, ...)", r.Stdout);
         var tracker = Read(repo, "docs/agents/issue-tracker.md");
-        Assert.Contains("Accept `TASK-7`, `task-7` or `7`.", tracker);
-        Assert.DoesNotContain("PF-", tracker);
+        Assert.Contains("Accept `PLATFORM-7`, `platform-7` or `7`.", tracker);
+        Assert.DoesNotContain("WS-", tracker);
     }
+
+    [Fact]
+    public void Prefix_gives_a_registered_repo_the_board_it_lacks_and_changes_nothing_else()
+    {
+        if (Skip) return;
+        ListWorkspaces(run.Workspace);
+        Registered("teensypilot", null, "git@example.com:acme/TeensyPilot.git");
+        var before = Snapshot(run.Workspace);
+        var repoBefore = Snapshot(repo);
+
+        var r = Register(null, "--prefix", "API", repo);
+
+        Assert.True(r.ExitCode == 0, r.Stdout + r.Stderr);
+        Assert.Contains("ok    targets/teensypilot/backlog/ (task IDs API-1, -2, ...)", r.Stdout);
+        var board = Path.Combine(run.Workspace, "targets", "teensypilot");
+        Assert.Equal("task_prefix: \"api\"\n", Read(board, "backlog/config.yml"));
+        Assert.Equal(repoBefore, Snapshot(repo));
+
+        var again = Register(null, "--prefix", "TP", repo);
+        Assert.Equal(1, again.ExitCode);
+        Assert.Contains("has a board", again.Stderr);
+        Assert.Contains("which keeps its prefix API", again.Stderr);
+
+        Directory.Delete(Path.Combine(run.Workspace, "targets"), true);
+        Assert.Equal(before, Snapshot(run.Workspace));
+    }
+
+    [Theory]
+    [InlineData("TeensyPilot", "TP")]
+    [InlineData("test-platform", "TP")]
+    [InlineData("firmware", "FIRMW")]
+    [InlineData("api", "API")]
+    [InlineData("web2app", "WA")]
+    [InlineData("HTTPServer", "HTTPS")]
+    [InlineData("a-b-c-d-e-f", "ABCDE")]
+    [InlineData("42", "")]
+    public void The_default_short_is_the_initials_or_the_first_letters(string name, string expected) => Assert.Equal(expected, Shorts.Default(name));
 
     [Fact]
     public void A_folder_that_is_not_a_git_repo_is_refused()

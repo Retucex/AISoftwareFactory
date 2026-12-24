@@ -21,6 +21,8 @@ public abstract class FootprintBoardTestBase : FootprintTestBase
         Backlog(ws, "decision", "create", "-s", "accepted", "--", "One workspace");
     }
 
+    protected override void Slice(string board) { }
+
     protected string Backlog(string dir, params string[] args)
     {
         var r = run.RunProgram(Path.Combine(bin, "backlog"), dir, null, Env, args);

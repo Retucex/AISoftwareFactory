@@ -59,7 +59,7 @@ backlog task list --parent <map-id> --ready --plain
 
 A decision task is claimed by setting its assignee.
 
-The skills reach Backlog.md through one tracker doc, [issue-tracker-backlog.md](../templates/agents/issue-tracker-backlog.md): it maps their operations (create, list, label, comment, close, and wayfinder's map, frontier, claim and resolve) to `backlog` commands. `factory register` writes a filled-in copy for each repo whose tasks live in Backlog.md. Where a team's own tracker owns status, register writes that tool's doc instead ([issue-tracker-github.md](../templates/agents/issue-tracker-github.md) for GitHub Issues): issues are created, labelled and closed there, the board holds a working copy linked to each issue being built, and the pull request closes the issue with a closing keyword. Maps stay on the workspace's board.
+The skills reach Backlog.md through one tracker doc, [issue-tracker-backlog.md](../templates/agents/issue-tracker-backlog.md): it maps their operations (create, list, label, comment, close, and wayfinder's map, frontier, claim and resolve) to `backlog` commands. `factory register` writes a filled-in copy for each repo whose tasks live in Backlog.md. Where a team's own tracker owns status, register writes that tool's doc instead ([issue-tracker-github.md](../templates/agents/issue-tracker-github.md) for GitHub Issues): issues are created, labelled and closed there, the board holds a working copy linked to each issue being built, and the pull request closes the issue with a closing keyword. Maps stay on the repo's Backlog.md board.
 
 ## 4. Labels
 
@@ -128,7 +128,7 @@ Every PR description comes from the pr skill: summary, before and after evidence
 The factory owns the skills that carry its flow: where an upstream skill fits a step it is forked and changed to know the flow, otherwise the skill is written from scratch. Each uses the CLI for mechanical work, may write freeform, and ends in the checks (see [distribution.md](distribution.md) §1 and §6, decision-17).
 
 - **`factory`:** the front door; names the next command to type.
-- **`factory-register`:** create the `repos/` doc, set the footprint, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and the groma map, then scan it (the scanners `groma scanner discover` recommends, at the lockfile's versions: [distribution.md](distribution.md) §1). `factory register` does the map; at `none` the map is `targets/<repo>/groma/`, reached through an excluded `.groma` symlink, and the block groma adds to `AGENTS.md` or `CLAUDE.md` is undone.
+- **`factory-register`:** create the `repos/` doc, set the footprint, make the repo's board with its short, write the skills' config to `targets/<repo>/agents/` (at `none`), set up the store and the groma map, then scan it (the scanners `groma scanner discover` recommends, at the lockfile's versions: [distribution.md](distribution.md) §1). `factory register` does the map; at `none` the map is `targets/<repo>/groma/`, reached through an excluded `.groma` symlink, and the block groma adds to `AGENTS.md` or `CLAUDE.md` is undone.
 - **`factory-footprint`:** move a repo between `none`, `specs` and `full`: ask who else works in it, run `factory footprint` only on a clear yes from someone who can speak for them, and say what to review and how to finish or give up the move.
 - **`factory-grill`** (fork of `grill-with-docs`): grill an idea doc from the living specs it touches through upstream `grilling` and `factory-glossary`, and write the result to its Requirements section.
 - **`factory-promote`:** idea to OpenSpec change (in the §2 proposal shape), creating the repo for a new product.
@@ -158,7 +158,7 @@ The same in every AI tool; adapters only note syntax. A person starts each flow;
 | Asking another team | `/to-questionnaire` | One focused ask to send through their channel |
 | Releasing a change | `openspec archive <change>`, then `factory relink <change>` (terminal) | Deltas merged into the living specs; task links follow the archive |
 | Looking back on a session | `/factory-retro`, or ask what could be improved | Findings and agreed follow-ups written to `knowledge/retros/`; tasks and decisions created |
-| Team opts in further, or out | `/factory-footprint`, or `factory footprint <repo> <none\|specs\|full>` (terminal) once the team agrees; into the repo, again after the merge | Asks for the team's agreement; specs, glossary, skills' config and map moved on a branch you review; to or from `full`, the open tasks and all decisions change boards and get new numbers |
+| Team opts in further, or out | `/factory-footprint`, or `factory footprint <repo> <none\|specs\|full>` (terminal) once the team agrees; into the repo, again after the merge | Asks for the team's agreement; specs, glossary, skills' config and map moved on a branch you review; to or from `full`, the repo's board too, with every ID as it was |
 | Team or org view | `/factory-landscape` | `architecture/` rebuilt from repo maps |
 
 ## 10. Parallel work
@@ -168,7 +168,7 @@ Some people run several sessions on one repo at once, in git worktrees, branches
 - **Ports and services.** Two worktrees that start the same dev server or database compete for its port. Give each its own port, or use containers when services must not share.
 - **Dependency installs.** Each worktree has its own build outputs and installed dependencies, so a new one needs its setup step again. The installed release that `factory env` points to is per user, so `backlog`, `openspec` and `factory` need no setup.
 - **The Backlog.md browser.** `backlog browser` listens on port 6420 by default; a second one needs `--port`.
-- **Board edits on branches.** When the board lives in the repo (footprint `full`), each branch carries its own copy of the task files. Two branches that move the same task (In Progress on one, Done on the other) conflict when merged. `backlog task list` and `factory next` read only your checkout; `factory view` shows other worktrees' and branches' states as badges, so you can see a clash before the merge. At footprints `none` and `specs` the board lives in the workspace repo, which a product worktree never holds, so this does not arise there.
+- **Board edits on branches.** When the board lives in the repo (footprint `full`), each branch carries its own copy of the task files. Two branches that move the same task (In Progress on one, Done on the other) conflict when merged. `backlog task list` and `factory next` read only your checkout; `factory view` shows other worktrees' and branches' states as badges, so you can see a clash before the merge. At footprints `none` and `specs` the repo's board lives in the workspace repo, which a product worktree never holds, so this does not arise there.
 
 Options, none of them required:
 

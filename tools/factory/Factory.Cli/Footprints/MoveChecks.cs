@@ -52,14 +52,6 @@ public static class MoveChecks
         return new Move(from, layout, product, openspec, noMap) { Toolkit = toolkit };
     }
 
-    /// <summary>The move's edits stay uncommitted, and Backlog.md may be set to commit its own.</summary>
-    public static void NoAutoCommit(string ws)
-    {
-        var config = Path.Combine(ws, "backlog", "config.yml");
-        if (File.Exists(config) && FlatYaml.GetScalar(File.ReadAllText(config), "auto_commit") == "true")
-            throw new FactoryException($"footprint: Backlog.md commits each edit in {ws} by itself (auto_commit), so the move could not be reviewed as one; run there: backlog config set autoCommit false. Nothing changed");
-    }
-
     static void Clean(string name, string dir, params string[] except)
     {
         var (code, stdout, stderr) = ProductRepo.Status(dir, except);
@@ -71,13 +63,13 @@ public static class MoveChecks
     }
 
     /// <summary>
-    /// No task of the repo is being worked on, here or as another worktree or branch holds it: on the workspace's
-    /// board those with its label, and at full every task on its own board.
+    /// No task of the repo is being worked on, here or as another worktree or branch holds it: every task on its own
+    /// board, and on the workspace's those with its label.
     /// </summary>
     public static void NoneInProgress(FootprintLayout layout, string id)
     {
         NoneInProgress(layout.Repo.Workspace, id, all: false);
-        if (layout.Footprint == "full") NoneInProgress(layout.BoardDir, id, all: true);
+        NoneInProgress(layout.BoardDir, id, all: true);
     }
 
     static void NoneInProgress(string boardDir, string id, bool all)
@@ -102,7 +94,8 @@ public static class MoveChecks
     static void StoreIsFree(string ws, string id, string store, string openspec)
     {
         var dir = Path.Combine(ws, store);
-        if (File.Exists(dir) || (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any()))
+        // At specs the repo's board is there, and stays.
+        if (File.Exists(dir) || (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any(e => Path.GetFileName(e) != "backlog")))
             throw new FactoryException($"footprint: {store} exists in {ws} and is not empty; move it away first");
         if (Yaml.Load(Path.Combine(ws, Workspace.ConfigFile)).Items("stores").Any(s => s.GetValueOrDefault("id") == id))
             throw new FactoryException($"footprint: factory.yml lists a store {id} already; remove it, or rename it, first");

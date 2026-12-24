@@ -30,7 +30,7 @@ Ask these together, each with what you found and a recommended answer:
 2. **Workspace.** The widest one that works on this repo: a team's repo belongs in the team's workspace if it has one. An employer's code belongs in a workspace that stays on the employer's infrastructure, or local only: ask where the workspace is kept when the repo is an employer's.
 3. **Footprint.** Whether the team has agreed to factory files in their repo:
    - `none`: not agreed, or not asked. Everything stays in the workspace, and teammates see only normal branches and PRs. Recommend this unless the team said yes.
-   - `specs`: the team keeps specs, glossary and map beside the code; tasks stay in the workspace or their own tracker.
+   - `specs`: the team keeps specs, glossary and map beside the code; tasks stay on the repo's board in the workspace, or in their own tracker.
    - `full`: the team also keeps its tasks in the repo. Recommend this for a repo the person works on alone.
 
    `specs` and `full` write files into the repo, so take them only on a clear yes from whoever can speak for the team.
@@ -42,10 +42,10 @@ Done when every question has the person's answer.
 ## 3. Register
 
 ```sh
-factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] [--no-map] <repo>
+factory register --workspace <workspace> --footprint <none|specs|full> [--name <id>] [--prefix <short>] [--tracker <tool> [--tracker-project <host>/<owner>/<repo>]] [--no-map] <repo>
 ```
 
-Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, label and store id. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included. For a repo with no `origin`, tell the person that moving the folder needs `factory register <new path> --name <id>`, since it is found by its folder until it has an `origin` and the repo doc's `resource` holds that URL.
+Pass `--name` only when the folder name would be a poor or taken id: it becomes the repo's doc, folder in `targets/` and store id. The repo gets a board of its own whose task IDs start with a short of at most 5 letters, taken from the name (`TeensyPilot` gives `TP-1`): tell the person the short register prints. Pass `--prefix` when they want another, or when register refuses because another board has it; it cannot be changed once the board has tasks. Pass `--tracker` for a tool other than Backlog.md, and check the project register prints; `--tracker-project` corrects it. If the command refuses, fix the cause it names. Pass on every warning, scanner errors included. For a repo with no `origin`, tell the person that moving the folder needs `factory register <new path> --name <id>`, since it is found by its folder until it has an `origin` and the repo doc's `resource` holds that URL.
 
 Then complete `knowledge/repos/<id>.md`: *What it is*, *Owner and contacts* and *How to get context* from steps 1 and 2, linking the team's existing docs, ADRs and tracker by URL; `ai_disclosure` if there is one.
 

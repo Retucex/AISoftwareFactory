@@ -43,7 +43,7 @@ public sealed class FootprintMoveTests : FootprintTestBase
         Assert.False(Directory.Exists(Path.Combine(Target, "groma", ".groma-state")));
         Assert.Equal("# Playbook\n\nAsk first.\n", Read(Target, "agents/playbook.md"));
         Assert.Contains("footprint `none`", Read(Target, "agents/domain.md"));
-        Assert.Contains("WS-", Read(Target, "agents/issue-tracker.md"));
+        Assert.Contains("TP-", Read(Target, "agents/issue-tracker.md"));
         Assert.Contains($"ok    targets/{Id}/agents/domain.md is current\n", In(ws, "refresh", "--check").Stdout);
         Assert.Contains("targets/teensypilot/agents/domain.md", Read(ws, ".factory/rendered"));
         Assert.Equal($"kind: personal\ntoolkit: {version}\nstores:   # stores\n  - id: {Id}\n    path: targets/{Id}\n", Read(ws, "factory.yml"));
@@ -63,8 +63,8 @@ public sealed class FootprintMoveTests : FootprintTestBase
         foreach (var checkout in new[] { repo, worktree })
         {
             var next = In(checkout, "next");
-            Assert.Contains("WS-1", next.Stdout);
-            Assert.Contains($"Details, in {ws}", next.Stdout);
+            Assert.Contains("TP-1", next.Stdout);
+            Assert.Contains($"  {Id}: {Target}\n", next.Stdout);
             var file = Path.Combine(checkout, "openspec", "specs", "new", "spec.md");
             Assert.Equal(2, run.RunWith(checkout, $$$"""{"tool_input":{"file_path":"{{{file}}}"}}""", Env, "hook", "guard").ExitCode);
         }
@@ -157,22 +157,27 @@ public sealed class FootprintMoveTests : FootprintTestBase
     {
         if (Skip) return;
         AtSpecs();
-        SetTask(ws, "WS-1", "In Progress", "teensypilot, add-imu");
+        SetTask(Target, "TP-1", "In Progress", "add-imu");
+        CommitAll(ws);
+        Refuses("TP-1 is In Progress here");
+        SetTask(Target, "TP-1", "To Do", "add-imu");
+        // In a workspace older than the repos' boards, a task may be on its own.
+        SetTask(ws, "WS-1", "In Progress", "teensypilot");
         CommitAll(ws);
         Refuses("WS-1 is In Progress here");
-        SetTask(ws, "WS-1", "To Do", "teensypilot, add-imu");
+        SetTask(ws, "WS-1", "Done", "teensypilot");
         // Another repo's work does not count.
         SetTask(ws, "WS-2", "In Progress", "other");
         CommitAll(ws);
 
         var elsewhere = Path.Combine(run.Root, "ws-imu");
         Git(ws, "worktree", "add", "-q", "-b", "build-imu", elsewhere);
-        SetTask(elsewhere, "WS-1", "In Progress", "teensypilot, add-imu");
-        Refuses($"WS-1 is In Progress in worktree {elsewhere} on build-imu");
+        SetTask(Path.Combine(elsewhere, "targets", Id), "TP-1", "In Progress", "add-imu");
+        Refuses($"TP-1 is In Progress in worktree {elsewhere} on build-imu");
 
         CommitAll(elsewhere);
         Git(ws, "worktree", "remove", elsewhere);
-        Refuses("WS-1 is In Progress in branch build-imu");
+        Refuses("TP-1 is In Progress in branch build-imu");
 
         Git(ws, "branch", "-D", "build-imu");
         Assert.Equal(0, Move().ExitCode);

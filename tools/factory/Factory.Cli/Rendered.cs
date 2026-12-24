@@ -25,33 +25,33 @@ public static class Rendered
     }
 
     /// <summary>
-    /// The Backlog.md tracker doc, filled in; <paramref name="ws"/> null means the repo's own board.
-    /// <paramref name="board"/> is the folder holding that board's backlog/, whose task prefix the IDs use.
+    /// The Backlog.md tracker doc, filled in. <paramref name="board"/> is the folder holding the repo's backlog/, whose
+    /// task prefix the IDs use; <paramref name="inRepo"/> says that it is the product repo itself.
     /// </summary>
-    public static string Tracker(string templates, string id, string? ws, string board)
+    public static string Tracker(string templates, string id, string board, bool inRepo)
     {
         var text = TrackerTemplate(templates, TeamTracker.Backlog);
         // At full the board is the repo's own, so the workspace-only lines go.
         const string workspaceOnly = "When `<workspace>` is not the product repo";
-        text = ws is null
+        text = inRepo
             ? string.Join('\n', text.Split('\n').Where(l => !l.Contains(workspaceOnly, StringComparison.Ordinal)))
                 .Replace("in `<workspace>`", "in this repo").Replace("that folder: `cd <workspace>` first", "the repo root")
                 .Replace("from `<workspace>`", "from the repo root")
-            : text.Replace(workspaceOnly + ", its", "Its").Replace("<workspace>", ws);
+            : text.Replace(workspaceOnly + ", its", "Its").Replace(workspaceOnly + ", work", "Work").Replace("<workspace>", board);
         return FillBoard(text, id, board);
     }
 
     /// <summary>
-    /// The doc of the team's own tracker, filled in. Its working copies are on the board of workspace
-    /// <paramref name="ws"/>, whose path is left out of a doc that is shared (<paramref name="inRepo"/>).
+    /// The doc of the team's own tracker, filled in. Its working copies are on the repo's board in the workspace, in
+    /// <paramref name="board"/>, whose path is left out of a doc that is shared (<paramref name="inRepo"/>).
     /// </summary>
-    public static string Tracker(string templates, string id, TeamTracker team, string ws, bool inRepo)
+    public static string Tracker(string templates, string id, TeamTracker team, string board, bool inRepo)
     {
         var text = TrackerTemplate(templates, team.Tool);
         text = inRepo
-            ? text.Replace("the factory workspace at `<workspace>`", "the factory workspace that registers this repo (without one, use only the issue commands below)")
-            : text.Replace("<workspace>", ws);
-        return FillBoard(text.Replace("<project>", team.Project), id, ws);
+            ? text.Replace("in `<workspace>`, its folder in the factory workspace", $"in `targets/{id}/` of the factory workspace that registers this repo (without one, use only the issue commands below)")
+            : text.Replace("<workspace>", board);
+        return FillBoard(text.Replace("<project>", team.Project), id, board);
     }
 
     /// <summary>A tool's tracker template without the comment that says how to fill it in.</summary>
@@ -66,18 +66,10 @@ public static class Rendered
     /// <summary>Fills in the repo's label and the task prefix of the board in <paramref name="board"/>.</summary>
     static string FillBoard(string text, string id, string board)
     {
-        var prefix = TaskPrefix(board);
+        var prefix = Shorts.Of(board);
         return text.Replace("<repo>", id)
             .Replace("<PREFIX>", prefix.ToUpperInvariant())
             .Replace("<prefix>", prefix.ToLowerInvariant());
-    }
-
-    /// <summary>The board's task prefix (backlog/config.yml task_prefix); Backlog.md's default is task.</summary>
-    static string TaskPrefix(string board)
-    {
-        var config = Path.Combine(board, "backlog", "config.yml");
-        var prefix = File.Exists(config) ? FlatYaml.GetScalar(File.ReadAllText(config), "task_prefix") : null;
-        return string.IsNullOrWhiteSpace(prefix) ? "task" : prefix.Trim();
     }
 
     /// <summary>Every rendered file of workspace <paramref name="ws"/>, as this toolkit renders it now.</summary>

@@ -584,8 +584,8 @@ public sealed class MachineCommandTests : IDisposable
         var r = Factory("init", n);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("this is the default workspace on this machine", r.Stdout);
-        Assert.Contains("  ok    backlog init (task IDs NW-1, -2, ...)", r.Stdout);
-        Assert.Contains("task_prefix: \"nw\"", File.ReadAllText(Path.Combine(n, "backlog", "config.yml")));
+        Assert.Contains("  ok    backlog init (task IDs TASK-1, -2, ...)", r.Stdout);
+        Assert.Contains("task_prefix: \"task\"", File.ReadAllText(Path.Combine(n, "backlog", "config.yml")));
         var claude = File.ReadAllText(Path.Combine(n, "CLAUDE.md"));
         // Toolkit files are named through the CLI, so an upgrade leaves this file as it is (change factory-launcher).
         Assert.Contains("run `factory path docs/workflow.md`, then read the file it prints", claude);
@@ -643,7 +643,7 @@ public sealed class MachineCommandTests : IDisposable
         Assert.Equal(before, Snapshot(n));
         Assert.Equal([Paths.Real(n)], File.ReadAllLines(WorkspacesList));   // init records the path with links resolved (macOS temp is under a link)
 
-        r = Factory("init", "--kind", "team", "--prefix", "tw", Path.Combine(run.Root, "team-ws"));
+        r = Factory("init", "--kind", "team", Path.Combine(run.Root, "team-ws"));
         Assert.Equal(0, r.ExitCode);
         Assert.Contains($"default workspace stays {Paths.Real(n)}", r.Stdout);
     }
@@ -674,7 +674,7 @@ public sealed class MachineCommandTests : IDisposable
         if (Skip) return;
         Install();
         var t = Path.Combine(run.Root, "Team WS");
-        var r = Factory("init", "--kind", "team", "--prefix", "tw", t);
+        var r = Factory("init", "--kind", "team", t);
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("  ok    OpenSpec store team-ws in openspec/", r.Stdout);
         Assert.True(Directory.Exists(Path.Combine(t, "architecture")));
@@ -688,17 +688,17 @@ public sealed class MachineCommandTests : IDisposable
     {
         if (Skip) return;
         Install();
-        var r = Factory("init", "--name", "R&D", "--prefix", "rd", Path.Combine(run.Root, "rd"));
+        var r = Factory("init", "--name", "R&D", Path.Combine(run.Root, "rd"));
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("# R&D", File.ReadAllText(Path.Combine(run.Root, "rd", "GLOSSARY.md")));
         r = Factory("init", "--name", "a|b", Path.Combine(run.Root, "ab"));
         Assert.Equal(0, r.ExitCode);
         Assert.Contains("# a|b", File.ReadAllText(Path.Combine(run.Root, "ab", "GLOSSARY.md")));
-        Assert.Contains("task IDs AB-1", r.Stdout);
+        Assert.Contains("task IDs TASK-1", r.Stdout);
     }
 
     [Fact]
-    public void Init_refuses_a_busy_folder_and_bad_prefixes()
+    public void Init_refuses_a_busy_folder_and_bad_options()
     {
         if (Skip) return;
         Install();
@@ -706,19 +706,11 @@ public sealed class MachineCommandTests : IDisposable
         Directory.CreateDirectory(busy);
         File.WriteAllText(Path.Combine(busy, "file"), "");
         Assert.Contains("not empty", Factory("init", busy).Stderr);
-        Assert.Contains("reserved", Factory("init", "--prefix", "doc", Path.Combine(run.Root, "x")).Stderr);
-        Assert.Contains("letters only", Factory("init", "--prefix", "a1", Path.Combine(run.Root, "y")).Stderr);
+        // The workspace's board is always TASK (decision-24).
+        Assert.Contains("unknown option --prefix", Factory("init", "--prefix", "pf", Path.Combine(run.Root, "x")).Stderr);
         Assert.Contains("--kind must be", Factory("init", "--kind", "solo", Path.Combine(run.Root, "z")).Stderr);
         Assert.Contains("usage", Factory("init").Stderr);
     }
-
-    [Theory]
-    [InlineData("personal-factory", "pf")]
-    [InlineData("Acme", "acme")]
-    [InlineData("R&D lab", "rdl")]
-    [InlineData("ws2", "ws")]
-    public void Default_prefix_is_the_initials_of_a_multi_word_name(string name, string prefix) =>
-        Assert.Equal(prefix, InitCommand.DefaultPrefix(name));
 
     [Theory]
     [InlineData("Team WS", "team-ws")]

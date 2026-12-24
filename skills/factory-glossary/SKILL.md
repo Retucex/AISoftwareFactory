@@ -14,9 +14,9 @@ Settle this before the first write. The repo is the one the conversation is abou
 | The model belongs to | Glossary | Decisions (Backlog.md board) |
 |---|---|---|
 | the workspace itself | `GLOSSARY.md` at the workspace root | the workspace's |
-| a repo at `none` | `targets/<repo>/GLOSSARY.md` in the workspace | the workspace's, titled `<repo>: ...` |
-| a repo at `specs` | `GLOSSARY.md` in the repo | the workspace's, titled `<repo>: ...` |
-| a repo at `full` | `GLOSSARY.md` in the repo | the repo's own |
+| a repo at `none` | `targets/<repo>/GLOSSARY.md` in the workspace | the repo's, in `targets/<repo>/` in the workspace |
+| a repo at `specs` | `GLOSSARY.md` in the repo | the repo's, in `targets/<repo>/` in the workspace |
+| a repo at `full` | `GLOSSARY.md` in the repo | the repo's, in the repo |
 
 In the repo, a root `GLOSSARY-MAP.md` means several contexts, each with its own glossary: use the one the topic belongs to, and ask when that is unclear.
 

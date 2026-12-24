@@ -1,6 +1,6 @@
 # Task
 
-How to write a Backlog.md task. Pass the fields to one `backlog task create` command; Backlog.md writes the file. Search the board first (`backlog search "<words>" --plain`): the work may be there already. For splitting work, subtasks and shell quoting, see `backlog instructions task-creation`.
+How to write a Backlog.md task. Pass the fields to one `backlog task create` command; Backlog.md writes the file. A task of one registered repo goes on that repo's board (`targets/<repo>/` in the workspace, or the repo itself at footprint `full`); one whose repo is not known, or that has several or none, goes on the workspace's own. Run `backlog` from the folder that holds the board. Search it first (`backlog search "<words>" --plain`): the work may be there already. For splitting work, subtasks and shell quoting, see `backlog instructions task-creation`.
 
 Write for a **cold reader**: someone who has the repo and the board, and never saw this conversation.
 
@@ -20,7 +20,7 @@ When the request does not say why and the repo does not show it, ask the person,
 - Weak: `Search works well.`
 - Solid: `Search returns tasks whose title or description holds the words.`
 
-**Labels** (`-l`): those the board requires: on a workspace board the repo's name, or `global` for work that belongs to no registered repo, then `ready-for-agent`, or `ready-for-human` when it needs a person's judgement or access. Add a kind of work (`build`, `docs`) only when `labels:` in `backlog/config.yml` lists it; `factory index` reports any other.
+**Labels** (`-l`): on a workspace's own board, the names of the repos when the work belongs to several, or `global` when it belongs to no registered repo; then, on any board, `ready-for-agent`, or `ready-for-human` when it needs a person's judgement or access. Add a kind of work (`build`, `docs`) only when `labels:` in `backlog/config.yml` lists it; `factory index` reports any other.
 
 ## When it applies
 

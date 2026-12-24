@@ -31,8 +31,9 @@ static class BacklogStub
         next() { n=1; while [ -d "backlog/.items/$1$n" ]; do n=$((n+1)); done; printf '%s%s' "$1" "$n"; }
 
         if [ "$1" = init ]; then
-          mkdir -p backlog/tasks backlog/decisions backlog/.items
-          printf 'default_status: "To Do"\nstatuses: ["To Do", "In Progress", "Done"]\nlabels: []\nauto_commit: false\ntask_prefix: "task"\n' > backlog/config.yml; exit 0
+          mkdir -p backlog/tasks backlog/decisions backlog/.items; p=task
+          for a; do [ "$last" = --task-prefix ] && p=$a; last=$a; done
+          printf 'default_status: "To Do"\nstatuses: ["To Do", "In Progress", "Done"]\nlabels: []\nauto_commit: false\ntask_prefix: "%s"\n' "$p" > backlog/config.yml; exit 0
         fi
         if [ "$1" = --version ]; then echo 0; exit 0; fi
         kind=$1; verb=$2; shift 2
@@ -95,6 +96,10 @@ static class BacklogStub
             --dep) rm -f "$I/dependencies"; each dependencies "$2" ;;
             --ref) each references "$2" ;;
             --doc) each documentation "$2" ;;
+            --add-ref) add references "$2" ;;
+            --add-doc) add documentation "$2" ;;
+            --remove-ref) grep -vxF -- "$2" "$I/references" > "$I/new"; mv "$I/new" "$I/references" ;;
+            --remove-doc) grep -vxF -- "$2" "$I/documentation" > "$I/new"; mv "$I/new" "$I/documentation" ;;
             --modified-file) each modifiedFiles "$2" ;;
             --comment) comment=$2 ;;
             --comment-author) author=$2 ;;

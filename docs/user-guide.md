@@ -104,7 +104,8 @@ It creates the workspace if the folder is not one yet: git, Backlog.md, `factory
 
 - `--kind personal|team|org` (default `personal`).
 - `--name` (default: the folder name) names the Backlog.md project.
-- `--prefix` sets the Backlog.md task prefix, letters only. The default is the name's initials (`my-factory` gives `MF-1`, `MF-2`), so task IDs differ from the toolkit's and from other workspaces.
+
+The workspace's own board numbers its tasks `TASK-1`, `TASK-2`. It is for work that is no single repo's: a problem whose repo you do not know yet, work of several repos, and work of none. Each repo you register gets a board of its own, whose IDs name it ([below](#task-ids)).
 
 Running it on a folder that is already a workspace (it has `factory.yml`) changes nothing in it; it only adds the folder to the list. Use that for a workspace you made by hand, and on a second machine: clone your workspace and run the same command. It refuses a folder that has files but no `factory.yml`, so it never turns a product repo into a workspace.
 
@@ -130,7 +131,7 @@ The layout is in [conventions.md](conventions.md) §2.3. Whether the workspace g
 
 Registering tells the factory about a repo: where it is, its footprint, and where its specs and tasks live. Nothing happens in a repo until you register it.
 
-**Today:** run `factory register` with the repo's folder:
+Run `factory register` with the repo's folder:
 
 ```sh
 factory register ~/source/repos/my-product
@@ -140,13 +141,21 @@ It lists the workspaces on this machine and asks which one, suggesting your defa
 
 The repo's name in the factory is its folder name in lowercase kebab-case (`TeensyPilot` becomes `teensypilot`); pass `--name` to choose another. The name `global` is refused: it marks work that belongs to no repo. Sessions and commands find the workspace that registered a repo by the URL of its `origin` remote, the same in every clone; the SSH and HTTPS forms count as equal. A repo with no `origin` is recognised only by its folder, on the machine that recorded it (below).
 
+<a id="task-ids"></a>**Task IDs.** Every repo gets its own board, and a **short** of at most 5 letters that starts its task IDs, so an ID tells you the repo: `TP-1` is TeensyPilot's. Register takes the initials of a name with several words (`TeensyPilot` and `teensy-pilot` give `TP`), or the first 5 letters of one word (`firmware` gives `FIRMW`), and prints it. To choose it yourself:
+
+```sh
+factory register --prefix TEENS ~/source/repos/my-product
+```
+
+No two boards of a workspace share a short: when the one it would take is another repo's, register writes nothing and asks for `--prefix`. A repo that has a `backlog/` already keeps it, with its prefix. Choose before the first task, as Backlog.md hides tasks with another prefix. `factory next`, `work`, `view`, `links` and `index` read all the boards; `backlog` itself works on the board of the folder you are in, `targets/<name>/` at `none` and `specs`, the repo at `full`.
+
 `--footprint` says how much of the factory the repo's team lets in ([conventions.md](conventions.md) §2.3). The default is `none`:
 
 | Footprint | What `register` writes |
 |---|---|
-| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed; with `--no-map` (below), nothing. |
-| `specs` | `knowledge/repos/<name>.md` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). Tasks stay in your workspace, so there is a tracker doc only when the team has its own tracker (`--tracker`, below). |
-| `full` | As `specs`, plus the repo's own `backlog/` and a tracker doc for it. |
+| `none` | Only in your workspace: the OpenSpec store `targets/<name>/` (listed in `factory.yml`, registered on this machine), `targets/<name>/GLOSSARY.md`, the repo's board `targets/<name>/backlog/`, the skills' config in `targets/<name>/agents/` (tracker, triage labels, domain, standards), `knowledge/repos/<name>.md` and the groma map `targets/<name>/groma/`. In the product repo, only a `.groma` symlink to that map, listed in `.git/info/exclude` so it is never committed; with `--no-map` (below), nothing. |
+| `specs` | `knowledge/repos/<name>.md` and the repo's board `targets/<name>/backlog/` in the workspace; in the repo, `openspec/`, `GLOSSARY.md`, `docs/agents/` (triage labels, domain, standards) and the groma map `groma/` (with the block `groma init` adds to `AGENTS.md`). The board is in your workspace, so there is a tracker doc only when the team has its own tracker (`--tracker`, below). |
+| `full` | As `specs`, but with the board in the repo's own `backlog/`, and a tracker doc for it. |
 
 **The team's issue tracker.** If the team keeps its work in GitHub Issues, say so when you register:
 
@@ -154,7 +163,7 @@ The repo's name in the factory is its folder name in lowercase kebab-case (`Teen
 factory register --tracker github ~/source/repos/my-product
 ```
 
-GitHub then owns the status of that repo's work. The skills' tracker doc tells agents to create, list, label, comment on and close issues with `gh`, and your workspace's board holds only working copies: a task per issue being built, with the issue's URL in its references. The pull request says `Fixes #12`, so merging it closes the issue. Everything agents do there appears under your GitHub login, and teammates see ordinary issues, comments and pull requests.
+GitHub then owns the status of that repo's work. The skills' tracker doc tells agents to create, list, label, comment on and close issues with `gh`, and the repo's board in your workspace holds only working copies: a task per issue being built, with the issue's URL in its references. The pull request says `Fixes #12`, so merging it closes the issue. Everything agents do there appears under your GitHub login, and teammates see ordinary issues, comments and pull requests.
 
 - You need [gh](https://cli.github.com), logged in (`gh auth login`). The factory neither installs nor checks it. For GitHub Enterprise, set `GH_HOST` to your host.
 - The issues are taken to be in the repo `origin` names. For a fork, or an SSH host alias, name the project: `--tracker-project github.com/upstream/my-product`. Register prints the one it uses.
@@ -165,7 +174,7 @@ GitHub then owns the status of that repo's work. The skills' tracker doc tells a
 Azure DevOps Boards, Jira and GitLab Issues are planned (TASK-75, TASK-76, TASK-77).
 
 > [!question] Guess
-> At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), no tracker doc at `specs` without `--tracker`, and at `full` a `backlog init` with Backlog.md's default task prefix. Revisit when a team first adopts the factory at `specs`.
+> At `specs` and `full`, what goes in the repo was chosen without a team to ask: `openspec init --tools none` (no AI tool files), and no tracker doc at `specs` without `--tracker`. Revisit when a team first adopts the factory at `specs`.
 
 **The map.** When groma is installed, register also sets up the repo's architecture map: `groma init`, then each scanner `groma scanner discover` recommends, at exactly the version `factory.lock.yml` pins (a scanner the lockfile does not pin is named and left out), then a first `groma scan`. At `none` it undoes what `groma init` writes to the repo's `AGENTS.md`, so the repo shows no change. It passes on scanner errors: a scanner that cannot parse one file adds nothing at all, so add that file to the scanner's `exclude` list in the map's `config.json` and run `factory map <name>`. groma would move a scanner to a newer release in the background after each scan, so register turns that off (`automaticUpdates: false` in the map's `config.json`) and sets back any scanner already moved. Without groma, register skips the map and says so; run `factory map <name>` once groma is installed. An existing `groma/` in the repo is kept.
 
@@ -195,10 +204,10 @@ It finds the git repos below the folder, at any depth, that no workspace on this
 
 - `--yes` skips the checklist, registers every repo found and takes the default workspace unless `--workspace` names one. Run without a terminal, as an agent does, and without `--yes`, the command only lists the repos.
 - `--no-map` leaves out every map, so no repo in the folder is changed.
-- A repo that cannot be registered does not stop the others. The end of the output names each with the reason, and the command exits non-zero. When two repos have the same folder name, register the second by itself with `--name`.
+- A repo that cannot be registered, for instance because another has the same short, does not stop the others. The end of the output names each with the reason, and the command exits non-zero. When two repos have the same folder name, register the second by itself with `--name`; when they would have the same short, with `--prefix`.
 - For `specs`, `full` or `--tracker`, register the repo by itself.
 
-**Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
+**Tasks on the map.** At `full`, where the board is in the repo, register also adds groma's Backlog.md work source (`groma plugin add backlog`), so the map shows tasks beside the components whose files they changed. A task appears once its modified files are recorded, which agents do as they work (`backlog task edit <id> --modified-file <path>`). At `none` and `specs` the repo's board is in your workspace, where groma cannot read it from the repo, so those maps show no tasks. To take tasks off a map, run `groma plugin remove backlog` in its repo: `factory map` never adds it back to a map that exists, though `factory index` keeps warning that it is missing.
 
 It never overwrites a file that is already there, and refuses a repo that some workspace on this machine has registered already, except to record its checkout again. Then commit the workspace; at `specs` and `full`, send the repo's new files through the team's normal review.
 
@@ -212,7 +221,7 @@ To take the factory's files out of a repo that is at `specs` or `full`:
 factory footprint teensypilot none
 ```
 
-Its specs, open changes and archive, glossary, playbook and map go to `targets/<name>/` in your workspace, the skills' config is written there for `none`, and groma's block goes out of the repo's `AGENTS.md` or `CLAUDE.md`. From `specs`, its tasks stay where they are, on the workspace's board, and so does a team tracker. From `full`, its [tasks and decisions change boards](#tasks-and-decisions-when-a-repo-leaves-full). The command commits nothing:
+Its specs, open changes and archive, glossary, playbook and map go to `targets/<name>/` in your workspace, the skills' config is written there for `none`, and groma's block goes out of the repo's `AGENTS.md` or `CLAUDE.md`. From `specs`, its board stays where it is, in `targets/<name>/`, and so does a team tracker. From `full`, [the board moves too](#the-board-to-and-from-full). The command commits nothing:
 
 1. **In the workspace,** review the changes and commit them. The new footprint holds as soon as the command ends.
 2. **In the repo,** the checkout is on a new branch, `factory-footprint-none`, with the removals uncommitted. Review and commit them, push the branch and open a pull request. It only removes files that are no longer used, so it can wait for the team's review.
@@ -227,46 +236,27 @@ It refuses, and changes nothing, when:
 - the workspace is on another toolkit version than the command: run `factory refresh` first;
 - the skills' config in the repo was edited, and there is no terminal to ask in. In a terminal it shows the edits and asks before dropping them. A `playbook.md`, or any other file you added there, moves unchanged.
 
-**Into the repo.** Once the team has agreed to keep the specs beside the code, a repo at `none` moves to `specs` with the same command, run twice. A team that also wants its board in the repo takes it to `full`, from `none` or `specs`, in the same two steps ([below](#tasks-and-decisions-when-a-repo-moves-to-full)). In between, the workspace stays in charge: the footprint, `factory next`, the specs in `targets/<name>/` and the tasks on the workspace's board are as they were.
+**Into the repo.** Once the team has agreed to keep the specs beside the code, a repo at `none` moves to `specs` with the same command, run twice. A team that also wants its board in the repo takes it to `full`, from `none` or `specs`, in the same two steps ([below](#the-board-to-and-from-full)). In between, the workspace stays in charge: the footprint, `factory next`, and the specs and board in `targets/<name>/` are as they were.
 
 1. **Prepare.** `factory footprint teensypilot specs` puts the specs, open changes and archive, glossary, playbook and map on a new branch of the repo, `factory-footprint-specs`, uncommitted. It writes the skills' config there for `specs` and has groma add its block to the repo's `AGENTS.md` or `CLAUDE.md`. In the workspace it only writes a record of the move, `.factory/moves/<name>`: commit it. Review and commit the branch, push it, and have its pull request merged.
-2. **Finish.** After the merge, run the same command again. It checks that the default branch has the files, sets the footprint and removes `targets/<name>/`, the store and the `.groma` link. Review the workspace and commit it. Run before the merge, it says that the files are not on the default branch, and changes nothing.
+2. **Finish.** After the merge, run the same command again. It checks that the default branch has the files, sets the footprint, and removes what moved from `targets/<name>/`, the store and the `.groma` link. After a move to `specs`, `targets/<name>/` holds only the board. Review the workspace and commit it. Run before the merge, it says that the files are not on the default branch, and changes nothing.
 
 - **When the workspace's copies changed in between,** the second run shows the differences and stops, because finishing removes those copies. Bring the changes to the repo's default branch yourself, then answer yes, or pass `--yes` where there is no terminal.
 - **To give the move up,** run the command with the footprint the repo has now, `factory footprint teensypilot none`. It forgets the move and names the branch, for you to delete.
 - It refuses for the reasons above, and also when the repo already has an `openspec/`, a `GLOSSARY.md` or another file where the move would write.
 - Until you finish, groma does not work in a checkout that is on the branch, or has the merge: it finds both `groma/` and the `.groma` link there. It works again after the second run. A checkout on another machine keeps a dead `.groma` link, which does no harm; delete it when you like.
 
-#### Tasks and decisions when a repo leaves `full`
+#### The board, to and from `full`
 
-`factory footprint teensypilot none` also moves the repo's own board to the workspace's, and `factory footprint teensypilot specs` moves the board alone: specs, glossary and map stay in the repo, and the branch removes `backlog/` and writes the skills' config for `specs`.
+A repo's board moves whole, as its specs do: `targets/<name>/backlog/` in your workspace at `none` and `specs`, `backlog/` in the repo at `full`. Finished and archived tasks, decisions, drafts, docs and milestones go with it, and **no ID changes**: `TP-14` stays `TP-14`.
 
-- **Open tasks** are created again on the workspace's board, labelled with the repo's name, with their text, criteria, notes, comments, and dependencies on each other. They get new numbers, and the dates of a task and its comments become the day of the move. Milestones do not move.
-- **All decisions** are created again too, with the repo's name and a colon before the title.
-- **Finished tasks do not move.** They stay in the repo's git history with their numbers, and so do drafts, Backlog.md docs and milestones. The repo doc names the last commit that holds the board. To find one again, in the repo's checkout:
-
-  ```sh
-  git grep -l "^status: " <commit> -- backlog/tasks backlog/completed   # every task's file
-  git grep -l -i "servo" <commit> -- backlog                            # those that mention a word
-  git show "<a line of that list>"                                      # one task
-  ```
-
-  To browse the old board, `git worktree add ../old-board <commit>` and run `backlog board` there.
-- **Old numbers** are updated in what moved, and in the workspace's own docs where they can mean nothing else. The command prints each old and new number, and lists the mentions it left: in the repo's code and other files, and in workspace docs where the number may be another board's. Archived changes keep the old numbers; `.factory/renumbered` in the workspace records what they are now, so commit it.
-
-At `full` it also refuses when an open task has a label that only the repo's board lists (for `none`), or when the workspace's Backlog.md commits by itself (`auto_commit`); the message says what to change.
-
-#### Tasks and decisions when a repo moves to `full`
-
-`factory footprint teensypilot full` works from `none` and from `specs`. From `specs` the specs, glossary and map are in the repo already, so the branch, `factory-footprint-full`, adds the board, writes the skills' config for `full` and updates old numbers in the specs.
-
-1. **Prepare.** The first run makes a board in the repo as registering at `full` does, with task numbers from `TASK-1`, and creates the repo's open tasks and all its decisions there, without its label and without its name in the titles. It prints each old and new number, and what `factory index` will say of the new board: a label that only the workspace's `labels:` lists, for instance, goes in `labels:` in the branch's `backlog/config.yml`. The workspace's board is not touched. Commit the record, and have the branch merged.
-2. **Finish.** After the merge, the second run archives the originals on the workspace's board, updates the workspace's own docs (`WS-5` becomes "teensypilot's TASK-2") and sets the footprint. Frontmatter such as `tasks:` and a retrospective's follow-ups keep the old number, which still names the archived task; the command lists them.
-
-- **What stays on the workspace's board:** finished tasks, and a task that has another repo's label too, which the command names. A dependency between a task that moves and one that stays is lost, and named.
-- **Until you finish, keep working on the workspace's board.** When a task or decision of the repo was changed or added there after the first run, the second run shows the differences and stops, as it does for specs: bring them to the repo's board, then confirm or pass `--yes`.
+- **Out of `full`**, the board is in your workspace as soon as the command ends, and the branch removes the repo's `backlog/`. To `specs` only the board moves: the specs, glossary and map stay in the repo.
+- **To `full`**, from `none` or `specs`, it takes the two runs above. Until the second, keep working on the board in your workspace; what you change there after the first run is shown by the second, as for specs. The first run also prints what `factory index` will say of the board in the repo.
+- **Paths** in the references and documentation of open tasks are updated where they differ in the new place (`agents/` is `docs/agents/` in the repo). Finished tasks keep theirs.
+- **The prefix stays too.** When another board of the workspace has the same one, as a team's own board may, the command warns: say whose task you mean.
+- **In a workspace older than these boards,** the repo's tasks and decisions on the workspace's own board stay there, and the command names the open tasks. Finish them there.
+- It refuses when there is a `backlog/` already where the board goes, or when the board's Backlog.md commits by itself (`auto_commit`).
 - A repo whose tasks are in the team's own tracker cannot move to `full`, where the repo's `backlog/` would own their status. Use `specs`, which keeps the tracker.
-- It also refuses when the repo has a `backlog/` already, or when the workspace's Backlog.md commits by itself (`auto_commit`).
 
 **In Claude Code:** `/factory-footprint <repo> <none|specs|full>` asks who else works in the repo, and runs the command only once someone who can speak for them has agreed, up or down. Then it tells you which branch to review, what is left for you and what the command warned about. Type it again after the merge to finish a move into the repo, or to give it up. It commits, pushes and opens a pull request only when you ask. When the command has a question for you, about edited skills' config for instance, you answer it in your own terminal.
 
@@ -677,6 +667,8 @@ A workspace keeps the text its templates had when it was made: the workspace `CL
 1. Commit or stash your changes in the workspace. Refresh never touches a file with uncommitted changes, so anything it replaces stays in git.
 2. Set `toolkit:` in `factory.yml` to the new version, then run any `factory` command, such as `factory doctor`: if that version is not installed yet, the launcher prints the two commands that install it. Run `factory adapter claude-code` or `factory adapter copilot` again too: the hooks there follow on their own, but the skills are registered from one release's folder, and a hook that is new in a release, such as the list of repos, is only added then. `factory doctor` warns when one is missing.
 3. Run `factory refresh --check` to list the files behind the templates, then `factory refresh` to update them.
+
+   In a workspace from before each repo had a board of its own, `factory refresh` also makes those boards, each with its default short, and has the repo docs name them. New tasks go there. The workspace's own board keeps its prefix and its tasks: finish the open ones where they are (`factory index` lists them), as no command can change a task's prefix. When a short is taken, refresh names the repo and goes on; choose one with `factory register <path> --prefix <short>`, then refresh again. The skills' config of a repo at `specs` is in the repo, where refresh does not write: `docs/agents/domain.md` there still names the workspace's board for decisions until you change it.
 
 For each file that differs, refresh shows a diff of what it would write and asks. Your own edits (a rule you added to `CLAUDE.md`, the team's labels in `triage-labels.md`) are merged with the new template against the last render, which `init`, `register` and `refresh` record in `.factory/rendered`. A clean merge keeps them. When your edit and the template change the same lines, applying writes conflict markers (`<<<<<<< yours`) for you to resolve. A file with no recorded render, such as one in a workspace made before this command existed, cannot be merged: its diff shows your lines as removed (`-`), and you decide.
 

@@ -6,15 +6,6 @@ namespace Factory.Cli.Footprints;
 /// </summary>
 public static class RepoDocEdit
 {
-    /// <summary>The text with <paramref name="note"/> as a paragraph below the one that holds <paramref name="where"/>, or at the end when its owner rewrote that.</summary>
-    public static string AddNote(string text, string where, string note)
-    {
-        var nl = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var at = text.IndexOf(where, StringComparison.Ordinal);
-        var end = at < 0 ? -1 : text.IndexOf(nl, at, StringComparison.Ordinal);
-        return end < 0 ? text.TrimEnd() + nl + nl + note + nl : text[..end] + nl + nl + note + text[end..];
-    }
-
     /// <param name="to">The new layout, whose repo says whether it is to have a map.</param>
     /// <returns>The new text, and whether it has the new layout's sentence (its owner may have rewritten the old one).</returns>
     public static (string Text, bool SaysWhere) Apply(string text, FootprintLayout from, FootprintLayout to)
@@ -28,7 +19,7 @@ public static class RepoDocEdit
         Set("map", to.Repo.NoMap ? "none" : null);
         if (from.Repo.Description == from.DefaultDescription) Set("description", to.DefaultDescription);
 
-        var body = string.Join('\n', lines);
+        var body = string.Join('\n', lines).Replace(from.SharedBoard, from.OwnBoard, StringComparison.Ordinal);
         if (!body.Contains(to.Whereabouts, StringComparison.Ordinal)) body = body.Replace(from.Whereabouts, to.Whereabouts, StringComparison.Ordinal);
         return (body, body.Contains(to.Whereabouts, StringComparison.Ordinal));
 

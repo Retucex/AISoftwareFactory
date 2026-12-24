@@ -56,7 +56,8 @@ workspace/
                       (path .), targets/ ones and referenced ones
   GLOSSARY.md         the workspace's own terms
   playbook.md         optional: the default playbook for all its repos (below)
-  .factory/renumbered the old and new numbers of tasks and decisions that `factory footprint` moved
+  .factory/renumbered what earlier versions of `factory footprint` renumbered; archived changes keep the old
+                      numbers (only in a workspace that had such a move)
   .factory/rendered   last render of each template-made file, the base `factory refresh` merges against
   .factory/moves/<repo>  a move into the repo that waits for its merge; `factory footprint` writes and deletes it
   knowledge/
@@ -64,11 +65,12 @@ workspace/
     ideas/  research/  questions/  retros/  notices/
     repos/            type: repo, one per registered repo
   architecture/       landscape: systems, interfaces (team and org workspaces)
-  backlog/            Backlog.md: tasks, maps, decisions (labelled by repo);
-                      its own task prefix, so IDs differ across boards
+  backlog/            the workspace's own Backlog.md board: tasks, maps and decisions of no repo, of
+                      several, or whose repo is not known yet (`TASK-<n>`)
   openspec/           the workspace's own store: shared requirements and global
                       changes (a personal workspace gets it with its first one)
-  targets/<repo>/     everything for a repo with footprint none:
+  targets/<repo>/     for a repo with footprint none, everything; with specs, only backlog/:
+    backlog/            that repo's own board: its tasks, maps and decisions (`<SHORT>-<n>`)
     .openspec-store/    makes it an OpenSpec store (used with --store <id>)
     openspec/           that repo's specs
     GLOSSARY.md         that repo's product terms
@@ -77,7 +79,9 @@ workspace/
     groma/              that repo's architecture map
 ```
 
-A repo's **name** is its folder name in lowercase kebab-case (`TeensyPilot` → `teensypilot`) unless registration chose another. The same name is its `repos/` doc, its `targets/` folder, its OpenSpec store id and its Backlog.md label. `factory register` writes all of them.
+A repo's **name** is its folder name in lowercase kebab-case (`TeensyPilot` → `teensypilot`) unless registration chose another. The same name is its `repos/` doc, its `targets/` folder, its OpenSpec store id and its label on the workspace's board. `factory register` writes the first three.
+
+A repo's **short** is the task prefix of its own board, so that an ID names its repo: 1 to 5 letters, different from every other board's in the workspace, and never `TASK`, which is the workspace's ([decision-24](../backlog/decisions/decision-24%20-%20Each-registered-repo-has-its-own-board-with-a-short-task-prefix-at-every-footprint.md)). By default it is the initials of a name with several words (`TeensyPilot` → `TP`), else the first 5 letters (`firmware` → `FIRMW`). A board that exists keeps its prefix, whatever it is.
 
 A folder is **in** a registered repo when its `origin` URL is the `resource` of that repo's doc, in a workspace listed on the machine (the SSH and HTTPS forms are equal). A git repo with no `origin` is matched by its checkout as recorded on this machine, worktrees included ([decision-23](../backlog/decisions/decision-23%20-%20Outside-any-repo-a-command-or-session-works-in-the-workspace-its-folder-resolves-to-and-may-write-there.md)). When its folder moves, `factory register <path> --name <repo>` records the new path; once it has an `origin`, set `resource` in its doc. Hooks, the guard and commands all use this one lookup.
 
@@ -85,8 +89,8 @@ Each `repos/` doc says where that repo's factory files live, with one key:
 
 | `footprint` | Specs and glossary | Tasks | Map (`groma/`) | Typical moment |
 |---|---|---|---|---|
-| `none` | workspace `targets/<repo>/` (a store) | workspace `backlog/`, or the team's issue tracker | workspace `targets/<repo>/`, through an excluded `.groma` symlink; with `map: none` (§4), no map and no symlink | Lone adopter in a shared repo |
-| `specs` | in the repo | workspace `backlog/`, or the team's issue tracker | in the repo | Team keeps specs and the map next to the code |
+| `none` | workspace `targets/<repo>/` (a store) | workspace `targets/<repo>/backlog/`, or the team's issue tracker | workspace `targets/<repo>/`, through an excluded `.groma` symlink; with `map: none` (§4), no map and no symlink | Lone adopter in a shared repo |
+| `specs` | in the repo | workspace `targets/<repo>/backlog/`, or the team's issue tracker | in the repo | Team keeps specs and the map next to the code |
 | `full` | in the repo | in the repo | in the repo | Team uses the factory day to day; every solo or greenfield repo |
 
 **Playbook.** A `playbook.md` says in the operator's own words what the factory does in test, release and operate, linking any skills, scripts, CI jobs or docs ([decision-21](../backlog/decisions/decision-21%20-%20An-operator-playbook-says-what-the-factory-does-in-test-release-and-operate.md)). It has no frontmatter and no schema, and no command parses it. A repo's lives beside the skills' config: `targets/<repo>/agents/playbook.md` at `none`, `docs/agents/playbook.md` in the repo at `specs` and `full`. One at the workspace root is the default for all repos; where the two differ on a point, the repo's wins. Agents read both before testing, releasing or taking up production work (the workspace `CLAUDE.md` rule; workflow §1).
@@ -296,7 +300,7 @@ An item can be a task ID, a decision ID, `change:<name>`, `spec:<id>`, a knowled
 Decisions: decision-14, decision-15.
 ```
 
-A decision mentioned anywhere else in the proposal is background. A decision that no change builds (a principle, a working rule, or one built before the workspace used OpenSpec changes) says so with a `- no change: <why>` bullet in its Related list, so `factory index --review` stops listing it. `factory index` reads this line in every active and archived change of every store, and warns (failing under `--check`) when one side names the other and the other side does not, or when the line names a decision that does not exist. A proposal with no `Decisions:` line is not checked. Index also warns when a Related entry shaped like an ID (a task or decision ID, `change:<name>`, `spec:<id>` or a `knowledge/` path) names nothing in the workspace; free text, URLs, repo names and `groma:` references are not checked, and neither is a `change:` or `spec:` entry of a decision of a repo at `specs`, whose store the workspace does not read. An archived change of a repo that left `full` keeps the decision numbers of its old board, and index takes what they are now from `.factory/renumbered`.
+A decision mentioned anywhere else in the proposal is background. A decision that no change builds (a principle, a working rule, or one built before the workspace used OpenSpec changes) says so with a `- no change: <why>` bullet in its Related list, so `factory index --review` stops listing it. `factory index` reads this line in every active and archived change of every store, and warns (failing under `--check`) when one side names the other and the other side does not, or when the line names a decision that does not exist. A proposal with no `Decisions:` line is not checked. Index also warns when a Related entry shaped like an ID (a task or decision ID, `change:<name>`, `spec:<id>` or a `knowledge/` path) names nothing in the workspace; free text, URLs, repo names and `groma:` references are not checked, and neither is a `change:` or `spec:` entry of a decision of a repo at `specs`, whose store the workspace does not read. Where an earlier version of `factory footprint` renumbered decisions, an archived change keeps the old numbers, and index takes what they are now from `.factory/renumbered`.
 
 **Task to groma element.** A task names an element of a groma map in its `references`, as `groma:<element-id>` for the workspace's own map (`groma/` at its root) or `groma:<repo>/<element-id>` for the map in `targets/<repo>/groma/` (`backlog task edit <id> --add-ref groma:pilot/imu-driver`). `factory links` shows the element under the task and the task under the element (`factory links groma:pilot/imu-driver`), and checks each element with `groma view <element-id> --plain` in the map's folder: its status is `not found` when groma does not know it, `no map` when the folder has no map (as for a repo at `specs` or `full`, whose map lives in the repo, where `factory links` does not look; `factory view` does), and `not checked` when groma is not installed. To groma itself a `groma:` reference is only context. A map shows a task when it lists the `backlog` work source and the task names files: groma pins the task to the components that own its modified files (`backlog task edit <id> --modified-file <path>`, recorded as the work is done), or to a reference that is an exact source path. So a task with only `groma:` references is not on the map until work on it starts. `factory register` and `factory map` add the work source when they set up the workspace's own map or a repo's at `full`, where the board is in the map's repo; tasks of repos at `none` and `specs` are on no map, because groma cannot read a board in another repo.
 
@@ -315,7 +319,7 @@ These reads go to a tool's files because no command gives the data, or none give
 | `factory next` | Backlog.md task files under `backlog/tasks/` and `backlog/completed/`, and `backlog/config.yml`; the folder names under each store's `openspec/changes/`. In a workspace, also the board files of each registered repo, in `targets/<repo>/` or, at `full`, in its checkout, and the folder names under `openspec/changes/` in the checkout of each repo at `specs` and `full`; in a registered repo, the same files of that repo's board and store, and, to count the tasks ready in other repos and the global ones, the boards of its workspace and of the workspace's other repos | It runs at every session start and needs no Node start-up; reads the format the pinned Backlog.md writes |
 | `factory work` | The task files and config `factory next` reads, on the board of the current workspace and of each of its repos, as `factory next` finds them; when none has the task, those of every other workspace listed on the machine. For the notices, what `factory notices` reads | It runs before each task, on several boards at once, so it needs no Node start-up |
 | `factory notices` | The task files and config `factory next` reads, and the folder names under each store's `openspec/changes/` and its `archive/`; the boards are the workspace's and those in `targets/<repo>/` | It is made to run at every session start, so it needs no Node start-up |
-| `factory footprint` | The task files and config `factory next` reads, and the same task files on other branches and worktrees, as `factory view` does. Out of or to `full`, also the names of the files in `backlog/tasks/`, `completed/`, `decisions/` and `archive/` of the workspace and of its repos at `full`, and in the workspace's the lines that mention a moved item | It refuses to move a repo with a task in progress anywhere, and Backlog.md reads only the local checkout. A link to a decision needs its file's name, and a number that an archived item holds is still taken: no command gives either |
+| `factory footprint` | The task files and config `factory next` reads, and the same task files on other branches and worktrees, as `factory view` does. | It refuses to move a repo with a task in progress anywhere, and Backlog.md reads only the local checkout |
 | `factory index`, `factory relink` | Each task's `documentation` in the task files `factory next` reads, and the folder names under each store's `openspec/changes/archive/` | `backlog task list --json` gives no documentation, and `backlog task view` gives one task per call |
 | `factory view` | Task files on other branches and worktrees, of the workspace's board and of each repo's ([decision-12](../backlog/decisions/decision-12%20-%20The-factory-supports-parallel-work-in-worktrees-and-branches-but-does-not-prescribe-it.md)) | Backlog.md reads only the local checkout |
 | `factory links`, `factory view`, `factory index` | The text of each decision file in `backlog/decisions/`, for its Related list, on the workspace's board and those in `targets/<repo>/`; `factory view` also in the checkout of each repo at `full` | Backlog.md gives one decision's text per call, and a call for each took most of these commands' time. Which decisions exist still comes from `backlog decision list`, and a file not in the expected shape is read with `backlog decision view`; retire the row when a command gives every decision's text |
@@ -329,7 +333,7 @@ Add a row here before adding a reader; an upstream command that gives the data r
 
 **The one write.** `factory register` and `factory map` set `automaticUpdates` to `false` in a groma map's `config.json`, and change nothing else in it. groma's background scanner updates otherwise move a map's scanners off the lockfile's versions after each scan, and only groma's interactive Plugins screen sets the key ([decision-15](../backlog/decisions/decision-15%20-%20The-factory-turns-off-gromas-automatic-scanner-updates-in-each-map-it-sets-up-the-one-write-to-a-tools-file.md)). A groma command for the setting retires it (TASK-112).
 
-`factory footprint` moves a repo's `openspec/` and `groma/` folders whole and changes nothing in them. It takes the block `groma init` wrote out of the repo's `AGENTS.md` or `CLAUDE.md`, which no groma command does; to add it, it runs `groma init`, which leaves a map that exists as it is. Out of `full`, it recreates the open tasks and the decisions with `backlog task create`, `backlog decision create` and their `edit`, updates old numbers in the moved specs, open changes and glossary, takes the work source off the map with `groma plugin remove backlog`, and removes the repo's `backlog/` as a whole on the branch. To `full`, it makes the repo's board with `backlog init`, recreates the items there the same way, adds the work source with `groma plugin add backlog`, and after the merge archives the workspace's originals with `backlog task archive` and `backlog decision archive`.
+`factory footprint` moves a repo's `openspec/` and `groma/` folders whole and changes nothing in them. It takes the block `groma init` wrote out of the repo's `AGENTS.md` or `CLAUDE.md`, which no groma command does; to add it, it runs `groma init`, which leaves a map that exists as it is. To and from `full`, it moves the repo's `backlog/` whole too, so that no ID changes, then updates paths in the references and documentation of open tasks with `backlog task edit`, and adds or takes off the map's work source with `groma plugin add backlog` or `remove`.
 
 ## 6. Token-lean rules for agents
 

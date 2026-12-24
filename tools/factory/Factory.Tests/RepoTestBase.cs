@@ -39,7 +39,9 @@ public abstract class RepoTestBase : IDisposable
             echo "backlog $*" >> "$CALLS"
             if [ "$1 $2" = "task list" ]; then echo '{"tasks":[]}'; exit 0; fi
             if [ "$1 $2" = "decision list" ]; then echo '{"decisions":[]}'; exit 0; fi
-            mkdir -p backlog
+            [ "$1" = init ] || exit 0
+            p=task; for a in "$@"; do [ "$last" = --task-prefix ] && p=$a; last=$a; done
+            mkdir -p backlog && printf 'task_prefix: "%s"\n' "$p" > backlog/config.yml
             """);
     }
 

@@ -77,11 +77,13 @@ public static class Program
                                               --remove asks before deleting each unused one
           factory index [--check | --review [--json]] [--workspace DIR]
                                               check knowledge docs and links, rebuild knowledge/index.md; --review lists candidates
-          factory init [--kind K] [--name N] [--prefix P] <folder>
+          factory init [--kind K] [--name N] <folder>
                                               create a workspace, or list an existing one
           factory register [--workspace DIR | --yes] [--footprint none|specs|full] [--name ID]
-                           [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>
-                                              add a product repo to a workspace; --tracker: the team's issue tracker;
+                           [--prefix SHORT] [--tracker TOOL [--tracker-project HOST/PATH]] [--no-map] <repo>
+                                              add a product repo to a workspace, with a board of its own whose task IDs
+                                              start with its short (--prefix, at most 5 letters);
+                                              --tracker: the team's issue tracker;
                                               --no-map: no groma map, so at none the repo is left untouched;
                                               with only the --name of a registered repo: record its new or moved checkout
           factory register --all <folder> [--workspace DIR] [--yes] [--no-map]

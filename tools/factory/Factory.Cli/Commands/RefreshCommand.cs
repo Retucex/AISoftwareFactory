@@ -8,6 +8,8 @@ namespace Factory.Cli.Commands;
 /// diff, then asks. Local edits are merged three ways against the recorded last render; a file
 /// with uncommitted changes is never touched, so anything replaced stays in git.
 ///
+/// Before that it makes the board of each repo that has none, in a workspace older than those (<see cref="Boards"/>).
+///
 /// --check only lists (for CI); --yes applies what is safe (new files, files with no local
 /// edits, clean merges) and leaves conflicts and files with no recorded render for the person.
 /// It exits non-zero while a file stays behind.
@@ -48,6 +50,8 @@ public static class RefreshCommand
         var manifest = Rendered.ReadManifest(ws);
         var record = new List<(string Rel, string Text)>();
         var behind = 0;
+        // First: a tracker doc has its board's prefix.
+        var noBoard = Boards(toolkit, ws, check, output);
         foreach (var (rel, text) in Rendered.All(toolkit, ws, output))
         {
             var path = Path.Combine(ws, rel);
@@ -105,6 +109,8 @@ public static class RefreshCommand
 
         if (!check) Rendered.Record(ws, record);
         output.Say("");
+        if (noBoard > 0) output.Say($"{noBoard} repo(s) without a board of their own{(check ? ": run factory refresh" : ", named above")}");
+        if (behind == 0 && noBoard > 0) return 1;
         if (behind == 0)
         {
             output.Say(check ? "Every rendered file is current." : $"Done. Review and commit:  git -C {ws} add -A && git -C {ws} commit -m 'Refresh from toolkit {toolkit.Version}'");
@@ -114,6 +120,51 @@ public static class RefreshCommand
             ? $"{behind} file(s) behind the templates: run factory refresh"
             : $"{behind} file(s) still behind the templates. Commit what changed, then run factory refresh again for the rest.");
         return 1;
+    }
+
+    /// <summary>
+    /// Makes the board of each repo at none or specs that has none, with its default short, and has its repo doc say where
+    /// the board is. The workspace's own board, with what it holds of the repo, stays as it is. Returns how many still have none.
+    /// </summary>
+    static int Boards(Toolkit toolkit, string ws, bool check, Output output)
+    {
+        var templates = Path.Combine(toolkit.Dir, "templates");
+        var left = 0;
+        foreach (var r in Repos.Registered(ws).Where(r => r.Footprint != "full"))
+        {
+            // At none with no folder the store is missing too, which Rendered.All says.
+            if (r.Footprint == "none" && !Directory.Exists(Path.Combine(ws, "targets", r.Id))) continue;
+            // The checkout may be on another machine; a layout at specs wants one, and the board is not in it.
+            var checkout = Repos.Checkout(ws, r);
+            var layout = new FootprintLayout(templates, RegisteredRepo.OfDoc(templates, ws, r.Id, checkout ?? ws), r.Footprint);
+            if (!Directory.Exists(Path.Combine(layout.BoardDir, "backlog")))
+            {
+                string shortId;
+                try { shortId = Shorts.For("refresh", ws, r.Id, layout.Repo.Title, null, $"choose one: factory register {checkout ?? "<path>"} --prefix <short>"); }
+                catch (FactoryException e)
+                {
+                    output.Warn($"{r.Id} has no board of its own: {e.Message["refresh: ".Length..]}");
+                    left++;
+                    continue;
+                }
+                if (check)
+                {
+                    output.Say($"{r.Id} has no board of its own; refresh makes targets/{r.Id}/backlog/ (task IDs {shortId}-1, -2, ...)");
+                    left++;
+                    continue;
+                }
+                RegisterCommand.MakeBoard("refresh", Machine.Tool(toolkit, "backlog") ?? throw new FactoryException("refresh: backlog is not installed; run: factory install"), layout, shortId, output);
+            }
+            if (check) continue;
+            var doc = Path.Combine(ws, layout.RepoDocRel);
+            var text = File.ReadAllText(doc);
+            if (text.Replace(layout.SharedBoard, layout.OwnBoard, StringComparison.Ordinal) is var now && now != text)
+            {
+                File.WriteAllText(doc, now, new UTF8Encoding(false));
+                output.Ok($"{layout.RepoDocRel} says where the board is");
+            }
+        }
+        return left;
     }
 
     /// <summary>What refresh would write, and why: the template, or a three-way merge with the local edits.</summary>

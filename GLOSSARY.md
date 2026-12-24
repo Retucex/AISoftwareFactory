@@ -38,6 +38,14 @@ _Avoid_: shared, common, workspace task
 Said of a task that names neither a repo nor global, so nobody has said where it belongs.
 _Avoid_: unlabelled, orphan
 
+**Board**:
+A Backlog.md `backlog/` folder with its tasks and decisions. Each registered repo has its own; the workspace's own holds work of no repo, of several, or whose repo is not known yet.
+_Avoid_: backlog (for the folder), tracker
+
+**Short**:
+The 1 to 5 letters that start the task IDs of a repo's board and name the repo, as `TP` in `TP-14`.
+_Avoid_: prefix (for the word itself; `--prefix` is the option), key, code
+
 **Footprint**:
 How much of the factory a product repo's team has let into the repo: `none`, `specs` or `full`.
 _Avoid_: adoption level, mode, profile
