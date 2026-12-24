@@ -41,6 +41,8 @@ public static partial class ItemContent
             case ItemKind.Element:
                 return $"*groma element {item.Id}: {item.Status}.*";
             case ItemKind.Reference:
+                // On a repo's board in targets/, a path from that folder.
+                if (item.Repo is not null && WorkLoader.StoreOf(ws, item.Repo) is var target && ReferenceFile(target, item.Id) is not null) return ReferenceMarkdown(target, item.Id);
                 // On a repo's own board a path may also name a file of the workspace, as for a task's documentation.
                 return ReferenceMarkdown(item.Checkout is { } top && ReferenceFile(top, item.Id) is null && ReferenceFile(ws, item.Id) is not null ? ws : item.Checkout ?? ws, item.Id);
             default:

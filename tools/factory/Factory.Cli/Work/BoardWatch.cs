@@ -54,7 +54,7 @@ public sealed class BoardWatch : IDisposable
     public int Watching => watchers.Count;
 
     /// <summary>
-    /// The folders the view reads from: the board (backlog/), the knowledge
+    /// The folders the view reads from: the board (backlog/), the repos' boards in targets/, the knowledge
     /// docs, and each OpenSpec store's openspec/ and groma map. Not a target
     /// repo's whole tree: only the parts the view shows.
     /// </summary>
@@ -67,6 +67,7 @@ public sealed class BoardWatch : IDisposable
             folders.Add(Path.Combine(store, "groma"));
             folders.Add(Path.Combine(store, ".groma"));
         }
+        folders.AddRange(Repos.Registered(ws).Select(r => Repos.TargetBoard(ws, r)).OfType<string>().Select(t => Path.Combine(t, "backlog")));
         return folders.Where(Directory.Exists).Distinct().ToList();
     }
 

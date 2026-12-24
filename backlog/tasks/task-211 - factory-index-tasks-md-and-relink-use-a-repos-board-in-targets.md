@@ -1,9 +1,10 @@
 ---
 id: TASK-211
 title: factory index, tasks-md and relink use a repo's board in targets/
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T03:36:51Z'
+updated_date: '2026-12-24T03:43:43Z'
 labels:
   - ready-for-agent
   - build

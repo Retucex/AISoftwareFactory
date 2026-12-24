@@ -162,9 +162,10 @@ public sealed class WorkReader(string ws, (string Repo, string Top)? here = null
             Specs = [.. own.Specs.Where(s => In(s.Repo) is null), .. read.Repos.SelectMany(r => r.Specs)],
             Docs = own.Docs,
             TaskStatuses = own.TaskStatuses,
+            TargetBoards = own.TargetBoards,
             Checkouts = there.ToDictionary(r => r.Key, r => r.Value.Top!, StringComparer.OrdinalIgnoreCase),
             RepoStatuses = there.Where(r => r.Value.Doc.Footprint == "full")
-                .ToDictionary(r => r.Key, r => (IReadOnlyList<string>)r.Value.Statuses, StringComparer.OrdinalIgnoreCase),
+                .Select(r => KeyValuePair.Create(r.Key, (IReadOnlyList<string>)r.Value.Statuses)).Concat(own.RepoStatuses).ToDictionary(StringComparer.OrdinalIgnoreCase),
             Unread = read.Repos.Where(r => r.Missing is not null).ToDictionary(r => r.Doc.Id, r => r.Missing!, StringComparer.OrdinalIgnoreCase),
             Elsewhere = [.. own.Elsewhere, .. read.Repos.SelectMany(r => r.Elsewhere)],
             ElsewhereText = own.ElsewhereText.Concat(read.Repos.SelectMany(r => r.ElsewhereTexts.Select(t => KeyValuePair.Create(((string?)r.Doc.Id, t.Key), t.Value))))
@@ -172,7 +173,7 @@ public sealed class WorkReader(string ws, (string Repo, string Top)? here = null
             DeltaSpecs = c => In(c.Repo) is not { } r ? own.DeltaSpecs(c)
                 : WorkLoader.ParseDeltaSpecs(read.Reads.Call(Tool("openspec"), r.Top!, "show", c.Name, "--type", "change", "--json", "--deltas-only")),
             ArchivedSpecs = c => In(c.Repo) is not { } r ? own.ArchivedSpecs(c) : WorkLoader.ArchivedSpecs(r.Top!, c.Folder ?? c.Name),
-            DecisionRelated = d => In(d.Repo) is not { } r ? own.DecisionRelated(d)
+            DecisionRelated = d => In(d.Repo) is not { } r || own.TargetBoards.Contains(d.Repo!) ? own.DecisionRelated(d)
                 : WorkLoader.ParseRelated(r.DecisionTexts.TryGetValue(d.Id, out var text) ? text
                     : WorkLoader.ParseDecisionContent(read.Reads.Call(Tool("backlog"), r.Top!, "decision", "view", d.Id, "--json"))),
             ElementStatus = (repo, id) => In(repo) is null ? own.ElementStatus(repo, id) : read.Map.Status(repo, id),

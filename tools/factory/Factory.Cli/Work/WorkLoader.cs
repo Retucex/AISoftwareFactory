@@ -14,35 +14,25 @@ namespace Factory.Cli.Work;
 /// </summary>
 public static partial class WorkLoader
 {
-    /// <param name="statuses">Also read the board's status order (the work view sorts and filters by it).</param>
+    /// <param name="statuses">Also read each board's status order (the work view sorts and filters by it).</param>
     /// <param name="elsewhere">Also read tasks from other worktrees and branches (<see cref="Elsewhere"/>; the work view only).</param>
     /// <param name="reads">The command's reads so far; a new set by default.</param>
     /// <param name="find">Where a tool is; by default as every command finds it.</param>
-    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false, ToolReads? reads = null, Func<string, string?>? find = null)
+    /// <param name="targets">Also read the boards of the registered repos in targets/ (<see cref="Repos.TargetBoard(string, Repos.RepoDoc)"/>).</param>
+    public static WorkGraph Load(string ws, string command, bool statuses = false, bool elsewhere = false, ToolReads? reads = null, Func<string, string?>? find = null, bool targets = true)
     {
         reads ??= new ToolReads();
         find ??= LinkCheck.Find;
-        Start(ws, statuses, reads, find);
-        List<WorkTask> tasks = [];
-        List<WorkDecision> decisions = [];
-        List<string> order = [];
-        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
-        {
-            var backlog = find("backlog")
-                ?? throw new FactoryException($"{command}: {LinkCheck.Missing("backlog")}");
-            tasks = ParseTasks(reads.Call(backlog, ws, "task", "list", "--json"));
-            decisions = ParseDecisions(reads.Call(backlog, ws, "decision", "list", "--json"));
-            // Links read every decision's Related list: from its file, or side by side from Backlog.md for any file it cannot read.
-            texts = DecisionTexts(ws);
-            foreach (var d in decisions.Where(d => !texts.ContainsKey(d.Id))) reads.Start(backlog, ws, "decision", "view", d.Id, "--json");
-            if (statuses) order = LinkCheck.SplitList(reads.Call(backlog, ws, "config", "get", "statuses"));
-        }
+        List<(string Folder, string? Repo)> folders = File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? [(ws, null)] : [];
+        if (targets) folders.AddRange(Repos.Registered(ws).Select(r => (Repos.TargetBoard(ws, r)!, (string?)r.Id)).Where(b => b.Item1 is not null));
+        Start(ws, folders, statuses, reads, find);
+        var backlog = folders.Count == 0 ? "" : find("backlog") ?? throw new FactoryException($"{command}: {LinkCheck.Missing("backlog")}");
+        var boards = folders.Select(b => ReadBoard(backlog, b.Folder, b.Repo, statuses, elsewhere, reads)).ToList();
+        var texts = boards.SelectMany(b => b.Texts.Select(t => ((b.Repo, Id: t.Key.ToLowerInvariant()), t.Value))).ToDictionary();
 
         var map = new MapElements(repo => StoreOf(ws, repo), reads, find);
         // The view asks for a task's elements as it is selected; have the answers by then.
-        if (elsewhere) map.Look(tasks.SelectMany(WorkGraph.ElementsOf));
-        var places = elsewhere && File.Exists(Path.Combine(ws, "backlog", "config.yml")) ? Task.Run(() => Elsewhere.Load(ws, tasks)) : null;
+        if (elsewhere) map.Look(boards.SelectMany(b => b.Tasks).SelectMany(WorkGraph.ElementsOf));
 
         List<WorkChange> changes = [];
         List<WorkSpec> specs = [];
@@ -60,20 +50,22 @@ public static partial class WorkLoader
             }
         }
 
-        string DecisionText(WorkDecision d) => texts.TryGetValue(d.Id, out var t) ? t
-            : texts[d.Id] = ParseDecisionContent(reads.Call(find("backlog")!, ws, "decision", "view", d.Id, "--json"));
+        string DecisionText(WorkDecision d) => texts.TryGetValue((d.Repo, d.Id.ToLowerInvariant()), out var t) ? t
+            : texts[(d.Repo, d.Id.ToLowerInvariant())] = ParseDecisionContent(reads.Call(backlog, StoreOf(ws, d.Repo), "decision", "view", d.Id, "--json"));
 
-        var found = places?.GetAwaiter().GetResult();
+        var found = boards.Select(b => (b.Repo, Found: b.Elsewhere?.GetAwaiter().GetResult())).Where(b => b.Found is not null).ToList();
         return new WorkGraph
         {
-            Tasks = found is null ? tasks : [.. tasks, .. found.Only],
-            Elsewhere = found?.States ?? [],
-            ElsewhereText = (found?.Texts ?? []).ToDictionary(t => ((string?)null, t.Key), t => t.Value),
-            Decisions = decisions,
+            Tasks = [.. boards.SelectMany(b => b.Tasks.Concat((b.Elsewhere?.Result.Only ?? []).Select(t => t with { Repo = b.Repo })))],
+            Elsewhere = [.. found.SelectMany(b => b.Found!.States.Select(e => e with { Repo = b.Repo }))],
+            ElsewhereText = found.SelectMany(b => b.Found!.Texts.Select(t => ((b.Repo, t.Key), t.Value))).ToDictionary(),
+            Decisions = [.. boards.SelectMany(b => b.Decisions)],
             Changes = changes,
             Specs = specs,
             Docs = LoadDocs(ws),
-            TaskStatuses = order,
+            TaskStatuses = boards.Find(b => b.Repo is null)?.Statuses ?? [],
+            RepoStatuses = boards.Where(b => b.Repo is not null).ToDictionary(b => b.Repo!, b => (IReadOnlyList<string>)b.Statuses, StringComparer.OrdinalIgnoreCase),
+            TargetBoards = boards.Select(b => b.Repo).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase),
             DeltaSpecs = c => ParseDeltaSpecs(reads.Call(openspec!, StoreOf(ws, c.Repo),
                 "show", c.Name, "--type", "change", "--json", "--deltas-only")),
             ArchivedSpecs = c => ArchivedSpecs(StoreOf(ws, c.Repo), c.Folder ?? c.Name),
@@ -83,15 +75,33 @@ public static partial class WorkLoader
         };
     }
 
-    /// <summary>Starts the reads a load always makes, so they run side by side. A missing tool is <see cref="Load"/>'s to report.</summary>
-    static void Start(string ws, bool statuses, ToolReads reads, Func<string, string?> find)
+    /// <summary>One board as read: the workspace's (<paramref name="Repo"/> is null) or a repo's in targets/.</summary>
+    sealed record BoardRead(string? Repo, List<WorkTask> Tasks, List<WorkDecision> Decisions, Dictionary<string, string> Texts, List<string> Statuses, Task<Elsewhere.Found>? Elsewhere);
+
+    static BoardRead ReadBoard(string backlog, string folder, string? repo, bool statuses, bool elsewhere, ToolReads reads)
     {
-        if (File.Exists(Path.Combine(ws, "backlog", "config.yml")))
+        var tasks = ParseTasks(reads.Call(backlog, folder, "task", "list", "--json"));
+        var decisions = ParseDecisions(reads.Call(backlog, folder, "decision", "list", "--json"));
+        // Links read every decision's Related list: from its file, or side by side from Backlog.md for any file it cannot read.
+        var texts = DecisionTexts(folder);
+        foreach (var d in decisions.Where(d => !texts.ContainsKey(d.Id))) reads.Start(backlog, folder, "decision", "view", d.Id, "--json");
+        return new(repo, [.. tasks.Select(t => t with { Repo = repo })], [.. decisions.Select(d => d with { Repo = repo })], texts,
+            statuses ? LinkCheck.SplitList(reads.Call(backlog, folder, "config", "get", "statuses")) : [],
+            elsewhere ? Task.Run(() => Elsewhere.Load(folder, tasks)) : null);
+    }
+
+    /// <summary>Starts the reads a load always makes, so they run side by side. A missing tool is <see cref="Load"/>'s to report.</summary>
+    static void Start(string ws, List<(string Folder, string? Repo)> boards, bool statuses, ToolReads reads, Func<string, string?> find)
+    {
+        if (boards.Count > 0)
         {
             if (find("backlog") is not { } backlog) return;
-            reads.Start(backlog, ws, "task", "list", "--json");
-            reads.Start(backlog, ws, "decision", "list", "--json");
-            if (statuses) reads.Start(backlog, ws, "config", "get", "statuses");
+            foreach (var (folder, _) in boards)
+            {
+                reads.Start(backlog, folder, "task", "list", "--json");
+                reads.Start(backlog, folder, "decision", "list", "--json");
+                if (statuses) reads.Start(backlog, folder, "config", "get", "statuses");
+            }
         }
         if (LinkCheck.Stores(ws) is not { Count: > 0 } stores || find("openspec") is not { } openspec) return;
         foreach (var store in stores)

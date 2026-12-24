@@ -10,7 +10,7 @@ namespace Factory.Cli.Commands;
 /// linked to it, each with the owning tool's command that shows it. Read-only;
 /// reads Backlog.md and OpenSpec through their JSON commands and groma through
 /// `groma view`, save the exceptions in docs/conventions.md §5.2. In a registered repo
-/// it reads the workspace that registers it, never the repo's own board or openspec/. The --json shape
+/// it reads the workspace that registers it, never the board or openspec/ in the repo's checkout. The --json shape
 /// is documented in docs/user-guide.md and is what the work view reads.
 /// </summary>
 public static partial class LinksCommand

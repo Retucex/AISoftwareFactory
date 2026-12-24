@@ -78,6 +78,24 @@ public sealed class LinksRepoTests : RepoTestBase
     }
 
     [Theory]
+    [InlineData("none")]
+    [InlineData("specs")]
+    public void A_task_on_the_repos_board_in_targets_is_found_with_its_folder(string footprint)
+    {
+        if (Skip) return;
+        var shop = Checkout("shop", footprint);
+        Board(Path.Combine(Ws, "targets", "shop"), """{"id":"SHOP-2","title":"Ours","status":"To Do","labels":[],"dependencies":["SHOP-1"],"references":[]},{"id":"SHOP-1","title":"First","status":"To Do","labels":[],"dependencies":[],"references":[]}""");
+
+        var r = Links(shop, "SHOP-2");
+        Assert.Equal((0, ""), (r.ExitCode, r.Stderr));
+        Assert.StartsWith($"{Named}\n\ntask SHOP-2 (repo shop): Ours [To Do]\n  cd targets/shop && backlog task view SHOP-2\n", r.Stdout);
+        Assert.Contains("depends on\n  task SHOP-1 (repo shop): First", r.Stdout);
+        // Both boards have a decision-1.
+        Assert.Contains("names 2 items: decision decision-1, decision decision-1 (repo shop); ", Links(shop, "decision-1").Stderr);
+        Assert.Contains("cd targets/shop && backlog decision view", Links(shop, "decision-1", "--repo", "shop").Stdout);
+    }
+
+    [Theory]
     [InlineData("none", "WS-2")]
     [InlineData("specs", "WS-2")]
     [InlineData("full", "phase-2")]

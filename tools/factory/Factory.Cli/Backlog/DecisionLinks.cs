@@ -33,7 +33,7 @@ public static partial class DecisionLinks
         if (!File.Exists(Path.Combine(ws, "backlog", "config.yml"))) return null;
         if (LinkCheck.Find("backlog") is null) return null;
         if (LinkCheck.Stores(ws).Count > 0 && LinkCheck.Find("openspec") is null) return null;
-        var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads);
+        var graph = WorkLoader.Load(ws, "index", statuses: true, reads: reads, targets: false);
         var related = graph.Decisions.ToDictionary(d => d.Id, graph.DecisionRelated, StringComparer.OrdinalIgnoreCase);
         var renumbered = OldNumbers.Load(ws);
         return new(graph, related, graph.Changes.Select(c => Line(c, ReadProposal(ws, c)))

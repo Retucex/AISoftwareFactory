@@ -520,9 +520,9 @@ factory links spec:links         # the changes that touch the spec, and their ta
 factory links groma:teensypilot/imu-driver  # the tasks that name this element
 ```
 
-If a name matches more than one item, prefix it with its kind (`spec:motor`) or pass `--repo <name>` (`--repo .` for the workspace's own store). It only reads, and reads Backlog.md and OpenSpec through their JSON commands and groma through `groma view`; the one exception is an archived change's `specs/` folder names, since OpenSpec cannot show an archived change ([conventions](conventions.md) §5.2).
+If a name matches more than one item, prefix it with its kind (`spec:motor`) or pass `--repo <name>` (`--repo .` for the workspace's own board and store). It only reads, and reads Backlog.md and OpenSpec through their JSON commands and groma through `groma view`; the one exception is an archived change's `specs/` folder names, since OpenSpec cannot show an archived change ([conventions](conventions.md) §5.2).
 
-**In a registered repo,** `factory links` reads the workspace that registers the repo. The first line of the output names the workspace's folder (on standard error with `--json`): run the commands it prints there, and read its paths from there. It never reads the repo's own board or `openspec/`, so what it finds depends on the footprint:
+**In a registered repo,** `factory links` reads the workspace that registers the repo. The first line of the output names the workspace's folder (on standard error with `--json`): run the commands it prints there, and read its paths from there. It never reads a board or `openspec/` in the repo itself, so what it finds depends on the footprint:
 
 | Footprint | In the repo, `factory links` |
 |---|---|
@@ -549,7 +549,7 @@ Some links need a fixed form, set in [conventions](conventions.md) §5.1: a deci
 
 - `kind`: `task`, `decision`, `change`, `spec`, `doc`, `notice`, `element` (a groma element), or `reference` (a task reference that is not a knowledge doc or groma element, such as a URL or a file, or a decision's Related entry that names nothing in the workspace).
 - `relation`, from the item's side: `parent`, `subtask`, `depends-on`, `needed-by`, `change`, `spec`, `task`, `decision`, `repo` (the repo's `repos/` doc), `doc`, `notice` (one whose `until` names this task or change), `element`, `cites` (an item in this doc's `sources:`), `cited-by` (a doc whose `sources:` name this item), `reference`.
-- `repo`: the `targets/<repo>/` store a change, spec or groma element lives in; `null` for the workspace's own store and for other kinds.
+- `repo`: the repo whose `targets/<repo>/` holds a change, spec, groma element, or a task's or decision's board; `null` for the workspace's own store and for other kinds.
 - `via`: on a spec's `task` links, the change the task came through: the task is labelled with it, and its deltas touch the spec. Worked out on each read; other links have no such field.
 - `reason`: why an inactive notice is inactive (`TASK-41 done`); other items have no such field.
 - `status`: the owning tool's status; `active` or `inactive` for a notice, as it is now rather than as its file says; `archived` for an archived change, `proposed` for a spec an active change adds, `not found` for a spec an archived change named that is gone or a groma element its map does not have, `no map` or `not checked` for a groma element whose map is missing or groma is not installed, `not on the board` for a task ID that no task has.
@@ -567,7 +567,7 @@ The view shows the items of **All**, **Global** or one registered repo, and the 
 |---|---|
 | All | Everything, the repos' own boards and specs and tasks that name no repo and are not `global` included |
 | Global | What belongs to no repo: tasks labelled `global`, docs with no `repos`, decisions whose title names no repo, and the workspace's own `openspec/` |
-| A repo | Tasks with its name as a label, docs that name it in `repos` and its repo doc, decisions titled `<repo>: ...`, and the changes and specs in `targets/<repo>/`, or what it keeps in its own checkout. In the notices list, also the notices for every repo |
+| A repo | What is on its own board, tasks with its name as a label, docs that name it in `repos` and its repo doc, decisions titled `<repo>: ...`, and the changes and specs in `targets/<repo>/`, or what it keeps in its own checkout. In the notices list, also the notices for every repo |
 
 In a registered repo's checkout the view opens on that repo, in the workspace that registers it, and shows that workspace's folder in its title. Anywhere else it opens on All. `factory view --repo <name>` opens it on another repo. The choice is not remembered. In a repo no workspace registers, it fails and names `factory register`. Following a link to an item the choice does not show chooses its repo (or Global, or All); `Backspace` brings the earlier choice back.
 
@@ -575,11 +575,11 @@ In a registered repo's checkout the view opens on that repo, in the workspace th
 
 | Footprint | Tasks and decisions | Changes and specs |
 |---|---|---|
-| `none` | The workspace's board | `targets/<repo>/` |
-| `specs` | The workspace's board | The repo's checkout |
+| `none` | The board in `targets/<repo>/`, and the workspace's | `targets/<repo>/` |
+| `specs` | The board in `targets/<repo>/`, and the workspace's | The repo's checkout |
 | `full` | The workspace's board and the board in the repo's checkout | The repo's checkout |
 
-A repo's checkout is the one you run the view in when that is the repo's (a worktree too), else the one recorded on this machine. Its items have the repo's name after the ID (`TASK-1 (pilot)`), since two boards can both have a TASK-1. Links, text, updates and badges for other worktrees and branches come from the item's own board. The first screen shows the workspace alone; the repos' items come in as soon as they are read, and stay live as the workspace's do. When a repo has no recorded checkout, or its board cannot be read, choosing it says so in the status line with what to do; the other repos still show.
+A repo's checkout is the one you run the view in when that is the repo's (a worktree too), else the one recorded on this machine. Its items have the repo's name after the ID (`TASK-1 (pilot)`), since two boards can have the same ID. Links, text, updates and badges for other worktrees and branches come from the item's own board. The first screen shows what is in the workspace; what is in the repos' checkouts comes in as soon as it is read, and stays live as the workspace's does. When a repo has no recorded checkout, or its board cannot be read, choosing it says so in the status line with what to do; the other repos still show.
 
 `v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `9`, `t`, `R`, `/`, `s`, `o` and the like) closes the popup first.
 

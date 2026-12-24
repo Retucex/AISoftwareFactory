@@ -161,6 +161,39 @@ public sealed class ViewReposTests : RepoTestBase
     }
 
     [Fact]
+    public void Boards_in_targets_are_listed_read_and_edited_there()
+    {
+        if (Skip) return;
+        string At(string id) => Path.Combine(Ws, "targets", id);
+        Board(At("app"), T("APP-1", "To Do", "login"), T("APP-2", "Done", "", deps: "APP-1"));
+        Board(At("shop"), T("SHOP-1", "To Do", "cart"), T("TASK-1", "To Do", ""));
+        Decision(At("app"), "App");
+        run.Write("knowledge/ideas/x.md", FactoryRun.Doc("type: idea", "title: X", "description: An idea.", "status: draft", "tasks: [APP-1]"));
+        var reader = Reader();
+        var graph = reader.All();
+        var m = Model(graph);
+
+        Assert.Equal(["TASK-1", "TASK-2", "APP-1 (app)", "APP-2 (app)", "TASK-1 (shop)", "SHOP-1 (shop)", "TASK-1 (pilot)", "TASK-7 (pilot)", "TASK-8 (pilot)"],
+            graph.Tasks.Select(t => t.Id + (t.Repo is null ? "" : $" ({t.Repo})")).OrderBy(t => t.EndsWith("(pilot)") ? 3 : t.EndsWith("(shop)") ? 2 : t.EndsWith("(app)") ? 1 : 0).ThenByDescending(t => t.StartsWith("TASK")).ThenBy(t => t));
+        Assert.Equal(["decision-1 (app)"], Rows(Model(graph, "app"), ItemKind.Decision));
+
+        Select(m, "APP-1", "app");
+        Assert.Equal(["needed-by APP-2 (app)", "change login (app)", "repo repos/app", "doc ideas/x"], Links(m));
+        Assert.Contains("Text of APP-1 in app.", m.Content);
+        Assert.Contains("open cd targets/app && backlog task view APP-1", m.Heading());
+
+        // At specs the board is in the workspace, beside the older tasks on the workspace's own, and the change in the repo.
+        Select(m, "cart", "shop");
+        Assert.Equal(["spec shop-spec (shop)", "task SHOP-1 (shop)", "task TASK-2", "repo repos/shop"], Links(m));
+        Select(m, "SHOP-1", "shop");
+        Assert.Contains("Text of SHOP-1 in shop.", m.Content);
+        Assert.True(Updates.Run(Offered(m, "Set status").Steps("Done"), Exec).Ok);
+        Assert.Contains("SHOP-1 Done", File.ReadAllText(Path.Combine(At("shop"), "backlog", "tasks", "edited")));
+        Assert.False(File.Exists(Path.Combine(shop, "backlog")));
+        Assert.Contains(Path.Combine(At("app"), "backlog"), BoardWatch.Folders(Ws));
+    }
+
+    [Fact]
     public void The_checkout_the_view_runs_in_comes_before_the_recorded_one()
     {
         if (Skip) return;
