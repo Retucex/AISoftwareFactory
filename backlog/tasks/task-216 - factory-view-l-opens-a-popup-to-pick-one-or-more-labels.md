@@ -1,9 +1,10 @@
 ---
 id: TASK-216
 title: 'factory view: l opens a popup to pick one or more labels'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-25T12:49:51Z'
+updated_date: '2026-12-25T12:56:50Z'
 labels:
   - ready-for-agent
   - build
@@ -13,7 +14,13 @@ references:
   - groma:viewmodel
   - groma:viewapp
 documentation:
-  - openspec/changes/view-label-popup/specs/view/spec.md
+  - openspec/changes/archive/2026-12-25-view-label-popup/specs/view/spec.md
+modified_files:
+  - tools/factory/Factory.Cli/Tui/ViewApp.cs
+  - tools/factory/Factory.Cli/Tui/ViewModel.cs
+  - tools/factory/Factory.Tests/ViewAppTests.cs
+  - tools/factory/Factory.Tests/ViewModelTests.cs
+  - docs/user-guide.md
 priority: medium
 ordinal: 234000
 ---
@@ -26,9 +33,15 @@ Slice of change view-label-popup. In the task list, l and L step through the lab
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 l opens a popup with a checkbox per label; checking one or more and pressing Enter lists only the tasks with any of them
-- [ ] #2 The popup has a key that clears the selection, and Esc leaves the list as it was
-- [ ] #3 Pressing l or L no longer steps through labels
-- [ ] #4 Tests cover each scenario of the delta spec
-- [ ] #5 docs/user-guide.md and the view's key legend describe the popup, its keys and L
+- [x] #1 l opens a popup with a checkbox per label; checking one or more and pressing Enter lists only the tasks with any of them
+- [x] #2 The popup has a key that clears the selection, and Esc leaves the list as it was
+- [x] #3 Pressing l or L no longer steps through labels
+- [x] #4 Tests cover each scenario of the delta spec
+- [x] #5 docs/user-guide.md and the view's key legend describe the popup, its keys and L
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The status and label popups share one checkbox popup (ViewApp.Check). Its list has typing-to-search turned off, which otherwise takes c before the popup sees it. The owner confirmed the proposal's guesses.
+<!-- SECTION:NOTES:END -->

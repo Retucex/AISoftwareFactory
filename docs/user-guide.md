@@ -589,7 +589,8 @@ On a narrow terminal the top bar and the key legend wrap onto more rows.
 | `[` / `]` | Previous or next choice of All, Global and the repos, around at the ends |
 | `s` | Choose the statuses to show: a popup with a checkbox per status of the list (the board's order for tasks). `Space` or a click checks one, `Enter` applies, `Esc` leaves the list as it was |
 | `S` | Show every status; again, hide those the list starts without |
-| `l` / `L` | Quick label filter, for tasks: step through their labels, then back to any |
+| `l` | Choose the labels to show, for tasks: a popup with a checkbox per label. Tasks with any of the checked labels are listed; none checked is any label. `Space` or a click checks one, `c` clears them all, `Enter` applies, `Esc` leaves the list as it was |
+| `L` | Remove the label filter |
 | `t` / `T` | Next or previous list. It also reaches the lists with no number: repos, systems, interfaces and any other doc type |
 | `c` | Put the list back as it starts: no filter or label, done tasks hidden again, board order |
 | `o` / `O` | Change the sort (board order, ID, status, title, and for tasks priority and last updated, newest first) / reverse it. Ties sort by ID, ascending even when reversed |

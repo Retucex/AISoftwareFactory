@@ -39,8 +39,8 @@ public sealed class ViewModel
     // Each list keeps its own filter, quick filters and sort; "all" is keyed as Reference.
     readonly Dictionary<ItemList, State> states = [];
 
-    /// <summary>What decides the rows: the list, filter text, hidden statuses, label and sort.</summary>
-    readonly record struct State(ItemList? List, string Filter, IReadOnlySet<string> Hidden, string? Label, SortBy Sort, bool Reversed);
+    /// <summary>What decides the rows: the list, filter text, hidden statuses, labels and sort.</summary>
+    readonly record struct State(ItemList? List, string Filter, IReadOnlySet<string> Hidden, IReadOnlySet<string> Labels, SortBy Sort, bool Reversed);
 
     /// <param name="content">An item's full text as Markdown (<see cref="ItemContent"/>); asked once per item, then kept.</param>
     /// <param name="today">The date research goes stale against; the real one by default.</param>
@@ -129,8 +129,8 @@ public sealed class ViewModel
     /// <summary>True when the filter text names the statuses to show (`status:done`); it then decides alone, whatever is checked.</summary>
     public bool StatusTyped => Query.Parse(Filter).NamesStatus;
 
-    /// <summary>The quick label filter (tasks only): this label, or null for any.</summary>
-    public string? LabelFilter { get; private set; }
+    // The labels checked in the label popup (tasks only); none is any label. Never changed in place, as with hidden.
+    IReadOnlySet<string> labels = Names([]);
 
     public SortBy Sort { get; private set; } = SortBy.Board;
     public bool Reversed { get; private set; }
@@ -182,9 +182,9 @@ public sealed class ViewModel
     public void SetList(ItemList? next)
     {
         states[List ?? All] = Now;
-        (List, Filter, hidden, LabelFilter, Sort, Reversed) = states.TryGetValue(next ?? All, out var kept)
+        (List, Filter, hidden, labels, Sort, Reversed) = states.TryGetValue(next ?? All, out var kept)
             ? kept
-            : new State(next, "", HiddenAtStart(next), null, SortBy.Board, false);
+            : new State(next, "", HiddenAtStart(next), Names([]), SortBy.Board, false);
         Refresh(Selected);
     }
 
@@ -212,7 +212,7 @@ public sealed class ViewModel
     {
         Filter = "";
         hidden = HiddenAtStart(List);
-        LabelFilter = null;
+        labels = Names([]);
         Sort = SortBy.Board;
         Reversed = false;
         Refresh(Selected);
@@ -234,9 +234,9 @@ public sealed class ViewModel
 
     /// <summary>The task list starts without done tasks (each board's last status); every other list starts whole.</summary>
     HashSet<string> HiddenAtStart(ItemList? list) =>
-        Statuses(list?.Kind is ItemKind.Task ? graph.RepoStatuses.Keys.Select(DoneOn).Prepend(DoneOn(null)) : []);
+        Names(list?.Kind is ItemKind.Task ? graph.RepoStatuses.Keys.Select(DoneOn).Prepend(DoneOn(null)) : []);
 
-    static HashSet<string> Statuses(IEnumerable<string> names) => new(names, StringComparer.OrdinalIgnoreCase);
+    static HashSet<string> Names(IEnumerable<string> names) => new(names, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The status popup's checkboxes, and whether each status is shown: for
@@ -254,7 +254,7 @@ public sealed class ViewModel
     /// <summary>Hides the items with these statuses, and shows every other.</summary>
     public void HideStatuses(IEnumerable<string> statuses)
     {
-        hidden = Statuses(statuses);
+        hidden = Names(statuses);
         Refresh(Selected);
     }
 
@@ -275,21 +275,20 @@ public sealed class ViewModel
     /// <summary>What the view calls a status; items with none are under `no status`.</summary>
     public static string StatusName(string status) => status.Length > 0 ? status : "no status";
 
-    /// <summary>Steps the quick label filter through <see cref="LabelChoices"/> and back to any.</summary>
-    public void CycleLabel(int step = 1)
+    /// <summary>The label popup's checkboxes, and whether each label is filtered on; one chosen for another repo stays, so it can be unchecked.</summary>
+    public List<(string Label, bool Chosen)> LabelBoxes() => LabelChoices().Concat(labels)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+        .Select(l => (l, labels.Contains(l))).ToList();
+
+    /// <summary>Shows only the items with at least one of these labels; with none, labels hide nothing.</summary>
+    public void FilterLabels(IEnumerable<string> chosen)
     {
-        LabelFilter = Cycle(LabelChoices(), LabelFilter, step);
+        labels = Names(chosen);
         Refresh(Selected);
     }
 
-    static string? Cycle(List<string> choices, string? now, int step)
-    {
-        if (choices.Count == 0) return null;
-        // Position 0 is "any"; 1..n are the choices.
-        var at = now is null ? 0 : choices.IndexOf(now) + 1;
-        var next = ((at + step) % (choices.Count + 1) + choices.Count + 1) % (choices.Count + 1);
-        return next == 0 ? null : choices[next - 1];
-    }
+    /// <summary>The labels filtered on, by name, or `any`.</summary>
+    public string LabelSummary() => labels.Count == 0 ? "any" : string.Join(", ", labels.Order(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>The sorts the listed kind offers; priority and updated are tasks only.</summary>
     public List<SortBy> SortChoices() => Kind is ItemKind.Task
@@ -356,7 +355,7 @@ public sealed class ViewModel
         if (history.Count == 0) return false;
         var (choice, state, item) = history.Pop();
         Choice = Choices().Contains(choice) ? choice : RepoChoice.All;
-        (List, Filter, hidden, LabelFilter, Sort, Reversed) = state;
+        (List, Filter, hidden, labels, Sort, Reversed) = state;
         Refresh(item);
         if (Selected is null || !Same(Selected, item)) Show(item);
         return true;
@@ -387,7 +386,7 @@ public sealed class ViewModel
         }
     }
 
-    State Now => new(List, Filter, hidden, LabelFilter, Sort, Reversed);
+    State Now => new(List, Filter, hidden, labels, Sort, Reversed);
 
     void Show(WorkItem item)
     {
@@ -398,10 +397,10 @@ public sealed class ViewModel
         // Filters that hide the target go, its status first; the sort stays.
         if (IndexOf(item) < 0 && hidden.Contains(item.Status))
         {
-            hidden = Statuses(hidden.Where(s => !string.Equals(s, item.Status, StringComparison.OrdinalIgnoreCase)));
+            hidden = Names(hidden.Where(s => !string.Equals(s, item.Status, StringComparison.OrdinalIgnoreCase)));
             Refresh(item);
         }
-        if (IndexOf(item) < 0) (Filter, LabelFilter) = ("", null);
+        if (IndexOf(item) < 0) (Filter, labels) = ("", Names([]));
         Refresh(item);
     }
 
@@ -419,7 +418,7 @@ public sealed class ViewModel
         var query = Query.Parse(Filter);
         var rows = graph.All().Where(i => InList(i)
             && (query.NamesStatus || !hidden.Contains(i.Status))
-            && (LabelFilter is null || LabelsOf(i).Contains(LabelFilter, StringComparer.OrdinalIgnoreCase))
+            && (labels.Count == 0 || LabelsOf(i).Any(labels.Contains))
             && query.Matches(i, LabelsOf(i)));
         Rows = Sorted(rows.ToList());
         var at = keep is null ? -1 : IndexOf(keep);

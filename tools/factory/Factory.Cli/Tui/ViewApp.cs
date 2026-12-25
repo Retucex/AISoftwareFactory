@@ -26,7 +26,7 @@ public sealed class ViewApp
         ("o/O", "sort/reverse"), ("c", "clear"), ("e", "update"), ("g", "groma map"), ("1-9", "list"), ("t/T", "next/previous list"), ("0", "all"), ("r", "reload"), ("q/Esc", "quit"),
     ];
 
-    (string, string)[] QuickKeys => model.Kind switch { ItemKind.Task => [("l/L", "label")], _ => [] };
+    (string, string)[] QuickKeys => model.Kind switch { ItemKind.Task => [("l", "label"), ("L", "any label")], _ => [] };
 
     readonly ViewModel model;
     readonly Func<WorkGraph> load;
@@ -321,9 +321,12 @@ public sealed class ViewApp
                 model.ToggleAllStatuses();
                 DrawAll();
                 return true;
-            case 'l' or 'L':
-                if (model.LabelChoices().Count == 0) Note(model.Kind == ItemKind.Task ? "No task here has a label." : "Only tasks have labels.");
-                model.CycleLabel(key.AsRune.Value == 'l' ? 1 : -1);
+            case 'l':
+                PickLabels();
+                return true;
+            case 'L':
+                if (model.Kind != ItemKind.Task) Note("Only tasks have labels.");
+                model.FilterLabels([]);
                 DrawAll();
                 return true;
             case 't' or 'T':
@@ -616,7 +619,7 @@ public sealed class ViewApp
         return chosen is >= 0 && chosen < choices.Count ? chosen : null;
     }
 
-    /// <summary>The status popup: a checkbox per status of the list. Space or a click checks, Enter or OK applies, Esc or Cancel leaves the list as it was.</summary>
+    /// <summary>The status popup: a checkbox per status of the list.</summary>
     void PickStatuses()
     {
         var boxes = model.StatusBoxes();
@@ -625,32 +628,63 @@ public sealed class ViewApp
             Note("Nothing listed here has a status.");
             return;
         }
-        var shown = boxes.Select(b => b.Shown).ToArray();
-        const string hint = "Space: check   Enter: apply";
-        using var dialog = new Dialog { Title = "Statuses to show" };
+        if (Check("Statuses to show", boxes.Select(b => (new Span(ViewModel.StatusName(b.Status), ViewModel.StatusTone(b.Status)), b.Shown)).ToList()) is not { } shown) return;
+        model.HideStatuses(boxes.Where((_, i) => !shown[i]).Select(b => b.Status));
+        DrawAll();
+    }
+
+    /// <summary>The label popup: a checkbox per label of the tasks; none checked is any label.</summary>
+    void PickLabels()
+    {
+        var boxes = model.Kind is ItemKind.Task ? model.LabelBoxes() : [];
+        if (boxes.Count == 0)
+        {
+            Note(model.Kind is ItemKind.Task ? "No task here has a label." : "Only tasks have labels.");
+            return;
+        }
+        if (Check("Labels to show (none: any)", boxes.Select(b => (new Span(b.Label, Tone.Label), b.Chosen)).ToList(), clears: true) is not { } chosen) return;
+        model.FilterLabels(boxes.Where((_, i) => chosen[i]).Select(b => b.Label));
+        DrawAll();
+    }
+
+    /// <summary>
+    /// A list of checkboxes. Space or a click checks, and with <paramref name="clears"/> `c` unchecks all; returns what
+    /// is checked on Enter or OK, or null on Esc or Cancel.
+    /// </summary>
+    bool[]? Check(string title, IReadOnlyList<(Span Name, bool On)> boxes, bool clears = false)
+    {
+        var on = boxes.Select(b => b.On).ToArray();
+        var hint = clears ? "Space: check   c: clear   Enter: apply" : "Space: check   Enter: apply";
+        using var dialog = new Dialog { Title = title };
         dialog.SetScheme(Palette.Scheme);
-        var names = boxes.Select(b => ViewModel.StatusName(b.Status)).ToList();
-        List<Span> Row(int i) => [new(shown[i] ? "[x] " : "[ ] ", Tone.Key), new(names[i], ViewModel.StatusTone(boxes[i].Status))];
+        List<Span> Row(int i) => [new(on[i] ? "[x] " : "[ ] ", Tone.Key), boxes[i].Name];
         var rows = boxes.Select((_, i) => Row(i)).ToList();
         var pick = new ListView
         {
-            Width = Math.Clamp(names.Max(n => n.Length) + 6, hint.Length, 70), Height = Math.Min(boxes.Count, 12),
+            Width = Math.Clamp(boxes.Max(b => b.Name.Text.Length) + 6, hint.Length, 70), Height = Math.Min(boxes.Count, 12),
             Source = new SpanListSource(rows),
+            // Typing would search the rows, which all start with a box, and take `c` before KeyDown sees it.
+            KeystrokeNavigator = null,
         };
         var apply = false;
+        void Set(int i, bool value)
+        {
+            on[i] = value;
+            rows[i] = Row(i);
+            pick.SetNeedsDraw();
+        }
         void Toggle(int i)
         {
             if (i < 0 || i >= rows.Count) return;
-            shown[i] = !shown[i];
-            rows[i] = Row(i);
+            Set(i, !on[i]);
             pick.SelectedItem = i;
-            pick.SetNeedsDraw();
         }
         pick.KeyDown += (_, key) =>
         {
-            if (key != Key.Space) return;
+            if (key == Key.Space) Toggle(pick.SelectedItem ?? -1);
+            else if (clears && key.AsRune.Value == 'c') for (var i = 0; i < on.Length; i++) Set(i, false);
+            else return;
             key.Handled = true;
-            Toggle(pick.SelectedItem ?? -1);
         };
         // The list's own click only selects a row, and its double click would apply; here each click checks.
         pick.MouseEvent += (_, mouse) =>
@@ -671,9 +705,7 @@ public sealed class ViewApp
         pick.SelectedItem = 0;
         pick.SetFocus();
         Modal(() => app.Run(dialog));
-        if (!apply && dialog.Result != 1) return;
-        model.HideStatuses(boxes.Where((_, i) => !shown[i]).Select(b => b.Status));
-        DrawAll();
+        return apply || dialog.Result == 1 ? on : null;
     }
 
     /// <summary>A line of text to enter; returns it, or null on Esc or Cancel.</summary>
@@ -838,7 +870,7 @@ public sealed class ViewApp
             if (model.Kind is ItemKind.Task)
             {
                 bar.Add(new(SpanView.Whole("label "), Tone.Muted));
-                bar.Add(new((model.LabelFilter ?? "any") + "   ", model.LabelFilter is null ? Tone.Subtle : Tone.Label));
+                bar.Add(model.LabelSummary() is var s && s == "any" ? new("any   ", Tone.Subtle) : new(s + "   ", Tone.Label));
             }
             bar.Add(new(SpanView.Whole("sort "), Tone.Muted));
             bar.Add(new(model.Sort.ToString().ToLowerInvariant() + (model.Reversed ? " (reversed)" : ""),

@@ -218,16 +218,22 @@ public class ViewModelTests
     }
 
     [Fact]
-    public void The_quick_label_filter_steps_through_labels_by_name()
+    public void The_label_filter_shows_tasks_with_any_of_the_chosen_labels()
     {
         var m = Whole(Graph());
-        Assert.Equal(["add-imu", "cli", "docs"], m.LabelChoices());
-        m.CycleLabel();
-        m.CycleLabel();
-        Assert.Equal("cli", m.LabelFilter);
+        var all = Ids(m);
+        Assert.Equal([("add-imu", false), ("cli", false), ("docs", false)], m.LabelBoxes());
+        m.FilterLabels(["CLI"]);
         Assert.Equal(["T-1", "T-2"], Ids(m));
+        m.FilterLabels(["docs", "add-imu"]);
+        Assert.Equal("add-imu, docs", m.LabelSummary());
+        Assert.Equal([("add-imu", true), ("cli", false), ("docs", true)], m.LabelBoxes());
+        Assert.Equal(["T-2", "T-3"], Ids(m));
+        m.FilterLabels([]);
+        Assert.Equal(all, Ids(m));
+        m.FilterLabels(["cli"]);
         m.ClearFilters();
-        Assert.Null(m.LabelFilter);
+        Assert.Equal("any", m.LabelSummary());
     }
 
     [Fact]
@@ -456,7 +462,7 @@ public class ViewModelTests
     {
         var m = new ViewModel(TwoRepos());
         m.ToggleAllStatuses();
-        while (m.LabelFilter != "api") m.CycleLabel();
+        m.FilterLabels(["api"]);
         while (m.Sort != SortBy.Priority) m.CycleSort();
         m.Select(2);
         Assert.Equal(["T-3", "T-1", "T-6"], Ids(m));
@@ -464,7 +470,7 @@ public class ViewModelTests
         m.Choose(RepoChoice.Of("api"));
         Assert.Equal("T-6", m.Selected!.Id);
         m.Choose(RepoChoice.Of("shop"));
-        Assert.Equal(("api", SortBy.Priority, "any", "T-3"), (m.LabelFilter, m.Sort, m.StatusSummary(), m.Selected!.Id));
+        Assert.Equal(("api", SortBy.Priority, "any", "T-3"), (m.LabelSummary(), m.Sort, m.StatusSummary(), m.Selected!.Id));
     }
 
     [Theory]

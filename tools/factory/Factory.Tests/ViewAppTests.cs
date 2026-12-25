@@ -222,6 +222,49 @@ public class ViewAppTests
     }
 
     [Fact]
+    public void L_opens_a_checkbox_per_label_and_enter_applies_them()
+    {
+        var m = WithRepos();
+        Play(s => View(m, s),
+            new("label any", "", new Key('l')),
+            new("[ ] shop", "[x]", Key.Space),
+            new("[x] api", "", Key.CursorDown),
+            new("[ ] shop", "", Key.Space),
+            new("[x] shop", "", Key.Enter),
+            new("label api, shop", "[x]", new Key('l')),
+            new("[x] shop", "[ ]", new Key('c')), // clears both
+            new("[ ] shop", "[x]", Key.Enter),
+            new("tasks (3)", "[ ]", Key.Q));
+        Assert.Equal("any", m.LabelSummary());
+    }
+
+    [Fact]
+    public void Esc_leaves_the_labels_and_the_selection_as_they_were()
+    {
+        var m = WithRepos();
+        Play(s => View(m, s),
+            new("label any", "", Key.CursorDown),
+            new("Text of T-2.", "", new Key('l')),
+            new("[ ] api", "", Key.Space),
+            new("[x] api", "", Key.Esc),
+            new("label any", "[x]", Key.Q));
+        Assert.Equal((3, "T-2"), (m.Rows.Count, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void Shift_l_removes_the_label_filter()
+    {
+        var m = WithRepos();
+        m.FilterLabels(["shop"]);
+        Play(s => View(m, s), new("label shop", "", new Key('L')), new("label any", "[ ]", Key.Q));
+        Assert.Equal((3, "T-2"), (m.Rows.Count, m.Selected!.Id));
+    }
+
+    [Fact]
+    public void L_outside_the_task_list_says_only_tasks_have_labels() =>
+        Play(s => View(Model(), s), new("tasks (", "", Key.D4), new("specs (1)", "", new Key('l')), new("Only tasks have labels.", "[ ]", Key.Q));
+
+    [Fact]
     public void Following_a_link_shows_a_done_task()
     {
         var m = WithDone();

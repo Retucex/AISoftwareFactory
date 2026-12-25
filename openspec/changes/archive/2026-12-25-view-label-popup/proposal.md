@@ -12,8 +12,7 @@ Decisions: none.
 - **`L` outside the popup removes the label filter at once**, in place of stepping backwards.
 - **The top bar names the labels chosen**, or `any`.
 
-> [!question] Guess
-> The owner asked for the popup, for picking one or more, and for a way to clear. Not confirmed: several labels matching any rather than all of them (as repeated `label:` terms do); `c` as the key that clears; `L` removing the filter; and applying on `Enter` rather than at each check (as the status popup does).
+The owner confirmed that several labels match any of them, that `L` removes the filter, and that the choice applies on `Enter`.
 
 ## Capabilities
 
