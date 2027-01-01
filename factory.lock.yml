@@ -5,7 +5,7 @@
 # The release workflow writes `toolkit` and the `binaries` section.
 # See docs/distribution.md.
 
-toolkit: 0.8.0
+toolkit: 0.9.0
 node: 22.20.0          # minimum; OpenSpec 2.3.0 needs >=22.20.0
 
 packages:              # npm packages, installed into the per-user factory folder
@@ -142,20 +142,20 @@ scanners:              # groma scanner plugins, each compatible with the groma p
 
 binaries:              # the factory CLI, one native AOT binary per platform (decision-6)
   - platform: linux-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-linux-arm64
-    sha256: 690e0077d75b093e8b7ce0302984e8b52d19309d1297130b54a6c80c2cb917ff
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-linux-arm64
+    sha256: 473e807999d4ff1ea88dc8f7f86d21cd4a89ed8c06ecbcb2ef2b1921537f5a0c
   - platform: linux-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-linux-x64
-    sha256: c7276d2bf7f3a634a72228c2c2380cc8f980e1d150d674d2b83ff0deb7383d8a
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-linux-x64
+    sha256: 765aa53b9a2ee58a89230fc45efa73b18e1ca748e65d5b8f1cb60870a6952c86
   - platform: osx-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-osx-arm64
-    sha256: 283854d6130d8b16352f77e07717d4a7e6733565b22db4882abded26217017cc
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-osx-arm64
+    sha256: 9bcf40282b56384bbde2163186ff864e126675b483c8d3d0a5341c8000442a6d
   - platform: osx-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-osx-x64
-    sha256: c2a3ee6125aa66877f2f4bd2bad748ffae9f4c5c89dea4e83031cf4d21f83f67
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-osx-x64
+    sha256: 83da080971e249227286e788a55c05ea46291f4ade1c6491835e0391c29a8a3e
   - platform: win-arm64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-win-arm64.exe
-    sha256: 5f1d93e50d0eb64b1c9d6fc27af0aed1c9efee723c2ab098615cec277a04ad08
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-win-arm64.exe
+    sha256: d24d07830f7e476cdb1b663ebee7dba8e5967171c63167e97d1d2ea137b1eb0a
   - platform: win-x64
-    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.8.0/factory-win-x64.exe
-    sha256: 2fa32052da7d606247aa5b0f71034b632020caf85186bf75f65780dd0123cc77
+    url: https://github.com/Retucex/AISoftwareFactory/releases/download/v0.9.0/factory-win-x64.exe
+    sha256: 0bc2b49efa2fa9167278203080c8ca303c47a5f1b91b4d568575beb4e0b75376
