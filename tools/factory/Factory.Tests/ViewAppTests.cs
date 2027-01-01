@@ -323,17 +323,18 @@ public class ViewAppTests
     }
 
     [Fact]
-    public void Columns_follow_a_resize_and_the_selection_stays()
+    public void Columns_follow_the_lists_width_and_the_selection_stays()
     {
-        const string name = "a-capability-with-a-long-name";
+        // Wider than one of two panes, and narrower than the whole screen.
+        const string name = "a-capability-with-a-name-that-half-of-the-screen-cannot-show";
         var m = new ViewModel(new WorkGraph { Tasks = [], Decisions = [], Changes = [], Docs = [], DeltaSpecs = _ => [], Specs = [new("imu", null), new(name, "teensypilot")] }, i => $"Text of {i.Id}.");
         m.SetList(new(ItemKind.Spec));
         m.Select(m.Rows.ToList().FindIndex(i => i.Id == name));
-        IApplication? app = null;
-        PlayAt(60, s => View(m, () => app = s(), listOnly: true),
-            new("Enter open", "", Key.V), // two panes: the list has less than half of the 60 columns
-            new("a-capability", $"{name} (teensypilot)", Key.F24, () => app!.Driver!.SetScreenSize(160, 30)),
-            new($"{name} (teensypilot)", "", Key.Q));
+        // By mode, not by resizing the screen: on Windows the test screen goes back to the console's size.
+        Play(s => View(m, s),
+            new("a-capability-with", $"{name} (teensypilot)", Key.V),
+            new($"{name} (teensypilot)", "", Key.V),
+            new("a-capability-with", $"{name} (teensypilot)", Key.Q));
         Assert.Equal(name, m.Selected!.Id);
     }
 
