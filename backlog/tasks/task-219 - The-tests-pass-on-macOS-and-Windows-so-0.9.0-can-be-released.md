@@ -1,14 +1,17 @@
 ---
 id: TASK-219
 title: The tests pass on macOS and Windows, so 0.9.0 can be released
-status: In Progress
+status: Done
 assignee: []
 created_date: '2027-01-01T16:15:35Z'
-updated_date: '2027-01-01T16:15:35Z'
+updated_date: '2027-01-01T16:31:39Z'
 labels:
   - ready-for-agent
   - build
 dependencies: []
+modified_files:
+  - tools/factory/Factory.Tests/ViewAppTests.cs
+  - templates/workspace/CLAUDE.md
 priority: high
 ordinal: 237000
 ---
@@ -21,6 +24,12 @@ Fast lane: a test fix and shorter template text, no requirement changes. Release
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ci-other-os passes on main
-- [ ] #2 The shipped session instructions leave room for a longer path than macOS's temp folder
+- [x] #1 ci-other-os passes on main
+- [x] #2 The shipped session instructions leave room for a longer path than macOS's temp folder
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ci-other-os run 53164596131 and release run 53164594941 passed on every platform; 0.9.0 is published. The shipped instructions are 57 characters shorter.
+<!-- SECTION:FINAL_SUMMARY:END -->

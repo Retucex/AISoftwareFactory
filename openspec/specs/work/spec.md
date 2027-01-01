@@ -12,8 +12,8 @@ Code: `groma:workcommand`.
 `factory work <task>` SHALL print, in any folder, the task's ID and title, its repo with its footprint, repo doc and checkout, where that repo's specs, glossary and skills' config are, and the folder to run `backlog` in. At footprint `none` it SHALL also print the rule that no factory file is written in the repo.
 
 #### Scenario: From another repo
-- **WHEN** a session in `shop` runs `factory work WS-2`, a task labelled `api`, which is at `none`
-- **THEN** it prints `api`'s checkout, `targets/api/` as the place of its specs, glossary and skills' config, the workspace as the folder for `backlog`, and the footprint rule
+- **WHEN** a session in `shop` runs `factory work API-2`, a task on the board of `api`, which is at `none`
+- **THEN** it prints `api`'s checkout, `targets/api/` as the place of its specs, glossary and skills' config, `targets/api/` as the folder for `backlog`, and the footprint rule
 
 #### Scenario: Repo at full
 - **WHEN** the task is on the board of `pilot`, at `full`
@@ -49,7 +49,7 @@ For a task labelled with several registered repos, `factory work` SHALL give the
 - **THEN** the output tells it to read the workspace's `CLAUDE.md` and gives the path
 
 ### Requirement: Task found on any board
-`factory work` SHALL look for the task on the current workspace's board and those of its repos at `full`, then, when none has it, in the other listed workspaces. When several tasks match it SHALL list them, exit non-zero and ask for `--repo` or `--workspace`, which limit the search. When none matches it SHALL exit non-zero.
+`factory work` SHALL look for the task on the current workspace's board and those of its repos, then, when none has it, in the other listed workspaces. When several tasks match it SHALL list them, exit non-zero and ask for `--repo` or `--workspace`, which limit the search. When none matches it SHALL exit non-zero.
 
 #### Scenario: Another workspace
 - **WHEN** the current workspace has no task `TF-3` and another listed one has

@@ -8,4 +8,4 @@
 - [x] TASK-212 Registering a repo makes its board with a short prefix, and a new workspace uses TASK
 - [x] TASK-213 factory refresh makes the boards an older workspace lacks
 - [x] TASK-214 factory footprint moves a repo's board whole, with every number kept
-- [ ] TASK-215 personal-factory uses short task IDs, and commands stay fast with 10 repos
+- [x] TASK-215 personal-factory uses short task IDs, and commands stay fast with 10 repos

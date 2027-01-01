@@ -4,7 +4,7 @@ title: factory refresh makes the boards an older workspace lacks
 status: Done
 assignee: []
 created_date: '2026-12-24T03:36:52Z'
-updated_date: '2026-12-24T03:59:27Z'
+updated_date: '2027-01-01T16:31:41Z'
 labels:
   - ready-for-agent
   - build
@@ -14,7 +14,7 @@ dependencies:
 references:
   - groma:refreshcommand
 documentation:
-  - openspec/changes/short-task-ids/specs/refresh/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/refresh/spec.md
 modified_files:
   - tools/factory/Factory.Cli/Commands/RefreshCommand.cs
   - tools/factory/Factory.Cli/FootprintLayout.cs

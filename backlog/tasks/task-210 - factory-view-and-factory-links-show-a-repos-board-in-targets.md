@@ -4,7 +4,7 @@ title: factory view and factory links show a repo's board in targets/
 status: Done
 assignee: []
 created_date: '2026-12-24T03:36:50Z'
-updated_date: '2026-12-24T03:43:42Z'
+updated_date: '2027-01-01T16:31:40Z'
 labels:
   - ready-for-agent
   - build
@@ -12,9 +12,10 @@ labels:
 dependencies:
   - TASK-209
 documentation:
-  - openspec/changes/short-task-ids/specs/view/spec.md
-  - openspec/changes/short-task-ids/specs/links/spec.md
-  - openspec/changes/short-task-ids/specs/item-ownership/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/view/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/links/spec.md
+  - >-
+    openspec/changes/archive/2027-01-01-short-task-ids/specs/item-ownership/spec.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md

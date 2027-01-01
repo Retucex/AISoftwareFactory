@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-24T03:36:51Z'
-updated_date: '2026-12-24T04:00:07Z'
+updated_date: '2027-01-01T16:31:41Z'
 labels:
   - ready-for-agent
   - build
@@ -16,9 +16,9 @@ dependencies:
   - TASK-210
   - TASK-211
 documentation:
-  - openspec/changes/short-task-ids/specs/task-ids/spec.md
-  - openspec/changes/short-task-ids/specs/register/spec.md
-  - openspec/changes/short-task-ids/specs/init/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/task-ids/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/register/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/init/spec.md
 modified_files:
   - GLOSSARY.md
   - docs/conventions.md

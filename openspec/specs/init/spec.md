@@ -13,7 +13,7 @@ Code: `groma:initcommand`.
 
 #### Scenario: Personal workspace
 - **WHEN** a person runs `factory init ~/my-factory`
-- **THEN** the folder is a workspace of kind `personal`, its Backlog.md project is named `my-factory` and its task prefix is the name's initials (`MF`)
+- **THEN** the folder is a workspace of kind `personal`, its Backlog.md project is named `my-factory` and its first task is `TASK-1`
 
 #### Scenario: Team workspace
 - **WHEN** a person runs `factory init --kind team <folder>`

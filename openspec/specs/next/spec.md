@@ -87,7 +87,7 @@ With `--label`, next SHALL list only the changes the label names, those with a s
 - **THEN** next lists `cart` as having no slices yet, and no change of another repo
 
 ### Requirement: Registered repos covered
-In a workspace, `factory next` SHALL cover the workspace's own board and the board of each registered repo at `full`, read from the checkout recorded on this machine. Each task and change from a repo's own board or checkout SHALL be marked with the repo's name. A repo that is itself the workspace SHALL be covered once.
+In a workspace, `factory next` SHALL cover the workspace's own board and the board of each registered repo: in `targets/<repo>/` at `none` and `specs`, and in the checkout recorded on this machine at `full`. Each task and change from a repo's own board or checkout SHALL be marked with the repo's name. A repo that is itself the workspace SHALL be covered once.
 
 #### Scenario: Repo at full
 - **WHEN** repo `shop` is registered at `full` and its board has a ready task `PF-3`
@@ -109,7 +109,7 @@ When next lists a task from a repo's own board, it SHALL end with one line per b
 
 #### Scenario: Two boards shown
 - **WHEN** next in the workspace lists tasks from its own board and from `shop`'s
-- **THEN** it ends with the workspace's folder and the folder of `shop`'s checkout
+- **THEN** it ends with the workspace's folder and the folder that holds `shop`'s board
 
 ### Requirement: Skipped repos named
 In a workspace, next SHALL name each registered repo at `specs` or `full` that has no checkout recorded on this machine, with the `factory map <path>` command that records one, and each repo whose board or changes cannot be read. It SHALL still list the rest and exit 0.
@@ -123,7 +123,7 @@ In a workspace, next SHALL name each registered repo at `specs` or `full` that h
 - **THEN** next names `shop`, lists the other boards' tasks and exits 0
 
 ### Requirement: Next in a registered repo
-In a registered repo, with no workspace folder at or above it and neither `--workspace` nor `--all`, next SHALL show that repo's work only: at `full`, its own board and changes; at `specs`, the workspace's tasks labelled with its name and its own changes; at `none`, those tasks and the changes of its store in the workspace. It SHALL read the repo's files from the checkout it runs in.
+In a registered repo, with no workspace folder at or above it and neither `--workspace` nor `--all`, next SHALL show that repo's work only: at `full`, its own board and changes; at `specs`, its board in the workspace and its own changes; at `none`, that board and the changes of its store in the workspace. At `none` and `specs` it SHALL also show the tasks on the workspace's board labelled with its name. It SHALL read the repo's files from the checkout it runs in.
 
 #### Scenario: Repo at full
 - **WHEN** a person runs `factory next` in the checkout of `shop`, registered at `full`
@@ -131,7 +131,7 @@ In a registered repo, with no workspace folder at or above it and neither `--wor
 
 #### Scenario: Repo at none
 - **WHEN** a person runs `factory next` in the checkout of `app`, registered at `none`
-- **THEN** it lists the workspace's tasks labelled `app` and the changes in `targets/app/`, and no others
+- **THEN** it lists the tasks of `targets/app/backlog/`, the workspace's tasks labelled `app` and the changes in `targets/app/`, and no others
 
 #### Scenario: Another worktree
 - **WHEN** a task is In Progress in the worktree next runs in, and To Do in the recorded checkout

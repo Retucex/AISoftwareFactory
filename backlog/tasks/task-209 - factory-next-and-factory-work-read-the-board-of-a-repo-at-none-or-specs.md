@@ -4,7 +4,7 @@ title: factory next and factory work read the board of a repo at none or specs
 status: Done
 assignee: []
 created_date: '2026-12-24T03:36:32Z'
-updated_date: '2026-12-24T03:40:23Z'
+updated_date: '2027-01-01T16:31:40Z'
 labels:
   - ready-for-agent
   - build
@@ -14,8 +14,8 @@ references:
   - groma:nextcommand
   - groma:workcommand
 documentation:
-  - openspec/changes/short-task-ids/specs/next/spec.md
-  - openspec/changes/short-task-ids/specs/work/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/next/spec.md
+  - openspec/changes/archive/2027-01-01-short-task-ids/specs/work/spec.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md

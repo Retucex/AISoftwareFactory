@@ -4,7 +4,7 @@ title: factory footprint moves a repo's board whole, with every number kept
 status: Done
 assignee: []
 created_date: '2026-12-24T03:36:52Z'
-updated_date: '2026-12-24T03:59:27Z'
+updated_date: '2027-01-01T16:31:41Z'
 labels:
   - ready-for-agent
   - build
@@ -14,7 +14,8 @@ dependencies:
 references:
   - groma:boardin
 documentation:
-  - openspec/changes/short-task-ids/specs/footprint-move/spec.md
+  - >-
+    openspec/changes/archive/2027-01-01-short-task-ids/specs/footprint-move/spec.md
 modified_files:
   - docs/conventions.md
   - docs/user-guide.md
