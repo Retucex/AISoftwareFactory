@@ -96,7 +96,10 @@ public class WorkGraphTests
             ("doc", "doc ideas/imu"),
         ], Links(g, "add-imu"));
         // A spec the change adds is not a living spec yet.
-        Assert.Equal("proposed", g.Links(g.Find("add-imu").Single()).First(l => l.Item.Id == "imu").Item.Status);
+        var imu = g.Links(g.Find("add-imu").Single()).First(l => l.Item.Id == "imu").Item;
+        Assert.Equal("proposed", imu.Status);
+        // openspec show finds no spec that is not living yet.
+        Assert.Equal("openspec show add-imu --type change --store pilot", imu.Open);
     }
 
     [Fact]

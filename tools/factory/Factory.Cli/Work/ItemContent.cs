@@ -30,7 +30,9 @@ public static partial class ItemContent
                 return ArchivedChangeMarkdown(Path.Combine(ws, item.ArchiveDir), item.ArchiveDir);
             case ItemKind.Change when item.Status == WorkGraph.Archived:
                 return "*OpenSpec does not show an archived change.* Its files are under `openspec/changes/archive/`.";
-            case ItemKind.Change or ItemKind.Spec when item.Status != "proposed":
+            case ItemKind.Spec when item.Status == WorkGraph.Proposed:
+                return ProposedSpecMarkdown(store, item.Id);
+            case ItemKind.Change or ItemKind.Spec:
                 return StripAnsi(LinkCheck.Call(Tool("openspec"), store, "show", item.Id,
                     "--type", item.Kind == ItemKind.Change ? "change" : "spec", "--no-interactive"));
             case ItemKind.Doc or ItemKind.Notice:
@@ -77,6 +79,28 @@ public static partial class ItemContent
             return $"*Cannot read {shown}.*\n";
         }
         return md.Length > 0 ? EscapeTags(md.ToString().TrimEnd() + "\n") : $"*No proposal, design or delta spec in {shown}.*\n";
+    }
+
+    /// <summary>A spec that is not living yet: what each active change in <paramref name="store"/> proposes for it, after a line that names the change.</summary>
+    public static string ProposedSpecMarkdown(string store, string spec)
+    {
+        var md = new StringBuilder();
+        try
+        {
+            var changes = Path.Combine(store, "openspec", "changes");
+            foreach (var change in Directory.Exists(changes) ? Directory.EnumerateDirectories(changes).Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
+            {
+                var file = Path.Combine(change, "specs", spec, "spec.md");
+                if (Path.GetFileName(change) == "archive" || !File.Exists(file)) continue;
+                md.Append($"*Proposed by change {Path.GetFileName(change)}; a living spec once that change is archived.*\n\n")
+                    .Append(File.ReadAllText(file).Replace("\r\n", "\n").Trim()).Append("\n\n");
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"*Cannot read the proposed spec {spec}.*\n";
+        }
+        return md.Length > 0 ? EscapeTags(md.ToString().TrimEnd() + "\n") : $"*No active change proposes {spec} any more.*\n";
     }
 
     /// <summary>The largest file a reference shows; past it, only a note.</summary>

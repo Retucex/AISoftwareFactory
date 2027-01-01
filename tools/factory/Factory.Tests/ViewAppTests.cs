@@ -191,6 +191,27 @@ public class ViewAppTests
     }
 
     [Fact]
+    public void A_changes_link_to_a_proposed_spec_opens_it_and_backspace_returns()
+    {
+        var m = new ViewModel(new WorkGraph
+        {
+            Tasks = [], Decisions = [], Docs = [], Changes = [new("stream-deck", "no-tasks", false, null)],
+            Specs = [new("view", null)], ProposedSpecs = [new("deck-audio", null, "stream-deck")], DeltaSpecs = _ => ["deck-audio", "view"],
+        }, i => $"Text of {i.Id}.");
+        m.SetList(new(ItemKind.Spec));
+        // The living spec the change modifies is there once, with no status.
+        Assert.Equal(["deck-audio  proposed", "view"], m.Rows.Select(i => m.RowText(i, m.RowColumns())).Order());
+        m.SetList(new(ItemKind.Change));
+        Play(s => View(m, s, listOnly: true),
+            new("Enter open", "", Key.Enter),
+            new("Text of stream-deck.", "", Key.Enter),
+            new("Text of deck-audio.", "not in this workspace", Key.Backspace),
+            new("Text of stream-deck.", "", Key.Enter),
+            new("Text of deck-audio.", "", Key.Q));
+        Assert.Equal("deck-audio", m.Selected!.Id);
+    }
+
+    [Fact]
     public void Following_a_link_to_another_repo_names_it_and_backspace_returns()
     {
         var m = WithRepos();

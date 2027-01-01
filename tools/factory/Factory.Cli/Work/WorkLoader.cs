@@ -34,7 +34,7 @@ public static partial class WorkLoader
         if (elsewhere) map.Look(boards.SelectMany(b => b.Tasks).SelectMany(WorkGraph.ElementsOf));
 
         List<WorkChange> changes = [];
-        List<WorkSpec> specs = [];
+        List<WorkSpec> specs = [], proposed = [];
         var stores = LinkCheck.Stores(ws);
         string? openspec = null;
         if (stores.Count > 0)
@@ -44,8 +44,11 @@ public static partial class WorkLoader
             foreach (var store in stores)
             {
                 var repo = RepoOf(ws, store);
-                changes.AddRange(ParseChanges(reads.Call(openspec, store, "list", "--all", "--json"), repo));
-                specs.AddRange(ParseSpecs(reads.Call(openspec, store, "list", "--specs", "--json"), repo));
+                var ownChanges = ParseChanges(reads.Call(openspec, store, "list", "--all", "--json"), repo);
+                var ownSpecs = ParseSpecs(reads.Call(openspec, store, "list", "--specs", "--json"), repo);
+                changes.AddRange(ownChanges);
+                specs.AddRange(ownSpecs);
+                proposed.AddRange(ProposedSpecs(store, ownChanges, ownSpecs));
             }
         }
 
@@ -61,6 +64,7 @@ public static partial class WorkLoader
             Decisions = [.. boards.SelectMany(b => b.Decisions)],
             Changes = changes,
             Specs = specs,
+            ProposedSpecs = proposed,
             Docs = LoadDocs(ws),
             TaskStatuses = boards.Find(b => b.Repo is null)?.Statuses ?? [],
             RepoStatuses = boards.Where(b => b.Repo is not null).ToDictionary(b => b.Repo!, b => (IReadOnlyList<string>)b.Statuses, StringComparer.OrdinalIgnoreCase),
@@ -118,9 +122,20 @@ public static partial class WorkLoader
     /// commands do not show archived changes, so this one read goes to the files
     /// (docs/conventions.md §5.2); nothing here writes.
     /// </summary>
-    public static List<string> ArchivedSpecs(string store, string folder)
+    public static List<string> ArchivedSpecs(string store, string folder) => SpecFolders(Path.Combine(store, "openspec", "changes", "archive", folder, "specs"));
+
+    /// <summary>
+    /// The specs the active ones of <paramref name="changes"/> add to <paramref name="store"/>, each once, by name.
+    /// From the folder names too: `openspec show` takes a call per change, and the view's first list waits for this.
+    /// </summary>
+    public static List<WorkSpec> ProposedSpecs(string store, IEnumerable<WorkChange> changes, IReadOnlyList<WorkSpec> living) =>
+        changes.Where(c => !c.Archived)
+            .SelectMany(c => SpecFolders(Path.Combine(store, "openspec", "changes", c.Name, "specs")).Select(id => new WorkSpec(id, c.Repo, c.Name)))
+            .Where(s => !living.Any(l => l.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase)))
+            .DistinctBy(s => s.Id, StringComparer.OrdinalIgnoreCase).OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+
+    static List<string> SpecFolders(string dir)
     {
-        var dir = Path.Combine(store, "openspec", "changes", "archive", folder, "specs");
         return Directory.Exists(dir)
             ? Directory.EnumerateDirectories(dir).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal).ToList()
             : [];

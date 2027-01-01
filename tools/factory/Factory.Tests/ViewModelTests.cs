@@ -870,6 +870,43 @@ public class ViewContentTests
     }
 
     [Fact]
+    public void Proposed_specs_are_read_from_the_active_changes()
+    {
+        var ws = Directory.CreateTempSubdirectory("factory-proposed-").FullName;
+        try
+        {
+            void Delta(string change, string spec, string text)
+            {
+                var dir = Path.Combine(ws, "openspec", "changes", change, "specs", spec);
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "spec.md"), text);
+            }
+            Delta("add-deck", "deck-audio", "## Purpose\n\nSound.\n");
+            Delta("add-deck", "view", "## MODIFIED Requirements\n");
+            Delta("more-deck", "deck-audio", "## ADDED Requirements\n");
+            Delta("archive/2026-12-01-old", "gone", "Old\n");
+            List<WorkChange> changes = [new("add-deck", "no-tasks", false, null), new("more-deck", "no-tasks", false, null), new("old", "complete", true, null, "2026-12-01-old")];
+            // Not a living one, not an archived change's, and once though two changes propose it.
+            Assert.Equal([new WorkSpec("deck-audio", null, "add-deck")], WorkLoader.ProposedSpecs(ws, changes, [new("view", null)]));
+
+            Assert.Equal("""
+                *Proposed by change add-deck; a living spec once that change is archived.*
+
+                ## Purpose
+
+                Sound.
+
+                *Proposed by change more-deck; a living spec once that change is archived.*
+
+                ## ADDED Requirements
+
+                """.Replace("\r\n", "\n"), ItemContent.Load(ws, new(ItemKind.Spec, "deck-audio", "deck-audio", WorkGraph.Proposed, null, "add-deck")));
+            Assert.Equal("*No active change proposes gone any more.*\n", ItemContent.ProposedSpecMarkdown(ws, "gone"));
+        }
+        finally { Directory.Delete(ws, true); }
+    }
+
+    [Fact]
     public void A_reference_shows_its_file_or_a_note()
     {
         var ws = Directory.CreateTempSubdirectory("factory-ref-").FullName;

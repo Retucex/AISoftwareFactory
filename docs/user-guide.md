@@ -571,6 +571,8 @@ In a registered repo's checkout the view opens on that repo, in the workspace th
 
 A repo's checkout is the one you run the view in when that is the repo's (a worktree too), else the one recorded on this machine. Its items have the repo's name after the ID (`TASK-1 (pilot)`), since two boards can have the same ID. Links, text, updates and badges for other worktrees and branches come from the item's own board. The first screen shows what is in the workspace; what is in the repos' checkouts comes in as soon as it is read, and stays live as the workspace's does. When a repo has no recorded checkout, or its board cannot be read, choosing it says so in the status line with what to do; the other repos still show.
 
+The specs list also holds the specs an active change adds, with the status `proposed`: their text is the change's delta, so new specs can be read there before the change is archived.
+
 Columns are as wide as their longest value. When a row does not fit, the widest columns are cut first, with `…` (an ID or name keeps at least 24 characters), and the title runs to the edge; a wider terminal, or the list-only mode, shows more.
 
 `v` switches to a list-only mode: the list takes the full width, and `Enter` opens the selected item in a popup with the same heading, links and text. `factory view --list` starts in it. The view starts with two panes otherwise, and does not remember the mode. In the popup, following a link shows the linked item there, `Backspace` goes back, and `Esc` closes the popup on the item it last showed. `e` and `g` work on that item; a key that changes the list (`1` to `9`, `t`, `R`, `/`, `s`, `o` and the like) closes the popup first.

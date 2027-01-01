@@ -13,7 +13,7 @@ public enum ItemKind { Task, Decision, Change, Spec, Doc, Notice, Element, Refer
 /// workspace's own and for everything else. <see cref="Checkout"/> is that repo's checkout when
 /// the item is in it (footprint specs or full); null when it is in the workspace, under targets/&lt;repo&gt;/ or not.
 /// <see cref="Folder"/> is an archived change's folder under
-/// openspec/changes/archive/ (`2026-12-16-name`); null for anything else.
+/// openspec/changes/archive/ (`2026-12-16-name`), or the active change that adds a proposed spec; null for anything else.
 /// <see cref="Reason"/> says why a notice is inactive; null for anything else.
 /// </summary>
 public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Status, string? Repo = null, string? Folder = null, string? Reason = null,
@@ -36,6 +36,8 @@ public sealed record WorkItem(ItemKind Kind, string Id, string Title, string Sta
         ItemKind.Change when Status == WorkGraph.Archived && Folder is not null => $"{ArchiveDir}/proposal.md",
         ItemKind.Change when Status == WorkGraph.Archived => $"openspec list --archived{Store}",
         ItemKind.Change => $"openspec show {Id} --type change{Store}",
+        // Not a living spec yet, so openspec show finds only its change.
+        ItemKind.Spec when Status == WorkGraph.Proposed && Folder is not null => $"openspec show {Folder} --type change{Store}",
         ItemKind.Spec => $"openspec show {Id} --type spec{Store}",
         ItemKind.Doc or ItemKind.Notice => $"knowledge/{Id}.md",
         ItemKind.Element => Repo is null ? $"groma view {Id} --plain" : $"cd targets/{Repo} && groma view {Id} --plain",
@@ -101,7 +103,8 @@ public sealed record RelatedEntry(string Name, string? Target = null, bool NoCha
 /// </summary>
 public sealed record WorkChange(string Name, string Status, bool Archived, string? Repo, string? Folder = null);
 
-public sealed record WorkSpec(string Id, string? Repo);
+/// <summary>An OpenSpec spec; <see cref="ProposedBy"/> is the active change that adds it while it is not a living spec yet, else null.</summary>
+public sealed record WorkSpec(string Id, string? Repo, string? ProposedBy = null);
 
 /// <summary>
 /// A knowledge doc; <see cref="Id"/> is its OKF ID, the path under knowledge/ without .md.
@@ -125,6 +128,7 @@ public sealed record WorkDoc(string Id, string Type, string Title, string Status
 public sealed partial class WorkGraph
 {
     public const string Archived = "archived";
+    public const string Proposed = "proposed";
 
     /// <summary>Relations in the order they are listed.</summary>
     public static readonly string[] Relations =
@@ -133,7 +137,10 @@ public sealed partial class WorkGraph
     public required IReadOnlyList<WorkTask> Tasks { get; init; }
     public required IReadOnlyList<WorkDecision> Decisions { get; init; }
     public required IReadOnlyList<WorkChange> Changes { get; init; }
+    /// <summary>The living specs.</summary>
     public required IReadOnlyList<WorkSpec> Specs { get; init; }
+    /// <summary>The specs active changes add that are not living yet; only the view lists them.</summary>
+    public IReadOnlyList<WorkSpec> ProposedSpecs { get; init; } = [];
     public required IReadOnlyList<WorkDoc> Docs { get; init; }
 
     /// <summary>The board's task statuses in their configured order (`backlog config get statuses`).</summary>
@@ -321,7 +328,7 @@ public sealed partial class WorkGraph
     public WorkItem Item(WorkTask t) => new(ItemKind.Task, t.Id, t.Title, t.Status, t.Repo, Checkout: BoardCheckoutOf(t.Repo));
     public WorkItem Item(WorkDecision d) => new(ItemKind.Decision, d.Id, d.Title, d.Status, d.Repo, Checkout: BoardCheckoutOf(d.Repo));
     public WorkItem Item(WorkChange c) => new(ItemKind.Change, c.Name, c.Name, c.Archived ? Archived : c.Status, c.Repo, c.Archived ? c.Folder : null, Checkout: CheckoutOf(c.Repo));
-    public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, "", s.Repo, Checkout: CheckoutOf(s.Repo));
+    public WorkItem Item(WorkSpec s) => new(ItemKind.Spec, s.Id, s.Id, s.ProposedBy is null ? "" : Proposed, s.Repo, s.ProposedBy, Checkout: CheckoutOf(s.Repo));
     /// <summary>A notice's status is its effective one, whatever its file says.</summary>
     public WorkItem Item(WorkDoc d) => d.Notice is { } n
         ? new(ItemKind.Notice, d.Id, d.Title, n.Active ? "active" : "inactive", Reason: n.Reason)
@@ -329,7 +336,7 @@ public sealed partial class WorkGraph
 
     /// <summary>Every item, tasks first, in a stable order.</summary>
     public IEnumerable<WorkItem> All() =>
-        Tasks.Select(Item).Concat(Decisions.Select(Item)).Concat(Changes.Select(Item)).Concat(Specs.Select(Item)).Concat(Docs.Select(Item));
+        Tasks.Select(Item).Concat(Decisions.Select(Item)).Concat(Changes.Select(Item)).Concat(Specs.Select(Item)).Concat(ProposedSpecs.Select(Item)).Concat(Docs.Select(Item));
 
     /// <summary>The registered repos, by name: those with a doc directly in knowledge/repos/.</summary>
     public IReadOnlyList<string> Repos => repos ??= Docs.Where(d => d.Id.StartsWith(RepoDocsFolder, StringComparison.Ordinal))
@@ -495,7 +502,8 @@ public sealed partial class WorkGraph
             // A spec an active change adds is not a living spec until the change is archived;
             // one an archived change named may since have been removed.
             links.Add(new("spec", known is not null ? Item(known)
-                : new(ItemKind.Spec, spec, spec, change.Archived ? "not found" : "proposed", item.Repo, Checkout: item.Checkout)));
+                : change.Archived ? new(ItemKind.Spec, spec, spec, "not found", item.Repo, Checkout: item.Checkout)
+                : Item(new WorkSpec(spec, item.Repo, change.Name))));
         }
         links.AddRange(Docs.Where(d => Cmp.Equals(d.Change, item.Id)).Select(d => new Link("doc", Item(d))));
         links.AddRange(EndedBy(Notices.ChangePrefix + item.Id));

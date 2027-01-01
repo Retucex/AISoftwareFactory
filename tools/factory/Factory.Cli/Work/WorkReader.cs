@@ -25,6 +25,7 @@ public sealed class WorkReader(string ws, (string Repo, string Top)? here = null
         public Dictionary<string, string> ElsewhereTexts { get; init; } = [];
         public List<WorkChange> Changes { get; init; } = [];
         public List<WorkSpec> Specs { get; init; } = [];
+        public List<WorkSpec> ProposedSpecs { get; init; } = [];
     }
 
     /// <summary>One read of every repo; the graph asks <see cref="Reads"/> and <see cref="Map"/> for the rest as it needs it.</summary>
@@ -129,11 +130,9 @@ public sealed class WorkReader(string ws, (string Repo, string Top)? here = null
         if (hasSpecs) Try("specs", () =>
         {
             var openspec = Tool("openspec");
-            work = work with
-            {
-                Changes = WorkLoader.ParseChanges(reads.Call(openspec, top, "list", "--all", "--json"), doc.Id),
-                Specs = WorkLoader.ParseSpecs(reads.Call(openspec, top, "list", "--specs", "--json"), doc.Id),
-            };
+            var changes = WorkLoader.ParseChanges(reads.Call(openspec, top, "list", "--all", "--json"), doc.Id);
+            var specs = WorkLoader.ParseSpecs(reads.Call(openspec, top, "list", "--specs", "--json"), doc.Id);
+            work = work with { Changes = changes, Specs = specs, ProposedSpecs = WorkLoader.ProposedSpecs(top, changes, specs) };
         });
         return missing.Count == 0 ? work : work with { Missing = string.Join(" ", missing) };
 
@@ -160,6 +159,7 @@ public sealed class WorkReader(string ws, (string Repo, string Top)? here = null
             // A targets/ folder left from another footprint does not count beside the checkout.
             Changes = [.. own.Changes.Where(c => In(c.Repo) is null), .. read.Repos.SelectMany(r => r.Changes)],
             Specs = [.. own.Specs.Where(s => In(s.Repo) is null), .. read.Repos.SelectMany(r => r.Specs)],
+            ProposedSpecs = [.. own.ProposedSpecs.Where(s => In(s.Repo) is null), .. read.Repos.SelectMany(r => r.ProposedSpecs)],
             Docs = own.Docs,
             TaskStatuses = own.TaskStatuses,
             TargetBoards = own.TargetBoards,
