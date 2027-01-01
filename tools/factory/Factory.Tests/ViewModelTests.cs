@@ -693,20 +693,54 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void A_list_with_room_shows_long_ids_whole()
+    {
+        var m = new ViewModel(new WorkGraph { Tasks = [], Decisions = [], Changes = [], Docs = [], DeltaSpecs = _ => [], Specs = [new("attitude-control", "teensypilot"), new("imu", null)] });
+        m.SetList(new(ItemKind.Spec));
+        Assert.Equal(["attitude-control (teensypilot)", "imu"], m.Rows.Select(i => m.RowText(i, m.RowColumns(100))));
+        Assert.Equal("attitude-control (teens…", m.RowText(m.Rows[0], m.RowColumns(22)));
+    }
+
+    [Fact]
     public void Long_ids_are_cut_so_every_row_lines_up()
     {
         var m = new ViewModel(Graph(new WorkDoc("research/brownfield-slice-teensypilot", "research", "Brownfield slice", "draft", [], "", [])));
         m.SetList(null);
-        var c = m.RowColumns();
-        Assert.Equal(24, c.Id);
+        var c = m.RowColumns(76);
+        Assert.InRange(c.Id, 24, "research/brownfield-slice-teensypilot".Length - 1);
         var rows = m.Rows.Select(i => m.RowSpans(i, c)).ToList();
         // Kind, ID: every status starts at the same column.
-        Assert.All(rows, r => Assert.Equal("decision".Length + 2 + 24 + 2, r[0].Text.Length + r[1].Text.Length));
+        Assert.All(rows, r => Assert.Equal(c.Name + 2 + c.Id + 2, r[0].Text.Length + r[1].Text.Length));
         var doc = m.Rows.ToList().FindIndex(i => i.Id == "research/brownfield-slice-teensypilot");
-        Assert.Equal("research/brownfield-sli…  ", rows[doc][1].Text);
-        Assert.Equal("T-1".PadRight(24) + "  ", rows[0][1].Text);
+        Assert.EndsWith("…  ", rows[doc][1].Text);
+        // The cut makes room for the titles.
+        Assert.All(m.Rows, i => Assert.True(m.RowText(i, c).Length <= 76, m.RowText(i, c)));
         m.Select(doc);
         Assert.Equal("research research/brownfield-slice-teensypilot  draft", m.Heading()[0]);
+    }
+
+    [Fact]
+    public void In_a_narrow_list_the_widest_columns_share_what_is_left()
+    {
+        var m = DocModel(D("ideas/" + new string('n', 40), "idea", "new") with { Title = new string('t', 60) });
+        ToType(m, "idea");
+        // "new" and the two gaps take 7 of the 57 columns; name and title get 25 each.
+        Assert.Equal(new string('n', 24) + "…  new  " + new string('t', 60), m.RowText(m.Rows[0], m.RowColumns(57)));
+        // A short title leaves its share to the name.
+        m = DocModel(D("ideas/" + new string('n', 40), "idea", "new") with { Title = "Short" });
+        ToType(m, "idea");
+        Assert.Equal(40, m.RowColumns(52).Id);
+        Assert.Equal(38, m.RowColumns(50).Id);
+        // However narrow, a name keeps the room an ID has.
+        Assert.Equal(24, m.RowColumns(5).Id);
+    }
+
+    [Fact]
+    public void A_task_id_has_at_most_24_columns_and_a_title_never_cuts_it()
+    {
+        static ViewModel Of(string id) => Whole(new WorkGraph { Tasks = [T(id)], TaskStatuses = ["To Do"], Decisions = [], Changes = [], Specs = [], Docs = [], DeltaSpecs = _ => [] });
+        Assert.Equal(24, Of("PREFIXX-" + new string('1', 30)).RowColumns().Id);
+        Assert.Equal(24, Of("PREFIXX-" + new string('1', 16)).RowColumns(40).Id);
     }
 
     [Fact]

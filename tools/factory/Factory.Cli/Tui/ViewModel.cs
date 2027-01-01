@@ -559,23 +559,62 @@ public sealed class ViewModel
     public string RowText(WorkItem i, Columns c) => string.Concat(RowSpans(i, c).Select(s => s.Text)).TrimEnd();
 
     /// <summary>
-    /// Column widths for the rows shown. The ID column is at most 24 wide and the
-    /// badges column 32; longer text is cut to fit (<see cref="RowSpans"/>).
-    /// <see cref="Facts"/> are the listed doc type's columns that hold a value.
+    /// Column widths for the rows shown. <see cref="Facts"/> are the listed doc
+    /// type's columns that hold a value.
     /// </summary>
     public readonly record struct Columns(int Id, int Status, int Priority, int Badges = 0, IReadOnlyList<(string Key, int Width)>? Facts = null, int Name = 0);
 
-    public Columns RowColumns() => new(
-        Math.Min(24, Rows.Select(i => ShownId(i).Length).DefaultIfEmpty(0).Max()),
-        Rows.Select(i => i.Status.Length).DefaultIfEmpty(0).Max(),
-        Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0,
-        Math.Min(32, Rows.Select(i => Length(BadgeSpans(i))).DefaultIfEmpty(0).Max()),
-        FactColumns(),
-        Kind is null ? Rows.Select(i => NameOf(i).Length).DefaultIfEmpty(0).Max() : 0);
+    /// <summary>Room for an ID: a prefix of 7, the hyphen and 16 digits. A task's ID never takes more, and no ID or name is cut below it.</summary>
+    const int IdWidth = 24;
 
-    List<(string, int)> FactColumns() => List is not { Kind: ItemKind.Doc } l ? [] : DocView.ColumnsOf(l.DocType)
-        .Select(key => (key, Math.Min(24, Rows.Select(i => DocOf(i) is { } d ? Length(DocView.Cell(d, key, today())) : 0).DefaultIfEmpty(0).Max())))
-        .Where(c => c.Item2 > 0).ToList();
+    /// <summary>No other column is cut below this, however narrow the list.</summary>
+    const int Narrowest = 8;
+
+    /// <summary>
+    /// Columns as wide as their longest value while the rows fit in <paramref name="width"/>.
+    /// When they do not, the widest give way, the title among them; kind, status, priority and the first <see cref="IdWidth"/> of an ID or name never do.
+    /// </summary>
+    public Columns RowColumns(int width = int.MaxValue)
+    {
+        int Longest(Func<WorkItem, int> length) => Rows.Select(length).DefaultIfEmpty(0).Max();
+        var name = Kind is null ? Longest(i => NameOf(i).Length) : 0;
+        var status = Longest(i => i.Status.Length);
+        var priority = Rows.Any(i => i.Kind == ItemKind.Task) ? "medium".Length : 0;
+        var id = Longest(i => i.Kind is ItemKind.Task ? Math.Min(IdWidth, ShownId(i).Length) : ShownId(i).Length);
+        var badges = Longest(i => Length(BadgeSpans(i)));
+        var facts = FactColumns();
+        var title = Longest(i => i.Title != i.Id ? i.Title.Length : 0);
+
+        // Two spaces follow every column but the title.
+        int[] whole = [name, status, priority], others = [badges, .. facts.Select(f => f.Width), title];
+        var room = width - whole.Sum() - 2 * (whole.Concat(others[..^1]).Count(w => w > 0) + 1);
+        var most = Widest([id, .. others], room);
+        if (Math.Min(IdWidth, id) is var least && most < least)
+        {
+            id = least;
+            most = Widest(others, room - id);
+        }
+        else id = Math.Min(most, id);
+        return new(id, status, priority, Math.Min(most, badges),
+            facts.Select(f => (f.Key, Math.Min(most, f.Width))).ToList(), name);
+    }
+
+    /// <summary>The width to cut columns to so that together they fit in <paramref name="room"/>: those below an even share stay whole and leave the rest to the wider ones.</summary>
+    static int Widest(int[] widths, int room)
+    {
+        Array.Sort(widths);
+        for (var i = 0; i < widths.Length; i++)
+        {
+            var share = room / (widths.Length - i);
+            if (widths[i] > share) return Math.Max(Narrowest, share);
+            room -= widths[i];
+        }
+        return int.MaxValue;
+    }
+
+    List<(string Key, int Width)> FactColumns() => List is not { Kind: ItemKind.Doc } l ? [] : DocView.ColumnsOf(l.DocType)
+        .Select(key => (Key: key, Width: Rows.Select(i => DocOf(i) is { } d ? Length(DocView.Cell(d, key, today())) : 0).DefaultIfEmpty(0).Max()))
+        .Where(c => c.Width > 0).ToList();
 
     public static List<Span> LinkSpans(Link l)
     {

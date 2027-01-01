@@ -302,6 +302,21 @@ public class ViewAppTests
     }
 
     [Fact]
+    public void Columns_follow_a_resize_and_the_selection_stays()
+    {
+        const string name = "a-capability-with-a-long-name";
+        var m = new ViewModel(new WorkGraph { Tasks = [], Decisions = [], Changes = [], Docs = [], DeltaSpecs = _ => [], Specs = [new("imu", null), new(name, "teensypilot")] }, i => $"Text of {i.Id}.");
+        m.SetList(new(ItemKind.Spec));
+        m.Select(m.Rows.ToList().FindIndex(i => i.Id == name));
+        IApplication? app = null;
+        PlayAt(60, s => View(m, () => app = s(), listOnly: true),
+            new("Enter open", "", Key.V), // two panes: the list has less than half of the 60 columns
+            new("a-capability", $"{name} (teensypilot)", Key.F24, () => app!.Driver!.SetScreenSize(160, 30)),
+            new($"{name} (teensypilot)", "", Key.Q));
+        Assert.Equal(name, m.Selected!.Id);
+    }
+
+    [Fact]
     public void Wrapped_text_marked_whole_stays_on_one_row()
     {
         var rows = SpanView.Wrap([new("ab ", Tone.Text), new(SpanView.Whole("cd ef"), Tone.Text)], 6);

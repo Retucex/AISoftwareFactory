@@ -65,6 +65,8 @@ public sealed class ViewApp
     // Where the top bar's status filter is among its spans.
     int statusAt;
     bool drawing;
+    // The list's width its columns were sized to.
+    int filledAt;
     // List-only mode: the detail pane is hidden, or drawn over the list while popup is true.
     bool listOnly, popup;
     // A dialog is open: keys go to it, not to OnKey. An update is running: no second one.
@@ -136,6 +138,7 @@ public sealed class ViewApp
         Arrange();
 
         win.ViewportChanged += (_, _) => FitBars();
+        list.ViewportChanged += (_, _) => FitList();
         // The heading wraps, so its height follows the pane's width; the links' follows the pane's height.
         right.ViewportChanged += (_, _) =>
         {
@@ -883,13 +886,36 @@ public sealed class ViewApp
         DrawList();
     }
 
+    /// <summary>The rows, in columns sized to the list; before the first layout it has no width, and the resize that follows fills it again.</summary>
+    void FillList()
+    {
+        filledAt = list.Viewport.Width;
+        var columns = filledAt > 0 ? model.RowColumns(filledAt) : model.RowColumns();
+        list.Source = new SpanListSource(model.Rows.Select(i => model.RowSpans(i, columns)).ToList());
+    }
+
+    /// <summary>Sizes the columns again when the list's width changed, leaving the selection and the scroll position as they were.</summary>
+    void FitList()
+    {
+        // Scrolling changes the viewport too.
+        if (drawing || list.Viewport.Width == filledAt) return;
+        drawing = true;
+        try
+        {
+            var y = list.Viewport.Y;
+            FillList();
+            if (model.SelectedIndex >= 0) list.SelectedItem = model.SelectedIndex;
+            list.Viewport = list.Viewport with { Y = y };
+        }
+        finally { drawing = false; }
+    }
+
     void DrawList()
     {
         drawing = true;
         try
         {
-            var columns = model.RowColumns();
-            list.Source = new SpanListSource(model.Rows.Select(i => model.RowSpans(i, columns)).ToList());
+            FillList();
             left.Title = $"{model.List?.Title ?? "all"} ({model.Rows.Count})";
             if (model.SelectedIndex >= 0)
             {
